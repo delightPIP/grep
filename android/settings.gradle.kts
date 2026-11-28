@@ -38,3 +38,5 @@ include(":bridge", ":app")
 listOf("loggedout", "terminal", "loggedin").forEach { feature ->
     include(":feature:$feature:ui", ":feature:$feature:adapter", ":feature:$feature:demo")
 }
+// 공유로 저장(ADR-AND-001). 화면 없는 대기열부터 둔다(#220). 받는 화면(:ui)은 #227.
+include(":feature:share:adapter")

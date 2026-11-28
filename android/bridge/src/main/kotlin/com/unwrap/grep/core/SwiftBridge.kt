@@ -80,6 +80,21 @@ object SwiftBridge {
         }
     }
 
+    /**
+     * 공유로 받은 파일 바이트를 Swift `FilePort`에 등록한다(#220). [installPlatformPorts] 뒤에 부른다.
+     * 포트가 아직 없으면 false.
+     */
+    fun registerFile(fileID: String, bytes: ByteArray): Boolean {
+        val port = filePort?.second ?: return false
+        port.register(fileID, bytes)
+        return true
+    }
+
+    /** 등록한 파일 바이트를 놓는다. */
+    fun releaseFile(fileID: String) {
+        filePort?.second?.release(fileID)
+    }
+
     /** OAuth 콜백 딥링크를 현재 인증 포트에 넘긴다. */
     fun handleAuthRedirect(uri: Uri): Boolean = authPort?.second?.handleRedirectUri(uri) ?: false
 
