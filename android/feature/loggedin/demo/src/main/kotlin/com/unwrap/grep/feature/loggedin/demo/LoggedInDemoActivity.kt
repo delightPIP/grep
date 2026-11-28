@@ -45,8 +45,10 @@ import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsModel
 import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsScreen
 import com.unwrap.grep.feature.loggedin.adapter.SettingsAccountValue
 import com.unwrap.grep.feature.loggedin.adapter.SettingsStateValue
+import com.unwrap.grep.feature.loggedin.ui.ArchiveAutoGroupEntry
 import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchiveItemRow
+import com.unwrap.grep.feature.loggedin.ui.ArchiveNamedCount
 import com.unwrap.grep.feature.loggedin.ui.ArchiveSections
 import com.unwrap.grep.feature.loggedin.ui.LoggedInTab
 
@@ -54,6 +56,7 @@ import com.unwrap.grep.feature.loggedin.ui.LoggedInTab
 enum class LoggedInDemoScenario(val label: String) {
     FULL_TABS("전체 3탭 · 터미널 시작 (보관함 25건)"),
     ARCHIVE_WITH_ITEMS("보관함 바로 보기 · 자료 있음 (더 보기)"),
+    ARCHIVE_SECTIONS("보관함 구역 · 묶음·저장한 찾기·자동 묶음 (#222)"),
     ARCHIVE_EMPTY("보관함 · 자료 0건"),
     ARCHIVE_OFFLINE_THEN_RECOVER("보관함 · 연결 끊김 (다시 시도 복구)"),
     SETTINGS_SIGN_OUT("설정 바로 보기 · 로그아웃 확인"),
@@ -73,13 +76,14 @@ class LoggedInDemoViewModel : ViewModel() {
         val (initialTab, mode, itemCount) = when (scenario) {
             LoggedInDemoScenario.FULL_TABS -> Triple(LoggedInTab.TERMINAL, DemoMode.Paginated(sampleRows(25)), 25)
             LoggedInDemoScenario.ARCHIVE_WITH_ITEMS -> Triple(LoggedInTab.ARCHIVE, DemoMode.Paginated(sampleRows(25)), 25)
+            LoggedInDemoScenario.ARCHIVE_SECTIONS -> Triple(LoggedInTab.ARCHIVE, DemoMode.Paginated(sampleRows(25)), 25)
             LoggedInDemoScenario.ARCHIVE_EMPTY -> Triple(LoggedInTab.ARCHIVE, DemoMode.Paginated(emptyList()), 0)
             LoggedInDemoScenario.ARCHIVE_OFFLINE_THEN_RECOVER ->
                 Triple(LoggedInTab.ARCHIVE, DemoMode.FailOnce(sampleRows(6)), null)
             LoggedInDemoScenario.SETTINGS_SIGN_OUT -> Triple(LoggedInTab.SETTINGS, DemoMode.Paginated(sampleRows(6)), 6)
         }
         picked = emptySet()
-        val archive = DemoArchiveRib(mode)
+        val archive = DemoArchiveRib(mode, if (scenario == LoggedInDemoScenario.ARCHIVE_SECTIONS) sampleSections else ArchiveSections())
         lateinit var created: LoggedInTabsModel
         created = LoggedInTabsModel(
             archiveActions = archive,
@@ -125,7 +129,7 @@ private sealed interface DemoMode {
 }
 
 /** core 보관함 RIB 흉내: 열기·더 보기를 받으면 `loading` 상태를 준 뒤 잠시 후 한 쪽을 붙인다. */
-private class DemoArchiveRib(private val mode: DemoMode) : ArchiveActions {
+private class DemoArchiveRib(private val mode: DemoMode, private var sections: ArchiveSections) : ArchiveActions {
     var onState: (ArchiveStateValue?) -> Unit = {}
     private val main = Handler(Looper.getMainLooper())
     private var shown: List<ArchiveItemRow> = emptyList()
@@ -141,7 +145,10 @@ private class DemoArchiveRib(private val mode: DemoMode) : ArchiveActions {
 
     override fun more() = load(from = shown.size)
 
-    override fun select(filter: ArchiveFilterValue) = open()
+    override fun select(filter: ArchiveFilterValue) {
+        sections = sections.copy(filter = filter)
+        open()
+    }
 
     private fun load(from: Int) {
         attempt += 1
@@ -158,7 +165,7 @@ private class DemoArchiveRib(private val mode: DemoMode) : ArchiveActions {
     }
 
     private fun emit(status: ArchiveLoadStatus) {
-        onState(ArchiveStateValue(shown, hasMore = shown.size < rows.size, status = status, sections = ArchiveSections()))
+        onState(ArchiveStateValue(shown, hasMore = shown.size < rows.size, status = status, sections = sections))
     }
 
     private companion object {
@@ -305,3 +312,16 @@ private val InkColor = Color(0xFFE7E9EC)
 private val InkMutedColor = Color(0xFF99A2AD)
 private val PromptColor = Color(0xFF7FE0A3)
 private val CommandColor = Color(0xFF86C8FF)
+
+/** core `ArchiveState`의 구역 값 흉내(묶음 0건 포함, 0건 저장한 찾기는 core·뷰가 뺀다). */
+private val sampleSections = ArchiveSections(
+    groups = listOf(
+        ArchiveAutoGroupEntry("format", "link", 18),
+        ArchiveAutoGroupEntry("format", "image", 4),
+        ArchiveAutoGroupEntry("source", "direct", 3),
+        ArchiveAutoGroupEntry("date", "week", 6),
+        ArchiveAutoGroupEntry("tag", "결제", 9),
+    ),
+    bundles = listOf(ArchiveNamedCount("발표", 3), ArchiveNamedCount("빈 묶음", 0)),
+    savedSearches = listOf(ArchiveNamedCount("결제", 5), ArchiveNamedCount("쿠버네티스", 0)),
+)
