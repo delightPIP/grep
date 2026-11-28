@@ -53,3 +53,4 @@
 | [ADR-0016](ADR-0016-server-serves-web-keep-awake.md) | 데모 배포에서 웹은 서버가 함께 내보내고, 무료 서버는 외부 핑으로 깨워 둔다 | 채택 | 2026-11-28 |
 | [ADR-0017](ADR-0017-core-archive-settings-features-data-module.md) | 공유 코어는 보관함·설정을 피처로 따로 두고, 서버 API 클라이언트를 GrepData 모듈로 모은다 | 일부 대체됨 (결정 6 → ADR-0018) | 2026-11-28 |
 | [ADR-0018](ADR-0018-core-packages-per-feature.md) | 공유 코어는 Core·피처·App 패키지로 나누고, 피처 안은 Shared(Domain·Data)와 Main·하위 모듈로 나눈다 | 채택 | 2026-11-28 |
+| [ADR-0019](ADR-0019-desktop-shell-loads-deployed-web.md) | 데스크톱 앱은 배포 웹 주소를 창에 띄우고, 두더지 창은 웹의 mole.html, 네이티브는 OS 기능만 맡는다 | 채택 | 2026-11-28 |

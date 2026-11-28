@@ -27,7 +27,7 @@
 |---|---|---|---|
 | [COM-001](common/COM-001-same-link-detection.md) | 같은 링크나 같은 파일을 다시 저장하면 새로 만들지 않고 기존 자료를 알린다 | 확정 | 공통 |
 | [COM-002](common/COM-002-external-llm-data.md) | 자료 내용은 허용 제공사의 외부 LLM API로만 보내고, 프로젝트 기간에는 팀이 만든 자료만 넣어 무료 플랜을 쓴다 | 검토 중 (개발자 확인 대기) | 공통 |
-| [COM-003](common/COM-003-desktop-clipboard-link-prompt.md) | 데스크톱 앱은 복사한 링크를 사용자가 켰을 때만 알리고, 묻기 전에는 저장하지 않는다 | 검토 중 (데스크톱 실험 뒤 확정) | 공통 |
+| [COM-003](common/COM-003-desktop-clipboard-link-prompt.md) | 데스크톱 앱은 복사한 링크를 사용자가 켰을 때만 알리고, 묻기 전에는 저장하지 않는다 | 확정 | 공통 |
 | [COM-004](common/COM-004-accepted-file-formats.md) | 저장할 수 있는 파일은 PDF, md, txt, docx와 PNG, JPEG, WebP, HEIC 이미지다 | 검토 중 (개발자 확인 대기) | 공통 |
 | [COM-005](common/COM-005-free-tier-only.md) | 그렙은 돈이 드는 서비스를 쓰지 않고 무료 플랜·무료 한도 안에서만 돈다 | 검토 중 (개발자 확인 대기) | 공통 |
 | [COM-006](common/COM-006-per-user-isolation.md) | 한 사용자의 자료는 그 사용자만 보고, 다른 사용자의 자료에 닿는 길을 두지 않는다 | 검토 중 (개발자 확인 대기) | 공통 |
@@ -37,9 +37,9 @@
 | [COM-010](common/COM-010-server-unreachable.md) | 서버에 닿지 못하면 명령 실패를 알리고 상태줄에 표시하며, 끊긴 동안 친 명령은 저절로 다시 하지 않는다 | 확정 | 공통 |
 | [COM-011](common/COM-011-web-layout-by-width.md) | 웹 화면은 폭에 따라 사이드바·아이콘 레일·하단 탭으로 나누어 터미널·보관함·설정을 오간다 | 검토 중 (PO 확인 대기) | 공통 |
 | [COM-012](common/COM-012-theme-choice.md) | 웹은 밝게·어둡게·시스템 따름 중 고른 테마를 이 기기에만 남긴다 | 검토 중 (PO 확인 대기) | 공통 |
-| [DSK-001](desktop/DSK-001-resident-mole.md) | 데스크톱 두더지는 화면 오른쪽 아래에 상주하고, 사용자가 숨기거나 끌 수 있다 | 검토 중 (데스크톱 실험 뒤 확정) | 데스크톱 |
-| [DSK-002](desktop/DSK-002-drop-to-save.md) | 데스크톱 두더지에 끌어다 놓으면 묻지 않고 저장한다 | 검토 중 (데스크톱 실험 뒤 확정) | 데스크톱 |
-| [DSK-003](desktop/DSK-003-quick-window-shortcut.md) | 빠른 창은 두더지를 누르거나 전역 단축키로 열고 닫는다 | 검토 중 (데스크톱 실험 뒤 확정) | 데스크톱 |
+| [DSK-001](desktop/DSK-001-resident-mole.md) | 데스크톱 두더지는 화면 오른쪽 아래에 상주하고, 사용자가 숨기거나 끌 수 있다 | 확정 | 데스크톱 |
+| [DSK-002](desktop/DSK-002-drop-to-save.md) | 데스크톱 두더지에 끌어다 놓으면 묻지 않고 저장한다 | 확정 | 데스크톱 |
+| [DSK-003](desktop/DSK-003-quick-window-shortcut.md) | 빠른 창은 두더지를 누르거나 전역 단축키로 열고 닫는다 | 확정 | 데스크톱 |
 | [ACC-001](account/ACC-001-social-login-required.md) | Google 또는 GitHub로 로그인해야 그렙을 쓸 수 있다 | 확정 | 계정 |
 | [ACC-002](account/ACC-002-devices-and-connections.md) | 기기 수는 제한하지 않고, 모든 기기 로그아웃과 AI 도구 연결별 끊기를 제공한다 | 확정 | 계정 |
 | [ARC-001](archive/ARC-001-item-number.md) | 자료마다 사용자별 고유 번호를 붙이고, 모든 명령이 그 번호 하나로 자료를 가리킨다 | 확정 | 자료 |
