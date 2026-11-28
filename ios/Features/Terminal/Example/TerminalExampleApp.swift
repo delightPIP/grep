@@ -30,6 +30,7 @@ enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case bundles = "묶음 목록·넣기·안 자료·지우기 확인 (#206)"
     case gather = "찾아두기·찾아둔 목록·시점 오류·지우기 확인 (#207)"
     case mole = "땅굴 두더지 찾기→저장→넘기기→틀림 (#233, 3초마다)"
+    case detail = "열기 131 자세히 보기·본문 못 가져옴·번호 하나만 (#209)"
     case expired = "로그인 만료 이벤트"
 
     var id: String { rawValue }
@@ -405,6 +406,40 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             ))
         case .mole:
             playMoleTour(items: [readyItem, imageItem])
+        case .detail:
+            currentScreen?.render(TerminalViewState(
+                itemCount: 131,
+                lines: [
+                    .prompt("열기 131"),
+                    .itemDetail(ItemDetail(
+                        item: readyItem,
+                        url: "https://docs.tosspayments.com/guides/payment-widget",
+                        handoffSummary: "웹·모바일 결제위젯 SDK 설치와 승인 흐름 정리",
+                        allTags: ["결제", "sdk", "가이드"],
+                        bundles: ["결제"],
+                        bodyLength: 3420,
+                        body: "결제위젯은 클라이언트 키로 초기화한 뒤 결제 수단 영역을 렌더링한다. 승인 요청은 서버에서 시크릿 키로 보낸다.",
+                        bodyFromImage: false,
+                        originalUrl: nil,
+                        previewUrl: nil
+                    )),
+                    .prompt("열기 64"),
+                    .itemDetail(ItemDetail(
+                        item: blockedItem,
+                        url: "https://www.threads.net/@pay/post/1",
+                        handoffSummary: nil,
+                        allTags: ["결제"],
+                        bundles: [],
+                        bodyLength: nil,
+                        body: nil,
+                        bodyFromImage: false,
+                        originalUrl: nil,
+                        previewUrl: nil
+                    )),
+                    .prompt("열기 131 64"),
+                    .oneNumberOnly(.peek),
+                ]
+            ))
         case .expired:
             didExpire(input: "찾기 결제")
         }
