@@ -14,7 +14,7 @@ extension TerminalStateMapper {
             return [periodList(items: items, total: total ?? items.count, hasMore: hasMore, period: period, pickedNumbers: pickedNumbers, showsCount: period != nil)]
         case .searchResult(_, let total, let items, let hasMore, let period, _):
             return [periodList(items: items, total: total, hasMore: hasMore, period: period, pickedNumbers: pickedNumbers, showsCount: true)]
-        case .noResults(let query, let recent, let period, _):
+        case .noResults(let query, let recent, let period, let related):
             var result: [TerminalOutputBlockLine] = []
             if let period {
                 // commands 6절 시점을 붙인 결과: `· 0건: "결제" (지난달)` 뒤에 `→ 기간 없이: 찾기 결제`.
@@ -24,7 +24,15 @@ extension TerminalStateMapper {
             } else {
                 result.append(.status(tone: .info, boldPrefix: nil, body: #"0건: "\#(query.text)""#))
             }
-            if !recent.isEmpty {
+            if !related.isEmpty {
+                // #128·ADR-BCK-016: 뜻이 가까운 자료가 있으면 최근 저장 대신 그것을 보인다(웹 `NoResultsList`).
+                result.append(.status(tone: .info, boldPrefix: nil, body: "뜻이 가까운 자료 \(related.count)건 (낱말은 다름)"))
+                result.append(.list(
+                    header: nil,
+                    items: related.map { mapRow($0, isPicked: pickedNumbers.contains($0.number)) },
+                    hasMore: false
+                ))
+            } else if !recent.isEmpty {
                 result.append(.status(tone: .info, boldPrefix: nil, body: "최근 저장 \(recent.count)건 (검색 결과 아님)"))
                 result.append(.list(
                     header: nil,

@@ -24,6 +24,7 @@ enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case dropConfirm = "버리기 2건 확인 시트 (실제 입력)"
     case binList = "휴지통 목록 (남은 날 · 다음 명령)"
     case periodSearch = "찾기 … 지난달 (머리 줄 · 주 구분선 · 0건)"
+    case related = "찾기 0건 뒤 뜻이 가까운 자료 (#212)"
     case pickThenUnpick = "고르기 3건 → 칩 빼기·모두 해제 (실제 입력)"
     case revise = "고치기 131 편집 칸 (실제 입력)"
     case removeTags = "고치기 131 -#가이드 태그 지우기 (실제 입력)"
@@ -340,6 +341,18 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                     ),
                     .prompt("찾기 결제 지난달"),
                     .noResults(query: SearchQuery(text: "결제 지난달", words: "결제", tags: []), recent: [], period: lastMonth),
+                ]
+            ))
+        case .related:
+            currentScreen?.render(TerminalViewState(
+                itemCount: 131,
+                lines: [
+                    .prompt("찾기 환불 규정"),
+                    .noResults(
+                        query: SearchQuery(text: "환불 규정", words: "환불 규정", tags: []),
+                        recent: [processingItem],
+                        related: [readyItem, imageItem]
+                    ),
                 ]
             ))
         case .binList:
