@@ -5,6 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -163,7 +168,7 @@ private fun CompactCommandChip(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = MIN_TOUCH_TARGET)
             .background(SurfaceColor, RoundedCornerShape(4.dp))
             .border(1.dp, LineColor, RoundedCornerShape(4.dp))
             .clickable(onClick = onClick)
@@ -181,20 +186,48 @@ private fun CompactCommandChip(
     }
 }
 
+/** 터치 목표 최소 높이(MOB-001 값 44px). */
+private val MIN_TOUCH_TARGET = 44.dp
+
+/** 격자 칸을 여러 줄 넘게 두지 않도록 높이를 묶고, 넘치면 격자 안에서 스크롤한다. */
+private val GRID_MAX_HEIGHT = 300.dp
+
+/** 명령 격자 한 칸. 명령이 빈칸으로 끝나면 입력줄에 넣고 커서를 두고, 아니면 바로 실행한다(MOB-002). */
+internal data class CommandGridCell(val label: String, val description: String, val command: String) {
+    val submitsImmediately: Boolean get() = !command.endsWith(" ")
+}
+
+/**
+ * 시안 M2 명령 격자. 차례와 설명은 `도움말` 명령 표(웹 `GUIDE_ROWS`, commands 2절)와 같다.
+ * 인자가 있어야 하는 명령은 `_`를 붙이고 입력줄에 넣는다.
+ */
+internal val CommandGridCells: List<CommandGridCell> = listOf(
+    CommandGridCell("담기 _", "자료 저장", "담기 "),
+    CommandGridCell("최근", "최근 자료 목록", "최근"),
+    CommandGridCell("찾기 _", "검색", "찾기 "),
+    CommandGridCell("열기 _", "자료 자세히 보기", "열기 "),
+    CommandGridCell("찾아두기 _", "검색어 저장", "찾아두기 "),
+    CommandGridCell("고르기 _", "번호로 선택", "고르기 "),
+    CommandGridCell("넘기기", "AI 도구용 글 복사", "넘기기"),
+    CommandGridCell("묶음 _", "선택에 이름 붙이기", "묶음 "),
+    CommandGridCell("고치기 _", "제목·요약 수정", "고치기 "),
+    CommandGridCell("버리기 _", "삭제", "버리기 "),
+    CommandGridCell("되살리기 _", "휴지통에서 돌리기", "되살리기 "),
+    CommandGridCell("휴지통", "휴지통 목록", "휴지통"),
+    CommandGridCell("휴지통 비우기", "휴지통 영구 삭제", "휴지통 비우기"),
+    CommandGridCell("가져오기", "북마크 파일 가져오기", "가져오기"),
+    CommandGridCell("연결", "AI 도구 연결", "연결"),
+    CommandGridCell("로그아웃", "로그아웃", "로그아웃"),
+    CommandGridCell("도움말", "명령 목록", "도움말"),
+    CommandGridCell("설명 _", "명령 설명", "설명 "),
+)
+
 @Composable
 private fun ExpandedCommandGrid(
     onClose: () -> Unit,
     onSubmit: (String) -> Unit,
     onPrefill: (String) -> Unit,
 ) {
-    val cells = listOf(
-        Triple("최근", "바로 실행") { onSubmit("최근") },
-        Triple("찾기 _", "검색어 치기") { onPrefill("찾기 ") },
-        Triple("고르기 _", "번호 치기") { onPrefill("고르기 ") },
-        Triple("담기 _", "링크·글 저장") { onPrefill("담기 ") },
-        Triple("도움말", "바로 실행") { onSubmit("도움말") },
-        Triple("로그아웃", "세션 종료") { onSubmit("로그아웃") },
-    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -212,50 +245,72 @@ private fun ExpandedCommandGrid(
                 fontFamily = FontFamily.Monospace,
                 fontSize = 12.sp,
             )
-            Text(
-                text = "닫기",
-                color = CommandColor,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
+            Box(
                 modifier = Modifier
-                    .clickable(onClick = onClose)
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-            )
-        }
-        cells.chunked(3).forEach { rowCells ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    .heightIn(min = MIN_TOUCH_TARGET)
+                    .clickable(role = Role.Button, onClick = onClose)
+                    .padding(horizontal = 10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                rowCells.forEach { (title, subtitle, action) ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .background(SurfaceColor, RoundedCornerShape(4.dp))
-                            .border(1.dp, LineColor, RoundedCornerShape(4.dp))
-                            .clickable(onClick = action)
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        Text(
-                            text = title,
-                            color = CommandColor,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            text = subtitle,
-                            color = InkMutedColor,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                        )
+                Text(
+                    text = "닫기",
+                    color = CommandColor,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .heightIn(max = GRID_MAX_HEIGHT)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            CommandGridCells.chunked(GRID_COLUMNS).forEach { rowCells ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    rowCells.forEach { cell ->
+                        CommandGridKey(cell, onClick = { if (cell.submitsImmediately) onSubmit(cell.command) else onPrefill(cell.command) })
                     }
+                    // 마지막 줄이 덜 차도 칸 너비를 맞춘다.
+                    repeat(GRID_COLUMNS - rowCells.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
+    }
+}
+
+private const val GRID_COLUMNS = 3
+
+@Composable
+private fun RowScope.CommandGridKey(cell: CommandGridCell, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .heightIn(min = 52.dp)
+            .background(SurfaceColor, RoundedCornerShape(4.dp))
+            .border(1.dp, LineColor, RoundedCornerShape(4.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = cell.label,
+            color = CommandColor,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+        )
+        Text(
+            text = cell.description,
+            color = InkMutedColor,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 10.sp,
+            maxLines = 1,
+        )
     }
 }
