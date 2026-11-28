@@ -54,7 +54,7 @@
 - 기획서 F1 "분류를 요구하지 않는다", 7절 "하지 않는 것"(사용자가 태그를 직접 관리하는 것, 하위 폴더가 있는 폴더 구조)
 - [플랫폼별 UI/UX 학습 노트](../../planning/platform-ui-study.md) 4절(자동 묶음 보관함)
 - PO 결정(2026-11-26): 보관함은 자동 묶음 중심, 묶는 기준은 형식·출처·날짜·자동 태그, 저장한 찾기 넣음, 이번 단계에서 태그 편집 없음
-- 구현: 아직 없음
+- 구현: 서버 `server/src/main/kotlin/com/unwrap/grep/features/archive/bundle/domain/AutoGroups.kt`·`adapters/http/AutoGroupsController.kt`(`GET /groups`, #157), 보관함 `core/Features/Archive/`(#188)
 
 ## 검증 방법
 
@@ -78,3 +78,4 @@
 | :--- | :--- |
 | 2026-11-26 | 최초 등록 |
 | 2026-11-26 | 비고: 저장한 찾기 명령·화면을 ARC-012로 연결 |
+| 2026-11-28 | 근거에 구현 위치 기입. 규칙 변경 없음 |

@@ -65,7 +65,7 @@
 - PO 결정(2026-11-26): 폴더를 따로 만들지 않고 묶음이 폴더 역할을 한다. 한 단계. 목록·보기·넣기·빼기·지우기를 넣고 이름 바꾸기는 나중. 이름은 띄어쓰기 없이 1~20자
 - 기획서 F12, "하지 않는 것"(태그·폴더 관리 화면을 중심에 두지 않음), 명령어 설명서 3절 `묶음`, 백엔드 설계(묶음과 자료의 N:M)
 - STATE E-11, E-40(사람들은 폴더 탐색을 선호한다) — 묶음 보기를 넣은 이유
-- 구현: 아직 없음
+- 구현: 서버 `server/src/main/kotlin/com/unwrap/grep/features/archive/bundle/`(`domain/BundleService.kt`, #157), 코어 `core/Features/Terminal/TerminalCollections/Sources/TerminalCollectionCommands+Bundle.swift`, 웹 `web/features/terminal/lines/bundle.tsx`(#171). 넘길 때 빠진 수의 영구 삭제분은 V8 `bundles.purged_count`(#199)
 
 ## 검증 방법
 
@@ -88,3 +88,4 @@
 | 2026-11-26 | 묶음 0개 안내의 차례 명령을 줄로 나눔(다음 명령 칩 규칙) (PO 결정, 디자이너 시안 검토 반영) |
 | 2026-11-26 | 규칙 10: 버린 자료는 휴지통에 있는 동안 묶음 연결을 남기고, 영구 삭제할 때 묶음에서 뺌(ARC-008과 맞춤, PO 승인) |
 | 2026-11-28 | 규칙 14·값: 선택 칩 종류 낱말(개발 결정, #179, PO 확인 대기) |
+| 2026-11-28 | 근거에 구현 위치 기입. 규칙 변경 없음 |

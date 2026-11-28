@@ -49,7 +49,7 @@
 - PO 결정(2026-11-26): 외부 전문가 검토(3건 중 3건이 AI 요약·태그 비보증과 구분 표시를 지적) 가운데 "AI 생성 표시"를 발표 전에 확정
 - 넘길 글 형식(docs/planning/handoff-format.md), COM-002, ARC-002
 - 인공지능기본법의 생성물 표시 의무가 그렙에 적용되는지는 확인하지 않았다(비고)
-- 구현: 넘길 글(규칙 3·4·6·8)은 `server/src/main/kotlin/com/unwrap/grep/features/archive/transfer/domain/Handoff.kt`(`HandoffComposer`, #63). 자세히 보기(규칙 1·2)와 AI 도구 연결 응답(규칙 5)은 아직 없음
+- 구현: 넘길 글(규칙 3·4·6·8)은 `server/src/main/kotlin/com/unwrap/grep/features/archive/transfer/domain/Handoff.kt`(`HandoffComposer`, #63). 자세히 보기(규칙 1·2)는 웹 `web/features/terminal/lines/detail.tsx`(#171). AI 도구 연결 응답(규칙 5)은 넘길 글 형식 텍스트라 출처를 칸 이름으로만 알리고 값 필드는 없다(자료 영역 열린 질문)
 
 ## 검증 방법
 
@@ -71,3 +71,4 @@
 | 2026-11-26 | 최초 등록 |
 | 2026-11-26 | 비고: 웹 자세히 보기는 발표 뒤(PO 결정). 규칙 변경 없음 |
 | 2026-11-27 | 근거에 넘길 글 구현 위치 기입(규칙 변경 없음, #63) |
+| 2026-11-28 | 근거에 자세히 보기 구현 위치 기입, 규칙 5와 구현 차이를 열린 질문으로. 규칙 변경 없음 |

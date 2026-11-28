@@ -45,7 +45,7 @@
 - 컴포넌트 목록 [components.md](../../planning/components.md)(WSidebar 1008px 이상, WRail 600~1007px), 시안 10·28
 - [MOB-001](../mobile/MOB-001-bottom-tabs.md) 비고(600px 이상 배치는 따로 정함), [ARC-011](../archive/ARC-011-item-detail-view.md) 규칙 8
 - 개발 결정(2026-11-28, #168)
-- 구현: 아직 없음
+- 구현: 웹 `web/features/logged-in/layout.ts`(폭별 배치, #188)
 
 ## 검증 방법
 
@@ -64,3 +64,4 @@
 | 날짜 | 변경 |
 | :--- | :--- |
 | 2026-11-28 | 최초 등록(개발 결정, PO 확인 대기) |
+| 2026-11-28 | 근거에 구현 위치 기입. 규칙 변경 없음 |

@@ -57,7 +57,7 @@
 
 - PO 결정(2026-11-26): 기기 수 제한 없음, 기기 목록 없이 모든 기기 로그아웃만, AI 도구 연결은 연결별로 끊기. 모든 기기 로그아웃은 최대 1시간 안에 반영되고 AI 도구 연결도 끊는다. "나중엔 제한을 건다"
 - ADR-BCK-006(인증은 Supabase), 백엔드 설계(MCP 연결 토큰 엔티티, AI 도구는 OAuth로 로그인)
-- 구현: 아직 없음
+- 구현: 서버 `server/src/main/kotlin/com/unwrap/grep/features/account/`(`adapters/http/ConnectionsController.kt`·`domain/Connections.kt`, 연결 목록·끊기·모두 끊기·알림, #185), 코어 `core/Features/Terminal/TerminalConnections/`, 웹 `web/features/terminal/lines/connection.tsx`. 로그아웃 모든기기는 #155
 
 ## 검증 방법
 
@@ -79,3 +79,4 @@
 | 2026-11-26 | 확인 답을 숫자 선택지 대신 명령 이름을 다시 치는 낱말로 받음(PO 결정, 디자이너 시안 검토 반영. 숫자는 자료 번호, ARC-001) |
 | 2026-11-26 | 연결 안내 두 줄과 끊김 알림 (PO 결정 2026-11-26, AI 제안 수용, 화면 체크리스트 10절) |
 | 2026-11-28 | 사용자 문구: 연결 끊김 이유 낱말 `로그인 만료`·`다른 기기에서 끊음`(개발 제안 수용, PR #171). 규칙 변경 없음 |
+| 2026-11-28 | 근거에 구현 위치 기입. 규칙 변경 없음 |
