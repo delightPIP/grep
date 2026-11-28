@@ -85,5 +85,5 @@ Google 로그인의 리디렉션 주소는 Supabase 주소(`<SUPABASE_URL>/auth/
 
 ## 7. 남은 일
 
-- `/health`는 DB에 닿지 않는다. Supabase 무료 프로젝트의 쉬는 상태를 막으려면 DB 접촉이 필요하다(ADR-0011 결정 6).
+- 없음. `/health`는 DB를 한 번 건드려(`SELECT 1`) 외부 핑이 Supabase 무료 프로젝트의 쉬는 상태도 막는다(ADR-0011 결정 6). DB가 안 돼도 `/health`는 ok를 준다.
 - 이 문서의 Render 화면 이름은 2026-11-28 문서 기준이다.

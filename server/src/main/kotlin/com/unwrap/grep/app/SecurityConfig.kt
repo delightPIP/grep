@@ -6,7 +6,10 @@ import com.unwrap.grep.features.account.domain.AccountService
 import com.unwrap.grep.features.mcp.adapters.http.McpTokenFilter
 import com.unwrap.grep.shared.kernel.ApiError
 import com.unwrap.grep.shared.kernel.ApiErrorCode
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpMethod
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Component
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -113,8 +116,26 @@ private val WEB_STATIC_PATHS = arrayOf("/", "/index.html", "/auth-callback.html"
 
 data class HealthResponse(val status: String)
 
+/** `/health`가 DB를 한 번 건드린다. Supabase 무료 프로젝트가 쉬는 상태로 바뀌지 않게 한다(ADR-0011 결정 6). */
+fun interface DatabasePing {
+	fun ping()
+}
+
+@Component
+class JdbcDatabasePing(private val jdbc: JdbcClient) : DatabasePing {
+	override fun ping() {
+		jdbc.sql("SELECT 1").query(Int::class.java).single()
+	}
+}
+
 @RestController
-class HealthController {
+class HealthController(private val ping: DatabasePing) {
+	private val log = LoggerFactory.getLogger(javaClass)
+
 	@GetMapping("/health")
-	fun health() = HealthResponse(status = "ok")
+	fun health(): HealthResponse {
+		// DB가 잠깐 안 돼도 ok를 준다. 상태 확인이 서버를 다시 띄우면 오히려 연결이 몰린다.
+		runCatching { ping.ping() }.onFailure { log.warn("health DB 확인 실패: {}", it.message) }
+		return HealthResponse(status = "ok")
+	}
 }
