@@ -215,6 +215,7 @@ export function MoleScreen({
       </div>
       {/* 두더지를 누르면 찌르기 동작과 함께 빠른 창을 열고 닫는다(DSK-003 규칙 1). */}
       <div
+        className="gt-desktop-mole-burrow"
         onMouseEnter={() => onHover(true)}
         onMouseLeave={() => onHover(false)}
         onClick={(event) => {
