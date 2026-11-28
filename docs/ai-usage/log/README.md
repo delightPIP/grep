@@ -121,5 +121,7 @@
 | 117 | 2026-11-28 | [#168·#169·#179 웹 폭별 배치와 보관함·설정 화면, 테마 줄, 선택 줄 낱말](117-issue-168-web-layout-archive-settings.md) |
 | 118 | 2026-11-28 | [웹 라운드 4 통합: 보관함·설정 화면과 폭별 배치, 선택 칩 종류, 테마 고르기](118-web-round4-archive-settings-integration.md) |
 | 120 | 2026-11-28 | [Android 터미널이 버리던 피처 줄 40가지를 그리기](120-android-terminal-feature-lines.md) |
+| 121 | 2026-11-28 | [통합: /health DB 접촉, QA 결함 6건, 구조 규칙, 정책 구현 위치](121-integration-health-qa-architecture.md) |
+| 122 | 2026-11-28 | [데스크톱 첫 실험(Tauri 상주 두더지·빠른 창)과 ADR-0019](122-desktop-first-experiment.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
