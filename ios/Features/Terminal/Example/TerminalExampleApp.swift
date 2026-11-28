@@ -18,6 +18,7 @@ enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case picked = "고르기 완료 (선택 2건)"
     case handedOff = "넘기기 완료 (미리보기 · 공유)"
     case handoffConfirm = "넘기기 5건 초과 확인 (23건)"
+    case imports = "가져오기 안내·진행·결과·제안 (#210)"
     case handoffDenied = "넘기기 실패 (클립보드 거부)"
     case guide = "도움말 (명령 16줄)"
     case droppedAndRevived = "버리기 1건 · 되살리기 결과"
@@ -279,6 +280,17 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                 lines: [
                     .prompt("찾기 디자인 | 넘기기"),
                     .handoffConfirm(total: 23),
+                ]
+            ))
+        case .imports:
+            currentScreen?.render(TerminalViewState(
+                itemCount: 131,
+                lines: [
+                    .prompt("가져오기"),
+                    .importPrompt,
+                    .importProgress(done: 40, total: 230),
+                    .importFinished(saved: 180, skipped: 15, failed: 2, overLimit: 30, failedUrls: ["https://old.example/a", "https://old.example/b"]),
+                    .importSuggest(fileName: "bookmarks.html"),
                 ]
             ))
         case .handoffDenied:
