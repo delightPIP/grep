@@ -87,9 +87,19 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f
   .gt-input-field { font-size: 16px; }
 }
 
-/* Dock: 입력줄은 출력 끝에 붙어 함께 스크롤된다(실제 터미널처럼). 출력이 짧으면 창 아래에 둔다. */
+/* Dock: 땅굴·입력줄을 화면 아래에 고정한다(#238 D1, 개발 결정·PO 확인 대기). 출력이 짧으면 창 아래에 둔다.
+   땅굴 영역은 배경이 없어 위로 올린 출력이 두더지·땅 뒤로 비친다. 입력줄은 자기 배경으로, 그 아래 여백은 ::after로 덮는다. */
 .gt-body:has(> .gt-dock) { display: flex; flex-direction: column; }
-.gt-dock { margin-top: auto !important; padding-top: var(--space-3); }
+.gt-dock {
+  position: sticky; bottom: calc(var(--space-4) * -1); margin-top: auto !important; margin-bottom: calc(var(--space-4) * -1);
+  padding-top: var(--space-3); padding-bottom: var(--space-4);
+}
+.gt-dock::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--space-4); background: var(--surface); }
+/* 땅과 입력줄 사이 틈(.gt-block > * + *의 위 여백)도 덮는다. 덮지 않으면 그 틈으로 출력이 비친다. */
+.gt-dock > .gt-dock-line { position: relative; }
+.gt-dock > .gt-dock-line::before {
+  content: ""; position: absolute; left: -1px; right: -1px; bottom: 100%; height: calc(var(--space-1) + 1px); background: var(--surface);
+}
 /* 선택 줄은 입력줄과 함께 아래에 붙는다. */
 .gt-body > .gt-selection:has(+ .gt-dock) { margin-top: auto !important; }
 .gt-body > .gt-selection + .gt-dock { margin-top: 0 !important; }
