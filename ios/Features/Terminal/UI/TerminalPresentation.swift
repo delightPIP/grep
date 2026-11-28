@@ -16,6 +16,8 @@ public struct TerminalPresentation: Equatable, Sendable {
     public let offersSamples: Bool
     /// 터미널 머리 아래 `자료 N건`(COM-009 규칙 5). 건수를 아직 받지 못했으면 nil이고 그 줄을 뺀다.
     public let itemCountLine: String?
+    /// 땅굴 두더지에 틀 동작(#233). core가 아직 정하지 않았으면 nil.
+    public let mole: TerminalMoleCue?
 
     public init(
         title: String = "처음",
@@ -27,7 +29,8 @@ public struct TerminalPresentation: Equatable, Sendable {
         pendingConfirm: TerminalConfirmPrompt? = nil,
         revising: TerminalRevisePresentation? = nil,
         offersSamples: Bool = false,
-        itemCountLine: String? = nil
+        itemCountLine: String? = nil,
+        mole: TerminalMoleCue? = nil
     ) {
         self.title = title
         self.statusText = statusText
@@ -39,6 +42,34 @@ public struct TerminalPresentation: Equatable, Sendable {
         self.revising = revising
         self.offersSamples = offersSamples
         self.itemCountLine = itemCountLine
+        self.mole = mole
+    }
+
+    /// 출력 맨 위에 터미널 머리를 둘지(COM-009 규칙 5, 웹 `TerminalIntro`). 0건 첫 화면(`welcome` 줄)일 때만 뺀다.
+    public var showsIntro: Bool {
+        blocks.first?.lines.first != .welcome
+    }
+}
+
+/// core `Mole`과 같은 모양의 두더지 동작(#233). `seq`가 바뀌면 같은 동작도 다시 튼다.
+public struct TerminalMoleCue: Equatable, Sendable {
+    public enum Action: Hashable, Sendable {
+        /// 찾기 결과가 찍혔다.
+        case seek
+        /// 저장 결과가 찍혔다.
+        case save
+        /// 복사에 성공했다.
+        case handoff
+        /// `✗` 줄이 찍혔다.
+        case error
+    }
+
+    public let action: Action
+    public let seq: Int
+
+    public init(action: Action, seq: Int) {
+        self.action = action
+        self.seq = seq
     }
 }
 

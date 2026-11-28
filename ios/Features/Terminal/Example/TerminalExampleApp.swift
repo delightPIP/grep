@@ -29,6 +29,7 @@ enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case removeTags = "고치기 131 -#가이드 태그 지우기 (실제 입력)"
     case bundles = "묶음 목록·넣기·안 자료·지우기 확인 (#206)"
     case gather = "찾아두기·찾아둔 목록·시점 오류·지우기 확인 (#207)"
+    case mole = "땅굴 두더지 찾기→저장→넘기기→틀림 (#233, 3초마다)"
     case expired = "로그인 만료 이벤트"
 
     var id: String { rawValue }
@@ -94,6 +95,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
     @ObservationIgnored private let parent = TestParentRouter()
     @ObservationIgnored private var currentRouter: (any ViewableRouting)?
     @ObservationIgnored private var currentScreen: (any TerminalViewContract)?
+    @ObservationIgnored private var moleTask: Task<Void, Never>?
 
     func launch(_ scenario: TerminalDemoScenario) {
         stop()
@@ -109,12 +111,33 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
     }
 
     func stop() {
+        moleTask?.cancel()
+        moleTask = nil
         if let router = currentRouter {
             parent.detach(router)
             slot.hide(router.viewControllable)
             currentRouter = nil
         }
         currentScreen = nil
+    }
+
+    /// core가 두더지 동작을 정하는 줄 넷을 3초마다 차례로 그린다(#233). 줄과 같은 동작을 `mole`에 넣는다.
+    private func playMoleTour(items: [ItemSummary]) {
+        let tour: [(TerminalViewState.Line, String, Mole.Action)] = [
+            (.searchResult(query: SearchQuery(text: "결제", words: "결제", tags: []), total: 2, items: items, hasMore: false), "찾기 결제", .seek),
+            (.saved(items[0]), "담기 https://docs.tosspayments.com", .save),
+            (.handedOff(HandoffResult(items: items.map { ItemRef(number: $0.number, title: $0.title) }, charCount: 980, missingSummaryCount: 0, text: "[그렙 넘기기 · 2건]")), "넘기기", .handoff),
+            (.unknownCommand("찻기", suggestion: "찾기"), "찻기 결제", .error),
+        ]
+        moleTask = Task { @MainActor [weak self] in
+            var lines: [TerminalViewState.Line] = []
+            for (seq, entry) in tour.enumerated() {
+                lines += [.prompt(entry.1), entry.0]
+                self?.currentScreen?.render(TerminalViewState(itemCount: 131, lines: lines, mole: Mole(action: entry.2, seq: seq + 1)))
+                try? await Task.sleep(for: .seconds(3))
+                if Task.isCancelled { return }
+            }
+        }
     }
 
     private func apply(_ scenario: TerminalDemoScenario) {
@@ -380,6 +403,8 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                     .savedSearchDeleteConfirm(query: "환불"),
                 ]
             ))
+        case .mole:
+            playMoleTour(items: [readyItem, imageItem])
         case .expired:
             didExpire(input: "찾기 결제")
         }

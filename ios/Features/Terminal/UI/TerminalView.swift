@@ -2,7 +2,7 @@ import SwiftUI
 
 // 터미널 순수 SwiftUI 뷰(ADR-0015).
 // 배치는 `/Users/carti/Desktop/grep-design`의 M1(MobileHome)·M2(MobileKeys)·M3(MobileSearch)·MTopBar·MCommandBar·MList 기준.
-// 블록별 하위 뷰: TerminalTopBar, TerminalLineView, TerminalWelcomeView, TerminalSelectionBar, TerminalCommandBar.
+// 블록별 하위 뷰: TerminalTopBar, TerminalIntroView, TerminalLineView, TerminalWelcomeView, TerminalSelectionBar, TerminalBurrowView, TerminalCommandBar.
 
 public struct TerminalView: View {
     let presentation: TerminalPresentation
@@ -87,9 +87,15 @@ public struct TerminalView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
-                    if presentation.blocks.isEmpty {
-                        welcomeBlock
-                    } else {
+                    if presentation.showsIntro {
+                        TerminalIntroView(
+                            itemCountLine: presentation.itemCountLine,
+                            palette: palette,
+                            onStage: stage,
+                            onSubmit: onSubmit
+                        )
+                    }
+                    if !presentation.blocks.isEmpty {
                         ForEach(presentation.blocks) { block in
                             VStack(alignment: .leading, spacing: 4) {
                                 ForEach(Array(block.lines.enumerated()), id: \.offset) { _, line in
@@ -121,6 +127,11 @@ public struct TerminalView: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
+            // #233 땅굴 두더지. 하늘은 투명해서 위로 올린 출력이 그 뒤로 비친다.
+            // 맨 아래까지 내리면 마지막 줄은 땅굴 위에 놓인다(#187 방식 C 모양, 배경으로 가리지 않음).
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                TerminalBurrowView(cue: presentation.mole)
+            }
             .background(palette.surface)
             .onChange(of: presentation.blocks.count) { _, _ in
                 withAnimation(.easeOut(duration: 0.15)) {

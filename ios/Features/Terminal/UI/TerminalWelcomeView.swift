@@ -11,18 +11,7 @@ struct TerminalWelcomeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 12) {
-                TerminalMoleView(size: 48)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("그렙 ~ $")
-                        .font(.system(size: 28, weight: .bold, design: .monospaced))
-                        .foregroundStyle(palette.prompt)
-                    Text("담기 → 찾기 → 넘기기")
-                        .font(.system(size: 14, design: .monospaced))
-                        .foregroundStyle(palette.inkMuted)
-                }
-            }
+            TerminalHeadBanner(palette: palette)
 
             VStack(alignment: .leading, spacing: 4) {
                 if let itemCountLine {
@@ -138,5 +127,33 @@ struct TerminalWelcomeView: View {
                 .font(.system(size: 14, design: .monospaced))
                 .foregroundStyle(palette.ink)
         }
+    }
+}
+
+/// 첫 화면과 터미널 머리가 같이 쓰는 두더지 머리(MobileHome.dc.html, COM-009 규칙 5): 두더지 옆 `그렙 ~ $`, 한 문장, 표어.
+/// 한 문장·표어는 로그인 화면·웹 `TerminalHead`와 같다.
+struct TerminalHeadBanner: View {
+    let palette: TerminalPalette
+
+    private static let lead = "저장해 둔 링크·캡처·PDF를 찾아 AI 도구에 붙여 넣을 글로 복사"
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            TerminalMoleView(size: 48)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("그렙 ~ $")
+                    .font(.system(size: 28, weight: .bold, design: .monospaced))
+                    .foregroundStyle(palette.prompt)
+                Text(Self.lead)
+                    .font(.system(size: 14, design: .monospaced))
+                    .foregroundStyle(palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("담기 → 찾기 → 넘기기")
+                    .font(.system(size: 14, design: .monospaced))
+                    .foregroundStyle(palette.inkMuted)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

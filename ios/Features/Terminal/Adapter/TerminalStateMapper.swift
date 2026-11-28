@@ -28,8 +28,19 @@ public enum TerminalStateMapper {
                 TerminalRevisePresentation(number: $0.number, title: $0.title, summary: $0.summary)
             },
             offersSamples: state.itemCount == 0,
-            itemCountLine: state.itemCount.map { "자료 \(TerminalTextFormat.groupedCount($0))건" }
+            itemCountLine: state.itemCount.map { "자료 \(TerminalTextFormat.groupedCount($0))건" },
+            mole: state.mole.map { TerminalMoleCue(action: moleAction($0.action), seq: $0.seq) }
         )
+    }
+
+    /// core 두더지 동작을 화면 동작으로(#233). 이름만 옮긴다.
+    private static func moleAction(_ action: Mole.Action) -> TerminalMoleCue.Action {
+        switch action {
+        case .seek: .seek
+        case .save: .save
+        case .handoff: .handoff
+        case .error: .error
+        }
     }
 
     /// 마지막 확인 줄 뒤에 답(명령 줄)도 취소도 없으면 아직 기다리는 것이다(코어 `isWaitingForAnswer`와 같은 기준).
