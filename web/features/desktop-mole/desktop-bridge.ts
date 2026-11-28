@@ -4,13 +4,18 @@
 export type DesktopBridge = {
   /** 마우스를 누른 채로 창을 끌어 옮기기 시작한다. */
   startDragging(): void;
+  /** 빠른 창을 연다(DSK-003). 앱에 `open-quick` 소식을 보낸다. */
+  openQuick(): void;
   /** 앱이 보내는 소식(`clipboard-changed`, `shortcut-failed`)을 듣는다. 듣기를 끝내는 함수를 준다. */
   listen(event: string, handler: (payload: unknown) => void): () => void;
 };
 
 type TauriGlobal = {
   window: { getCurrentWindow(): { startDragging(): Promise<void> } };
-  event: { listen(event: string, handler: (event: { payload: unknown }) => void): Promise<() => void> };
+  event: {
+    listen(event: string, handler: (event: { payload: unknown }) => void): Promise<() => void>;
+    emit(event: string, payload?: unknown): Promise<void>;
+  };
 };
 
 export function tauriDesktopBridge(): DesktopBridge | null {
@@ -19,6 +24,9 @@ export function tauriDesktopBridge(): DesktopBridge | null {
   return {
     startDragging: () => {
       void tauri.window.getCurrentWindow().startDragging();
+    },
+    openQuick: () => {
+      void tauri.event.emit("open-quick");
     },
     listen: (event, handler) => {
       let stopped = false;

@@ -1,6 +1,7 @@
 // 앱 진입점. 피처별 어댑터와 로그인 모듈, 브라우저 포트, 서버 주소를 넘긴다. 조립은 Swift `GrepAppRoot`가 한다.
 import { LoggedInAdapter } from "./features/logged-in/adapter";
 import { LoggedOutAdapter } from "./features/logged-out/adapter";
+import { broadcastRelayChannel } from "./features/desktop-mole/drop-relay";
 import { createBrowserAuthService } from "./auth/supabase-auth";
 import { browserClipboard } from "./support/browser-clipboard";
 import { BrowserFilePort } from "./support/browser-file-port";
@@ -15,7 +16,8 @@ const { exports } = await init();
 const files = new BrowserFilePort();
 exports.startGrepApp(
   new LoggedOutAdapter(),
-  new LoggedInAdapter(files),
+  // 데스크톱 두더지 창이 놓은 것을 넘기는 통로(ADR-0019). 브라우저에서는 보낼 쪽이 없어 쓰이지 않는다.
+  new LoggedInAdapter(files, broadcastRelayChannel()),
   createBrowserAuthService(),
   browserClipboard,
   files,

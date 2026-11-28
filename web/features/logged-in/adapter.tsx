@@ -3,6 +3,7 @@ import { type BridgedLoggedInState, flattenArchiveFilter, toLoggedInState } from
 import { ReactScreen } from "../../support/react-screen";
 import type { LoggedInScreenHandle, LoggedInViewBridge } from "../../support/swift";
 import { applyTheme, readTheme, saveTheme, type Theme } from "../../support/theme-store";
+import { DropReceiver, type RelayChannel } from "../desktop-mole/drop-relay";
 import type { DroppedFile } from "../../support/view-state";
 import { LoggedInView, type LoggedInViewProps } from "./view";
 
@@ -25,18 +26,30 @@ export class LoggedInAdapter implements LoggedInViewBridge {
   /** COM-012 고른 테마. 뷰 상태라 코어를 거치지 않는다. */
   #theme: Theme = readTheme();
   #lastState: BridgedLoggedInState | null = null;
+  #dropChannel: RelayChannel | null;
+  /** 데스크톱 두더지 창이 넘긴 것을 받는 쪽(DSK-002, ADR-0019). 화면이 붙은 뒤 만든다. */
+  #dropReceiver: DropReceiver | null = null;
 
-  constructor(files: FileHolder) {
+  /** [dropChannel]이 있으면 두더지 창이 넘긴 파일·글을 터미널에 놓기·붙여넣기와 같은 코어 경로로 저장한다. */
+  constructor(files: FileHolder, dropChannel: RelayChannel | null = null) {
     this.#files = files;
+    this.#dropChannel = dropChannel;
   }
 
   mount(host: Element, handle: LoggedInScreenHandle): void {
     this.#screen.mount(host, handle);
+    if (this.#dropChannel && !this.#dropReceiver) {
+      this.#dropReceiver = new DropReceiver(this.#dropChannel, {
+        files: (files) => handle.filesDropped(this.#files.hold(files)),
+        text: (text) => handle.pasted(text),
+      });
+    }
   }
 
   render(state: BridgedLoggedInState): void {
     this.#lastState = state;
     const viewState = toLoggedInState(state);
+    this.#dropReceiver?.onLines(viewState.lines);
     this.#screen.render((handle) => (
       <ExtendedLoggedInView
         {...viewState}

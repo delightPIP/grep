@@ -10,7 +10,7 @@ use std::time::Duration;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::NewWindowResponse;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri::{AppHandle, Emitter, Listener, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
@@ -35,6 +35,7 @@ pub fn run() {
             placement::restore_and_track(&handle, &mole);
             let _ = mole.show();
             register_quick_shortcut(&handle);
+            listen_open_quick(&handle);
             build_tray(&handle)?;
             clipboard::watch(handle.clone());
             fullscreen::watch(handle.clone(), MOLE);
@@ -86,6 +87,8 @@ fn build_quick(app: &AppHandle, web: &tauri::Url) -> tauri::Result<()> {
         .inner_size(420.0, 548.0)
         .center()
         .visible(false)
+        // 웹 터미널이 끌어 놓기를 직접 받게 한다. 켜 두면 Tauri가 파일을 먼저 가져가 웹에 놓기 이벤트가 오지 않는다.
+        .disable_drag_drop_handler()
         .on_new_window(|_url, _features| NewWindowResponse::Allow)
         .build()?;
     Ok(())
@@ -100,6 +103,19 @@ fn register_quick_shortcut(app: &AppHandle) {
     });
     if let Err(error) = result {
         let _ = app.emit_to(MOLE, "shortcut-failed", error.to_string());
+    }
+}
+
+/// 두더지 페이지가 `open-quick`을 보내면 빠른 창을 연다(DSK-002 규칙 11의 로그인 버튼, DSK-003).
+fn listen_open_quick(app: &AppHandle) {
+    let handle = app.clone();
+    app.listen_any("open-quick", move |_event| show_quick(&handle));
+}
+
+fn show_quick(app: &AppHandle) {
+    if let Some(quick) = app.get_webview_window(QUICK) {
+        let _ = quick.show();
+        let _ = quick.set_focus();
     }
 }
 

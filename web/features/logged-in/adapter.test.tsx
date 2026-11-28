@@ -3,9 +3,24 @@ import { describe, expect, it, vi } from "vitest";
 import type { LoggedInScreenHandle } from "../../support/swift";
 import type { BridgedLoggedInState } from "../../support/bridge-state";
 import type { DroppedFile } from "../../support/view-state";
+import type { RelayChannel } from "../desktop-mole/drop-relay";
 import { LoggedInAdapter } from "./adapter";
 
-function mountAdapter(held: DroppedFile[] = [], lines: BridgedLoggedInState["lines"] = []) {
+/** 두더지 창 쪽에서 보낸 것처럼 메시지를 넣고, 어댑터가 보낸 답을 모은다. */
+function relayChannel() {
+  const listeners = new Set<(message: unknown) => void>();
+  const sent: unknown[] = [];
+  const channel: RelayChannel = {
+    post: (message) => sent.push(message),
+    listen: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  return { ...channel, sent, send: (message: unknown) => listeners.forEach((listener) => listener(message)) };
+}
+
+function mountAdapter(held: DroppedFile[] = [], lines: BridgedLoggedInState["lines"] = [], dropChannel?: RelayChannel) {
   const handle = {
     inputChanged: vi.fn(),
     submitted: vi.fn(),
@@ -24,7 +39,7 @@ function mountAdapter(held: DroppedFile[] = [], lines: BridgedLoggedInState["lin
   const hold = vi.fn((_files: readonly File[]) => held);
   const host = document.createElement("section");
   document.body.append(host);
-  const adapter = new LoggedInAdapter({ hold });
+  const adapter = new LoggedInAdapter({ hold }, dropChannel);
   adapter.mount(host, handle);
   act(() =>
     adapter.render({ itemCount: 34, lines, input: "", selection: [], processingCount: 0, isOffline: false }),
@@ -118,4 +133,23 @@ describe("터미널 화면 어댑터", () => {
     expect(hold).not.toHaveBeenCalled();
     expect(handle.filesDropped).not.toHaveBeenCalled();
   });
+
+  it("데스크톱두더지가파일과글을넘기면_터미널에놓기·붙여넣기와같은코어경로로넘기는지", () => {
+    // given: 두더지 창이 BroadcastChannel로 보낸 저장 요청(DSK-002, ADR-0019)
+    const held: DroppedFile[] = [{ id: "f1", name: "a.pdf", size: 1 }];
+    const channel = relayChannel();
+    const { handle, hold } = mountAdapter(held, [], channel);
+    const file = new File(["a"], "a.pdf");
+
+    // when
+    channel.send({ type: "save", id: "1", item: { kind: "files", files: [file] } });
+    channel.send({ type: "save", id: "2", item: { kind: "text", text: "https://example.com/a" } });
+
+    // then
+    expect(hold).toHaveBeenCalledWith([file]);
+    expect(handle.filesDropped).toHaveBeenCalledWith(held);
+    expect(handle.pasted).toHaveBeenCalledWith("https://example.com/a");
+    expect(channel.sent).toContainEqual({ type: "ack", id: "1" });
+  });
 });
+

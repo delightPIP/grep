@@ -1,17 +1,19 @@
 // 데스크톱 상주 두더지 창의 화면(DSK-001·002, COM-003, #140). 데스크톱 앱이 이 페이지(`/mole.html`)를 작은 창에 띄운다.
 // 빠른 창과 같은 출처라 로그인 세션을 같이 쓴다. 두더지 그림·동작은 웹 `Burrow` 한 벌이다.
 // 소식은 두더지 위에 잠깐 뜨는 카드로 보인다(시안 D1·D3·D10·D11).
-// shortcut: 첫 실험이라 놓은 것·복사한 것을 저장하지 않는다. 저장과 자료 수는 DSK-002·COM-003 확정 뒤 붙인다.
+// 놓은 것은 [relay]로 빠른 창 코어에 넘겨 저장한다(drop-relay.ts). relay가 없으면(브라우저에서 연 경우) 받은 것만 보인다.
+// shortcut: 복사한 것 담기와 자료 수는 아직 없다. COM-003·DSK-001 규칙 9 구현 때 붙인다.
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { Burrow, type MoleAction } from "../../ui/burrow";
 import type { DesktopBridge } from "./desktop-bridge";
+import type { DropItem, DropResult } from "./drop-relay";
 
 /** DSK-002 로그 카드 3초. */
 const DROP_CARD_MS = 3000;
 /** COM-003 `담기?` 8초. 오류 카드도 같은 시간 둔다. */
 const PROMPT_CARD_MS = 8000;
 
-type Card = { tone: "info" | "ok" | "error"; title: string; detail?: string; action?: string };
+type Card = { tone: "info" | "ok" | "error"; title: string; detail?: string; action?: { label: string; run?: () => void } };
 
 /** 끌어 오는 중에는 내용을 읽을 수 없고 형식(types)만 보인다(DSK-002 규칙 2). */
 function kindOf(types: readonly string[]): string {
@@ -31,12 +33,38 @@ function dropCard(data: DataTransfer): Card {
   return { tone: "ok", title: "✓ 받음 1건", detail: `글: ${data.getData("text/plain").slice(0, 40)}` };
 }
 
+/** 놓은 것을 코어에 넘길 꼴로. 링크는 첫 줄만, 글은 그대로 붙여넣기처럼 넘긴다. */
+function dropItem(data: DataTransfer): DropItem {
+  if (data.files.length > 0) return { kind: "files", files: [...data.files] };
+  const link = data.getData("text/uri-list");
+  return { kind: "text", text: link ? link.split("\n")[0] : data.getData("text/plain") };
+}
+
+/** ✗가 있으면 저절로 닫지 않는다(DSK-002 규칙 8). */
+function resultCard(result: Extract<DropResult, { kind: "done" }>): Card {
+  const extra = [
+    result.already > 0 ? `이미 저장됨 ${result.already}` : null,
+    result.inTrash > 0 ? `휴지통에 있음 ${result.inTrash}` : null,
+  ].filter(Boolean);
+  if (result.failed > 0) {
+    const detail = [result.saved > 0 ? `저장됨 ${result.saved}` : null, ...extra, "이유는 빠른 창에서"].filter(Boolean).join(" · ");
+    return { tone: "error", title: `✗ 저장 안 됨 ${result.failed}건`, detail, action: { label: "닫기" } };
+  }
+  return { tone: "ok", title: `✓ 저장됨 ${result.saved}건`, detail: extra.length > 0 ? extra.join(" · ") : undefined };
+}
+
 /** 비밀번호 관리자처럼 기록하지 않음 표시가 붙은 복사는 묻지 않는다(COM-003 규칙 4). */
 function isExcluded(payload: unknown): boolean {
   return typeof payload === "object" && payload !== null && (payload as { excluded?: unknown }).excluded === true;
 }
 
-export function MoleScreen({ desktop = null }: { desktop?: DesktopBridge | null }) {
+export function MoleScreen({
+  desktop = null,
+  relay = null,
+}: {
+  desktop?: DesktopBridge | null;
+  relay?: ((item: DropItem) => Promise<DropResult>) | null;
+}) {
   const [action, setAction] = useState<MoleAction>("idle");
   const [actionKey, setActionKey] = useState(0);
   const [card, setCard] = useState<Card | null>(null);
@@ -60,7 +88,7 @@ export function MoleScreen({ desktop = null }: { desktop?: DesktopBridge | null 
     if (!desktop) return;
     const stops = [
       desktop.listen("clipboard-changed", (payload) => {
-        if (!isExcluded(payload)) show({ tone: "info", title: "복사한 것 담기?", action: "담기" }, PROMPT_CARD_MS);
+        if (!isExcluded(payload)) show({ tone: "info", title: "복사한 것 담기?", action: { label: "담기" } }, PROMPT_CARD_MS);
       }),
       desktop.listen("shortcut-failed", (payload) =>
         show({ tone: "error", title: "✗ 단축키를 쓰지 못함", detail: String(payload) }, PROMPT_CARD_MS),
@@ -104,8 +132,26 @@ export function MoleScreen({ desktop = null }: { desktop?: DesktopBridge | null 
   function onDrop(event: DragEvent) {
     event.preventDefault();
     depth.current = 0;
-    show(dropCard(event.dataTransfer), DROP_CARD_MS);
     act("save");
+    if (!relay) {
+      show(dropCard(event.dataTransfer), DROP_CARD_MS);
+      return;
+    }
+    show({ tone: "info", title: "저장 중…" });
+    void relay(dropItem(event.dataTransfer)).then((result) => {
+      if (result.kind === "unavailable") {
+        show({
+          tone: "error",
+          title: "✗ 저장 안 됨: 로그인 안 됨",
+          action: { label: "빠른 창 열기", run: () => desktop?.openQuick() },
+        });
+        act("error");
+        return;
+      }
+      const next = resultCard(result);
+      show(next, next.tone === "error" ? undefined : DROP_CARD_MS);
+      if (next.tone === "error") act("error");
+    });
   }
 
   return (
@@ -123,8 +169,15 @@ export function MoleScreen({ desktop = null }: { desktop?: DesktopBridge | null 
             <strong>{card.title}</strong>
             {card.detail && <span>{card.detail}</span>}
             {card.action && (
-              <button type="button" className="gt-desktop-mole-card-action">
-                {card.action}
+              <button
+                type="button"
+                className="gt-desktop-mole-card-action"
+                onClick={() => {
+                  card.action?.run?.();
+                  show(null);
+                }}
+              >
+                {card.action.label}
               </button>
             )}
           </div>
