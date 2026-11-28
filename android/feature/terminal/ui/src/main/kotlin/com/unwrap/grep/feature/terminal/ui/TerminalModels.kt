@@ -41,13 +41,24 @@ data class TerminalGuideRowUi(
     val description: String,
 )
 
-/** 누르는 명령 칩. 명령이 빈칸으로 끝나면(`고르기 `) 입력줄에 채우고, 아니면 바로 실행한다(MOB-002). */
+/**
+ * 누르는 명령 칩. 명령이 빈칸으로 끝나면(`고르기 `) 입력줄에 채우고, 아니면 바로 실행한다(MOB-002).
+ * `stagesOnly`면 늘 입력줄에 찍기만 한다(오타 제안: 엔터로 실행하는 것은 core가 맡는다).
+ */
 data class TerminalChipUi(
     val label: String,
     val command: String,
+    val stagesOnly: Boolean = false,
 ) {
-    val submitsImmediately: Boolean get() = !command.endsWith(" ")
+    val submitsImmediately: Boolean get() = !stagesOnly && !command.endsWith(" ")
 }
+
+/** `고치기 <번호>` 편집 칸(core `Revising`, commands 3절 고치기). */
+data class TerminalReviseUi(
+    val number: Int,
+    val title: String,
+    val summary: String,
+)
 
 /** 자세히 보기 한 줄: 이름표 칸과 값 칸(ARC-011 규칙 6). 값 대신 칩이나 링크를 둘 수 있다. */
 data class TerminalDetailRowUi(
@@ -182,6 +193,8 @@ data class TerminalUiState(
     val blocks: List<TerminalBlockUi> = emptyList(),
     /** 땅굴 두더지에 틀 동작(#234). core가 아직 정하지 않았으면 null. */
     val mole: TerminalMoleCue? = null,
+    /** 열린 `고치기` 편집 칸. 없으면 null. */
+    val revising: TerminalReviseUi? = null,
 ) {
     /** 출력 맨 위에 터미널 머리를 둘지(COM-009 규칙 5, 웹 `TerminalIntro`). 0건 첫 화면(`welcome` 줄)일 때만 뺀다. */
     val showsIntro: Boolean

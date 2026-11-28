@@ -44,6 +44,21 @@ public final class TerminalScreenHandle: Sendable {
         MainActor.assumeIsolated { screen?.send(.moreRequested) }
     }
 
+    /// 0건 첫 화면의 `샘플 8건으로 해 보기`(ARC-010).
+    public func requestSamples() {
+        MainActor.assumeIsolated { screen?.send(.samplesRequested) }
+    }
+
+    /// `고치기` 편집 칸의 저장.
+    public func submitRevise(number: Int32, title: String, summary: String) {
+        MainActor.assumeIsolated { screen?.send(.reviseSubmitted(number: Int(number), title: title, summary: summary)) }
+    }
+
+    /// `고치기` 편집 칸의 취소.
+    public func cancelRevise() {
+        MainActor.assumeIsolated { screen?.send(.reviseCancelled) }
+    }
+
     @MainActor private var screen: TerminalAndroidScreen? {
         controller?.screen(id: screenID, as: TerminalAndroidScreen.self)
     }

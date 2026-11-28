@@ -72,6 +72,7 @@ enum class TerminalDemoScenario(val rawValue: String, val label: String) {
     BUNDLE_LINES("bundleLines", "묶음·찾아두기 줄"),
     DETAIL_LINES("detailLines", "자세히 보기·연결·가져오기 줄"),
     MOLE_TOUR("moleTour", "땅굴 두더지 찾기→저장→넘기기→틀림 (3초마다)"),
+    LINE_VALUES("lineValues", "오타 제안·시점·뜻 가까운 자료·찾아두기 칩·고치기 칸"),
 }
 
 class TerminalDemoViewModel : ViewModel() {

@@ -200,6 +200,12 @@ extension DemoTerminalInteractor {
             return TerminalViewState(itemCount: 23, lines: detailLines)
         case .moleTour:
             return TerminalViewState(itemCount: 131)
+        case .lineValues:
+            return TerminalViewState(
+                itemCount: 23,
+                lines: lineValues,
+                revising: Revising(number: 131, title: sampleItems[0].title, summary: "웹훅 실패 시 재시도 간격 정리")
+            )
         }
     }
 
@@ -223,6 +229,37 @@ extension DemoTerminalInteractor {
                 .handoff
             ),
             (.unknownCommand("찻기", suggestion: "찾기 결제"), "찻기 결제", .error),
+        ]
+    }
+
+    /// #218: core가 보내는데 Android가 버리던 값(오타 제안·시점·뜻이 가까운 자료·찾아두기 칩).
+    static var lineValues: [TerminalViewState.Line] {
+        let lastWeek = Period(label: "지난주", from: "2026-11-16T15:00:00Z", to: "2026-11-23T15:00:00Z")
+        let lastMonth = Period(label: "지난달", from: "2026-09-30T15:00:00Z", to: "2026-10-31T15:00:00Z")
+        let items = Array(sampleItems.prefix(2))
+        return [
+            .prompt("찻기 결제"),
+            .unknownCommand("찻기", suggestion: "찾기 결제"),
+            .prompt("찾기 결제"),
+            .searchResult(query: SearchQuery(text: "결제", words: "결제", tags: []), total: 12, items: items, hasMore: true),
+            .prompt("찾기 결제 지난주"),
+            .searchResult(
+                query: SearchQuery(text: "결제 지난주", words: "결제", tags: []),
+                total: 2,
+                items: items,
+                hasMore: false,
+                period: lastWeek
+            ),
+            .prompt("최근 지난주"),
+            .recentList(items: items, hasMore: false, total: 2, period: lastWeek),
+            .prompt("찾기 쿠버네티스 지난달"),
+            .noResults(
+                query: SearchQuery(text: "쿠버네티스 지난달", words: "쿠버네티스", tags: []),
+                recent: items,
+                period: lastMonth,
+                related: [sampleItems[1]]
+            ),
+            .prompt("고치기 131"),
         ]
     }
 

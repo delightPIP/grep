@@ -6,6 +6,7 @@ import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi
 import com.unwrap.grep.feature.terminal.ui.TerminalFormat
 import com.unwrap.grep.feature.terminal.ui.TerminalMoleAction
 import com.unwrap.grep.feature.terminal.ui.TerminalMoleCue
+import com.unwrap.grep.feature.terminal.ui.TerminalReviseUi
 import com.unwrap.grep.feature.terminal.ui.TerminalTone
 import com.unwrap.grep.feature.terminal.ui.TerminalUiState
 import org.json.JSONArray
@@ -45,7 +46,8 @@ internal fun decodeTerminalState(jsonString: String): TerminalUiState {
         if (kind == "unknownCommand") {
             current.failed = true
         }
-        current.entries += decodeLineEntries(line, pickedNumbers, limits)
+        if (kind == "searchSaved") current.hasSearchSaved = true
+        current.entries += decodeLineEntries(line, pickedNumbers, limits, current.hasSearchSaved)
     }
 
     return TerminalUiState(
@@ -62,6 +64,9 @@ internal fun decodeTerminalState(jsonString: String): TerminalUiState {
         selection = selection,
         blocks = blocks.map { TerminalBlockUi(it.id, it.prompt, it.failed, it.entries) },
         mole = decodeMole(root.optJSONObject("mole")),
+        revising = root.optJSONObject("revising")?.let {
+            TerminalReviseUi(number = it.optInt("number"), title = it.optString("title"), summary = it.optString("summary"))
+        },
     )
 }
 
@@ -82,15 +87,19 @@ private class MutableBlock(
     val id: String,
     val prompt: String?,
     var failed: Boolean = false,
+    /** 같은 블록에 찾아두기 결과가 있다. 뒤따르는 찾기 결과는 이미 찾아둔 검색어다(웹 `savedInBlock`). */
+    var hasSearchSaved: Boolean = false,
     val entries: MutableList<TerminalEntryUi> = mutableListOf(),
 )
 
-private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>, limits: TerminalLimits): List<TerminalEntryUi> {
+private fun decodeLineEntries(
+    line: JSONObject,
+    pickedNumbers: Set<Int>,
+    limits: TerminalLimits,
+    savedInBlock: Boolean,
+): List<TerminalEntryUi> {
     return when (line.optString("kind")) {
-        "unknownCommand" -> {
-            val name = line.optString("name", "")
-            listOf(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "없는 명령:", " $name"))
-        }
+        "unknownCommand" -> unknownCommandEntries(line)
         "missingArgument" -> {
             val message = when (line.optString("command")) {
                 "keep" -> "저장할 것 없음  예: 담기 https://…"
@@ -185,29 +194,9 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>, limits:
                 }
             }
         }
-        "recentList" -> {
-            val items = decodeItemRows(line.optJSONArray("items"), pickedNumbers)
-            val hasMore = line.optBoolean("hasMore", false)
-            listOf(TerminalEntryUi.ItemList(header = null, items = items, hasMore = hasMore))
-        }
-        "searchResult" -> {
-            val total = line.optInt("total", 0)
-            val items = decodeItemRows(line.optJSONArray("items"), pickedNumbers)
-            val hasMore = line.optBoolean("hasMore", false)
-            val header = if (items.size < total) "${total}건 중 ${items.size}건" else "${total}건"
-            listOf(TerminalEntryUi.ItemList(header = header, items = items, hasMore = hasMore))
-        }
-        "noResults" -> {
-            val queryText = line.optJSONObject("query")?.optString("text").orEmpty()
-            val recent = decodeItemRows(line.optJSONArray("recent"), pickedNumbers)
-            buildList {
-                add(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "0건: \"$queryText\""))
-                if (recent.isNotEmpty()) {
-                    add(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "최근 저장 ${recent.size}건 (검색 결과 아님)"))
-                    add(TerminalEntryUi.ItemList(header = null, items = recent, hasMore = false))
-                }
-            }
-        }
+        "recentList" -> recentListEntries(line, pickedNumbers)
+        "searchResult" -> searchResultEntries(line, pickedNumbers, savedInBlock)
+        "noResults" -> noResultsEntries(line, pickedNumbers)
         "picked" -> {
             val refs = decodeItemRefs(line.optJSONArray("items"))
             val titles = refs.joinToString(" · ") { it.title }

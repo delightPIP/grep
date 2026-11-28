@@ -83,7 +83,15 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
             runDemoCommand(text)
         case .moreRequested:
             state.lines.append(.recentList(items: [Self.sampleItems[2]], hasMore: false))
-        case .samplesRequested, .reviseSubmitted, .reviseCancelled, .filesDropped:
+        case .samplesRequested:
+            onEvent("samplesRequested")
+        case .reviseSubmitted(let number, let title, let summary):
+            state = state.with(revising: nil)
+            onEvent("reviseSubmitted(\(number), \"\(title)\", \"\(summary)\")")
+        case .reviseCancelled:
+            state = state.with(revising: nil)
+            onEvent("reviseCancelled")
+        case .filesDropped:
             break
         }
         presenter.render(state)

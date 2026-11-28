@@ -41,6 +41,9 @@ fun TerminalView(
     onMoreRequested: () -> Unit,
     scrollToBottomTrigger: Int = 0,
     modifier: Modifier = Modifier,
+    onRequestSamples: () -> Unit = {},
+    onReviseSubmit: (number: Int, title: String, summary: String) -> Unit = { _, _, _ -> },
+    onReviseCancel: () -> Unit = {},
 ) {
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -110,7 +113,14 @@ fun TerminalView(
                         onPrefill = focusWithInput,
                         onMoreRequested = onMoreRequested,
                         onShare = shareText,
+                        onRequestSamples = onRequestSamples,
                     )
+                }
+                // `고치기 <번호>`: 출력 맨 끝에 편집 칸을 연다(웹 `ReviseForm`).
+                state.revising?.let { revising ->
+                    item(key = "revise_${revising.number}") {
+                        TerminalReviseForm(revising = revising, onSubmit = onReviseSubmit, onCancel = onReviseCancel)
+                    }
                 }
             }
             TerminalBurrow(cue = state.mole, modifier = Modifier.align(Alignment.BottomCenter))

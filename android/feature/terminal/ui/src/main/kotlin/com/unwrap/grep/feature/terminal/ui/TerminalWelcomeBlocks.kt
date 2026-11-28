@@ -34,11 +34,21 @@ internal fun WelcomeBlock(
     onDismissShareGuide: () -> Unit,
     onSubmit: (String) -> Unit,
     onPrefill: (String) -> Unit,
+    onRequestSamples: () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         TerminalHeadBanner()
 
         TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "자료 0건"))
+        // ARC-010 규칙 2: 누르면 바로 샘플을 저장한다. 두 번 눌러도 한 번만 저장하는 것(규칙 7)은 core·서버가 지킨다.
+        TerminalChipLine(
+            line = TerminalEntryUi.ChipLine(
+                prefix = "→ ",
+                chips = listOf(TerminalChipUi(label = "샘플 8건으로 해 보기", command = SAMPLES_CHIP)),
+                suffix = " 또는 아래에 링크 붙여 넣기",
+            ),
+            onChip = { onRequestSamples() },
+        )
         TerminalTextLine(
             TerminalEntryUi.TextLine(
                 TerminalTone.MUTED,
@@ -233,3 +243,6 @@ internal fun TerminalHeadBanner() {
         }
     }
 }
+
+/** 샘플 칩은 명령이 아니라 core 동작(`samplesRequested`)을 부른다. 칩 모양을 같이 쓰려고 둔 표식이다. */
+private const val SAMPLES_CHIP = "샘플"

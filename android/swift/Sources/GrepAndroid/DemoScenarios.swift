@@ -37,4 +37,6 @@ public enum DemoTerminalScenario: String, CaseIterable, Sendable {
     case detailLines
     /// #234 땅굴 두더지: 찾기→저장→넘기기→틀림 줄을 3초마다 차례로 그린다(iOS Example `playMoleTour`와 같다).
     case moleTour
+    /// #218 오타 제안·시점 머리·뜻이 가까운 자료·찾아두기 칩과 `고치기` 편집 칸.
+    case lineValues
 }

@@ -26,6 +26,7 @@ internal fun TerminalBlockItem(
     onPrefill: (String) -> Unit,
     onMoreRequested: () -> Unit,
     onShare: (String) -> Unit,
+    onRequestSamples: () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (block.prompt != null) {
@@ -88,6 +89,7 @@ internal fun TerminalBlockItem(
                     onDismissShareGuide = onDismissShareGuide,
                     onSubmit = onSubmit,
                     onPrefill = onPrefill,
+                    onRequestSamples = onRequestSamples,
                 )
                 is TerminalEntryUi.PlainLine -> TerminalPlainLine(entry)
                 is TerminalEntryUi.ChipLine -> TerminalChipLine(
