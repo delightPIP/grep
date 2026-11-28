@@ -2,6 +2,24 @@ import Foundation
 import GrepCore
 import GrepData
 
+/// 휴지통 요청 실패 이유(COM-010). 보관함 목록은 core `Archive` RIB이 받으므로 지금은 휴지통만 쓴다.
+public enum ArchiveLoadFailure: Equatable, Sendable {
+    case disconnected
+    case timedOut
+    case serverError
+}
+
+extension ArchiveLoadFailure {
+    /// 코어 명령 실패 이유를 휴지통 실패 이유로. 휴지통에는 클립보드가 없다.
+    init(_ reason: CommandFailure) {
+        switch reason {
+        case .disconnected: self = .disconnected
+        case .timedOut: self = .timedOut
+        case .serverError, .clipboardDenied: self = .serverError
+        }
+    }
+}
+
 /// 휴지통 한 줄(api `TrashItem`). `daysLeft`는 영구 삭제까지 남은 날(ARC-008 규칙 10).
 public struct TrashListEntry: Equatable, Sendable, Decodable {
     public let item: ItemSummary

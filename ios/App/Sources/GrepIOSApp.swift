@@ -1,7 +1,9 @@
+import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
 import FeatureLoggedOutAdapter
 import FeatureLoggedOutInterface
+import FeatureSettingsInterface
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import Foundation
@@ -42,17 +44,21 @@ final class RootScreen: RootViewControllable, SwiftUIRenderable {
 }
 
 /// 피처 어댑터 모듈의 팩토리를 모아 `GrepAppViewFactory`를 채운다.
+/// 보관함·설정 RIB의 뷰는 `LoggedInTabsComposer`가 만들어 하단 탭에 잇는다(#203).
 @MainActor
 final class AppViewFactory: GrepAppViewFactory {
     private let loggedOut = LoggedOutScreenFactory()
+    private let tabs = LoggedInTabsComposer()
     private let terminal: TerminalScreenFactory
 
     init(authService: any AuthService, httpTransport: any HTTPTransport) {
+        let tabs = tabs
         self.terminal = TerminalScreenFactory { terminalView, context in
             AnyView(
                 LoggedInTabWrapper(
                     authService: authService,
                     httpTransport: httpTransport,
+                    tabs: tabs,
                     context: context,
                     terminalView: terminalView
                 )
@@ -63,10 +69,13 @@ final class AppViewFactory: GrepAppViewFactory {
     func makeRootView() -> RootScreen { RootScreen() }
     func makeLoggedOutView() -> any LoggedOutViewContract { loggedOut.makeLoggedOutView() }
     func makeTerminalView() -> any TerminalViewContract { terminal.makeTerminalView() }
+    func makeArchiveView() -> any ArchiveViewContract { tabs.makeArchiveView() }
+    func makeSettingsView() -> any SettingsViewContract { tabs.makeSettingsView() }
 }
 
 /// 터미널 화면을 하단 탭 컨테이너(MOB-001)로 감싸고 보관함·설정 탭을 연결한다.
 private struct LoggedInTabWrapper: View {
+    let tabs: LoggedInTabsComposer
     let context: TerminalHostContext
     let terminalView: AnyView
     @State private var model: LoggedInTabsModel
@@ -75,28 +84,29 @@ private struct LoggedInTabWrapper: View {
     init(
         authService: any AuthService,
         httpTransport: any HTTPTransport,
+        tabs: LoggedInTabsComposer,
         context: TerminalHostContext,
         terminalView: AnyView
     ) {
+        self.tabs = tabs
         self.context = context
         self.terminalView = terminalView
-        let loader = HTTPArchiveItemLoader(authService: authService, httpTransport: httpTransport)
         let sendCommand = context.sendCommand
-        self._model = State(
-            initialValue: LoggedInTabsModel(
-                archiveLoader: loader,
-                onSignOut: { sendCommand("로그아웃") },
-                // 설정 시트에서 이미 확인했으므로 코어 확인(`로그아웃 모든기기`)에 실행 낱말로 바로 답한다(COM-007).
-                onSignOutEverywhere: {
-                    sendCommand("로그아웃 모든기기")
-                    sendCommand("로그아웃")
-                },
-                onPickItem: { number in sendCommand("고르기 \(number)") },
-                // 보관함의 빼기·해제도 터미널 선택을 바꾸는 명령으로 기록한다(commands 3절 고르기).
-                onUnpickItem: { number in sendCommand("고르기 빼기 \(number)") },
-                onClearPicked: { sendCommand("고르기 비우기") }
-            )
+        let model = LoggedInTabsModel(
+            onArchiveAction: { [weak tabs] action in tabs?.sendArchive(action) },
+            onSettingsAction: { [weak tabs] action in tabs?.sendSettings(action) },
+            onSignOut: { sendCommand("로그아웃") },
+            // 설정 시트에서 이미 확인했으므로 코어 확인(`로그아웃 모든기기`)에 실행 낱말로 바로 답한다(COM-007).
+            onSignOutEverywhere: {
+                sendCommand("로그아웃 모든기기")
+                sendCommand("로그아웃")
+            },
+            onPickItem: { number in sendCommand("고르기 \(number)") },
+            // 보관함의 빼기·해제도 터미널 선택을 바꾸는 명령으로 기록한다(commands 3절 고르기).
+            onUnpickItem: { number in sendCommand("고르기 빼기 \(number)") },
+            onClearPicked: { sendCommand("고르기 비우기") }
         )
+        self._model = State(initialValue: model)
         self._trashModel = State(
             initialValue: TrashScreenModel(client: HTTPTrashClient(authService: authService, httpTransport: httpTransport))
         )
@@ -111,6 +121,8 @@ private struct LoggedInTabWrapper: View {
             terminalView
         }
         .onAppear {
+            // init은 여러 번 불릴 수 있어 @State가 쥔 모델을 여기서 붙인다.
+            tabs.attach(model)
             model.updateTerminalContext(itemCount: context.itemCount, pickedNumbers: context.pickedNumbers)
         }
         .onChange(of: context.itemCount) { _, newValue in

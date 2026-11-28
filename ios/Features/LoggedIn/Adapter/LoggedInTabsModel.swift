@@ -3,11 +3,17 @@ import Foundation
 import GrepCore
 import Observation
 
-/// 하단 탭 3개(터미널·보관함·설정)의 상태와 보관함 로드·설정 로그아웃을 관리한다(MOB-001).
+import FeatureArchiveInterface
+import FeatureLoggedInUI
+import FeatureSettingsInterface
+import Foundation
+import GrepCore
+import Observation
+
+/// 하단 탭 3개(터미널·보관함·설정)의 상태를 관리한다(MOB-001).
+/// 보관함·설정 내용은 core `Archive`·`Settings` RIB 상태를 받아 그리고, 탭의 동작은 그 RIB에 보낸다(#203, ADR-0017).
 @MainActor @Observable
 public final class LoggedInTabsModel {
-    public static let defaultPageLimit = 20
-
     /// MOB-001 규칙 3: 앱을 열면 늘 터미널 탭에서 시작한다.
     public var selectedTab: LoggedInTab
     public private(set) var archivePresentation: ArchivePresentation
@@ -21,41 +27,41 @@ public final class LoggedInTabsModel {
         selectedTab == .archive && archivePresentation.pickedCount > 0
     }
 
-    @ObservationIgnored private let archiveLoader: any ArchiveItemLoader
-    @ObservationIgnored private let pageLimit: Int
+    @ObservationIgnored private let onArchiveAction: @MainActor (ArchiveViewAction) -> Void
+    @ObservationIgnored private let onSettingsAction: @MainActor (SettingsViewAction) -> Void
     @ObservationIgnored private let onSignOut: @MainActor () -> Void
     @ObservationIgnored private let onSignOutEverywhere: (@MainActor () -> Void)?
     @ObservationIgnored private let onPickItem: (@MainActor (Int) -> Void)?
     @ObservationIgnored private let onUnpickItem: (@MainActor (Int) -> Void)?
     @ObservationIgnored private let onClearPicked: (@MainActor () -> Void)?
-    @ObservationIgnored private let onSessionExpired: (@MainActor () -> Void)?
 
-    @ObservationIgnored private var rawItems: [ItemSummary] = []
-    @ObservationIgnored private var nextCursor: String?
-    @ObservationIgnored private var hasLoadedArchive = false
+    /// core가 마지막으로 준 보관함 상태. 처음 열기 전이면 nil.
+    @ObservationIgnored private var archive: ArchiveState?
     @ObservationIgnored private var itemCount: Int?
+    /// 지금 받는 중인 것이 `더 보기`인지. core 상태만으로는 다시 받기와 구별되지 않는다.
+    @ObservationIgnored private var isLoadingMoreRequested = false
+    /// 당겨서 새로 고침이 core의 받기가 끝나길 기다리는 곳.
+    @ObservationIgnored private var refreshWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     @ObservationIgnored private var pickedNumbers: Set<Int> = []
 
     public init(
-        archiveLoader: any ArchiveItemLoader,
         initialTab: LoggedInTab = .terminal,
-        pageLimit: Int = LoggedInTabsModel.defaultPageLimit,
+        onArchiveAction: @escaping @MainActor (ArchiveViewAction) -> Void = { _ in },
+        onSettingsAction: @escaping @MainActor (SettingsViewAction) -> Void = { _ in },
         onSignOut: @escaping @MainActor () -> Void,
         onSignOutEverywhere: (@MainActor () -> Void)? = nil,
         onPickItem: (@MainActor (Int) -> Void)? = nil,
         onUnpickItem: (@MainActor (Int) -> Void)? = nil,
-        onClearPicked: (@MainActor () -> Void)? = nil,
-        onSessionExpired: (@MainActor () -> Void)? = nil
+        onClearPicked: (@MainActor () -> Void)? = nil
     ) {
-        self.archiveLoader = archiveLoader
         self.selectedTab = initialTab
-        self.pageLimit = pageLimit
+        self.onArchiveAction = onArchiveAction
+        self.onSettingsAction = onSettingsAction
         self.onSignOut = onSignOut
         self.onSignOutEverywhere = onSignOutEverywhere
         self.onPickItem = onPickItem
         self.onUnpickItem = onUnpickItem
         self.onClearPicked = onClearPicked
-        self.onSessionExpired = onSessionExpired
         self.archivePresentation = ArchivePresentation()
         self.settingsPresentation = SettingsPresentation(canSignOutEverywhere: onSignOutEverywhere != nil)
     }
@@ -69,60 +75,61 @@ public final class LoggedInTabsModel {
         }
     }
 
-    public func loadArchiveIfNeeded() async {
-        guard !hasLoadedArchive, !archivePresentation.isLoading else { return }
-        await refreshArchive()
+    // MARK: core → 탭
+
+    public func showArchive(_ state: ArchiveState?) {
+        archive = state
+        rebuildArchivePresentation()
+        if state?.status != .loading {
+            isLoadingMoreRequested = false
+            resumeRefreshWaiters()
+        }
     }
 
+    public func showSettings(_ state: SettingsState?) {
+        var presentation = settingsPresentation
+        presentation.accountLabel = state?.account.map { "\(Self.providerLabel($0.authProvider)) 계정" }
+        presentation.accountDetail = state?.account.map { "자료 \($0.itemCount)" }
+        settingsPresentation = presentation
+    }
+
+    // MARK: 탭 → core
+
+    /// 보관함 탭을 열었다. 보던 조건의 첫 쪽을 다시 받는다.
+    public func openArchive() {
+        isLoadingMoreRequested = false
+        onArchiveAction(.open)
+    }
+
+    /// 당겨서 새로 고침·`다시 시도`. 보관함을 연 것과 같고, core가 다 받을 때까지 기다린다(당김 표시를 붙들어 둔다).
     public func refreshArchive() async {
-        guard !archivePresentation.isLoading else { return }
-        archivePresentation.isLoading = true
-        archivePresentation.errorMessage = nil
-
-        let outcome = await archiveLoader.loadPage(limit: pageLimit, cursor: nil)
-        archivePresentation.isLoading = false
-
-        switch outcome {
-        case .page(let items, let cursor):
-            hasLoadedArchive = true
-            rawItems = items
-            nextCursor = cursor
-            archivePresentation.errorMessage = nil
-            rebuildArchivePresentation()
-        case .sessionExpired:
-            onSessionExpired?()
-        case .failed(let reason):
-            archivePresentation.errorMessage = ArchiveItemMapper.errorMessage(reason)
-            rebuildArchivePresentation()
-        case .cancelled:
-            break
+        openArchive()
+        guard archive?.status == .loading else { return }
+        let id = UUID()
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                refreshWaiters[id] = continuation
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.resumeRefreshWaiter(id) }
         }
     }
 
-    public func loadMoreArchive() async {
-        guard let cursor = nextCursor, !archivePresentation.isLoading, !archivePresentation.isLoadingMore else { return }
-        archivePresentation.isLoadingMore = true
-        archivePresentation.errorMessage = nil
+    /// 목록 맨 아래 `더 보기`.
+    public func loadMoreArchive() {
+        isLoadingMoreRequested = true
+        onArchiveAction(.more)
+    }
 
-        let outcome = await archiveLoader.loadPage(limit: pageLimit, cursor: cursor)
-        archivePresentation.isLoadingMore = false
+    /// 거를 것을 골랐다(구역은 #213이 그린다).
+    public func selectArchiveFilter(_ filter: ArchiveFilter) {
+        isLoadingMoreRequested = false
+        onArchiveAction(.select(filter))
+    }
 
-        switch outcome {
-        case .page(let items, let next):
-            let existingNumbers = Set(rawItems.map(\.number))
-            let appended = items.filter { !existingNumbers.contains($0.number) }
-            rawItems.append(contentsOf: appended)
-            nextCursor = next
-            archivePresentation.errorMessage = nil
-            rebuildArchivePresentation()
-        case .sessionExpired:
-            onSessionExpired?()
-        case .failed(let reason):
-            archivePresentation.errorMessage = ArchiveItemMapper.errorMessage(reason)
-            rebuildArchivePresentation()
-        case .cancelled:
-            break
-        }
+    /// 설정 탭을 열었다. 계정과 AI 도구 연결을 받는다.
+    public func openSettings() {
+        onSettingsAction(.open)
     }
 
     public func requestSignOut() {
@@ -173,17 +180,20 @@ public final class LoggedInTabsModel {
     }
 
     private func rebuildArchivePresentation() {
-        let rows = rawItems.map { ArchiveItemMapper.mapRow($0, isPicked: pickedNumbers.contains($0.number)) }
+        let items = archive?.items ?? []
+        let isLoading = archive?.status == .loading
+        let isLoadingMore = isLoading && isLoadingMoreRequested && !items.isEmpty
+        let rows = items.map { ArchiveItemMapper.mapRow($0, isPicked: pickedNumbers.contains($0.number)) }
         // ARC-003 규칙 14: `PDF 25 · 글 12 · example.com 3`.
-        let pickedSummary = rawItems.filter { pickedNumbers.contains($0.number) }
+        let pickedSummary = items.filter { pickedNumbers.contains($0.number) }
             .map(ArchiveItemMapper.pickTag)
             .joined(separator: " · ")
 
         let statusText: String
         if let itemCount {
             statusText = "자료 \(itemCount)"
-        } else if hasLoadedArchive {
-            statusText = nextCursor == nil ? "자료 \(rows.count)" : "자료 \(rows.count)+"
+        } else if let archive, archive.status == .idle || !items.isEmpty {
+            statusText = archive.hasMore ? "자료 \(rows.count)+" : "자료 \(rows.count)"
         } else {
             statusText = "자료"
         }
@@ -193,10 +203,28 @@ public final class LoggedInTabsModel {
             items: rows,
             pickedCount: pickedNumbers.count,
             pickedSummary: pickedSummary.isEmpty ? "\(pickedNumbers.count)건 선택됨" : pickedSummary,
-            isLoading: archivePresentation.isLoading,
-            isLoadingMore: archivePresentation.isLoadingMore,
-            hasMore: nextCursor != nil,
-            errorMessage: archivePresentation.errorMessage
+            isLoading: isLoading && !isLoadingMore,
+            isLoadingMore: isLoadingMore,
+            hasMore: archive?.hasMore ?? false,
+            isFailed: archive?.status == .error
         )
+    }
+
+    private func resumeRefreshWaiters() {
+        let waiters = refreshWaiters.values
+        refreshWaiters = [:]
+        waiters.forEach { $0.resume() }
+    }
+
+    private func resumeRefreshWaiter(_ id: UUID) {
+        refreshWaiters.removeValue(forKey: id)?.resume()
+    }
+
+    /// 계정 줄의 로그인 수단 이름(웹 `PROVIDER_LABEL`과 같음).
+    private static func providerLabel(_ provider: AuthProvider) -> String {
+        switch provider {
+        case .google: "Google"
+        case .github: "GitHub"
+        }
     }
 }

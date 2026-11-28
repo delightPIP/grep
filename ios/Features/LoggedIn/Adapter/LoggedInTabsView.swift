@@ -40,7 +40,7 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                     await model.refreshArchive()
                 },
                 onLoadMore: {
-                    Task { await model.loadMoreArchive() }
+                    model.loadMoreArchive()
                 },
                 onTogglePick: { number in
                     model.togglePick(number: number)
@@ -59,9 +59,12 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
             // MOB-001 규칙 8: 설정 탭을 다시 누르면 설정 첫 화면으로 돌아간다.
             isTrashOpen = false
         }
-        .task(id: model.selectedTab) {
-            if model.selectedTab == .archive {
-                await model.loadArchiveIfNeeded()
+        .onChange(of: model.selectedTab, initial: true) { _, tab in
+            // 탭을 열 때마다 core에 알린다. 늦게 온 응답은 core가 버린다.
+            switch tab {
+            case .archive: model.openArchive()
+            case .settings: model.openSettings()
+            case .terminal: break
             }
         }
     }

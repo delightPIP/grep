@@ -1,5 +1,7 @@
+import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
+import FeatureSettingsInterface
 import Foundation
 import GrepCore
 import Testing
@@ -7,63 +9,148 @@ import Testing
 @MainActor
 struct LoggedInTabsModelTests {
     @Test func 기본초기화일때_시작탭을확인하면_늘터미널탭인지() {
-        // given
-        let loader = StubArchiveLoader(outcomes: [])
-
-        // when
-        let model = LoggedInTabsModel(archiveLoader: loader, onSignOut: {})
+        // given / when
+        let model = LoggedInTabsModel(onSignOut: {})
 
         // then
         #expect(model.selectedTab == .terminal)
     }
 
-    @Test func 보관함목록을불러온뒤더보기를누를때_다음쪽을받으면_중복없이이어붙이는지() async {
+    @Test func 보관함탭을열고더보기와거르기를누를때_core에같은동작을보내는지() {
         // given
-        let first = makeItem(number: 3, title: "셋째")
-        let second = makeItem(number: 2, title: "둘째")
-        let third = makeItem(number: 1, title: "첫째")
-        let loader = StubArchiveLoader(outcomes: [
-            .page(items: [first, second], nextCursor: "c2"),
-            .page(items: [second, third], nextCursor: nil),
-        ])
-        let model = LoggedInTabsModel(archiveLoader: loader, pageLimit: 2, onSignOut: {})
+        var sent: [ArchiveViewAction] = []
+        let model = LoggedInTabsModel(onArchiveAction: { sent.append($0) }, onSignOut: {})
 
         // when
-        await model.loadArchiveIfNeeded()
-        await model.loadMoreArchive()
+        model.openArchive()
+        model.loadMoreArchive()
+        model.selectArchiveFilter(.bundle(name: "결제"))
 
         // then
-        #expect(loader.requestedCursors == [nil, "c2"])
-        #expect(model.archivePresentation.items.map(\.number) == [3, 2, 1])
-        #expect(!model.archivePresentation.hasMore)
-        #expect(model.archivePresentation.statusText == "자료 3")
+        #expect(sent == [.open, .more, .select(.bundle(name: "결제"))])
     }
 
-    @Test func 보관함불러오기가실패했을때_다시시도하면_오류를지우고목록을표시하는지() async {
+    @Test func core가보관함목록을주면_행과더보기와자료수를그리는지() {
         // given
-        let item = makeItem(number: 10, title: "복구된 자료")
-        let loader = StubArchiveLoader(outcomes: [
-            .failed(.disconnected),
-            .page(items: [item], nextCursor: nil),
-        ])
-        let model = LoggedInTabsModel(archiveLoader: loader, onSignOut: {})
+        let model = LoggedInTabsModel(onSignOut: {})
+        let state = ArchiveState(items: [makeItem(number: 3, title: "셋째"), makeItem(number: 2, title: "둘째")], hasMore: true)
 
         // when
-        await model.loadArchiveIfNeeded()
-        let errorBeforeRetry = model.archivePresentation.errorMessage
-        await model.refreshArchive()
+        model.showArchive(state)
 
         // then
-        #expect(errorBeforeRetry == "연결 끊김")
-        #expect(model.archivePresentation.errorMessage == nil)
+        #expect(model.archivePresentation.items.map(\.number) == [3, 2])
+        #expect(model.archivePresentation.hasMore)
+        #expect(model.archivePresentation.statusText == "자료 2+")
+        #expect(!model.archivePresentation.isLoading)
+        #expect(!model.archivePresentation.isFailed)
+    }
+
+    @Test func 더보기를눌렀을때만_불러오는중을더불러오기로그리는지() {
+        // given
+        let model = LoggedInTabsModel(onSignOut: {})
+        let loaded = ArchiveState(items: [makeItem(number: 1, title: "첫째")], hasMore: true)
+        let reloading = ArchiveState(items: [makeItem(number: 1, title: "첫째")], hasMore: true, status: .loading)
+        model.showArchive(loaded)
+
+        // when
+        model.openArchive()
+        model.showArchive(reloading)
+        let reopen = model.archivePresentation
+        model.showArchive(loaded)
+        model.loadMoreArchive()
+        model.showArchive(reloading)
+        let more = model.archivePresentation
+
+        // then
+        #expect(reopen.isLoading && !reopen.isLoadingMore)
+        #expect(!more.isLoading && more.isLoadingMore)
+    }
+
+    @Test func core가처음불러오는중이면_빈목록에불러오는중을그리는지() {
+        // given
+        let model = LoggedInTabsModel(onSignOut: {})
+
+        // when
+        model.showArchive(ArchiveState(status: .loading))
+
+        // then
+        #expect(model.archivePresentation.isLoading)
+        #expect(model.archivePresentation.statusText == "자료")
+    }
+
+    @Test func 처음불러오기가실패했을때_자료수를0으로쓰지않는지() {
+        // given
+        let model = LoggedInTabsModel(onSignOut: {})
+
+        // when
+        model.showArchive(ArchiveState(status: .error))
+
+        // then
+        #expect(model.archivePresentation.statusText == "자료")
+    }
+
+    @Test func 당겨서새로고침할때_core가다받을때까지기다리는지() async {
+        // given
+        let box = ModelBox()
+        let model = LoggedInTabsModel(
+            onArchiveAction: { action in
+                if action == .open { box.model?.showArchive(ArchiveState(status: .loading)) }
+            },
+            onSignOut: {}
+        )
+        box.model = model
+        var finished = false
+
+        // when
+        let refresh = Task { @MainActor in
+            await model.refreshArchive()
+            finished = true
+        }
+        await Task.yield()
+        let finishedWhileLoading = finished
+        model.showArchive(ArchiveState(items: [makeItem(number: 4, title: "넷째")]))
+        await refresh.value
+
+        // then
+        #expect(!finishedWhileLoading)
+        #expect(finished)
+    }
+
+    @Test func core가보관함오류를주면_실패로그리고다시받으면_실패를지우는지() {
+        // given
+        let model = LoggedInTabsModel(onSignOut: {})
+
+        // when
+        model.showArchive(ArchiveState(status: .error))
+        let failedBeforeRetry = model.archivePresentation.isFailed
+        model.showArchive(ArchiveState(items: [makeItem(number: 10, title: "복구된 자료")]))
+
+        // then
+        #expect(failedBeforeRetry)
+        #expect(!model.archivePresentation.isFailed)
         #expect(model.archivePresentation.items.map(\.number) == [10])
+    }
+
+    @Test func 설정탭을열면_core에open을보내고계정을받으면_계정줄을그리는지() {
+        // given
+        var sent: [SettingsViewAction] = []
+        let model = LoggedInTabsModel(onSettingsAction: { sent.append($0) }, onSignOut: {})
+
+        // when
+        model.openSettings()
+        model.showSettings(SettingsState(account: SettingsAccount(authProvider: .github, itemCount: 12)))
+
+        // then
+        #expect(sent == [.open])
+        #expect(model.settingsPresentation.accountLabel == "GitHub 계정")
+        #expect(model.settingsPresentation.accountDetail == "자료 12")
     }
 
     @Test func 설정에서로그아웃을요청했을때_중복호출하면_콜백을한번만부르는지() {
         // given
         var signOutCount = 0
         let model = LoggedInTabsModel(
-            archiveLoader: StubArchiveLoader(outcomes: []),
             onSignOut: { signOutCount += 1 }
         )
 
@@ -81,7 +168,6 @@ struct LoggedInTabsModelTests {
         var signOutCount = 0
         var everywhereCount = 0
         let model = LoggedInTabsModel(
-            archiveLoader: StubArchiveLoader(outcomes: []),
             onSignOut: { signOutCount += 1 },
             onSignOutEverywhere: { everywhereCount += 1 }
         )
@@ -100,7 +186,7 @@ struct LoggedInTabsModelTests {
 
     @Test func 모든기기콜백이없을때_설정을그리면_모든기기버튼을막는지() {
         // given
-        let model = LoggedInTabsModel(archiveLoader: StubArchiveLoader(outcomes: []), onSignOut: {})
+        let model = LoggedInTabsModel(onSignOut: {})
 
         // when
         let presentation = model.settingsPresentation
@@ -111,7 +197,7 @@ struct LoggedInTabsModelTests {
 
     @Test func 같은탭을다시눌렀을때_reselect를호출하면_해당탭트리거만증가하는지() {
         // given
-        let model = LoggedInTabsModel(archiveLoader: StubArchiveLoader(outcomes: []), onSignOut: {})
+        let model = LoggedInTabsModel(onSignOut: {})
 
         // when
         model.reselect(tab: .terminal)
@@ -124,12 +210,11 @@ struct LoggedInTabsModelTests {
         #expect(model.settingsResetToRootTrigger == 1)
     }
 
-    @Test func 보관함에서자료를고른상태일때_isPickingInArchive와해제를확인하면_탭바숨김과해제가동작하는지() async {
+    @Test func 보관함에서자료를고른상태일때_isPickingInArchive와해제를확인하면_탭바숨김과해제가동작하는지() {
         // given
         let item = makeItem(number: 28, title: "파란컵 캡처.png")
-        let loader = StubArchiveLoader(outcomes: [.page(items: [item], nextCursor: nil)])
-        let model = LoggedInTabsModel(archiveLoader: loader, initialTab: .archive, onSignOut: {})
-        await model.loadArchiveIfNeeded()
+        let model = LoggedInTabsModel(initialTab: .archive, onSignOut: {})
+        model.showArchive(ArchiveState(items: [item]))
 
         // when
         model.updateTerminalContext(itemCount: 1, pickedNumbers: [28])
@@ -145,15 +230,14 @@ struct LoggedInTabsModelTests {
         #expect(model.archivePresentation.pickedCount == 0)
     }
 
-    @Test func 종류가다른자료를골랐을때_보관함고른것줄을그리면_종류낱말과번호로쓰는지() async {
+    @Test func 종류가다른자료를골랐을때_보관함고른것줄을그리면_종류낱말과번호로쓰는지() {
         // given
         let items = [
             ItemSummary(number: 25, kind: .file, title: "겨울 음료 트렌드 보고서.pdf", source: "pdf", status: .ready, tags: [], savedAt: "2026-11-26T05:03:00Z"),
             ItemSummary(number: 12, kind: .text, title: "캠페인 카피 초안", source: nil, status: .ready, tags: [], savedAt: "2026-11-26T05:03:00Z"),
         ]
-        let loader = StubArchiveLoader(outcomes: [.page(items: items, nextCursor: nil)])
-        let model = LoggedInTabsModel(archiveLoader: loader, initialTab: .archive, onSignOut: {})
-        await model.loadArchiveIfNeeded()
+        let model = LoggedInTabsModel(initialTab: .archive, onSignOut: {})
+        model.showArchive(ArchiveState(items: items))
 
         // when
         model.updateTerminalContext(itemCount: 2, pickedNumbers: [25, 12])
@@ -166,7 +250,6 @@ struct LoggedInTabsModelTests {
         // given
         var clearCount = 0
         let model = LoggedInTabsModel(
-            archiveLoader: StubArchiveLoader(outcomes: []),
             initialTab: .archive,
             onSignOut: {},
             onClearPicked: { clearCount += 1 }
@@ -187,7 +270,6 @@ struct LoggedInTabsModelTests {
         var picked: [Int] = []
         var unpicked: [Int] = []
         let model = LoggedInTabsModel(
-            archiveLoader: StubArchiveLoader(outcomes: []),
             initialTab: .archive,
             onSignOut: {},
             onPickItem: { picked.append($0) },
@@ -208,7 +290,6 @@ struct LoggedInTabsModelTests {
         // given
         var picked: [Int] = []
         let model = LoggedInTabsModel(
-            archiveLoader: StubArchiveLoader(outcomes: []),
             onSignOut: {},
             onPickItem: { picked.append($0) }
         )
@@ -219,36 +300,6 @@ struct LoggedInTabsModelTests {
 
         // then
         #expect(picked == [28])
-    }
-
-    @Test func HTTPArchiveItemLoader가401세션만료를받았을때_loadPage를부르면_sessionExpired를돌려주는지() async {
-        // given
-        let auth = StubAuthService(token: "valid-token")
-        let transport = StubHTTPTransport(
-            result: .success(HTTPResponse(status: 401, body: Array(#"{"code":"session_expired"}"#.utf8)))
-        )
-        let loader = HTTPArchiveItemLoader(authService: auth, httpTransport: transport)
-
-        // when
-        let outcome = await loader.loadPage(limit: 20, cursor: "next+1")
-
-        // then
-        #expect(outcome == .sessionExpired)
-        #expect(transport.lastRequest?.path == "/items?limit=20&cursor=next%2B1")
-        #expect(transport.lastRequest?.headers["Authorization"] == "Bearer valid-token")
-    }
-
-    @Test func HTTPArchiveItemLoader가연결불가오류를받았을때_loadPage를부르면_disconnected를돌려주는지() async {
-        // given
-        let auth = StubAuthService(token: "valid-token")
-        let transport = StubHTTPTransport(result: .failure(.unreachable))
-        let loader = HTTPArchiveItemLoader(authService: auth, httpTransport: transport)
-
-        // when
-        let outcome = await loader.loadPage(limit: 20, cursor: nil)
-
-        // then
-        #expect(outcome == .failed(.disconnected))
     }
 
     private func makeItem(number: Int, title: String) -> ItemSummary {
@@ -266,45 +317,6 @@ struct LoggedInTabsModelTests {
 }
 
 @MainActor
-private final class StubArchiveLoader: ArchiveItemLoader {
-    private var outcomes: [ArchivePageOutcome]
-    private(set) var requestedCursors: [String?] = []
-
-    init(outcomes: [ArchivePageOutcome]) {
-        self.outcomes = outcomes
-    }
-
-    func loadPage(limit: Int, cursor: String?) async -> ArchivePageOutcome {
-        requestedCursors.append(cursor)
-        guard !outcomes.isEmpty else { return .page(items: [], nextCursor: nil) }
-        return outcomes.removeFirst()
-    }
-}
-
-@MainActor
-private final class StubAuthService: AuthService {
-    private let token: String?
-
-    init(token: String?) {
-        self.token = token
-    }
-
-    func signIn(_ provider: AuthProvider) async -> SignInResult { .success }
-    func signOut() async {}
-    func accessToken() async -> String? { token }
-}
-
-@MainActor
-private final class StubHTTPTransport: HTTPTransport {
-    private let result: Result<HTTPResponse, HTTPTransportError>
-    private(set) var lastRequest: HTTPRequest?
-
-    init(result: Result<HTTPResponse, HTTPTransportError>) {
-        self.result = result
-    }
-
-    func send(_ request: HTTPRequest) async throws(HTTPTransportError) -> HTTPResponse {
-        lastRequest = request
-        return try result.get()
-    }
+private final class ModelBox {
+    weak var model: LoggedInTabsModel?
 }

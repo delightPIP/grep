@@ -103,8 +103,11 @@ let loggedInAdapterTarget: Target = .target(
     sources: ["Features/LoggedIn/Adapter/**"],
     dependencies: [
         .target(name: "FeatureLoggedInUI"),
+        .package(product: "RIBs"),
         .package(product: "GrepCore"),
         .package(product: "GrepData"),
+        .package(product: "FeatureArchiveInterface"),
+        .package(product: "FeatureSettingsInterface"),
     ],
     settings: swiftSettings
 )
@@ -128,6 +131,7 @@ let loggedInExampleTarget: Target = .target(
         .package(product: "FeatureTerminalInterface"),
         .package(product: "FeatureTerminal"),
         .package(product: "FeatureTerminalTesting"),
+        .package(product: "FeatureArchiveInterface"),
     ],
     settings: swiftSettings
 )
@@ -143,6 +147,8 @@ let loggedInAdapterTestsTarget: Target = .target(
         .target(name: "FeatureLoggedInAdapter"),
         .target(name: "FeatureLoggedInUI"),
         .package(product: "GrepCore"),
+        .package(product: "FeatureArchiveInterface"),
+        .package(product: "FeatureSettingsInterface"),
     ],
     settings: swiftSettings
 )
@@ -173,6 +179,8 @@ let appDependencies: [TargetDependency] = features.map { .target(name: "Feature\
     .package(product: "GrepAppRoot"),
     .package(product: "FeatureLoggedOutInterface"),
     .package(product: "FeatureTerminalInterface"),
+    .package(product: "FeatureArchiveInterface"),
+    .package(product: "FeatureSettingsInterface"),
 ]
 
 let appInfoPlist: InfoPlist = .extendingDefault(with: [

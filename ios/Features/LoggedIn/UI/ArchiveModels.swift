@@ -39,7 +39,8 @@ public struct ArchivePresentation: Equatable, Sendable {
     public var isLoading: Bool
     public var isLoadingMore: Bool
     public var hasMore: Bool
-    public var errorMessage: String?
+    /// core 보관함 상태가 오류다. core는 이유를 주지 않는다.
+    public var isFailed: Bool
 
     public init(
         statusText: String = "자료",
@@ -49,7 +50,7 @@ public struct ArchivePresentation: Equatable, Sendable {
         isLoading: Bool = false,
         isLoadingMore: Bool = false,
         hasMore: Bool = false,
-        errorMessage: String? = nil
+        isFailed: Bool = false
     ) {
         self.statusText = statusText
         self.items = items
@@ -58,6 +59,6 @@ public struct ArchivePresentation: Equatable, Sendable {
         self.isLoading = isLoading
         self.isLoadingMore = isLoadingMore
         self.hasMore = hasMore
-        self.errorMessage = errorMessage
+        self.isFailed = isFailed
     }
 }

@@ -57,8 +57,8 @@ public struct ArchiveView: View {
     private var contentBody: some View {
         if presentation.isLoading && presentation.items.isEmpty {
             loadingView
-        } else if let errorMessage = presentation.errorMessage, presentation.items.isEmpty {
-            errorView(message: errorMessage)
+        } else if presentation.isFailed, presentation.items.isEmpty {
+            errorView
         } else if presentation.items.isEmpty {
             emptyView
         } else {
@@ -80,14 +80,14 @@ public struct ArchiveView: View {
         .accessibilityIdentifier("archiveLoadingView")
     }
 
-    private func errorView(message: String) -> some View {
+    private var errorView: some View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("✗")
                     .font(.system(size: 14, weight: .bold, design: .monospaced))
                     .foregroundStyle(palette.danger)
-                Text("불러오기 안 됨: \(message)")
+                Text("불러오기 안 됨")
                     .font(.system(size: 14, design: .monospaced))
                     .foregroundStyle(palette.ink)
             }
@@ -146,14 +146,15 @@ public struct ArchiveView: View {
                         .foregroundStyle(palette.inkMuted)
                         .padding(.top, 10)
 
-                    if let errorMessage = presentation.errorMessage {
+                    if presentation.isFailed {
                         HStack(spacing: 8) {
-                            Text("✗ 불러오기 안 됨: \(errorMessage)")
+                            Text("✗ 불러오기 안 됨")
                                 .font(.system(size: 12, design: .monospaced))
                                 .foregroundStyle(palette.danger)
                             Spacer()
+                            // 다시 받기와 더 보기 중 무엇이 실패했는지 core가 알려 주지 않으므로 첫 쪽부터 다시 받는다.
                             GrepUIButton("다시 시도", kind: .ghost, size: .sm) {
-                                onLoadMore()
+                                Task { await onRefresh() }
                             }
                         }
                         .padding(.top, 8)

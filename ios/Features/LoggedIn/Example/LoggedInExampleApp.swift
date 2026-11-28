@@ -1,3 +1,4 @@
+import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
 import FeatureTerminal
@@ -100,29 +101,29 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
         isKeyboardVisible = false
 
         let initialTab: LoggedInTab
-        let loader: any ArchiveItemLoader
+        let feed: ExampleArchiveFeed
         let initialItemCount: Int?
 
         switch scenario {
         case .fullTabs:
             initialTab = .terminal
-            loader = ExampleArchiveLoader(mode: .paginated(Self.sampleItems(count: 25)))
+            feed = ExampleArchiveFeed(mode: .paginated(Self.sampleItems(count: 25)))
             initialItemCount = 25
         case .archiveWithItems:
             initialTab = .archive
-            loader = ExampleArchiveLoader(mode: .paginated(Self.sampleItems(count: 25)))
+            feed = ExampleArchiveFeed(mode: .paginated(Self.sampleItems(count: 25)))
             initialItemCount = 25
         case .archiveEmpty:
             initialTab = .archive
-            loader = ExampleArchiveLoader(mode: .empty)
+            feed = ExampleArchiveFeed(mode: .empty)
             initialItemCount = 0
         case .archiveOfflineThenRecover:
             initialTab = .archive
-            loader = ExampleArchiveLoader(mode: .failOnceThenPaginated(.disconnected, Self.sampleItems(count: 6)))
+            feed = ExampleArchiveFeed(mode: .failOnceThenPaginated(Self.sampleItems(count: 6)))
             initialItemCount = nil
         case .settingsSignOut, .settingsTrash, .settingsTrashOffline:
             initialTab = .settings
-            loader = ExampleArchiveLoader(mode: .paginated(Self.sampleItems(count: 6)))
+            feed = ExampleArchiveFeed(mode: .paginated(Self.sampleItems(count: 6)))
             initialItemCount = 6
         }
         let trashClient = ExampleTrashClient(
@@ -134,9 +135,8 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
         })
 
         let model = LoggedInTabsModel(
-            archiveLoader: loader,
             initialTab: initialTab,
-            pageLimit: 20,
+            onArchiveAction: { action in feed.handle(action) },
             onSignOut: { [weak self] in
                 self?.didRequestSignOut()
             },
@@ -159,11 +159,9 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
                 pickedNumbers.removeAll()
                 tabsModel?.updateTerminalContext(itemCount: initialItemCount, pickedNumbers: [])
                 lastEvent = "보관함 선택 모두 해제"
-            },
-            onSessionExpired: { [weak self] in
-                self?.didExpire(input: "")
             }
         )
+        feed.model = model
         model.updateTerminalContext(itemCount: initialItemCount, pickedNumbers: [])
         self.tabsModel = model
 
@@ -320,46 +318,66 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
     }
 }
 
+/// core `Archive` RIB 대신 `.open`·`.more`에 `ArchiveState`로 답하는 가짜(#203). 한 쪽은 20건.
 @MainActor
-private final class ExampleArchiveLoader: ArchiveItemLoader {
+final class ExampleArchiveFeed {
     enum Mode {
         case empty
         case paginated([ItemSummary])
-        case failOnceThenPaginated(ArchiveLoadFailure, [ItemSummary])
+        case failOnceThenPaginated([ItemSummary])
     }
 
+    private static let pageSize = 20
+    weak var model: LoggedInTabsModel?
     private let mode: Mode
     private var attempt = 0
+    private var shown: [ItemSummary] = []
+    /// 늦게 온 응답을 버리는 차례 번호(core `ArchiveInteractor`의 `load`와 같다).
+    private var load = 0
 
     init(mode: Mode) {
         self.mode = mode
     }
 
-    func loadPage(limit: Int, cursor: String?) async -> ArchivePageOutcome {
-        try? await Task.sleep(for: .milliseconds(250))
-        attempt += 1
-
-        switch mode {
-        case .empty:
-            return .page(items: [], nextCursor: nil)
-        case .paginated(let items):
-            return slice(items: items, limit: limit, cursor: cursor)
-        case .failOnceThenPaginated(let failure, let items):
-            if attempt == 1 && cursor == nil {
-                return .failed(failure)
-            }
-            return slice(items: items, limit: limit, cursor: cursor)
+    func handle(_ action: ArchiveViewAction) {
+        switch action {
+        case .open, .select:
+            // core처럼 보던 목록은 두고 첫 쪽을 다시 받는다.
+            respond(loading: ArchiveState(items: shown, status: .loading), reset: true)
+        case .more:
+            respond(loading: ArchiveState(items: shown, hasMore: true, status: .loading), reset: false)
         }
     }
 
-    private func slice(items: [ItemSummary], limit: Int, cursor: String?) -> ArchivePageOutcome {
-        let start = cursor.flatMap(Int.init) ?? 0
-        guard start < items.count else {
-            return .page(items: [], nextCursor: nil)
+    private func respond(loading: ArchiveState, reset: Bool) {
+        load += 1
+        let current = load
+        model?.showArchive(loading)
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard let self, current == load else { return }
+            if reset { shown = [] }
+            finish()
         }
-        let end = min(start + limit, items.count)
-        let next = end < items.count ? String(end) : nil
-        return .page(items: Array(items[start..<end]), nextCursor: next)
+    }
+
+    private func finish() {
+        attempt += 1
+        let all: [ItemSummary]
+        switch mode {
+        case .empty:
+            all = []
+        case .paginated(let items):
+            all = items
+        case .failOnceThenPaginated(let items):
+            if attempt == 1 {
+                model?.showArchive(ArchiveState(status: .error))
+                return
+            }
+            all = items
+        }
+        shown = Array(all.prefix(shown.count + Self.pageSize))
+        model?.showArchive(ArchiveState(items: shown, hasMore: shown.count < all.count))
     }
 }
 
