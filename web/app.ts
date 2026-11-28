@@ -2,7 +2,7 @@
 import { LoggedInAdapter } from "./features/logged-in/adapter";
 import { LoggedOutAdapter } from "./features/logged-out/adapter";
 import { broadcastRelayChannel } from "./features/desktop-mole/drop-relay";
-import { broadcastControlChannel, listenQuickEscape } from "./features/desktop-mole/quick-escape";
+import { broadcastControlChannel, listenQuickEscape } from "./features/desktop-mole/quick-control";
 import { createBrowserAuthService } from "./auth/supabase-auth";
 import { browserClipboard } from "./support/browser-clipboard";
 import { BrowserFilePort } from "./support/browser-file-port";
@@ -14,14 +14,15 @@ import { applyStoredTheme } from "./support/theme-store";
 applyStoredTheme();
 
 // 데스크톱 빠른 창에서 아무도 처리하지 않은 Esc는 창 닫기로 두더지 창에 알린다(DSK-003 규칙 3). 브라우저에서는 받는 쪽이 없다.
-listenQuickEscape(broadcastControlChannel());
+const desktopControl = broadcastControlChannel();
+listenQuickEscape(desktopControl);
 
 const { exports } = await init();
 const files = new BrowserFilePort();
 exports.startGrepApp(
   new LoggedOutAdapter(),
   // 데스크톱 두더지 창이 놓은 것을 넘기는 통로(ADR-0019). 브라우저에서는 보낼 쪽이 없어 쓰이지 않는다.
-  new LoggedInAdapter(files, broadcastRelayChannel()),
+  new LoggedInAdapter(files, broadcastRelayChannel(), (status) => desktopControl.post({ type: "status", ...status })),
   createBrowserAuthService(),
   browserClipboard,
   files,

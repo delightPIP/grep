@@ -1,0 +1,49 @@
+//! 데스크톱 설정(앱 설정 폴더의 settings.json). 설정 화면 대신 트레이 체크 항목이 바꾼다.
+//! - `clipboard_links`: 복사한 링크 알림. 기본 꺼짐(COM-003 규칙 1)
+//! - `autostart_initialized`: 컴퓨터 켤 때 시작을 처음 한 번 켰는지(DSK-001 규칙 8, 기본 켬)
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use tauri::{AppHandle, Manager};
+
+const FILE_NAME: &str = "settings.json";
+
+#[derive(Default)]
+pub struct Settings {
+    pub clipboard_links: AtomicBool,
+    pub autostart_initialized: AtomicBool,
+}
+
+impl Settings {
+    pub fn load(app: &AppHandle) -> Self {
+        let value = file(app)
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+            .unwrap_or_default();
+        Settings {
+            clipboard_links: AtomicBool::new(value["clipboard_links"].as_bool().unwrap_or(false)),
+            autostart_initialized: AtomicBool::new(value["autostart_initialized"].as_bool().unwrap_or(false)),
+        }
+    }
+
+    pub fn clipboard_links(&self) -> bool {
+        self.clipboard_links.load(Ordering::SeqCst)
+    }
+
+    pub fn save(&self, app: &AppHandle) {
+        let Some(path) = file(app) else { return };
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let value = serde_json::json!({
+            "clipboard_links": self.clipboard_links.load(Ordering::SeqCst),
+            "autostart_initialized": self.autostart_initialized.load(Ordering::SeqCst),
+        });
+        if let Err(error) = std::fs::write(&path, value.to_string()) {
+            eprintln!("설정을 저장하지 못함: {error}");
+        }
+    }
+}
+
+fn file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|dir| dir.join(FILE_NAME))
+}

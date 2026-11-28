@@ -7,13 +7,17 @@ import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "re
 import { Burrow, type MoleAction } from "../../ui/burrow";
 import type { DesktopBridge } from "./desktop-bridge";
 import type { DropItem, DropResult } from "./drop-relay";
+import type { ControlMessage, QuickStatus } from "./quick-control";
 
 /** DSK-002 로그 카드 3초. */
 const DROP_CARD_MS = 3000;
 /** COM-003 `담기?` 8초. 오류 카드도 같은 시간 둔다. */
 const PROMPT_CARD_MS = 8000;
 
-type Card = { tone: "info" | "ok" | "error"; title: string; detail?: string; action?: { label: string; run?: () => void } };
+/** [hover]는 마우스를 올렸을 때 뜬 카드다. 내릴 때 그 카드만 닫는다. */
+type Card = { tone: "info" | "ok" | "error"; title: string; detail?: string; action?: { label: string; run?: () => void }; hover?: true };
+
+const SHORTCUT_HINT = "Ctrl+Shift+G 빠른 창";
 
 /** 끌어 오는 중에는 내용을 읽을 수 없고 형식(types)만 보인다(DSK-002 규칙 2). */
 function kindOf(types: readonly string[]): string {
@@ -53,17 +57,15 @@ function resultCard(result: Extract<DropResult, { kind: "done" }>): Card {
   return { tone: "ok", title: `✓ 저장됨 ${result.saved}건`, detail: extra.length > 0 ? extra.join(" · ") : undefined };
 }
 
-/** 비밀번호 관리자처럼 기록하지 않음 표시가 붙은 복사는 묻지 않는다(COM-003 규칙 4). */
-function isExcluded(payload: unknown): boolean {
-  return typeof payload === "object" && payload !== null && (payload as { excluded?: unknown }).excluded === true;
-}
-
 export function MoleScreen({
   desktop = null,
   relay = null,
+  control = null,
 }: {
   desktop?: DesktopBridge | null;
   relay?: ((item: DropItem) => Promise<DropResult>) | null;
+  /** 빠른 창 웹 앱이 보내는 소식(자료 수·고른 수). quick-control.ts */
+  control?: { listen(listener: (message: unknown) => void): () => void } | null;
 }) {
   const [action, setAction] = useState<MoleAction>("idle");
   const [actionKey, setActionKey] = useState(0);
@@ -71,6 +73,9 @@ export function MoleScreen({
   // 자식 요소를 지날 때도 dragenter·dragleave가 오므로 깊이로 진짜 들어오고 나감을 가린다.
   const depth = useRef(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [status, setStatus] = useState<QuickStatus | null>(null);
+  /** 이번 실행에서 이미 물은 링크. 무시했거나 그냥 사라진 링크는 다시 묻지 않는다(COM-003 규칙 6, 메모리에만 둔다). */
+  const askedLinks = useRef(new Set<string>());
 
   function act(next: MoleAction) {
     setAction(next);
@@ -87,8 +92,12 @@ export function MoleScreen({
   useEffect(() => {
     if (!desktop) return;
     const stops = [
-      desktop.listen("clipboard-changed", (payload) => {
-        if (!isExcluded(payload)) show({ tone: "info", title: "복사한 것 담기?", action: { label: "담기" } }, PROMPT_CARD_MS);
+      // 앱은 알림이 켜져 있고, 기록하지 않음 표시가 없고, 글 전체가 링크일 때만 보낸다(COM-003 규칙 1·3·4).
+      desktop.listen("clipboard-link", (payload) => {
+        const link = String(payload);
+        if (askedLinks.current.has(link)) return;
+        askedLinks.current.add(link);
+        show({ tone: "info", title: "복사한 링크 담기?", detail: link, action: { label: "담기", run: () => save({ kind: "text", text: link }) } }, PROMPT_CARD_MS);
       }),
       desktop.listen("shortcut-failed", (payload) =>
         show({ tone: "error", title: "✗ 단축키를 쓰지 못함", detail: String(payload) }, PROMPT_CARD_MS),
@@ -96,6 +105,14 @@ export function MoleScreen({
     ];
     return () => stops.forEach((stop) => stop());
   }, [desktop]);
+
+  useEffect(() => {
+    if (!control) return;
+    return control.listen((message) => {
+      const next = message as ControlMessage;
+      if (next?.type === "status") setStatus({ itemCount: next.itemCount, selectionCount: next.selectionCount });
+    });
+  }, [control]);
 
   useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -108,10 +125,16 @@ export function MoleScreen({
     desktop.startDragging();
   }
 
-  /** 다른 소식 카드가 떠 있으면 그대로 둔다. */
+  /** 자료 수·고른 수·단축키 한 장(DSK-001 규칙 9). 빠른 창이 아직 알리지 않았으면(로그인 전) 단축키만. 다른 소식 카드가 떠 있으면 그대로 둔다. */
   function onHover(entering: boolean) {
-    if (entering && !card) show({ tone: "info", title: "Ctrl+Shift+G 빠른 창" });
-    if (!entering && card?.title === "Ctrl+Shift+G 빠른 창") show(null);
+    if (entering && !card) {
+      show(
+        status
+          ? { tone: "info", title: `자료 ${status.itemCount}건 · 고른 것 ${status.selectionCount}`, detail: SHORTCUT_HINT, hover: true }
+          : { tone: "info", title: SHORTCUT_HINT, hover: true },
+      );
+    }
+    if (!entering && card?.hover) show(null);
   }
 
   function onDragEnter(event: DragEvent) {
@@ -137,8 +160,14 @@ export function MoleScreen({
       show(dropCard(event.dataTransfer), DROP_CARD_MS);
       return;
     }
+    save(dropItem(event.dataTransfer));
+  }
+
+  /** 빠른 창 코어로 넘겨 저장하고 결과 카드를 띄운다(놓기 DSK-002, 복사한 링크 담기 COM-003 규칙 8). */
+  function save(item: DropItem) {
+    if (!relay) return;
     show({ tone: "info", title: "저장 중…" });
-    void relay(dropItem(event.dataTransfer)).then((result) => {
+    void relay(item).then((result) => {
       if (result.kind === "unavailable") {
         show({
           tone: "error",
@@ -173,8 +202,9 @@ export function MoleScreen({
                 type="button"
                 className="gt-desktop-mole-card-action"
                 onClick={() => {
-                  card.action?.run?.();
+                  const run = card.action?.run;
                   show(null);
+                  run?.();
                 }}
               >
                 {card.action.label}

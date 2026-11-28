@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { listenQuickEscape } from "./quick-escape";
+import { listenQuickEscape } from "./quick-control";
 
 let stop: (() => void) | null = null;
 

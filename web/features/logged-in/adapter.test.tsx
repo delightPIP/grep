@@ -32,7 +32,12 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function mountAdapter(held: DroppedFile[] = [], lines: BridgedLoggedInState["lines"] = [], dropChannel?: RelayChannel) {
+function mountAdapter(
+  held: DroppedFile[] = [],
+  lines: BridgedLoggedInState["lines"] = [],
+  dropChannel?: RelayChannel,
+  onStatus?: (status: { itemCount: number; selectionCount: number }) => void,
+) {
   const handle = {
     inputChanged: vi.fn(),
     submitted: vi.fn(),
@@ -51,7 +56,7 @@ function mountAdapter(held: DroppedFile[] = [], lines: BridgedLoggedInState["lin
   const hold = vi.fn((_files: readonly File[]) => held);
   const host = document.createElement("section");
   document.body.append(host);
-  const adapter = new LoggedInAdapter({ hold }, dropChannel);
+  const adapter = new LoggedInAdapter({ hold }, dropChannel, onStatus);
   adapter.mount(host, handle);
   mounted.push(() => adapter.mount(document.createElement("div"), handle));
   act(() =>
@@ -164,5 +169,15 @@ describe("터미널 화면 어댑터", () => {
     expect(handle.pasted).toHaveBeenCalledWith("https://example.com/a");
     expect(channel.sent).toContainEqual({ type: "ack", id: "1" });
   });
-});
 
+  it("화면상태가오면_자료수와고른수를데스크톱두더지에알리는지", () => {
+    // given: 두더지에 마우스를 올리면 자료 수·고른 수를 보인다(DSK-001 규칙 9)
+    const onStatus = vi.fn();
+
+    // when
+    mountAdapter([], [], undefined, onStatus);
+
+    // then
+    expect(onStatus).toHaveBeenCalledWith({ itemCount: 34, selectionCount: 0 });
+  });
+});

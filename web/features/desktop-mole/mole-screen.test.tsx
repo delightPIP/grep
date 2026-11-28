@@ -19,6 +19,17 @@ function fakeDesktop() {
   return { ...bridge, send: (event: string, payload: unknown) => handlers.get(event)?.(payload) };
 }
 
+function fakeControl() {
+  const listeners = new Set<(message: unknown) => void>();
+  return {
+    listen: (listener: (message: unknown) => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    send: (message: unknown) => listeners.forEach((listener) => listener(message)),
+  };
+}
+
 beforeEach(() => {
   vi.useFakeTimers();
 });
@@ -131,22 +142,51 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     expect(desktop.startDragging).toHaveBeenCalledTimes(1);
   });
 
-  it("데스크톱앱이복사소식을보내면_담기카드를8초보이고기록하지않음표시면보이지않는지", () => {
-    // given
+  it("데스크톱앱이복사한링크를알리면_담기카드를8초보이고닫히면무시한것으로보는지", () => {
+    // given: 앱은 알림이 켜져 있고 글 전체가 링크일 때만 알린다(COM-003 규칙 1·3·6)
     const desktop = fakeDesktop();
     render(<MoleScreen desktop={desktop} />);
 
     // when
-    act(() => desktop.send("clipboard-changed", { excluded: true }));
-    const afterSecret = card();
-    act(() => desktop.send("clipboard-changed", { excluded: false }));
-    const afterCopy = card();
+    act(() => desktop.send("clipboard-link", "https://example.com/a"));
+    const shown = card();
     wait(8000);
+    const afterTimeout = card();
+    act(() => desktop.send("clipboard-link", "https://example.com/a"));
 
     // then
-    expect(afterSecret).toBeNull();
-    expect(afterCopy).toBe("복사한 것 담기?담기");
+    expect(shown).toBe("복사한 링크 담기?https://example.com/a담기");
+    expect(afterTimeout).toBeNull();
     expect(card()).toBeNull();
+  });
+
+  it("복사한링크카드에서담기를누르면_링크를저장하고결과카드를보이는지", async () => {
+    // given: 담기를 누를 때만 저장한다(COM-003 규칙 8)
+    const desktop = fakeDesktop();
+    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0 }));
+    render(<MoleScreen desktop={desktop} relay={relay} />);
+    act(() => desktop.send("clipboard-link", "https://example.com/b"));
+
+    // when
+    fireEvent.click(screen.getByRole("button", { name: "담기" }));
+    await act(async () => {});
+
+    // then
+    expect(relay).toHaveBeenCalledWith({ kind: "text", text: "https://example.com/b" });
+    expect(card()).toBe("✓ 저장됨 1건");
+  });
+
+  it("빠른창이자료수를알려왔을때_마우스를올리면_자료수와고른수와단축키를보이는지", () => {
+    // given: DSK-001 규칙 9
+    const control = fakeControl();
+    render(<MoleScreen control={control} />);
+    act(() => control.send({ type: "status", itemCount: 34, selectionCount: 2 }));
+
+    // when
+    fireEvent.mouseEnter(burrow());
+
+    // then
+    expect(card()).toBe("자료 34건 · 고른 것 2Ctrl+Shift+G 빠른 창");
   });
 
   it("저장통로가있을때_파일두개를놓으면_저장중뒤저장됨카드를3초보이는지", async () => {

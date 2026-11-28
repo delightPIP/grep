@@ -4,6 +4,7 @@ import { ReactScreen } from "../../support/react-screen";
 import type { LoggedInScreenHandle, LoggedInViewBridge } from "../../support/swift";
 import { applyTheme, readTheme, saveTheme, type Theme } from "../../support/theme-store";
 import { DropReceiver, type RelayChannel } from "../desktop-mole/drop-relay";
+import type { QuickStatus } from "../desktop-mole/quick-control";
 import type { DroppedFile } from "../../support/view-state";
 import { LoggedInView, type LoggedInViewProps } from "./view";
 
@@ -30,10 +31,16 @@ export class LoggedInAdapter implements LoggedInViewBridge {
   /** 데스크톱 두더지 창이 넘긴 것을 받는 쪽(DSK-002, ADR-0019). 화면이 붙은 뒤 만든다. */
   #dropReceiver: DropReceiver | null = null;
 
-  /** [dropChannel]이 있으면 두더지 창이 넘긴 파일·글을 터미널에 놓기·붙여넣기와 같은 코어 경로로 저장한다. */
-  constructor(files: FileHolder, dropChannel: RelayChannel | null = null) {
+  #onStatus: ((status: QuickStatus) => void) | null;
+
+  /**
+   * [dropChannel]이 있으면 두더지 창이 넘긴 파일·글을 터미널에 놓기·붙여넣기와 같은 코어 경로로 저장한다.
+   * [onStatus]는 화면 상태가 올 때마다 자료 수·고른 수를 받는다(데스크톱 두더지 카드, DSK-001 규칙 9).
+   */
+  constructor(files: FileHolder, dropChannel: RelayChannel | null = null, onStatus: ((status: QuickStatus) => void) | null = null) {
     this.#files = files;
     this.#dropChannel = dropChannel;
+    this.#onStatus = onStatus;
   }
 
   mount(host: Element, handle: LoggedInScreenHandle): void {
@@ -50,6 +57,8 @@ export class LoggedInAdapter implements LoggedInViewBridge {
     this.#lastState = state;
     const viewState = toLoggedInState(state);
     this.#dropReceiver?.onLines(viewState.lines);
+    // 자료 수를 아직 모르면(null) 알리지 않는다. 두더지 카드는 단축키만 보인다.
+    if (state.itemCount !== null) this.#onStatus?.({ itemCount: state.itemCount, selectionCount: state.selection.length });
     this.#screen.render((handle) => (
       <ExtendedLoggedInView
         {...viewState}

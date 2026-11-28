@@ -5,7 +5,11 @@
 mod clipboard;
 mod fullscreen;
 mod placement;
+mod settings;
 
+use settings::Settings;
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::time::Duration;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -29,8 +33,11 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
             let handle = app.handle().clone();
+            let settings = Arc::new(Settings::load(&handle));
+            enable_autostart_once(&handle, &settings);
             let web = web_url();
             build_quick(&handle, &web)?;
             let mole = build_mole(&handle, &web)?;
@@ -38,8 +45,8 @@ pub fn run() {
             let _ = mole.show();
             register_quick_shortcut(&handle);
             listen_open_quick(&handle);
-            build_tray(&handle)?;
-            clipboard::watch(handle.clone());
+            build_tray(&handle, settings.clone())?;
+            clipboard::watch(handle.clone(), settings);
             fullscreen::watch(handle.clone(), MOLE);
             Ok(())
         })
@@ -157,15 +164,34 @@ fn place_quick_above_mole(app: &AppHandle, quick: &tauri::WebviewWindow) {
     let _ = quick.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
-/// 트레이: 빠른 창, 1시간 숨기기, 다시 보이기, 컴퓨터 켤 때 시작, 종료(DSK-001 규칙 6~8).
-fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+/// 컴퓨터 켤 때 시작은 기본 켬이다(DSK-001 규칙 8). 처음 실행할 때 한 번 켜고, 그 뒤로는 사용자가 트레이에서 바꾼 대로 둔다.
+/// 이미 켜져 있으면 지금 실행 파일 경로로 다시 등록한다. 설치판으로 바꿔도 예전 경로가 남지 않게 한다.
+fn enable_autostart_once(app: &AppHandle, settings: &Settings) {
+    if settings.autostart_initialized.load(Ordering::SeqCst) {
+        if app.autolaunch().is_enabled().unwrap_or(false) {
+            let _ = app.autolaunch().enable();
+        }
+        return;
+    }
+    if let Err(error) = app.autolaunch().enable() {
+        eprintln!("컴퓨터 켤 때 시작을 켜지 못함: {error}");
+        return;
+    }
+    settings.autostart_initialized.store(true, Ordering::SeqCst);
+    settings.save(app);
+}
+
+/// 트레이: 빠른 창, 1시간 숨기기, 다시 보이기, 컴퓨터 켤 때 시작, 복사한 링크 알림, 종료(DSK-001 규칙 6~8, COM-003 규칙 1).
+/// 설정 창이 없어 체크 항목이 설정을 대신한다.
+fn build_tray(app: &AppHandle, settings: Arc<Settings>) -> tauri::Result<()> {
     let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
     let open = MenuItem::with_id(app, "open", "빠른 창 열기", true, None::<&str>)?;
     let hide = MenuItem::with_id(app, "hide", "1시간 숨기기", true, None::<&str>)?;
     let show = MenuItem::with_id(app, "show", "다시 보이기", true, None::<&str>)?;
     let autostart = CheckMenuItem::with_id(app, "autostart", "컴퓨터 켤 때 시작", true, autostart_on, None::<&str>)?;
+    let links = CheckMenuItem::with_id(app, "links", "복사한 링크 알림", true, settings.clipboard_links(), None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &hide, &show, &autostart, &quit])?;
+    let menu = Menu::with_items(app, &[&open, &hide, &show, &autostart, &links, &quit])?;
     let mut tray = TrayIconBuilder::new().menu(&menu).tooltip("grep");
     if let Some(icon) = app.default_window_icon() {
         tray = tray.icon(icon.clone());
@@ -175,6 +201,10 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
         "hide" => hide_mole_for(app, HIDE_FOR),
         "show" => set_mole_visible(app, true),
         "autostart" => set_autostart(app, &autostart),
+        "links" => {
+            settings.clipboard_links.store(links.is_checked().unwrap_or(false), Ordering::SeqCst);
+            settings.save(app);
+        }
         "quit" => app.exit(0),
         _ => {}
     })
