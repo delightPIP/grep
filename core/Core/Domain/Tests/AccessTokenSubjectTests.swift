@@ -1,5 +1,5 @@
 import Testing
-@testable import GrepCore
+@testable import GrepDomain
 
 @Test func JWT접근토큰이있을때_주체를읽으면_sub를돌려주는지() {
     // given: {"alg":"ES256"}.{"sub":"user-a","exp":1}.signature
