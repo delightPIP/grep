@@ -252,6 +252,17 @@ export type TerminalLine =
   /** #172 명령 없이 놓은 북마크 HTML. 받지 않는 형식 줄 다음 `→ 북마크 파일이면: 가져오기`(제안만, 가져오기는 시작하지 않음) */
   | { kind: "importSuggest"; fileName: string };
 
+/**
+ * 화면 문구에 들어가는 정책 숫자(COM-008·COM-004·가져오기 상한). 코어가 보내고 뷰는 직접 적지 않는다.
+ * Swift 짝: `TerminalLimits`(core/Features/Terminal/Shared/Domain).
+ */
+export type TerminalLimits = {
+  handoffInstant: number;
+  handoffFirstPage: number;
+  importMax: number;
+  uploadMaxMegabytes: number;
+};
+
 /** 터미널 화면. */
 export type LoggedInState = {
   /** 상태줄 `자료 N`. 서버에서 받기 전이면 null. */
@@ -272,6 +283,8 @@ export type LoggedInState = {
    * 끌어 오기(만세)·누르기·기본(눈 깜빡임)은 뷰 혼자 한다. 없거나 null이면 기본 모습.
    */
   mole?: MoleCue | null;
+  /** 화면 문구의 정책 숫자. 브리지가 늘 보낸다 */
+  limits?: TerminalLimits | null;
   /** #168 보관함 탭. 처음 열기 전이면 null */
   archive?: ArchiveState | null;
   /** #168 설정 탭. 처음 열기 전이면 null */

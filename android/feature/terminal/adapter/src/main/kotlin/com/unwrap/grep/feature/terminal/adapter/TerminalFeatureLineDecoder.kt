@@ -15,7 +15,7 @@ import java.time.ZoneId
  * #93~#137 피처 줄(정리·고치기·샘플·고르기 빼기·모든 기기 로그아웃·묶음·자세히 보기·찾아두기·연결·가져오기)을 그린다.
  * 문구는 웹 `web/features/logged-in/terminal.tsx`의 같은 줄과 같다(근거 정책은 각 줄 주석). 모르는 줄이면 null.
  */
-internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>): List<TerminalEntryUi>? =
+internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>, limits: TerminalLimits): List<TerminalEntryUi>? =
     when (line.optString("kind")) {
         // ARC-008 정리
         "dropConfirm" -> confirm("버리기? ${line.optInt("total")}건 (휴지통으로)", "버리기")
@@ -117,18 +117,17 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>): List<
             )
         }
         // commands 6절 북마크 가져오기
-        "importPrompt" -> listOf(info("북마크 파일을 끌어다 놓기 (브라우저에서 내보낸 HTML, 한 번에 ${IMPORT_LIMIT}건)"))
+        "importPrompt" -> listOf(info("북마크 파일을 끌어다 놓기 (브라우저에서 내보낸 HTML, 한 번에 ${limits.importMax}건)"))
         "importProgress" -> listOf(
             info("가져오는 중  ${line.optInt("done")} / ${line.optInt("total")}건"),
             PlainLine("  다른 명령을 쳐도 계속됨", dim = true),
         )
-        "importFinished" -> importFinished(line)
+        "importFinished" -> importFinished(line, limits)
         "importSuggest" -> listOf(ChipLine(prefix = "→ 북마크 파일이면: ", chips = listOf(chip("가져오기"))))
         else -> null
     }
 
 private const val EMPTY_BIN = "휴지통 비어 있음"
-private const val IMPORT_LIMIT = 200
 
 private fun ok(text: String) = TextLine(TerminalTone.OK, "✓", text)
 private fun warn(text: String) = TextLine(TerminalTone.WARN, "!", text)
@@ -272,7 +271,7 @@ private fun connectionList(line: JSONObject): List<TerminalEntryUi> {
     }
 }
 
-private fun importFinished(line: JSONObject): List<TerminalEntryUi> {
+private fun importFinished(line: JSONObject, limits: TerminalLimits): List<TerminalEntryUi> {
     val result = line
     return buildList {
         add(
@@ -286,7 +285,7 @@ private fun importFinished(line: JSONObject): List<TerminalEntryUi> {
         if (overLimit > 0) {
             add(
                 ChipLine(
-                    prefix = "${IMPORT_LIMIT}건 넘어 안 가져옴 ${overLimit}건  → 나눠서 다시: ",
+                    prefix = "${limits.importMax}건 넘어 안 가져옴 ${overLimit}건  → 나눠서 다시: ",
                     chips = listOf(chip("가져오기")),
                     tone = TerminalTone.WARN,
                 ),

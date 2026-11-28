@@ -16,6 +16,7 @@ import org.json.JSONObject
 internal fun decodeTerminalState(jsonString: String): TerminalUiState {
     if (jsonString.isBlank()) return TerminalUiState()
     val root = runCatching { JSONObject(jsonString) }.getOrNull() ?: return TerminalUiState()
+    val limits = TerminalLimits.from(root.optJSONObject("limits")) ?: return TerminalUiState()
 
     val itemCount = if (root.has("itemCount") && !root.isNull("itemCount")) root.optInt("itemCount") else null
     val input = root.optString("input", "")
@@ -42,7 +43,7 @@ internal fun decodeTerminalState(jsonString: String): TerminalUiState {
         if (kind == "unknownCommand") {
             current.failed = true
         }
-        current.entries += decodeLineEntries(line, pickedNumbers)
+        current.entries += decodeLineEntries(line, pickedNumbers, limits)
     }
 
     return TerminalUiState(
@@ -68,7 +69,7 @@ private class MutableBlock(
     val entries: MutableList<TerminalEntryUi> = mutableListOf(),
 )
 
-private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<TerminalEntryUi> {
+private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>, limits: TerminalLimits): List<TerminalEntryUi> {
     return when (line.optString("kind")) {
         "unknownCommand" -> {
             val name = line.optString("name", "")
@@ -149,7 +150,7 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
                 "timedOut" -> "응답 없음"
                 "serverError" -> "서버 오류"
                 "unsupportedFormat" -> "받지 않는 형식 (.$fileExt)"
-                "tooLarge" -> "20MB 넘음 ($fileName · ${TerminalFormat.formatMegabytes(bytes)})"
+                "tooLarge" -> "${limits.uploadMaxMegabytes}MB 넘음 ($fileName · ${TerminalFormat.formatMegabytes(bytes)})"
                 else -> "오류"
             }
             val isNetworkFailure = failure == "disconnected" || failure == "timedOut" || failure == "serverError"
@@ -254,13 +255,14 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
         "handoffConfirm" -> {
             val total = line.optInt("total", 0)
             val choices = buildList {
-                if (total > 10) add(TerminalChoiceUi(command = "앞10", label = "앞 10건만"))
+                val first = limits.handoffFirstPage
+                if (total > first) add(TerminalChoiceUi(command = "앞$first", label = "앞 ${first}건만"))
                 add(TerminalChoiceUi(command = "전부", label = "${total}건 전부"))
                 add(TerminalChoiceUi(command = "취소", label = "그 외 입력"))
             }
             listOf(
                 TerminalEntryUi.HandoffConfirm(
-                    warningLine = "${total}건: 바로 복사 안 함 (5건 초과)",
+                    warningLine = "${total}건: 바로 복사 안 함 (${limits.handoffInstant}건 초과)",
                     choices = choices,
                 ),
             )
@@ -286,6 +288,6 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
             )
         }
         "reconnected" -> listOf(TerminalEntryUi.TextLine(TerminalTone.OK, "✓", "연결됨"))
-        else -> decodeFeatureLine(line, pickedNumbers) ?: emptyList()
+        else -> decodeFeatureLine(line, pickedNumbers, limits) ?: emptyList()
     }
 }

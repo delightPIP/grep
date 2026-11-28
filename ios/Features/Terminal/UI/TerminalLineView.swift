@@ -55,8 +55,10 @@ struct TerminalLineView: View {
                 palette: palette,
                 onSubmit: onSubmit
             )
-        case .handoffConfirm(let total, let choices):
-            TerminalHandoffConfirmView(total: total, choices: choices, palette: palette, onSubmit: onSubmit)
+        case .handoffConfirm(let total, let instantLimit, let choices):
+            TerminalHandoffConfirmView(
+                total: total, instantLimit: instantLimit, choices: choices, palette: palette, onSubmit: onSubmit
+            )
         case .guide(let rows):
             TerminalGuideBlockView(rows: rows, palette: palette, onStage: onStage)
         case .welcome:

@@ -55,10 +55,6 @@ export function Preview({ text, selectAll = false }: { text: string; selectAll?:
   );
 }
 
-/** COM-008 값: 6건부터 묻고, 11건부터 `앞10`을 더한다. */
-export const HANDOFF_DIRECT_LIMIT = 5;
-
-export const HANDOFF_FIRST_LIMIT = 10;
 
 /** COM-008 값: 직접 복사 키. 터치 기기 문구는 AI 제안(PO 확인 전). */
 function copyKeyHint(): string {

@@ -5,7 +5,7 @@ import GrepCore
 
 // 넘기기: 복사됨, 복사 안 됨, 5건 초과 확인.
 extension TerminalStateMapper {
-    private static let handoffFirstLimit = 10
+    private static var handoffFirstLimit: Int { TerminalLimits.current.handoffFirstPage }
 
     static func mapHandoffLine(_ line: TerminalViewState.Line) -> [TerminalOutputBlockLine] {
         switch line {
@@ -29,7 +29,7 @@ extension TerminalStateMapper {
             }
             choices.append(TerminalChoiceItem(command: "전부", label: "\(total)건 전부"))
             choices.append(TerminalChoiceItem(command: "취소", label: "그 외 입력"))
-            return [.handoffConfirm(total: total, choices: choices)]
+            return [.handoffConfirm(total: total, instantLimit: TerminalLimits.current.handoffInstant, choices: choices)]
         default:
             return []
         }

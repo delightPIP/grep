@@ -2,12 +2,12 @@
 import { megabytes } from "../format/size";
 import { textTitle, withSource } from "../format/title";
 import { isProcessing, ListRow } from "./list";
-import { CommandChip, Plain } from "../parts";
+import { CommandChip, Plain, useLimits } from "../parts";
 import type { ItemSummary, SaveFailure, SaveRecovery } from "../../../support/view-state";
 import { Line } from "../../../ui/grep";
 
 /** ARC-005 이유 낱말과 COM-004 파일 문구. */
-function failureText(reason: SaveFailure): string {
+function failureText(reason: SaveFailure, uploadMaxMegabytes: number): string {
   switch (reason.kind) {
     case "disconnected":
       return "연결 끊김";
@@ -18,7 +18,7 @@ function failureText(reason: SaveFailure): string {
     case "unsupportedFormat":
       return `받지 않는 형식 (.${reason.fileExtension})`;
     case "tooLarge":
-      return `20MB 넘음 (${reason.fileName} · ${megabytes(reason.bytes)})`;
+      return `${uploadMaxMegabytes}MB 넘음 (${reason.fileName} · ${megabytes(reason.bytes)})`;
   }
 }
 
@@ -56,9 +56,10 @@ export function AlreadySavedLines({ item }: { item: ItemSummary }) {
 }
 
 export function SaveFailedLines({ reason, recovery }: { reason: SaveFailure; recovery: SaveRecovery }) {
+  const { uploadMaxMegabytes } = useLimits();
   return (
     <>
-      <Line tone="error">{`저장 안 됨: ${failureText(reason)}${recoverySuffix(reason, recovery)}`}</Line>
+      <Line tone="error">{`저장 안 됨: ${failureText(reason, uploadMaxMegabytes)}${recoverySuffix(reason, recovery)}`}</Line>
       {recovery.kind === "retry" && <Plain>→ 다시: {recovery.command}</Plain>}
     </>
   );

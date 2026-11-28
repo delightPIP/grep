@@ -1,7 +1,10 @@
 // 터미널 테스트가 같이 쓰는 렌더 도우미와 자료 만들기.
 import { render, screen } from "@testing-library/react";
 import { vi } from "vitest";
-import type { ItemSummary, LoggedInState } from "../../support/view-state";
+import type { ItemSummary, LoggedInState, TerminalLimits } from "../../support/view-state";
+
+/** 코어 `TerminalLimits.current`와 같은 값. 화면 테스트는 브리지 없이 그리므로 직접 넣는다. */
+export const TEST_LIMITS: TerminalLimits = { handoffInstant: 5, handoffFirstPage: 10, importMax: 200, uploadMaxMegabytes: 20 };
 import { LoggedInView } from "../logged-in/view";
 
 export function renderView(state: Partial<LoggedInState> = {}) {
@@ -21,6 +24,7 @@ export function renderView(state: Partial<LoggedInState> = {}) {
       selection={[]}
       processingCount={0}
       isOffline={false}
+      limits={TEST_LIMITS}
       {...state}
       onInputChange={onInputChange}
       onSubmit={onSubmit}

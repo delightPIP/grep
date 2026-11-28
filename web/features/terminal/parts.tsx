@@ -1,5 +1,6 @@
 // 터미널 줄들이 같이 쓰는 칩·칸·기호 없는 줄.
 import { createContext, Fragment, type ReactNode, useContext } from "react";
+import type { TerminalLimits } from "../../support/view-state";
 
 /**
  * 출력 안의 명령 칩·자료 번호가 쓰는 것(commands 6절 출력 원칙).
@@ -9,6 +10,16 @@ import { createContext, Fragment, type ReactNode, useContext } from "react";
 export type TerminalChips = { insert: (command: string) => void; selected: ReadonlySet<number>; requestSamples?: () => void };
 
 export const ChipContext = createContext<TerminalChips>({ insert: () => {}, selected: new Set() });
+
+/** 화면 문구의 정책 숫자(코어 `TerminalLimits`). 터미널 화면이 상태에서 받아 넣는다. */
+export const LimitsContext = createContext<TerminalLimits | null>(null);
+
+/** 정책 숫자. 브리지가 늘 보내므로 없으면 계약이 어긋난 것이다. */
+export function useLimits(): TerminalLimits {
+  const limits = useContext(LimitsContext);
+  if (!limits) throw new Error("terminal limits missing from state");
+  return limits;
+}
 
 /** 명령 칩. 누르면 입력줄에 찍힌다. 화면 칩(`더 보기`·`펼치기`)과 달리 바로 실행하지 않는다. */
 export function CommandChip({ command, children }: { command: string; children?: ReactNode }) {

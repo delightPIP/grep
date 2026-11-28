@@ -20,7 +20,8 @@ public enum TerminalOutputBlockLine: Equatable, Sendable {
     case trashList(header: String, rows: [TerminalTrashRow], hasMore: Bool)
     case handedOff(TerminalHandoffPresentation)
     case handoffFailed(reasonLabel: String, preview: String?, isClipboardDenied: Bool)
-    case handoffConfirm(total: Int, choices: [TerminalChoiceItem])
+    /// `instantLimit`: 이 건수를 넘으면 묻는다(COM-008 값, 코어 `TerminalLimits`).
+    case handoffConfirm(total: Int, instantLimit: Int, choices: [TerminalChoiceItem])
     case guide(rows: [TerminalGuideRow])
     case welcome
 }

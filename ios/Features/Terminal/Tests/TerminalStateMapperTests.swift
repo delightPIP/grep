@@ -203,11 +203,11 @@ struct TerminalStateMapperTests {
         let twentyThreeLine = TerminalStateMapper.map(twentyThreeState).blocks.first?.lines.first
 
         // then
-        #expect(eightLine == .handoffConfirm(total: 8, choices: [
+        #expect(eightLine == .handoffConfirm(total: 8, instantLimit: 5, choices: [
             TerminalChoiceItem(command: "전부", label: "8건 전부"),
             TerminalChoiceItem(command: "취소", label: "그 외 입력"),
         ]))
-        #expect(twentyThreeLine == .handoffConfirm(total: 23, choices: [
+        #expect(twentyThreeLine == .handoffConfirm(total: 23, instantLimit: 5, choices: [
             TerminalChoiceItem(command: "앞10", label: "앞 10건만"),
             TerminalChoiceItem(command: "전부", label: "23건 전부"),
             TerminalChoiceItem(command: "취소", label: "그 외 입력"),

@@ -47,13 +47,14 @@ struct TerminalHandoffFailedView: View {
 
 struct TerminalHandoffConfirmView: View {
     let total: Int
+    let instantLimit: Int
     let choices: [TerminalChoiceItem]
     let palette: TerminalPalette
     let onSubmit: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TerminalStatusRow(tone: .warn, boldPrefix: nil, text: "\(total)건: 바로 복사 안 함 (5건 초과)", palette: palette)
+            TerminalStatusRow(tone: .warn, boldPrefix: nil, text: "\(total)건: 바로 복사 안 함 (\(instantLimit)건 초과)", palette: palette)
             VStack(spacing: 6) {
                 ForEach(choices) { choice in
                     Button {

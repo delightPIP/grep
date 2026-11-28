@@ -5,7 +5,7 @@ import { pickWords } from "./format/pick-word";
 import { Block } from "./block";
 import { windowTitle } from "./format/title";
 import { TerminalIntro } from "./lines/guide";
-import { ChipContext, type TerminalChips } from "./parts";
+import { ChipContext, LimitsContext, type TerminalChips } from "./parts";
 import { ReviseForm } from "./revise-form";
 import type { ItemRef, LoggedInState, MoleCue, TerminalLine } from "../../support/view-state";
 import { Burrow, type MoleAction } from "../../ui/burrow";
@@ -109,6 +109,7 @@ export function TerminalScreen({
   onReviseCancel,
   onSamplesRequest,
   mole,
+  limits,
 }: TerminalScreenProps) {
   const [isDragging, setDragging] = useState(false);
   const moleCue = useMoleCue(mole?.action, mole?.seq);
@@ -191,6 +192,7 @@ export function TerminalScreen({
           </>
         }
       >
+        <LimitsContext.Provider value={limits ?? null}>
         <ChipContext.Provider value={chips}>
           {/* 첫 화면 줄은 머리를 스스로 그린다. 그 줄이 없으면(자료가 있는 계정) 출력 맨 위에 머리와 자료 건수를 둔다. 출력과 함께 말려 올라간다. */}
           {lines[0]?.kind !== "welcome" && <TerminalIntro itemCount={itemCount} />}
@@ -201,6 +203,7 @@ export function TerminalScreen({
             <ReviseForm key={revising.number} revising={revising} onSubmit={onReviseSubmit} onCancel={onReviseCancel} />
           )}
         </ChipContext.Provider>
+        </LimitsContext.Provider>
       </Window>
       {isDragging && <DropGuide />}
     </div>

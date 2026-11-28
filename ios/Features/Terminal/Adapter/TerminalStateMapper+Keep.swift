@@ -49,7 +49,7 @@ extension TerminalStateMapper {
         case .timedOut: "응답 없음"
         case .serverError: "서버 오류"
         case .unsupportedFormat(let ext): "받지 않는 형식 (.\(ext))"
-        case .tooLarge(let fileName, let bytes): "20MB 넘음 (\(fileName) · \(TerminalTextFormat.megabytes(bytes)))"
+        case .tooLarge(let fileName, let bytes): "\(TerminalLimits.current.uploadMaxMegabytes)MB 넘음 (\(fileName) · \(TerminalTextFormat.megabytes(bytes)))"
         }
     }
 

@@ -1,19 +1,19 @@
 // 확인 줄 렌더러.
-import { HANDOFF_DIRECT_LIMIT, HANDOFF_FIRST_LIMIT } from "./handoff";
-import { CommandChip, Plain } from "../parts";
+import { CommandChip, Plain, useLimits } from "../parts";
 import { Line } from "../../../ui/grep";
 
 /** COM-008 확인 질문. 답 낱말은 명령 칩처럼 입력줄에 찍기만 한다(엔터로 답, COM-007). */
 export function HandoffConfirmLines({ total }: { total: number }) {
+  const { handoffInstant, handoffFirstPage } = useLimits();
   return (
     <>
-      <Line tone="warn">{`${total}건: 바로 복사 안 함 (${HANDOFF_DIRECT_LIMIT}건 초과)`}</Line>
+      <Line tone="warn">{`${total}건: 바로 복사 안 함 (${handoffInstant}건 초과)`}</Line>
       <Plain>
         {"→ "}
-        {total > HANDOFF_FIRST_LIMIT && (
+        {total > handoffFirstPage && (
           <>
-            <CommandChip command={`앞${HANDOFF_FIRST_LIMIT}`} />
-            {`: 앞 ${HANDOFF_FIRST_LIMIT}건만 · `}
+            <CommandChip command={`앞${handoffFirstPage}`} />
+            {`: 앞 ${handoffFirstPage}건만 · `}
           </>
         )}
         <CommandChip command="전부" />

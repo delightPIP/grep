@@ -11,13 +11,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TerminalFeatureLineDecoderTest {
+    /** 코어 `TerminalLimits.current`와 같은 값. */
+    private val limits = TerminalLimits(handoffInstant = 5, handoffFirstPage = 10, importMax = 200, uploadMaxMegabytes = 20)
+
     private val item = """
         {"number":7,"kind":"link","title":"결제 가이드","source":"a.com","status":"ready",
          "listSummary":"고친 요약","summarySource":"user","tags":["결제"],"savedAt":"2026-11-26T05:03:00Z"}
     """.trimIndent()
 
     private fun entries(lineJson: String, picked: Set<Int> = emptySet()): List<TerminalEntryUi> {
-        val decoded = decodeFeatureLine(JSONObject(lineJson), picked)
+        val decoded = decodeFeatureLine(JSONObject(lineJson), picked, limits)
         return requireNotNull(decoded) { "그리지 않은 줄: $lineJson" }
     }
 
@@ -37,7 +40,7 @@ class TerminalFeatureLineDecoderTest {
         )
 
         // when
-        val missing = kinds.filter { decodeFeatureLine(JSONObject("""{"kind":"$it"}"""), emptySet()) == null }
+        val missing = kinds.filter { decodeFeatureLine(JSONObject("""{"kind":"$it"}"""), emptySet(), limits) == null }
 
         // then
         assertEquals(40, kinds.size)
@@ -222,7 +225,7 @@ class TerminalFeatureLineDecoderTest {
         val peek = """{"kind":"missingArgument","command":"peek"}"""
 
         // when
-        val state = decodeTerminalState("""{"lines":[$unpick,$peek]}""")
+        val state = decodeTerminalState("""{"limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},"lines":[$unpick,$peek]}""")
 
         // then
         val lines = state.blocks.single().entries.map { (it as TextLine).emphasis }

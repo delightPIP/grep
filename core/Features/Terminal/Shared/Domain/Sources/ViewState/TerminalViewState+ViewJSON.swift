@@ -92,6 +92,7 @@ extension TerminalViewState: ViewJSONConvertible {
             "isOffline": .bool(isOffline),
             "revising": revising.viewJSON,
             "mole": mole.viewJSON,
+            "limits": TerminalLimits.current.viewJSON,
         ])
     }
 
