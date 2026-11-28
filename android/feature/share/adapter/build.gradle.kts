@@ -16,6 +16,7 @@ android {
 
 dependencies {
     api(project(":bridge"))
+    api(project(":feature:share:ui"))
     api(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)

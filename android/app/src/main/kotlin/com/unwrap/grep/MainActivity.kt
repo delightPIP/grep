@@ -13,6 +13,8 @@ import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsScreen
 import com.unwrap.grep.feature.loggedin.adapter.rememberSwiftLoggedInTabsModel
 import com.unwrap.grep.feature.loggedout.adapter.LOGGED_OUT_KIND
 import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
+import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfig
+import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfigStore
 import com.unwrap.grep.feature.terminal.adapter.TERMINAL_KIND
 import com.unwrap.grep.feature.terminal.adapter.TerminalCommandSender
 import com.unwrap.grep.feature.terminal.adapter.TerminalScreen
@@ -27,6 +29,11 @@ class MainActivity : RibActivity() {
         val authConfig = AuthConfig(
             supabaseUrl = intent.getStringExtra(EXTRA_SUPABASE_URL).orEmpty(),
             supabaseAnonKey = intent.getStringExtra(EXTRA_SUPABASE_ANON_KEY).orEmpty(),
+        )
+        // 공유 받기(#227)는 이 실행 값을 받지 못해 같은 값을 저장해 둔다.
+        ShareRuntimeConfigStore.save(
+            applicationContext,
+            ShareRuntimeConfig(apiBaseUrl, authConfig.supabaseUrl, authConfig.supabaseAnonKey),
         )
         SwiftBridge.installPlatformPorts(applicationContext, apiBaseUrl, authConfig)
         SwiftBridge.start(onRender)
