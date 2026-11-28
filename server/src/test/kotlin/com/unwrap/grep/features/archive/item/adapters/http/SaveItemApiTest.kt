@@ -146,6 +146,25 @@ class SaveItemApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `같은멱등성키로다시보냈는데그자료가휴지통에있을때_저장하면_200inTrash를주는지`() {
+		// given: 처음 저장한 뒤 그 자료를 버렸다(COM-001 규칙 7, ARC-008 규칙 8)
+		val token = newUser()
+		val key = UUID.randomUUID().toString()
+		saveLink(token, "https://example.com/replay-trash", key).andExpect { status { isCreated() } }
+		moveToTrash(token, 1)
+
+		// when
+		val retry = saveLink(token, "https://example.com/replay-trash", key)
+
+		// then
+		retry.andExpect {
+			status { isOk() }
+			jsonPath("$.result") { value("inTrash") }
+			jsonPath("$.item.number") { value(1) }
+		}
+	}
+
+	@Test
 	fun `멱등성키가없거나uuid가아닐때_저장하면_400invalid_request로막는지`() {
 		// given
 		val token = newUser()

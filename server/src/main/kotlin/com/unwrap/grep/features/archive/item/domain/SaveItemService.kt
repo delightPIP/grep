@@ -24,7 +24,7 @@ class SaveItemService(
 ) {
 	/** 새로 저장했을 때만 `item_saved`를 남긴다(D-08). 같은 자료·다시 온 요청은 남기지 않는다. */
 	fun save(userId: UUID, idempotencyKey: UUID, command: SaveItemCommand): SaveOutcome {
-		items.findByIdempotencyKey(userId, idempotencyKey)?.let { return SaveOutcome.Replayed(it) }
+		items.findByIdempotencyKey(userId, idempotencyKey)?.let { return replay(it) }
 		val outcome = when (command) {
 			is SaveItemCommand.Link -> saveLink(userId, idempotencyKey, command)
 			is SaveItemCommand.Text -> saveText(userId, idempotencyKey, command)
@@ -104,8 +104,12 @@ class SaveItemService(
 	private fun inSaveTransaction(userId: UUID, key: UUID, body: () -> SaveOutcome): SaveOutcome =
 		transaction.execute {
 			items.lockOwner(userId)
-			items.findByIdempotencyKey(userId, key)?.let { SaveOutcome.Replayed(it) } ?: body()
+			items.findByIdempotencyKey(userId, key)?.let { replay(it) } ?: body()
 		}!!
+
+	/** 다시 온 요청이라도 그 자료가 휴지통에 있으면 휴지통에 있다고 답한다(COM-001 규칙 7, ARC-008 규칙 8). */
+	private fun replay(item: StoredItem): SaveOutcome =
+		if (item.inTrash) SaveOutcome.InTrash(item) else SaveOutcome.Replayed(item)
 
 	private fun discard(upload: UploadSlot) {
 		storage.delete(upload.objectPath)
