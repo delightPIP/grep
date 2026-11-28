@@ -29,9 +29,15 @@ private class TerminalAdapter : TerminalViewBridge {
 /** 터미널 밖(보관함·설정 탭)에서 터미널에 명령을 보내는 통로. `TerminalScreen`이 붙어 있는 동안만 보낸다. */
 class TerminalCommandSender {
     internal var submit: ((String) -> Unit)? = null
+    internal var stageInput: ((String) -> Unit)? = null
 
     fun send(command: String) {
         submit?.invoke(command)
+    }
+
+    /** 실행하지 않고 입력줄에 찍는다. */
+    fun stage(command: String) {
+        stageInput?.invoke(command)
     }
 }
 
@@ -44,6 +50,8 @@ fun TerminalScreen(
     onContextChanged: (itemCount: Int?, pickedNumbers: Set<Int>) -> Unit = { _, _ -> },
     commandSender: TerminalCommandSender? = null,
     modifier: Modifier = Modifier,
+    /** 상태가 바뀔 때마다 받는다. 보관함 자세히 보기 칸이 `itemDetail` 줄을 읽는다. */
+    onStateChanged: (TerminalUiState) -> Unit = {},
 ) {
     val adapter = remember { TerminalAdapter() }
     val handle = rememberAttachedHandle(
@@ -53,6 +61,7 @@ fun TerminalScreen(
     )
     val state = adapter.uiState
 
+    LaunchedEffect(state) { onStateChanged(state) }
     LaunchedEffect(state.selection.size) {
         onSelectionCountChanged(state.selection.size)
     }
@@ -61,7 +70,11 @@ fun TerminalScreen(
     }
     DisposableEffect(commandSender, handle) {
         commandSender?.submit = { handle.submitCommand(it) }
-        onDispose { commandSender?.submit = null }
+        commandSender?.stageInput = { handle.inputChanged(it) }
+        onDispose {
+            commandSender?.submit = null
+            commandSender?.stageInput = null
+        }
     }
 
     TerminalView(

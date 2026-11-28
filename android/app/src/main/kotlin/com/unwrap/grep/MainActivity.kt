@@ -1,7 +1,10 @@
 package com.unwrap.grep
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.unwrap.grep.core.AuthConfig
 import com.unwrap.grep.core.RibActivity
 import com.unwrap.grep.core.RibTreeStarter
@@ -13,6 +16,8 @@ import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
 import com.unwrap.grep.feature.terminal.adapter.TERMINAL_KIND
 import com.unwrap.grep.feature.terminal.adapter.TerminalCommandSender
 import com.unwrap.grep.feature.terminal.adapter.TerminalScreen
+import com.unwrap.grep.feature.terminal.ui.TerminalItemDetailPane
+import com.unwrap.grep.feature.terminal.ui.TerminalUiState
 import org.json.JSONObject
 
 /** 전체 앱. 화면 종류를 피처 어댑터 모듈의 Composable로 잇는 곳은 여기뿐이다. */
@@ -42,14 +47,21 @@ class MainActivity : RibActivity() {
 @Composable
 private fun LoggedInHostScreen(terminalScreenId: Long) {
     val commandSender = remember(terminalScreenId) { TerminalCommandSender() }
-    val model = rememberSwiftLoggedInTabsModel(sendCommand = commandSender::send)
+    val model = rememberSwiftLoggedInTabsModel(sendCommand = commandSender::send, stageCommand = commandSender::stage)
+    var terminalState by remember(terminalScreenId) { mutableStateOf(TerminalUiState()) }
 
-    LoggedInTabsScreen(model = model) { scrollToBottomTrigger ->
+    LoggedInTabsScreen(
+        model = model,
+        archiveDetailContent = { number ->
+            TerminalItemDetailPane(state = terminalState, number = number, onCommand = model::stageInTerminal)
+        },
+    ) { scrollToBottomTrigger ->
         TerminalScreen(
             screenId = terminalScreenId,
             scrollToBottomTrigger = scrollToBottomTrigger,
             onContextChanged = model::updateTerminalContext,
             commandSender = commandSender,
+            onStateChanged = { terminalState = it },
         )
     }
 }

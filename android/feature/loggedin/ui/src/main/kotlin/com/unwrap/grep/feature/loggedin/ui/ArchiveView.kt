@@ -75,7 +75,14 @@ fun ArchiveView(
     listState: LazyListState = rememberLazyListState(),
     onSelectFilter: (ArchiveFilterValue) -> Unit = {},
     onRun: (String) -> Unit = {},
+    onOpenItem: (Int) -> Unit = {},
+    onCloseItem: () -> Unit = {},
+    detailContent: @Composable (number: Int) -> Unit = {},
 ) {
+    presentation.openedNumber?.let { number ->
+        ArchiveDetailPane(number = number, onClose = onCloseItem, detailContent = detailContent)
+        return
+    }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -98,10 +105,9 @@ fun ArchiveView(
                 presentation.isLoading && presentation.items.isEmpty() -> ArchiveLoading()
                 errorMessage != null && presentation.items.isEmpty() -> ArchiveError(errorMessage, onRefresh)
                 presentation.items.isEmpty() -> ArchiveEmpty(onRefresh)
-                else -> ArchiveList(presentation, listState, scrollToTopTrigger, onTogglePick, onLoadMore)
+                else -> ArchiveList(presentation, listState, scrollToTopTrigger, onTogglePick, onLoadMore, onOpenItem)
             }
         }
-        ArchiveDetailPane(onRun)
         if (presentation.pickedCount > 0) {
             GrepPickBar(
                 count = presentation.pickedCount,
@@ -181,6 +187,7 @@ private fun ArchiveList(
     scrollToTopTrigger: Int,
     onTogglePick: (Int) -> Unit,
     onLoadMore: () -> Unit,
+    onOpenItem: (Int) -> Unit,
 ) {
     // MOB-001 규칙 8: 보관함 탭을 다시 누르면 맨 위로 간다.
     LaunchedEffect(scrollToTopTrigger) {
@@ -193,7 +200,7 @@ private fun ArchiveList(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         items(presentation.items, key = { it.number }) { row ->
-            ArchiveRow(row = row, onTogglePick = onTogglePick)
+            ArchiveRow(row = row, onTogglePick = onTogglePick, onOpen = onOpenItem)
         }
         item {
             MonoText("· 왼쪽 칸: 고르기", LoggedInPalette.InkMuted, size = 12, modifier = Modifier.padding(top = 10.dp))
@@ -247,7 +254,7 @@ private fun ArchiveFooter(presentation: ArchivePresentation, onLoadMore: () -> U
 
 /** 시안 `MList.dc.html`: 왼쪽 44dp 체크 칸 + 번호(4ch) + 제목·메타 두 줄. */
 @Composable
-private fun ArchiveRow(row: ArchiveItemRow, onTogglePick: (Int) -> Unit) {
+private fun ArchiveRow(row: ArchiveItemRow, onTogglePick: (Int) -> Unit, onOpen: (Int) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -267,9 +274,11 @@ private fun ArchiveRow(row: ArchiveItemRow, onTogglePick: (Int) -> Unit) {
             textAlign = TextAlign.End,
             modifier = Modifier.widthIn(min = 36.dp),
         )
+        // ARC-011 규칙 4: 제목을 누르면 `열기 <번호>`로 자세히 보기 칸을 연다. 체크 칸은 고르기다.
         Column(
             modifier = Modifier
                 .weight(1f)
+                .clickable(role = Role.Button, onClickLabel = "자세히 보기") { onOpen(row.number) }
                 .padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {

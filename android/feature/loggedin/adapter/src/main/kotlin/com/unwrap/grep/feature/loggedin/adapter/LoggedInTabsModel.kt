@@ -31,6 +31,8 @@ class LoggedInTabsModel(
     private val settingsActions: SettingsActions,
     private val sendCommand: (String) -> Unit,
     initialTab: LoggedInTab = LoggedInTab.TERMINAL,
+    /** 명령을 실행하지 않고 터미널 입력줄에 찍는다(자세히 보기 칸의 동작, ARC-011 규칙 10). */
+    private val stageCommand: (String) -> Unit = {},
 ) {
     /** MOB-001 규칙 3: 앱을 열면 늘 터미널 탭에서 시작한다. */
     var selectedTab by mutableStateOf(initialTab)
@@ -140,6 +142,23 @@ class LoggedInTabsModel(
     /** 탭의 동작을 터미널 명령으로 실행하고 결과를 보도록 터미널 탭으로 옮긴다(웹 `settings.tsx`의 `onRun`과 같다). */
     fun run(command: String) {
         sendCommand(command)
+        selectedTab = LoggedInTab.TERMINAL
+    }
+
+    /** 보관함에서 자료를 연다. 탭을 옮기지 않고 `열기 <번호>`를 실행해 터미널에 자세히 보기 줄을 받는다. */
+    fun openArchiveItem(number: Int) {
+        archivePresentation = archivePresentation.copy(openedNumber = number)
+        sendCommand("열기 $number")
+    }
+
+    /** 자세히 보기 칸을 닫는다. 화면에서만 닫고 명령은 남기지 않는다(ARC-011 규칙 14). */
+    fun closeArchiveItem() {
+        archivePresentation = archivePresentation.copy(openedNumber = null)
+    }
+
+    /** 자세히 보기 칸의 동작: 명령을 터미널 입력줄에 찍고 터미널 탭으로 옮긴다. */
+    fun stageInTerminal(command: String) {
+        stageCommand(command)
         selectedTab = LoggedInTab.TERMINAL
     }
 

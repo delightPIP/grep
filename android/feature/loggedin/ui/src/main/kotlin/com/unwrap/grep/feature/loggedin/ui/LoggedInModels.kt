@@ -48,6 +48,8 @@ data class ArchivePresentation(
     val hasMore: Boolean = false,
     val errorMessage: String? = null,
     val sections: ArchiveSections = ArchiveSections(),
+    /** 자세히 보기 칸으로 연 자료 번호. 닫혀 있으면 null. */
+    val openedNumber: Int? = null,
 )
 
 /** 설정 탭 순수 뷰가 그리는 값 전체(시안 `MobileSettings.dc.html` M10). */

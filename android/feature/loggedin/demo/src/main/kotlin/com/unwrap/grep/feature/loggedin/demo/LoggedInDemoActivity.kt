@@ -111,6 +111,7 @@ class LoggedInDemoViewModel : ViewModel() {
                 return
             }
             command == LoggedInTabsModel.CLEAR_PICKED_COMMAND -> emptySet()
+            words.first() != "고르기" -> picked
             words.size == 3 && words[1] == "빼기" -> picked - words[2].toInt()
             words.size == 2 -> words[1].toIntOrNull()?.let { picked + it } ?: picked
             else -> picked
@@ -206,7 +207,10 @@ class LoggedInDemoActivity : ComponentActivity() {
                     ScenarioListScreen(lastEvent = viewModel.lastEvent, onSelect = viewModel::launch)
                 } else {
                     BackHandler { viewModel.stop() }
-                    LoggedInTabsScreen(model = model) { DemoTerminalPlaceholder() }
+                    LoggedInTabsScreen(
+                        model = model,
+                        archiveDetailContent = { number -> DemoDetailPlaceholder(number) },
+                    ) { DemoTerminalPlaceholder() }
                     // 머리 줄 오른쪽의 상태(`자료 N`)를 가리지 않도록 가운데에 둔다.
                     CloseButton(
                         onClick = viewModel::stop,
@@ -226,6 +230,15 @@ private fun DemoTerminalPlaceholder() {
     ) {
         MonoLabel("터미널", InkColor, bold = true)
         MonoLabel("· 터미널 탭은 :feature:terminal:demo에서 확인합니다", InkMutedColor)
+    }
+}
+
+/** 데모에는 터미널이 없어 자세히 보기 내용 대신 자리만 보인다. 실제 앱은 터미널의 `itemDetail` 줄을 그린다. */
+@Composable
+private fun DemoDetailPlaceholder(number: Int) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        MonoLabel("열기 $number", InkColor, bold = true)
+        MonoLabel("· 실제 앱은 터미널의 자세히 보기 줄을 여기에 그린다", InkMutedColor)
     }
 }
 

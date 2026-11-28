@@ -53,11 +53,16 @@ private class SwiftSettingsBridge : SettingsActions, SettingsViewBridge {
  * Swift 핸들이 지금 로그인한 세션의 화면을 찾아 붙는다. 화면이 컴포지션을 떠나면 뗀다.
  */
 @Composable
-fun rememberSwiftLoggedInTabsModel(sendCommand: (String) -> Unit): LoggedInTabsModel {
+fun rememberSwiftLoggedInTabsModel(sendCommand: (String) -> Unit, stageCommand: (String) -> Unit = {}): LoggedInTabsModel {
     val archive = remember { SwiftArchiveBridge() }
     val settings = remember { SwiftSettingsBridge() }
     val model = remember {
-        LoggedInTabsModel(archiveActions = archive, settingsActions = settings, sendCommand = sendCommand).also {
+        LoggedInTabsModel(
+            archiveActions = archive,
+            settingsActions = settings,
+            sendCommand = sendCommand,
+            stageCommand = stageCommand,
+        ).also {
             archive.onState = it::applyArchiveState
             settings.onState = it::applySettingsState
         }
@@ -95,6 +100,8 @@ fun rememberSwiftLoggedInTabsModel(sendCommand: (String) -> Unit): LoggedInTabsM
 fun LoggedInTabsScreen(
     model: LoggedInTabsModel,
     modifier: Modifier = Modifier,
+    /** 보관함 자세히 보기 칸의 내용. 조립 쪽이 터미널의 자세히 보기 그리기를 넣는다. */
+    archiveDetailContent: @Composable (number: Int) -> Unit = {},
     terminalContent: @Composable (scrollToBottomTrigger: Int) -> Unit,
 ) {
     var isSettingsModalPresented by remember { mutableStateOf(false) }
@@ -123,6 +130,9 @@ fun LoggedInTabsScreen(
                 listState = archiveListState,
                 onSelectFilter = model::selectArchiveFilter,
                 onRun = model::run,
+                onOpenItem = model::openArchiveItem,
+                onCloseItem = model::closeArchiveItem,
+                detailContent = archiveDetailContent,
             )
         },
         settingsContent = {

@@ -38,10 +38,12 @@ class LoggedInTabsModelTest {
     private val archiveActions = FakeArchiveActions()
     private var settingsOpenCount = 0
     private val commands = mutableListOf<String>()
+    private val staged = mutableListOf<String>()
     private val model = LoggedInTabsModel(
         archiveActions = archiveActions,
         settingsActions = { settingsOpenCount += 1 },
         sendCommand = { commands += it },
+        stageCommand = { staged += it },
     )
 
     @Test
@@ -237,6 +239,47 @@ class LoggedInTabsModelTest {
         assertEquals(1, model.terminalScrollToBottomTrigger)
         assertEquals(1, model.archiveScrollToTopTrigger)
         assertEquals(1, model.settingsResetToRootTrigger)
+        assertEquals(LoggedInTab.TERMINAL, model.selectedTab)
+    }
+
+    @Test
+    fun 보관함에서자료제목을누를때_열면_탭을옮기지않고열기명령을보내고칸을여는지() {
+        // given
+        model.select(LoggedInTab.ARCHIVE)
+
+        // when
+        model.openArchiveItem(7)
+
+        // then
+        assertEquals(listOf("열기 7"), commands)
+        assertEquals(7, model.archivePresentation.openedNumber)
+        assertEquals(LoggedInTab.ARCHIVE, model.selectedTab)
+    }
+
+    @Test
+    fun 자세히보기칸을닫을때_닫으면_명령없이칸만닫는지() {
+        // given
+        model.openArchiveItem(7)
+
+        // when
+        model.closeArchiveItem()
+
+        // then
+        assertNull(model.archivePresentation.openedNumber)
+        assertEquals(listOf("열기 7"), commands)
+    }
+
+    @Test
+    fun 자세히보기칸의동작칩을누를때_찍으면_입력줄에넣고터미널탭으로옮기는지() {
+        // given
+        model.select(LoggedInTab.ARCHIVE)
+
+        // when
+        model.stageInTerminal("고치기 7")
+
+        // then
+        assertEquals(listOf("고치기 7"), staged)
+        assertTrue(commands.isEmpty())
         assertEquals(LoggedInTab.TERMINAL, model.selectedTab)
     }
 }
