@@ -27,6 +27,7 @@ enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case pickThenUnpick = "고르기 3건 → 칩 빼기·모두 해제 (실제 입력)"
     case revise = "고치기 131 편집 칸 (실제 입력)"
     case removeTags = "고치기 131 -#가이드 태그 지우기 (실제 입력)"
+    case bundles = "묶음 목록·넣기·안 자료·지우기 확인 (#206)"
     case expired = "로그인 만료 이벤트"
 
     var id: String { rawValue }
@@ -342,6 +343,24 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                         },
                         hasMore: true
                     ),
+                ]
+            ))
+        case .bundles:
+            currentScreen?.render(TerminalViewState(
+                itemCount: 129,
+                lines: [
+                    .prompt("묶음"),
+                    .bundleList([BundleEntry(name: "결제", count: 3), BundleEntry(name: "디자인", count: 12)]),
+                    .prompt("폴더 결제"),
+                    .folderHint,
+                    .prompt("묶음 결제"),
+                    .bundleAdded(name: "결제", count: 5, alreadyCount: 2),
+                    .prompt("묶음 보기 결제"),
+                    .bundleView(name: "결제", total: 5, items: [readyItem, imageItem], hasMore: true),
+                    .prompt("묶음 결제!"),
+                    .bundleNameInvalid(.format),
+                    .prompt("묶음 지우기 결제"),
+                    .bundleDeleteConfirm(name: "결제", itemCount: 5),
                 ]
             ))
         case .expired:
