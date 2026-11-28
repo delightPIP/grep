@@ -1,0 +1,151 @@
+import SwiftUI
+
+// MARK: - Line Menu (#215, 시안 M3 `MobileSearch` 줄 메뉴 · M9 `MobileSheets` 묶음 이름)
+// 메뉴 동작은 친 명령과 같은 명령으로 보내 터미널 기록에 같은 줄로 남긴다(MOB-002 규칙 3).
+
+/// 줄 메뉴 한 칸.
+struct TerminalLineMenuItem: Equatable, Sendable {
+    let label: String
+    let command: String
+    let isDestructive: Bool
+}
+
+/// 목록 줄의 메뉴 항목(시안 M3). `이것만 공유`는 한 건만 넘기는 명령이 core에 없어 아직 두지 않는다.
+enum TerminalLineMenu {
+    static func items(for row: TerminalItemRow) -> [TerminalLineMenuItem] {
+        [
+            TerminalLineMenuItem(label: "열기", command: "열기 \(row.number)", isDestructive: false),
+            row.isPicked
+                ? TerminalLineMenuItem(label: "빼기", command: "고르기 빼기 \(row.number)", isDestructive: false)
+                : TerminalLineMenuItem(label: "고르기", command: "고르기 \(row.number)", isDestructive: false),
+            TerminalLineMenuItem(label: "버리기", command: "버리기 \(row.number)", isDestructive: true),
+        ]
+    }
+
+    /// 시트 머리 둘째 줄 `131번 · <출처 · 저장 시각>`.
+    static func meta(for row: TerminalItemRow) -> String {
+        row.meta.isEmpty ? "\(row.number)번" : "\(row.number)번 · \(row.meta)"
+    }
+}
+
+/// 줄 메뉴 시트. 항목을 누르면 그 명령을 보내고 닫는다.
+struct TerminalLineMenuSheet: View {
+    let row: TerminalItemRow
+    let palette: TerminalPalette
+    let onSubmit: (String) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.title)
+                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    .foregroundStyle(palette.ink)
+                    .lineLimit(2)
+                Text(TerminalLineMenu.meta(for: row))
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(palette.inkMuted)
+                    .lineLimit(1)
+            }
+            .padding(.bottom, 4)
+            .accessibilityElement(children: .combine)
+
+            ForEach(TerminalLineMenu.items(for: row), id: \.command) { item in
+                Button {
+                    onClose()
+                    onSubmit(item.command)
+                } label: {
+                    Text(item.label)
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .foregroundStyle(item.isDestructive ? palette.danger : palette.command)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+
+            Button("취소", action: onClose)
+                .font(.system(size: 15, design: .monospaced))
+                .foregroundStyle(palette.inkMuted)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(.plain)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(palette.surfaceRaised)
+        .presentationDetents([.height(300)])
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+    }
+}
+
+/// 고른 자료를 묶음에 넣는 시트(시안 M9 ①). 이름을 넣고 `넣기`를 누르면 `묶음 <이름>`을 보낸다.
+/// 이름 규칙(ARC-003)은 core가 검사하고, 어기면 터미널에 `✗ 묶음 이름: …`이 뜬다.
+struct TerminalBundleNameSheet: View {
+    let count: Int
+    let palette: TerminalPalette
+    let onSubmit: (String) -> Void
+    let onClose: () -> Void
+
+    @State private var name = ""
+    @FocusState private var isNameFocused: Bool
+
+    /// 넣은 이름으로 보낼 명령. 비었으면 nil.
+    static func command(for name: String) -> String? {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : "묶음 \(trimmed)"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("묶음에 넣기 · \(count)건")
+                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                .foregroundStyle(palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            Text("새 묶음 이름 (띄어쓰기 없이 1~20자)")
+                .font(.system(size: 12, design: .monospaced))
+                .foregroundStyle(palette.inkMuted)
+            TextField("", text: $name)
+                .font(.system(size: 16, design: .monospaced))
+                .foregroundStyle(palette.ink)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.done)
+                .focused($isNameFocused)
+                .onSubmit(submit)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(palette.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .accessibilityLabel("새 묶음 이름")
+            HStack(spacing: 8) {
+                Button("넣기", action: submit)
+                    .font(.system(size: 15, weight: .bold, design: .monospaced))
+                    .foregroundStyle(palette.surface)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Self.command(for: name) == nil ? palette.inkMuted : palette.prompt)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .buttonStyle(.plain)
+                    .disabled(Self.command(for: name) == nil)
+                Button("취소", action: onClose)
+                    .font(.system(size: 15, design: .monospaced))
+                    .foregroundStyle(palette.ink)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.line, lineWidth: 1))
+                    .buttonStyle(.plain)
+            }
+        }
+        .padding(20)
+        .background(palette.surfaceRaised)
+        .presentationDetents([.height(260)])
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+        .onAppear { isNameFocused = true }
+    }
+
+    private func submit() {
+        guard let command = Self.command(for: name) else { return }
+        onClose()
+        onSubmit(command)
+    }
+}

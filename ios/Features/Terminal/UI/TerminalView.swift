@@ -18,6 +18,9 @@ public struct TerminalView: View {
 
     @State private var showAllKeys = false
     @State private var showShareGuide = true
+    /// 줄 메뉴를 연 목록 줄(#215).
+    @State private var menuRow: TerminalItemRow?
+    @State private var isBundleSheetShown = false
     @FocusState private var isInputFocused: Bool
 
     public init(
@@ -57,7 +60,12 @@ public struct TerminalView: View {
             Divider().overlay(palette.line)
             logScrollArea
             if !presentation.selection.isEmpty {
-                TerminalSelectionBar(selection: presentation.selection, palette: palette, onSubmit: onSubmit)
+                TerminalSelectionBar(
+                    selection: presentation.selection,
+                    palette: palette,
+                    onSubmit: onSubmit,
+                    onBundle: { isBundleSheetShown = true }
+                )
             }
             TerminalCommandBar(
                 input: presentation.input,
@@ -71,6 +79,14 @@ public struct TerminalView: View {
         }
         .background(palette.surface.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .sheet(item: $menuRow) { row in
+            TerminalLineMenuSheet(row: row, palette: palette, onSubmit: onSubmit) { menuRow = nil }
+        }
+        .sheet(isPresented: $isBundleSheetShown) {
+            TerminalBundleNameSheet(count: presentation.selection.count, palette: palette, onSubmit: onSubmit) {
+                isBundleSheetShown = false
+            }
+        }
         .modifier(TerminalConfirmSheetModifier(
             prompt: presentation.pendingConfirm,
             palette: palette,
@@ -105,7 +121,8 @@ public struct TerminalView: View {
                                         welcome: welcomeBlock,
                                         onStage: stage,
                                         onSubmit: onSubmit,
-                                        onMoreRequested: onMoreRequested
+                                        onMoreRequested: onMoreRequested,
+                                        onMenu: { menuRow = $0 }
                                     )
                                 }
                             }

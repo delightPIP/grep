@@ -10,6 +10,7 @@ struct TerminalLineView: View {
     let onStage: (String) -> Void
     let onSubmit: (String) -> Void
     let onMoreRequested: () -> Void
+    var onMenu: ((TerminalItemRow) -> Void)? = nil
 
     var body: some View {
         switch line {
@@ -25,7 +26,7 @@ struct TerminalLineView: View {
         case .commandHint(let prefix, let command, let suffix):
             TerminalCommandHintRow(prefix: prefix, command: command, suffix: suffix, palette: palette, onStage: onStage)
         case .itemRow(let item):
-            TerminalItemRowView(item: item, palette: palette, onSubmit: onSubmit)
+            TerminalItemRowView(item: item, palette: palette, onSubmit: onSubmit, onMenu: onMenu)
         case .trashList(let header, let rows, let hasMore):
             TerminalTrashListView(
                 header: header,
@@ -43,7 +44,8 @@ struct TerminalLineView: View {
                 hasMore: hasMore,
                 palette: palette,
                 onSubmit: onSubmit,
-                onMoreRequested: onMoreRequested
+                onMoreRequested: onMoreRequested,
+                onMenu: onMenu
             )
         case .handedOff(let result):
             TerminalHandoffBlockView(result: result, palette: palette)

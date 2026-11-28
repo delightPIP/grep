@@ -6,6 +6,8 @@ struct TerminalSelectionBar: View {
     let selection: [TerminalItemRef]
     let palette: TerminalPalette
     let onSubmit: (String) -> Void
+    /// `묶음 _`(시안 M3 고른 것 줄 · M9 ①). nil이면 버튼을 두지 않는다.
+    var onBundle: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -48,6 +50,20 @@ struct TerminalSelectionBar: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("terminalPickBarHandoffButton")
+
+                if let onBundle {
+                    Button(action: onBundle) {
+                        Text("묶음 _")
+                            .font(.system(size: 14, weight: .bold, design: .monospaced))
+                            .foregroundStyle(palette.command)
+                            .padding(.horizontal, 14)
+                            .frame(minHeight: 44)
+                            .overlay(RoundedRectangle(cornerRadius: 3).stroke(palette.line, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("묶음에 넣기")
+                    .accessibilityIdentifier("terminalPickBarBundleButton")
+                }
             }
         }
         .padding(.horizontal, 16)

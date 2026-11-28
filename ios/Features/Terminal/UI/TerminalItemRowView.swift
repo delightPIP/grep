@@ -6,8 +6,29 @@ struct TerminalItemRowView: View {
     let item: TerminalItemRow
     let palette: TerminalPalette
     let onSubmit: (String) -> Void
+    /// 줄 메뉴(#215). `⋯`나 길게 누르기로 연다. nil이면 메뉴를 두지 않는다.
+    var onMenu: ((TerminalItemRow) -> Void)? = nil
 
     var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            rowButton
+            if let onMenu {
+                Button {
+                    onMenu(item)
+                } label: {
+                    Text("⋯")
+                        .font(.system(size: 18, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.inkMuted)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(item.number)번 메뉴")
+            }
+        }
+    }
+
+    private var rowButton: some View {
         Button {
             onSubmit("고르기 \(item.number)")
         } label: {
@@ -59,7 +80,9 @@ struct TerminalItemRowView: View {
             .clipShape(RoundedRectangle(cornerRadius: 3))
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in onMenu?(item) })
         .accessibilityElement(children: .combine)
+        .accessibilityAction(named: "메뉴") { onMenu?(item) }
     }
 }
 
@@ -71,6 +94,7 @@ struct TerminalListBlockView: View {
     let palette: TerminalPalette
     let onSubmit: (String) -> Void
     let onMoreRequested: () -> Void
+    var onMenu: ((TerminalItemRow) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -87,7 +111,7 @@ struct TerminalListBlockView: View {
                         .padding(.top, 6)
                         .accessibilityLabel(divider.trimmingCharacters(in: CharacterSet(charactersIn: "─ ")))
                 }
-                TerminalItemRowView(item: item, palette: palette, onSubmit: onSubmit)
+                TerminalItemRowView(item: item, palette: palette, onSubmit: onSubmit, onMenu: onMenu)
             }
             if hasMore {
                 Button(action: onMoreRequested) {
