@@ -24,6 +24,9 @@ public enum TerminalOutputBlockLine: Equatable, Sendable {
     case handoffConfirm(total: Int, instantLimit: Int, choices: [TerminalChoiceItem])
     case guide(rows: [TerminalGuideRow])
     case welcome
+    /// `prefix [칩] separator [칩] suffix` 한 줄. `tone`이 있으면 앞에 그 기호를 단다.
+    case chipLine(prefix: String, chips: [TerminalChip], separator: String = " 또는 ", suffix: String, tone: TerminalLineTone?)
+    case itemDetail(TerminalItemDetailPresentation)
 }
 
 public struct TerminalOutputBlock: Equatable, Sendable, Identifiable {

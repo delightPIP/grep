@@ -48,6 +48,7 @@ public enum TerminalStateMapper {
     }
 
     /// 확인 질문 줄의 시트 문구와 실행 낱말(ARC-008 사용자 문구, COM-007).
+    /// 묶음·찾아두기·연결 확인은 각 묶음 파일(`+Bundle`·`+Gather`·`+Connections`)이 문구를 정한다.
     private static func confirmPrompt(for line: TerminalViewState.Line) -> TerminalConfirmPrompt? {
         switch line {
         case .dropConfirm(let total):
@@ -56,6 +57,12 @@ public enum TerminalStateMapper {
             TerminalConfirmPrompt(question: "비우기? \(total)건 (되돌릴 수 없음)", answer: "비우기")
         case .signOutEverywhereConfirm(let connectionCount):
             TerminalConfirmPrompt(question: "로그아웃?\(signOutEverywhereBody(connectionCount))", answer: "로그아웃")
+        case .bundleDeleteConfirm:
+            bundleConfirmPrompt(for: line)
+        case .savedSearchDeleteConfirm:
+            gatherConfirmPrompt(for: line)
+        case .disconnectConfirm:
+            connectionConfirmPrompt(for: line)
         default:
             nil
         }
@@ -150,13 +157,17 @@ public enum TerminalStateMapper {
         case .signOutEverywhereConfirm:
             return mapSignOutEverywhereLine(line)
         case .bundleList, .bundleAdded, .bundleView, .bundleNotFound, .bundleUnpicked, .notInBundle,
-             .bundleDeleteConfirm, .bundleDeleted, .bundleNameInvalid, .folderHint, .itemDetail, .oneNumberOnly,
-             .searchSaved, .savedSearchList, .savedSearchPeriod, .savedSearchTooLong, .savedSearchDeleteConfirm,
-             .savedSearchDeleted, .savedSearchNotFound, .connectionList, .disconnectConfirm, .disconnected,
-             .connectionNotFound, .connectionEnded, .importPrompt, .importProgress, .importFinished,
-             .importSuggest:
-            // 후속 iOS 이슈(#109~)에서 정책 원문으로 추가한다.
-            return []
+             .bundleDeleteConfirm, .bundleDeleted, .bundleNameInvalid, .folderHint:
+            return mapBundleLine(line, pickedNumbers: pickedNumbers)
+        case .searchSaved, .savedSearchList, .savedSearchPeriod, .savedSearchTooLong, .savedSearchDeleteConfirm,
+             .savedSearchDeleted, .savedSearchNotFound:
+            return mapGatherLine(line)
+        case .connectionList, .disconnectConfirm, .disconnected, .connectionNotFound, .connectionEnded:
+            return mapConnectionLine(line)
+        case .itemDetail, .oneNumberOnly:
+            return mapDetailLine(line, pickedNumbers: pickedNumbers)
+        case .importPrompt, .importProgress, .importFinished, .importSuggest:
+            return mapImportLine(line)
         }
     }
 }

@@ -63,6 +63,19 @@ struct TerminalLineView: View {
             TerminalGuideBlockView(rows: rows, palette: palette, onStage: onStage)
         case .welcome:
             welcome
+        case .chipLine(let prefix, let chips, let separator, let suffix, let tone):
+            TerminalChipLineView(
+                prefix: prefix,
+                chips: chips,
+                separator: separator,
+                suffix: suffix,
+                tone: tone,
+                palette: palette,
+                onStage: onStage,
+                onSubmit: onSubmit
+            )
+        case .itemDetail(let detail):
+            TerminalItemDetailView(detail: detail, palette: palette, onStage: onStage, onSubmit: onSubmit)
         }
     }
 }

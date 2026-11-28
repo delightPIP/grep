@@ -41,7 +41,7 @@ struct TerminalStatusRow: View {
     let palette: TerminalPalette
 
     var body: some View {
-        let style = toneStyle(tone)
+        let style = palette.toneStyle(tone)
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(style.symbol)
                 .font(.system(size: 14, weight: .bold, design: .monospaced))
@@ -60,13 +60,16 @@ struct TerminalStatusRow: View {
             .fixedSize(horizontal: false, vertical: true)
         }
     }
+}
 
-    private func toneStyle(_ tone: TerminalLineTone) -> (symbol: String, color: Color, boldColor: Color) {
+extension TerminalPalette {
+    /// 상태 기호와 색(✓ · ! ✗). 상태 줄과 칩 줄이 같이 쓴다.
+    func toneStyle(_ tone: TerminalLineTone) -> (symbol: String, color: Color, boldColor: Color) {
         switch tone {
-        case .ok: ("✓", palette.prompt, palette.ink)
-        case .info: ("·", palette.command, palette.ink)
-        case .warn: ("!", palette.notice, palette.notice)
-        case .error: ("✗", palette.danger, palette.danger)
+        case .ok: ("✓", prompt, ink)
+        case .info: ("·", command, ink)
+        case .warn: ("!", notice, notice)
+        case .error: ("✗", danger, danger)
         }
     }
 }
