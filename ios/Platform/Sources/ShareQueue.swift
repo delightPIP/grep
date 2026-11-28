@@ -1,0 +1,152 @@
+import Foundation
+
+// 공유 확장 저장 대기열(#204, ADR-IOS-009 결정 3). 확장은 받은 자료를 넣기만 하고,
+// 앱(또는 확장의 백그라운드 전송)이 대기열을 비우며 core `ItemsAPI`로 저장한다.
+// 같은 링크 판정과 저장은 서버가 한다(COM-001). 다시 보내도 `idempotencyKey`가 같아 두 번 저장되지 않는다.
+
+/// 대기열 한 칸.
+public struct ShareQueueEntry: Codable, Equatable, Sendable, Identifiable {
+    public enum Payload: Codable, Equatable, Sendable {
+        case link(url: String)
+        case text(String)
+        /// 앱 그룹 폴더에 복사해 둔 파일. `storedFileName`은 대기열 폴더 안 이름이다.
+        case file(fileName: String, storedFileName: String, size: Int)
+    }
+
+    public let id: UUID
+    public let payload: Payload
+    /// 저장 요청의 `Idempotency-Key`. 다시 시도해도 바뀌지 않는다.
+    public let idempotencyKey: UUID
+    public let createdAt: Date
+    /// 실패해 다시 시도한 횟수.
+    public var attempts: Int
+
+    public init(payload: Payload, createdAt: Date = Date(), id: UUID = UUID(), idempotencyKey: UUID = UUID(), attempts: Int = 0) {
+        self.id = id
+        self.payload = payload
+        self.idempotencyKey = idempotencyKey
+        self.createdAt = createdAt
+        self.attempts = attempts
+    }
+}
+
+/// 대기열 계약. 기본 구현은 앱 그룹 폴더의 JSON 파일이다.
+@MainActor
+public protocol ShareQueue: AnyObject {
+    func enqueue(_ entry: ShareQueueEntry) throws
+    func pending() -> [ShareQueueEntry]
+    func remove(id: UUID) throws
+    func recordFailure(id: UUID) throws
+}
+
+/// 폴더 하나에 `queue.json`과 복사한 파일을 두는 대기열. 앱과 확장이 같은 앱 그룹 폴더를 쓴다.
+@MainActor
+public final class FileShareQueue: ShareQueue {
+    public let directory: URL
+    private var fileURL: URL { directory.appendingPathComponent("queue.json") }
+
+    public init(directory: URL) {
+        self.directory = directory
+    }
+
+    /// 앱 그룹 폴더 안 대기열. 앱 그룹을 쓸 수 없으면(권한 없음) nil.
+    public static func appGroup(_ identifier: String = SharedContainer.appGroupID) -> FileShareQueue? {
+        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) else { return nil }
+        return FileShareQueue(directory: container.appendingPathComponent("ShareQueue", isDirectory: true))
+    }
+
+    public func enqueue(_ entry: ShareQueueEntry) throws {
+        try write(pending() + [entry])
+    }
+
+    public func pending() -> [ShareQueueEntry] {
+        guard let data = try? Data(contentsOf: fileURL) else { return [] }
+        return (try? JSONDecoder().decode([ShareQueueEntry].self, from: data)) ?? []
+    }
+
+    public func remove(id: UUID) throws {
+        let entries = pending()
+        if case .file(_, let stored, _) = entries.first(where: { $0.id == id })?.payload {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(stored))
+        }
+        try write(entries.filter { $0.id != id })
+    }
+
+    public func recordFailure(id: UUID) throws {
+        try write(pending().map { entry in
+            guard entry.id == id else { return entry }
+            var next = entry
+            next.attempts += 1
+            return next
+        })
+    }
+
+    /// 받은 파일 바이트를 대기열 폴더에 복사하고 파일 칸을 만든다.
+    public func storeFile(_ data: Data, fileName: String) throws -> ShareQueueEntry.Payload {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let stored = "\(UUID().uuidString)-\(fileName)"
+        try data.write(to: directory.appendingPathComponent(stored), options: .atomic)
+        return .file(fileName: fileName, storedFileName: stored, size: data.count)
+    }
+
+    private func write(_ entries: [ShareQueueEntry]) throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try JSONEncoder().encode(entries).write(to: fileURL, options: .atomic)
+    }
+}
+
+// MARK: - 비우기
+
+/// 한 칸을 저장한 결과.
+public enum ShareSaveResult: Equatable, Sendable {
+    /// 저장됨·이미 저장됨·휴지통에 있음. 대기열에서 뺀다.
+    case done
+    /// 로그인이 끝났다. 여기서 멈추고 다음에 다시 한다.
+    case sessionExpired
+    /// 연결 끊김·응답 없음·서버 오류. 남겨 두고 다음에 다시 한다.
+    case retryLater
+    /// 받지 않는 형식·크기 초과처럼 다시 보내도 안 되는 거절. 대기열에서 빼고 저장 건수에는 세지 않는다.
+    case rejected
+}
+
+@MainActor
+public protocol ShareSaving: AnyObject {
+    func save(_ entry: ShareQueueEntry) async -> ShareSaveResult
+}
+
+public struct ShareDrainResult: Equatable, Sendable {
+    public let doneCount: Int
+    public let remainingCount: Int
+    public let isSessionExpired: Bool
+}
+
+/// 대기열을 앞에서부터 비운다. 세션이 끝나면 멈춘다.
+@MainActor
+public final class ShareQueueDrainer {
+    private let queue: any ShareQueue
+    private let saver: any ShareSaving
+
+    public init(queue: any ShareQueue, saver: any ShareSaving) {
+        self.queue = queue
+        self.saver = saver
+    }
+
+    @discardableResult
+    public func drain() async -> ShareDrainResult {
+        var done = 0
+        for entry in queue.pending() {
+            switch await saver.save(entry) {
+            case .done:
+                try? queue.remove(id: entry.id)
+                done += 1
+            case .retryLater:
+                try? queue.recordFailure(id: entry.id)
+            case .rejected:
+                try? queue.remove(id: entry.id)
+            case .sessionExpired:
+                return ShareDrainResult(doneCount: done, remainingCount: queue.pending().count, isSessionExpired: true)
+            }
+        }
+        return ShareDrainResult(doneCount: done, remainingCount: queue.pending().count, isSessionExpired: false)
+    }
+}

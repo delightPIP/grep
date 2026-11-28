@@ -18,11 +18,16 @@ import SwiftUI
 @main
 struct GrepIOSApp: App {
     @State private var launcher = AppLauncher()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RIBSlotView(slot: launcher.host.slot)
                 .onAppear { launcher.start() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // #204: 공유 확장이 넣어 둔 대기열을 앱이 앞으로 나올 때 비운다.
+            if phase == .active { launcher.drainShareQueue() }
         }
     }
 }
@@ -142,6 +147,9 @@ final class AppLauncher {
     let host = SwiftUIViewHost<RootScreen>()
     private let app: GrepApp<AppViewFactory>
     private var isStarted = false
+    /// 공유 확장 대기열(#204). 앱 그룹 권한이 없으면 nil.
+    private let shareDrainer: ShareQueueDrainer?
+    private var isDraining = false
 
     init() {
         let baseURL = AppLauncher.resolveBaseURL()
@@ -156,6 +164,29 @@ final class AppLauncher {
         )
         let viewFactory = AppViewFactory(authService: authService, httpTransport: httpTransport)
         self.app = GrepApp(viewFactory: viewFactory, platform: platform)
+        self.shareDrainer = AppLauncher.makeShareDrainer(baseURL: baseURL, authService: authService)
+    }
+
+    /// 대기열을 한 번 비운다. 이미 비우는 중이면 넘어간다.
+    func drainShareQueue() {
+        guard let shareDrainer, !isDraining else { return }
+        isDraining = true
+        Task {
+            await shareDrainer.drain()
+            isDraining = false
+        }
+    }
+
+    private static func makeShareDrainer(baseURL: URL, authService: any AuthService) -> ShareQueueDrainer? {
+        guard let queue = FileShareQueue.appGroup() else { return nil }
+        let transfer = BackgroundShareTransfer(baseURL: baseURL, bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true))
+        let saver = CoreShareSaver(
+            transport: transfer,
+            accessToken: { await authService.accessToken() },
+            fileDirectory: queue.directory,
+            uploader: transfer
+        )
+        return ShareQueueDrainer(queue: queue, saver: saver)
     }
 
     func start() {

@@ -74,7 +74,7 @@ let platformTarget: Target = .target(
     bundleId: "\(bundlePrefix).platform",
     deploymentTargets: deploymentTargets,
     sources: ["Platform/Sources/**"],
-    dependencies: [.package(product: "GrepCore")],
+    dependencies: [.package(product: "GrepCore"), .package(product: "GrepData")],
     settings: swiftSettings
 )
 
@@ -188,6 +188,8 @@ let appInfoPlist: InfoPlist = .extendingDefault(with: [
     // ACC-001 로그인. 값은 Config/App.xcconfig → 커밋하지 않는 Secrets.xcconfig에서 온다.
     "SUPABASE_URL": "$(SUPABASE_URL)",
     "SUPABASE_PUBLISHABLE_KEY": "$(SUPABASE_PUBLISHABLE_KEY)",
+    // #204 공유 확장과 함께 쓰는 키체인 그룹. 서명 팀이 없으면 접두가 비어 앱만 쓴다(SharedContainer).
+    "GrepKeychainAccessGroup": "$(AppIdentifierPrefix)com.unwrap.grep.shared",
     "CFBundleURLTypes": .array([
         .dictionary([
             "CFBundleURLName": .string(bundlePrefix),
@@ -204,6 +206,11 @@ let appTarget: Target = .target(
     deploymentTargets: deploymentTargets,
     infoPlist: appInfoPlist,
     sources: ["App/Sources/**"],
+    // #204 ADR-IOS-009: 공유 확장과 대기열(앱 그룹)·로그인(키체인)을 함께 쓴다.
+    entitlements: .dictionary([
+        "com.apple.security.application-groups": .array([.string("group.com.unwrap.grep")]),
+        "keychain-access-groups": .array([.string("$(AppIdentifierPrefix)com.unwrap.grep.shared")]),
+    ]),
     dependencies: appDependencies,
     settings: .settings(
         base: ["SWIFT_VERSION": "6.0"],
