@@ -31,9 +31,11 @@ internal fun decodeTerminalState(jsonString: String): TerminalUiState {
     val rawLines = root.optJSONArray("lines") ?: JSONArray()
     val blocks = mutableListOf<MutableBlock>()
     var lastPromptTitle: String? = null
+    var lastLine: JSONObject? = null
 
     for (i in 0 until rawLines.length()) {
         val line = rawLines.optJSONObject(i) ?: continue
+        lastLine = line
         val kind = line.optString("kind")
         if (kind == "prompt") {
             val promptText = line.optString("text", "")
@@ -67,6 +69,8 @@ internal fun decodeTerminalState(jsonString: String): TerminalUiState {
         revising = root.optJSONObject("revising")?.let {
             TerminalReviseUi(number = it.optInt("number"), title = it.optString("title"), summary = it.optString("summary"))
         },
+        // 마지막 줄이 버리기 확인이면 core가 실행 낱말을 기다리는 중이다(COM-007).
+        dropConfirmTotal = lastLine?.takeIf { it.optString("kind") == "dropConfirm" }?.optInt("total"),
     )
 }
 

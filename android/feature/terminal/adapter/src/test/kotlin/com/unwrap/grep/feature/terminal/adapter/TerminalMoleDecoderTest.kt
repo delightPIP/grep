@@ -31,3 +31,19 @@ class TerminalMoleDecoderTest {
         assertNull(state("""{"action":"dance","seq":1}""").mole)
     }
 }
+
+class TerminalDropConfirmDecoderTest {
+    private val limits = """{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20}"""
+
+    @Test
+    fun 마지막줄이버리기확인일때_디코드하면_확인건수를두고다음줄이오면비우는지() {
+        // given
+        val waiting = """{"limits":$limits,"lines":[{"kind":"prompt","text":"버리기 3 9"},{"kind":"dropConfirm","total":2}]}"""
+        val answered = """{"limits":$limits,"lines":[{"kind":"prompt","text":"버리기 3 9"},{"kind":"dropConfirm","total":2},
+            {"kind":"prompt","text":"취소"},{"kind":"cancelled"}]}"""
+
+        // when & then
+        assertEquals(2, decodeTerminalState(waiting).dropConfirmTotal)
+        assertNull(decodeTerminalState(answered).dropConfirmTotal)
+    }
+}

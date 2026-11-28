@@ -49,6 +49,32 @@ fun TerminalView(
     val focusRequester = remember { FocusRequester() }
     var expandedCommandGrid by rememberSaveable { mutableStateOf(false) }
     var shareGuideDismissed by rememberSaveable { mutableStateOf(false) }
+    // #226 줄 메뉴 시트(시안 M3·M9)
+    var menuItem by remember { mutableStateOf<TerminalItemRowUi?>(null) }
+    var bundleItem by remember { mutableStateOf<TerminalItemRowUi?>(null) }
+    var pickFollowUp by remember { mutableStateOf<PickFollowUp?>(null) }
+    var dismissedDropConfirmAt by remember { mutableStateOf(-1) }
+    val selectedNumbers = state.selection.map { it.number }.toSet()
+    /** 고르지 않은 자료면 먼저 `고르기 <번호>`를 보내고, 선택에 들어온 뒤 `command`를 보낸다. */
+    val runAfterPick: (TerminalItemRowUi, String) -> Unit = { item, command ->
+        if (item.isPicked) {
+            onSubmit(command)
+        } else {
+            onSubmit(pickCommand(item.number, isPicked = false))
+            pickFollowUp = PickFollowUp(item.number, command)
+        }
+    }
+    LaunchedEffect(state, pickFollowUp) {
+        val followUp = pickFollowUp ?: return@LaunchedEffect
+        when (val next = followUp.next(state)) {
+            PickFollowUp.WAIT -> Unit
+            null -> pickFollowUp = null
+            else -> {
+                pickFollowUp = null
+                onSubmit(next)
+            }
+        }
+    }
     val context = LocalContext.current
 
     val focusWithInput: (String) -> Unit = { text ->
@@ -114,6 +140,7 @@ fun TerminalView(
                         onMoreRequested = onMoreRequested,
                         onShare = shareText,
                         onRequestSamples = onRequestSamples,
+                        onMenu = { menuItem = it },
                     )
                 }
                 // `고치기 <번호>`: 출력 맨 끝에 편집 칸을 연다(웹 `ReviseForm`).
@@ -161,6 +188,43 @@ fun TerminalView(
             onPrefill = { prefix ->
                 expandedCommandGrid = false
                 focusWithInput(prefix)
+            },
+        )
+    }
+
+    menuItem?.let { item ->
+        TerminalLineMenuSheet(
+            item = item,
+            selection = selectedNumbers,
+            onDismiss = { menuItem = null },
+            onAction = { action ->
+                menuItem = null
+                when {
+                    action.asksBundleName -> bundleItem = item
+                    action.command == null -> Unit
+                    action.afterPick -> runAfterPick(item, action.command)
+                    else -> onSubmit(action.command)
+                }
+            },
+        )
+    }
+    bundleItem?.let { item ->
+        TerminalBundleNameSheet(
+            onDismiss = { bundleItem = null },
+            onSubmit = { name ->
+                bundleItem = null
+                runAfterPick(item, "묶음 $name")
+            },
+        )
+    }
+    val dropTotal = state.dropConfirmTotal
+    if (dropTotal != null && dismissedDropConfirmAt != state.blocks.size) {
+        TerminalDropConfirmSheet(
+            total = dropTotal,
+            onDismiss = { dismissedDropConfirmAt = state.blocks.size },
+            onSubmit = { word ->
+                dismissedDropConfirmAt = state.blocks.size
+                onSubmit(word)
             },
         )
     }

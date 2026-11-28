@@ -1,15 +1,19 @@
 package com.unwrap.grep.feature.terminal.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -18,6 +22,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -32,6 +39,7 @@ internal fun ItemListBlock(
     entry: TerminalEntryUi.ItemList,
     onPick: (Int) -> Unit,
     onMoreRequested: () -> Unit,
+    onMenu: (TerminalItemRowUi) -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (entry.header != null) {
@@ -43,7 +51,7 @@ internal fun ItemListBlock(
             )
         }
         entry.items.forEach { item ->
-            MobileItemRow(item = item, onClick = { onPick(item.number) })
+            MobileItemRow(item = item, onClick = { onPick(item.number) }, onMenu = { onMenu(item) })
         }
         if (entry.hasMore) {
             Text(
@@ -60,11 +68,12 @@ internal fun ItemListBlock(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 internal fun MobileItemRow(
     item: TerminalItemRowUi,
     onClick: () -> Unit,
+    onMenu: (() -> Unit)? = null,
 ) {
     val backgroundColor = if (item.isPicked) SelectColor else Color.Transparent
     val numberPrefix = if (item.isPicked) "▸${item.number}" else "${item.number}"
@@ -74,7 +83,8 @@ internal fun MobileItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(backgroundColor, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
+            // 시안 M3: 누르면 고르고, 길게 누르면 메뉴 시트.
+            .combinedClickable(onClick = onClick, onLongClick = onMenu, onLongClickLabel = "메뉴")
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .testTag("itemRow_${item.number}"),
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -101,6 +111,19 @@ internal fun MobileItemRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (onMenu != null) {
+                // 시안 M3 오른쪽 `⋯`. 터치 목표 44dp.
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clickable(role = Role.Button, onClick = onMenu)
+                        .semantics { contentDescription = "${item.number}번 메뉴" }
+                        .testTag("itemMenu_${item.number}"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(text = "⋯", color = InkMutedColor, fontFamily = FontFamily.Monospace, fontSize = 16.sp)
+                }
+            }
         }
         if (item.meta.isNotEmpty()) {
             Text(

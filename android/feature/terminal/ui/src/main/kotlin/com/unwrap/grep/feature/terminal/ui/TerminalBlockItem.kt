@@ -27,6 +27,7 @@ internal fun TerminalBlockItem(
     onMoreRequested: () -> Unit,
     onShare: (String) -> Unit,
     onRequestSamples: () -> Unit = {},
+    onMenu: (TerminalItemRowUi) -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (block.prompt != null) {
@@ -57,10 +58,12 @@ internal fun TerminalBlockItem(
                     entry = entry,
                     onPick = { number -> onSubmit(pickCommand(number, entry.items.any { it.number == number && it.isPicked })) },
                     onMoreRequested = onMoreRequested,
+                    onMenu = onMenu,
                 )
                 is TerminalEntryUi.ItemRow -> MobileItemRow(
                     item = entry.item,
                     onClick = { onSubmit(pickCommand(entry.item.number, entry.item.isPicked)) },
+                    onMenu = { onMenu(entry.item) },
                 )
                 is TerminalEntryUi.CommandHint -> CommandHintLine(
                     hint = entry,

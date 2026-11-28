@@ -195,6 +195,8 @@ data class TerminalUiState(
     val mole: TerminalMoleCue? = null,
     /** 열린 `고치기` 편집 칸. 없으면 null. */
     val revising: TerminalReviseUi? = null,
+    /** core가 2건 이상 버리기 확인을 기다리면 그 건수(시안 M9 확인 시트). 아니면 null. */
+    val dropConfirmTotal: Int? = null,
 ) {
     /** 출력 맨 위에 터미널 머리를 둘지(COM-009 규칙 5, 웹 `TerminalIntro`). 0건 첫 화면(`welcome` 줄)일 때만 뺀다. */
     val showsIntro: Boolean
