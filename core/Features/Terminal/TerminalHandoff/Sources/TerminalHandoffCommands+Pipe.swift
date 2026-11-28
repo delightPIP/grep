@@ -59,7 +59,7 @@ extension TerminalHandoffCommands {
             update(viewState.appending(lines: [.handoffConfirm(total: total), .cancelled]))
         case .page(let items, let total, let nextCursor, _, _):
             pendingHandoff = PendingHandoff(
-                query: query, total: total, firstPage: items.map(ItemRef.init), nextCursor: nextCursor
+                query: query, total: total, firstPage: items.map(ItemRef.init), nextCursor: nextCursor, period: period
             )
             update(viewState.appending(lines: [.handoffConfirm(total: total)]))
         case .failed(let reason):
@@ -79,7 +79,7 @@ extension TerminalHandoffCommands {
             var cursor = choice == .all ? pending.nextCursor : nil
             while let next = cursor {
                 let outcome = await BrowseAPI.search(
-                    pending.query, limit: Self.remainingPageSize, cursor: next,
+                    pending.query, limit: Self.remainingPageSize, cursor: next, period: pending.period,
                     transport: httpTransport, accessToken: token
                 )
                 guard !Task.isCancelled else { return }

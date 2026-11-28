@@ -42,12 +42,15 @@ public struct PendingHandoff: Equatable {
     public let firstPage: [ItemRef]
     /// 첫 쪽 뒤가 남았으면 그 쪽을 받는 값.
     public let nextCursor: String?
+    /// 찾기에 붙인 시점. 남은 쪽도 같은 시점으로 받는다(QA BUG-05).
+    public let period: Period?
 
-    public init(query: SearchQuery, total: Int, firstPage: [ItemRef], nextCursor: String?) {
+    public init(query: SearchQuery, total: Int, firstPage: [ItemRef], nextCursor: String?, period: Period? = nil) {
         self.query = query
         self.total = total
         self.firstPage = firstPage
         self.nextCursor = nextCursor
+        self.period = period
     }
 
     /// 답이 실행 낱말 하나이면 그 선택지, 아니면 nil(COM-007 규칙 2~4). `앞10`은 첫 쪽보다 많을 때만 선택지다.

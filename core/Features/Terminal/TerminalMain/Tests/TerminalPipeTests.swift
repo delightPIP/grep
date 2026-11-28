@@ -212,6 +212,22 @@ struct TerminalPipeTests {
         #expect(fixture.state.lines.suffix(2) == [.prompt("전부"), .handedOff(result)])
     }
 
+    @Test func 시점을붙인열한건확인을기다릴때_전부라고답하면_남은쪽도같은시점으로받는지() async {
+        // given: `찾기 pay 지난달 | 넘기기`가 11건이다(COM-008, 시점 F22, QA BUG-05)
+        await fixture.attach()
+        await fixture.submit("찾기 pay 지난달 | 넘기기")
+        await fixture.respond(json: Fixture.searchJSON(Self.items(1...10), total: 11, nextCursor: "next"))
+
+        // when
+        await fixture.submit("전부")
+        await fixture.respond(json: Fixture.searchJSON([Fixture.item(11)], total: 11))
+
+        // then
+        let nextPage = fixture.transport.requests.last { $0.path.contains("cursor=next") }
+        #expect(nextPage?.path.contains("from=") == true)
+        #expect(nextPage?.path.contains("to=") == true)
+    }
+
     @Test func 열한건확인에전부라고답했을때_남은쪽을받지못하면_복사실패줄을그리는지() async {
         // given
         await fixture.attach()
