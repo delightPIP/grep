@@ -1,6 +1,7 @@
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
+import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
@@ -159,9 +160,20 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
                 pickedNumbers.removeAll()
                 tabsModel?.updateTerminalContext(itemCount: initialItemCount, pickedNumbers: [])
                 lastEvent = "보관함 선택 모두 해제"
+            },
+            onRunCommand: { [weak self] command in
+                self?.lastEvent = "터미널 명령: \(command)"
             }
         )
         feed.model = model
+        // 설정 탭 연결 목록(#214). 가짜 값이라 끊기·연결 주소는 이벤트로만 알린다.
+        model.showSettings(SettingsState(
+            account: SettingsAccount(authProvider: .github, itemCount: initialItemCount ?? 0),
+            connections: [
+                ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-25T16:30:00Z", lastReadAt: "2026-11-27T01:00:00Z"),
+                ConnectionEntry(number: 2, client: "ChatGPT", connectedAt: "2026-11-28T03:00:00Z", lastReadAt: nil),
+            ]
+        ))
         model.updateTerminalContext(itemCount: initialItemCount, pickedNumbers: [])
         self.tabsModel = model
 

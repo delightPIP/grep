@@ -34,6 +34,7 @@ public final class LoggedInTabsModel {
     @ObservationIgnored private let onPickItem: (@MainActor (Int) -> Void)?
     @ObservationIgnored private let onUnpickItem: (@MainActor (Int) -> Void)?
     @ObservationIgnored private let onClearPicked: (@MainActor () -> Void)?
+    @ObservationIgnored private let onRunCommand: (@MainActor (String) -> Void)?
 
     /// core가 마지막으로 준 보관함 상태. 처음 열기 전이면 nil.
     @ObservationIgnored private var archive: ArchiveState?
@@ -54,7 +55,8 @@ public final class LoggedInTabsModel {
         onSignOutEverywhere: (@MainActor () -> Void)? = nil,
         onPickItem: (@MainActor (Int) -> Void)? = nil,
         onUnpickItem: (@MainActor (Int) -> Void)? = nil,
-        onClearPicked: (@MainActor () -> Void)? = nil
+        onClearPicked: (@MainActor () -> Void)? = nil,
+        onRunCommand: (@MainActor (String) -> Void)? = nil
     ) {
         self.selectedTab = initialTab
         self.onArchiveAction = onArchiveAction
@@ -64,8 +66,12 @@ public final class LoggedInTabsModel {
         self.onPickItem = onPickItem
         self.onUnpickItem = onUnpickItem
         self.onClearPicked = onClearPicked
+        self.onRunCommand = onRunCommand
         self.archivePresentation = ArchivePresentation()
-        self.settingsPresentation = SettingsPresentation(canSignOutEverywhere: onSignOutEverywhere != nil)
+        self.settingsPresentation = SettingsPresentation(
+            canSignOutEverywhere: onSignOutEverywhere != nil,
+            canManageConnections: onRunCommand != nil
+        )
     }
 
     public func updateTerminalContext(itemCount: Int?, pickedNumbers: Set<Int>) {
@@ -92,6 +98,8 @@ public final class LoggedInTabsModel {
         var presentation = settingsPresentation
         presentation.accountLabel = state?.account.map { "\(Self.providerLabel($0.authProvider)) 계정" }
         presentation.accountDetail = state?.account.map { "자료 \($0.itemCount)" }
+        presentation.connections = (state?.connections ?? []).map(Self.connectionRow)
+        presentation.hasLoadedConnections = state != nil
         settingsPresentation = presentation
     }
 
@@ -133,6 +141,22 @@ public final class LoggedInTabsModel {
     public func selectArchiveSection(_ id: String) {
         guard let filter = sectionFilters[id] else { return }
         selectArchiveFilter(filter)
+    }
+
+    /// 연결 `끊기`(#214). 확인 줄이 터미널에 뜨므로 터미널 탭으로 옮겨 같은 명령을 보낸다(웹과 같음).
+    public func requestDisconnect(number: Int) {
+        runInTerminal("연결 끊기 \(number)")
+    }
+
+    /// `연결 주소` 보기. 터미널의 `연결` 안내를 띄운다.
+    public func showConnectionAddress() {
+        runInTerminal("연결")
+    }
+
+    private func runInTerminal(_ command: String) {
+        guard let onRunCommand else { return }
+        selectedTab = .terminal
+        onRunCommand(command)
     }
 
     /// 설정 탭을 열었다. 계정과 AI 도구 연결을 받는다.
@@ -231,6 +255,22 @@ public final class LoggedInTabsModel {
 
     private func resumeRefreshWaiter(_ id: UUID) {
         refreshWaiters.removeValue(forKey: id)?.resume()
+    }
+
+    /// `연결 MM/DD  읽음 MM/DD`(한국 날짜 두 자리, 웹 `paddedKstMonthDay`). 읽은 적 없으면 읽음 칸을 뺀다.
+    private static func connectionRow(_ entry: ConnectionEntry) -> SettingsConnectionRow {
+        let read = entry.lastReadAt.map { "  읽음 \(paddedKstMonthDay($0))" } ?? ""
+        return SettingsConnectionRow(number: entry.number, client: entry.client, detail: "연결 \(paddedKstMonthDay(entry.connectedAt))\(read)")
+    }
+
+    private static func paddedKstMonthDay(_ iso8601: String) -> String {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = ISO8601DateFormatter().date(from: iso8601) ?? withFraction.date(from: iso8601) else { return iso8601 }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        return String(format: "%02d/%02d", parts.month ?? 0, parts.day ?? 0)
     }
 
     /// 계정 줄의 로그인 수단 이름(웹 `PROVIDER_LABEL`과 같음).

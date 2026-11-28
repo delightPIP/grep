@@ -132,6 +132,7 @@ let loggedInExampleTarget: Target = .target(
         .package(product: "FeatureTerminal"),
         .package(product: "FeatureTerminalTesting"),
         .package(product: "FeatureArchiveInterface"),
+        .package(product: "FeatureSettingsInterface"),
     ],
     settings: swiftSettings
 )

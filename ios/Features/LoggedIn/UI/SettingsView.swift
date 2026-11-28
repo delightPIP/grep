@@ -7,6 +7,8 @@ public struct SettingsView: View {
     let onSignOut: () -> Void
     let onOpenTrash: (() -> Void)?
     let onSignOutEverywhere: (() -> Void)?
+    let onDisconnect: ((Int) -> Void)?
+    let onShowConnectionAddress: (() -> Void)?
     let onModalVisibilityChange: ((Bool) -> Void)?
 
     @State private var showSignOutSheet = false
@@ -18,6 +20,8 @@ public struct SettingsView: View {
         onSignOut: @escaping () -> Void,
         onOpenTrash: (() -> Void)? = nil,
         onSignOutEverywhere: (() -> Void)? = nil,
+        onDisconnect: ((Int) -> Void)? = nil,
+        onShowConnectionAddress: (() -> Void)? = nil,
         onModalVisibilityChange: ((Bool) -> Void)? = nil
     ) {
         self.presentation = presentation
@@ -25,6 +29,8 @@ public struct SettingsView: View {
         self.onSignOut = onSignOut
         self.onOpenTrash = onOpenTrash
         self.onSignOutEverywhere = onSignOutEverywhere
+        self.onDisconnect = onDisconnect
+        self.onShowConnectionAddress = onShowConnectionAddress
         self.onModalVisibilityChange = onModalVisibilityChange
     }
 
@@ -74,16 +80,37 @@ public struct SettingsView: View {
                                 showSignOutEverywhereSheet = true
                             }
 
+                            // ACC-002·시안 26: 연결마다 끊기, 맨 아래 연결 주소. 끊기 확인은 터미널에서 받는다.
                             sectionHeader("AI 도구 연결")
+                            if presentation.hasLoadedConnections && presentation.connections.isEmpty {
+                                Text("· 연결 0개")
+                                    .font(.system(size: 14, design: .monospaced))
+                                    .foregroundStyle(palette.inkMuted)
+                                    .padding(.vertical, 6)
+                                    .accessibilityIdentifier("settingsNoConnections")
+                            }
+                            ForEach(presentation.connections) { connection in
+                                GrepSettingRow(
+                                    label: connection.client,
+                                    sub: connection.detail,
+                                    actionLabel: "끊기",
+                                    actionKind: .secondary,
+                                    isActionDisabled: !presentation.canManageConnections,
+                                    actionAccessibilityId: "settingsDisconnect_\(connection.number)"
+                                ) {
+                                    onDisconnect?(connection.number)
+                                }
+                            }
                             GrepSettingRow(
-                                label: "연결 목록",
-                                sub: "연결 주소 · 끊기 · 준비 중",
-                                actionLabel: nil,
+                                label: "연결 주소",
+                                sub: "AI 도구의 연결(MCP) 설정에 넣는 주소",
+                                actionLabel: "보기",
                                 actionKind: .secondary,
-                                isActionDisabled: true,
-                                actionAccessibilityId: "settingsFuture_connections",
-                                onAction: nil
-                            )
+                                isActionDisabled: !presentation.canManageConnections,
+                                actionAccessibilityId: "settingsConnectionAddress"
+                            ) {
+                                onShowConnectionAddress?()
+                            }
 
                             sectionHeader("화면")
                             GrepSettingRow(

@@ -98,6 +98,12 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 onSignOutEverywhere: {
                     model.requestSignOutEverywhere()
                 },
+                onDisconnect: { number in
+                    model.requestDisconnect(number: number)
+                },
+                onShowConnectionAddress: {
+                    model.showConnectionAddress()
+                },
                 onModalVisibilityChange: { visible in
                     isSettingsModalPresented = visible
                 }

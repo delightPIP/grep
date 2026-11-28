@@ -109,7 +109,9 @@ private struct LoggedInTabWrapper: View {
             onPickItem: { number in sendCommand("고르기 \(number)") },
             // 보관함의 빼기·해제도 터미널 선택을 바꾸는 명령으로 기록한다(commands 3절 고르기).
             onUnpickItem: { number in sendCommand("고르기 빼기 \(number)") },
-            onClearPicked: { sendCommand("고르기 비우기") }
+            onClearPicked: { sendCommand("고르기 비우기") },
+            // 설정의 연결 끊기·연결 주소는 터미널 명령으로 보낸다(#214).
+            onRunCommand: { command in sendCommand(command) }
         )
         self._model = State(initialValue: model)
         self._trashModel = State(
