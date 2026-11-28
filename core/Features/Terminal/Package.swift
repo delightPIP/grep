@@ -23,6 +23,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "TerminalDomain", dependencies: [core("GrepDomain")], path: "Shared/Domain/Sources"),
+        .testTarget(
+            name: "TerminalDomainTests",
+            dependencies: ["TerminalDomain", core("GrepDomain")],
+            path: "Shared/Domain/Tests"
+        ),
         .target(
             name: "TerminalData",
             dependencies: [core("GrepCore"), core("GrepData"), "TerminalDomain"],

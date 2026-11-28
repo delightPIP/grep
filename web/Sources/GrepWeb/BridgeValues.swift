@@ -39,54 +39,6 @@ extension LoggedOutViewState.Notice {
     }
 }
 
-extension CommandName {
-    var bridgeName: String {
-        switch self {
-        case .keep: "keep"
-        case .recent: "recent"
-        case .seek: "seek"
-        case .pick: "pick"
-        case .handoff: "handoff"
-        case .guide: "guide"
-        case .about: "about"
-        case .signOut: "signOut"
-        case .revise: "revise"
-        case .drop: "drop"
-        case .revive: "revive"
-        case .bin: "bin"
-        case .pack: "pack"
-        case .peek: "peek"
-        case .gather: "gather"
-        case .bring: "bring"
-        case .plug: "plug"
-        }
-    }
-}
-
-extension CommandFailure {
-    var bridgeName: String {
-        switch self {
-        case .disconnected: "disconnected"
-        case .timedOut: "timedOut"
-        case .serverError: "serverError"
-        case .clipboardDenied: "clipboardDenied"
-        }
-    }
-}
-
-/// API 값(`login_required`)이 아니라 Swift case 이름으로 넘긴다(view-state.ts `BlockedReason`).
-extension BlockedReason {
-    var bridgeName: String {
-        switch self {
-        case .loginRequired: "loginRequired"
-        case .accessDenied: "accessDenied"
-        case .disallowedURL: "disallowedURL"
-        case .encrypted: "encrypted"
-        case .noText: "noText"
-        }
-    }
-}
-
 extension ClipboardResult {
     init?(bridgeName: String) {
         switch bridgeName {
