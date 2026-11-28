@@ -112,6 +112,29 @@ struct CoreShareSaverTests {
 }
 
 @MainActor
+struct CoreShareSaverDetailTests {
+    private let item = #"{"number":30,"kind":"link","title":"제목","source":"example.com","status":"ready","tags":[],"savedAt":"2026-11-26T05:03:00Z"}"#
+
+    @Test(arguments: [
+        ("saved", ShareSavedItem.saved(number: 30, title: "제목", source: "example.com")),
+        ("duplicate", ShareSavedItem.duplicate(number: 30)),
+        ("inTrash", ShareSavedItem.inTrash(number: 30)),
+    ])
+    func 저장한뒤_서버가돌려준결과를칸별로기억하는지(result: String, expected: ShareSavedItem) async {
+        // given
+        let transport = TransportStub(responses: [HTTPResponse(status: 200, body: Array(#"{"result":"\#(result)","item":\#(item)}"#.utf8))])
+        let saver = CoreShareSaver(transport: transport, accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
+        let entry = ShareQueueEntry(payload: .link(url: "https://example.com/a"))
+
+        // when
+        _ = await saver.save(entry)
+
+        // then
+        #expect(saver.detail(for: entry.id) == expected)
+    }
+}
+
+@MainActor
 private final class TransportStub: HTTPTransport {
     private var responses: [HTTPResponse]
     private let error: HTTPTransportError?

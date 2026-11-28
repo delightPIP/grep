@@ -169,10 +169,62 @@ let terminalAdapterTestsTarget: Target = .target(
     settings: swiftSettings
 )
 
+// #216 공유 확장. 화면은 core를 모르는 FeatureShareUI, 저장은 GrepPlatform 대기열(#204)로만 한다.
+let shareUITarget: Target = uiTarget("Share")
+
+let shareUITestsTarget: Target = .target(
+    name: "FeatureShareUITests",
+    destinations: .iOS,
+    product: .unitTests,
+    bundleId: "\(bundlePrefix).feature.share.ui.tests",
+    deploymentTargets: deploymentTargets,
+    sources: ["Features/Share/Tests/**"],
+    dependencies: [.target(name: "FeatureShareUI")],
+    settings: swiftSettings
+)
+
+/// 앱과 확장이 함께 쓰는 대기열(앱 그룹)·로그인(키체인), ADR-IOS-009.
+let sharedEntitlements: Entitlements = .dictionary([
+    "com.apple.security.application-groups": .array([.string("group.com.unwrap.grep")]),
+    "keychain-access-groups": .array([.string("$(AppIdentifierPrefix)com.unwrap.grep.shared")]),
+])
+
+let shareExtensionTarget: Target = .target(
+    name: "GrepShareExtension",
+    destinations: .iOS,
+    product: .appExtension,
+    bundleId: "\(bundlePrefix).share",
+    deploymentTargets: deploymentTargets,
+    infoPlist: .extendingDefault(with: [
+        "CFBundleDisplayName": "그렙",
+        "GrepKeychainAccessGroup": "$(AppIdentifierPrefix)com.unwrap.grep.shared",
+        "NSExtension": .dictionary([
+            "NSExtensionPointIdentifier": "com.apple.share-services",
+            "NSExtensionPrincipalClass": "$(PRODUCT_MODULE_NAME).ShareViewController",
+            "NSExtensionAttributes": .dictionary([
+                "NSExtensionActivationRule": .dictionary([
+                    "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+                    "NSExtensionActivationSupportsText": true,
+                    "NSExtensionActivationSupportsImageWithMaxCount": 10,
+                    "NSExtensionActivationSupportsFileWithMaxCount": 10,
+                ]),
+            ]),
+        ]),
+    ]),
+    sources: ["ShareExtension/Sources/**"],
+    entitlements: sharedEntitlements,
+    dependencies: [
+        .target(name: "FeatureShareUI"),
+        .target(name: "GrepPlatform"),
+    ],
+    settings: swiftSettings
+)
+
 let appDependencies: [TargetDependency] = features.map { .target(name: "Feature\($0)Adapter") } + [
     .target(name: "FeatureLoggedInUI"),
     .target(name: "FeatureLoggedInAdapter"),
     .target(name: "GrepPlatform"),
+    .target(name: "GrepShareExtension"),
     .package(product: "RIBs"),
     .package(product: "RIBsSwiftUI"),
     .package(product: "GrepCore"),
@@ -207,10 +259,7 @@ let appTarget: Target = .target(
     infoPlist: appInfoPlist,
     sources: ["App/Sources/**"],
     // #204 ADR-IOS-009: 공유 확장과 대기열(앱 그룹)·로그인(키체인)을 함께 쓴다.
-    entitlements: .dictionary([
-        "com.apple.security.application-groups": .array([.string("group.com.unwrap.grep")]),
-        "keychain-access-groups": .array([.string("$(AppIdentifierPrefix)com.unwrap.grep.shared")]),
-    ]),
+    entitlements: sharedEntitlements,
     dependencies: appDependencies,
     settings: .settings(
         base: ["SWIFT_VERSION": "6.0"],
@@ -233,6 +282,9 @@ let allTargets: [Target] =
         terminalAdapterTestsTarget,
         platformTarget,
         platformTestsTarget,
+        shareUITarget,
+        shareUITestsTarget,
+        shareExtensionTarget,
         appTarget,
     ]
 

@@ -17,6 +17,8 @@ public final class CoreShareSaver: ShareSaving {
     private let accessToken: @MainActor () async -> String?
     private let fileDirectory: URL
     private let uploader: any ShareFileUploading
+    /// 칸별로 서버가 돌려준 결과(#216 공유 시트가 보인다).
+    private var details: [UUID: ShareSavedItem] = [:]
 
     public init(
         transport: any HTTPTransport,
@@ -28,6 +30,11 @@ public final class CoreShareSaver: ShareSaving {
         self.accessToken = accessToken
         self.fileDirectory = fileDirectory
         self.uploader = uploader
+    }
+
+    /// 이 칸을 저장했을 때 서버가 돌려준 결과. 저장하지 못했으면 nil.
+    public func detail(for id: UUID) -> ShareSavedItem? {
+        details[id]
     }
 
     public func save(_ entry: ShareQueueEntry) async -> ShareSaveResult {
@@ -59,7 +66,14 @@ public final class CoreShareSaver: ShareSaving {
 
     private func save(_ request: ItemsAPI.SaveRequest, entry: ShareQueueEntry, token: String) async -> ShareSaveResult {
         switch await ItemsAPI.save(request, transport: transport, accessToken: token, idempotencyKey: entry.idempotencyKey) {
-        case .saved, .duplicate, .inTrash:
+        case .saved(let item):
+            details[entry.id] = .saved(number: item.number, title: item.title, source: item.source)
+            return .done
+        case .duplicate(let item):
+            details[entry.id] = .duplicate(number: item.number)
+            return .done
+        case .inTrash(let item):
+            details[entry.id] = .inTrash(number: item.number)
             return .done
         case .sessionExpired:
             return .sessionExpired
