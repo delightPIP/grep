@@ -8,11 +8,11 @@ import org.json.JSONObject
 
 /** ARC-005·COM-004 `본문 못 가져옴: <이유>`의 이유 낱말. 키는 api 값이다. */
 private fun blockedReasonLabel(reason: String?): String? = when (reason) {
-    "login_required" -> "로그인 필요"
-    "access_denied" -> "접근 거부"
-    "disallowed_url" -> "열지 않는 주소"
+    "loginRequired" -> "로그인 필요"
+    "accessDenied" -> "접근 거부"
+    "disallowedURL" -> "열지 않는 주소"
     "encrypted" -> "암호 걸린 PDF"
-    "no_text" -> "글자 없음"
+    "noText" -> "글자 없음"
     else -> null
 }
 

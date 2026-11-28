@@ -78,7 +78,7 @@ struct TerminalEncoderFeatureTests {
         let encoded = try encodedLines(lines)
 
         // then
-        let trash = try #require((encoded[0]["trash"] as? [[String: Any]])?.first)
+        let trash = try #require((encoded[0]["items"] as? [[String: Any]])?.first)
         #expect(trash["daysLeft"] as? Int == 29)
         let detail = try #require(encoded[1]["detail"] as? [String: Any])
         #expect(detail["bodyLength"] as? Int == 1234)

@@ -71,7 +71,7 @@ private class MutableBlock(
 private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<TerminalEntryUi> {
     return when (line.optString("kind")) {
         "unknownCommand" -> {
-            val name = line.optString("text", "")
+            val name = line.optString("name", "")
             listOf(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "없는 명령:", " $name"))
         }
         "missingArgument" -> {
@@ -136,11 +136,14 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
             )
         }
         "saveFailed" -> {
-            val failure = line.optString("failure")
-            val recovery = line.optString("recovery")
-            val fileName = line.optString("fileName")
-            val fileExt = line.optString("fileExtension")
-            val bytes = line.optInt("bytes", 0)
+            // 코어 화면 계약(ADR-0018): reason·recovery는 kind를 가진 객체다.
+            val reasonObject = line.optJSONObject("reason") ?: JSONObject()
+            val recoveryObject = line.optJSONObject("recovery") ?: JSONObject()
+            val failure = reasonObject.optString("kind")
+            val recovery = recoveryObject.optString("kind")
+            val fileName = reasonObject.optNullableString("fileName") ?: recoveryObject.optString("name")
+            val fileExt = reasonObject.optString("fileExtension")
+            val bytes = reasonObject.optInt("bytes", 0)
             val failureText = when (failure) {
                 "disconnected" -> "연결 끊김"
                 "timedOut" -> "응답 없음"
@@ -158,7 +161,7 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
             buildList {
                 add(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "저장 안 됨: $failureText$recoverySuffix"))
                 if (recovery == "retry") {
-                    val retry = line.optString("retry")
+                    val retry = recoveryObject.optString("command")
                     if (retry.isNotEmpty()) {
                         add(TerminalEntryUi.CommandHint(prefix = "→ 다시: ", command = retry, submitImmediately = true))
                     }
@@ -179,7 +182,7 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
         }
         "noResults" -> {
             val queryText = line.optJSONObject("query")?.optString("text").orEmpty()
-            val recent = decodeItemRows(line.optJSONArray("items"), pickedNumbers)
+            val recent = decodeItemRows(line.optJSONArray("recent"), pickedNumbers)
             buildList {
                 add(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "0건: \"$queryText\""))
                 if (recent.isNotEmpty()) {
@@ -189,7 +192,7 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
             }
         }
         "picked" -> {
-            val refs = decodeItemRefs(line.optJSONArray("refs"))
+            val refs = decodeItemRefs(line.optJSONArray("items"))
             val titles = refs.joinToString(" · ") { it.title }
             listOf(
                 TerminalEntryUi.TextLine(TerminalTone.OK, "✓", "선택 ${refs.size}건  $titles"),
@@ -207,11 +210,11 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
             listOf(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "없는 번호: $nums"))
         }
         "invalidNumber" -> {
-            val input = line.optString("text", "")
+            val input = line.optString("input", "")
             listOf(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "잘못된 번호: $input  예: 고르기 131 140"))
         }
         "handedOff" -> {
-            val handoff = line.optJSONObject("handoff") ?: return emptyList()
+            val handoff = line.optJSONObject("result") ?: return emptyList()
             val items = decodeItemRefs(handoff.optJSONArray("items"))
             val charCount = TerminalFormat.formatCount(handoff.optInt("charCount", 0))
             val missing = handoff.optInt("missingSummaryCount", 0)
@@ -226,7 +229,7 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
             )
         }
         "handoffFailed" -> {
-            val failure = line.optString("failure")
+            val failure = line.optString("reason")
             val reason = commandFailureLabel(failure)
             val preview = line.optString("preview").takeIf { line.has("preview") && !line.isNull("preview") && it.isNotEmpty() }
             listOf(
@@ -239,7 +242,7 @@ private fun decodeLineEntries(line: JSONObject, pickedNumbers: Set<Int>): List<T
         }
         "commandFailed" -> {
             val cmdLabel = commandLabel(line.optString("command"))
-            val reason = commandFailureLabel(line.optString("failure"))
+            val reason = commandFailureLabel(line.optString("reason"))
             val retry = line.optString("retry")
             buildList {
                 add(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "$cmdLabel 안 됨: $reason"))

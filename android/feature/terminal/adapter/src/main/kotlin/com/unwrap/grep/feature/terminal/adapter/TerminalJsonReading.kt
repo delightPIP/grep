@@ -3,7 +3,7 @@ package com.unwrap.grep.feature.terminal.adapter
 import org.json.JSONObject
 
 internal fun refNumbers(line: JSONObject): List<Int> {
-    val refs = line.optJSONArray("refs") ?: return emptyList()
+    val refs = line.optJSONArray("items") ?: return emptyList()
     return (0 until refs.length()).mapNotNull { refs.optJSONObject(it)?.optInt("number") }
 }
 

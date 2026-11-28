@@ -43,7 +43,7 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>): List<
         "pickCleared" -> listOf(ok("선택 비움"))
         // ACC-002 모든 기기 로그아웃
         "signOutEverywhereConfirm" -> {
-            val count = line.optNullableInt("count")
+            val count = line.optNullableInt("connectionCount")
             val connections = if (count != null && count > 0) " · AI 도구 연결 ${count}개" else ""
             confirm("로그아웃? 모든 기기$connections (다른 기기는 최대 1시간 뒤)", "로그아웃")
         }
@@ -68,11 +68,11 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>): List<
         "bundleUnpicked" -> listOf(ok("뺌  묶음 ${line.optString("name")}: ${line.optInt("remaining")}건 남음"))
         "notInBundle" -> listOf(error("묶음에 없음: ${line.intList("numbers").joinToString(", ")}"))
         "bundleDeleteConfirm" ->
-            confirm("지우기? 묶음 ${line.optString("name")} (자료 ${line.optInt("count")}건은 남음)", "지우기")
+            confirm("지우기? 묶음 ${line.optString("name")} (자료 ${line.optInt("itemCount")}건은 남음)", "지우기")
         "bundleDeleted" -> listOf(ok("삭제됨  묶음 ${line.optString("name")}"))
         "bundleNameInvalid" -> listOf(
             error(
-                if (line.optString("failure") == "reserved") {
+                if (line.optString("reason") == "reserved") {
                     "묶음 이름: 숫자만 · #시작 · 빼기 · 지우기 불가"
                 } else {
                     "묶음 이름: 띄어쓰기 없이 1~20자 (한글·영문·숫자·-·_)"
@@ -94,25 +94,25 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>): List<
         "searchSaved" -> searchSaved(line)
         "savedSearchList" -> savedSearchList(line)
         "savedSearchPeriod" -> listOf(
-            error("시점은 찾아두지 않음: ${line.optString("text")}"),
+            error("시점은 찾아두지 않음: ${line.optString("period")}"),
             ChipLine(prefix = "→ ", chips = listOf(chip(line.optString("suggestion")))),
         )
         "savedSearchTooLong" -> listOf(error("검색어 40자 초과"))
-        "savedSearchDeleteConfirm" -> confirm("지우기? 찾아둔 ${line.optString("text")} (자료는 남음)", "지우기")
-        "savedSearchDeleted" -> listOf(ok("지움  찾아둔 ${line.optString("text")}"))
-        "savedSearchNotFound" -> listOf(error("찾아둔 것 없음: ${line.optString("text")}"))
+        "savedSearchDeleteConfirm" -> confirm("지우기? 찾아둔 ${line.optString("query")} (자료는 남음)", "지우기")
+        "savedSearchDeleted" -> listOf(ok("지움  찾아둔 ${line.optString("query")}"))
+        "savedSearchNotFound" -> listOf(error("찾아둔 것 없음: ${line.optString("query")}"))
         // ACC-002 AI 도구 연결
         "connectionList" -> connectionList(line)
-        "disconnectConfirm" -> confirm("끊기? ${line.optString("name")} (다시 연결하려면 처음부터)", "끊기")
+        "disconnectConfirm" -> confirm("끊기? ${line.optString("client")} (다시 연결하려면 처음부터)", "끊기")
         "disconnected" -> {
-            val client = line.optString("name")
+            val client = line.optString("client")
             listOf(if (line.optBoolean("already")) warn("이미 끊김  $client") else ok("끊김  $client"))
         }
         "connectionNotFound" -> listOf(error("없는 연결: ${line.optInt("number")}"))
         "connectionEnded" -> {
-            val reason = if (line.optString("failure") == "expired") "로그인 만료" else "다른 기기에서 끊음"
+            val reason = if (line.optString("reason") == "expired") "로그인 만료" else "다른 기기에서 끊음"
             listOf(
-                warn("연결 끊김: ${line.optString("name")} ($reason)"),
+                warn("연결 끊김: ${line.optString("client")} ($reason)"),
                 ChipLine(prefix = "→ ", chips = listOf(chip("연결"))),
             )
         }
@@ -147,7 +147,7 @@ internal fun searchHeader(total: Int, shown: Int): String = if (shown < total) "
 private fun binList(line: JSONObject, pickedNumbers: Set<Int>): List<TerminalEntryUi> {
     val total = line.optInt("total")
     if (total == 0) return listOf(info(EMPTY_BIN))
-    val trash = line.optJSONArray("trash") ?: JSONArray()
+    val trash = line.optJSONArray("items") ?: JSONArray()
     // ARC-008 규칙 10: 시각 칸에 영구 삭제까지 남은 날.
     val rows = (0 until trash.length()).mapNotNull { index ->
         val entry = trash.optJSONObject(index) ?: return@mapNotNull null
@@ -189,11 +189,16 @@ private fun samplesSaved(line: JSONObject, pickedNumbers: Set<Int>): List<Termin
 }
 
 /** 이름 목록 한 줄 `<이름>  N건`. 이름을 누르면 그 명령을 실행한다(commands 6절 출력 원칙). */
-private fun nameCountRows(line: JSONObject, commandPrefix: String): List<TerminalEntryUi> {
-    val entries = line.optJSONArray("entries") ?: JSONArray()
+private fun nameCountRows(
+    line: JSONObject,
+    listKey: String,
+    nameKey: String,
+    commandPrefix: String,
+): List<TerminalEntryUi> {
+    val entries = line.optJSONArray(listKey) ?: JSONArray()
     return (0 until entries.length()).mapNotNull { index ->
         val entry = entries.optJSONObject(index) ?: return@mapNotNull null
-        val name = entry.optString("name")
+        val name = entry.optString(nameKey)
         ChipLine(
             prefix = "",
             chips = listOf(TerminalChipUi(name, "$commandPrefix$name")),
@@ -203,7 +208,7 @@ private fun nameCountRows(line: JSONObject, commandPrefix: String): List<Termina
 }
 
 private fun bundleList(line: JSONObject): List<TerminalEntryUi> {
-    val rows = nameCountRows(line, "묶음 ")
+    val rows = nameCountRows(line, listKey = "bundles", nameKey = "name", commandPrefix = "묶음 ")
     if (rows.isEmpty()) {
         return listOf(
             info("묶음 0개"),
@@ -215,7 +220,7 @@ private fun bundleList(line: JSONObject): List<TerminalEntryUi> {
 }
 
 private fun searchSaved(line: JSONObject): List<TerminalEntryUi> {
-    val query = line.optString("text")
+    val query = line.optString("query")
     if (line.optBoolean("already")) return listOf(warn("이미 찾아둠: $query"))
     val total = line.optInt("total")
     return listOf(
@@ -225,7 +230,7 @@ private fun searchSaved(line: JSONObject): List<TerminalEntryUi> {
 }
 
 private fun savedSearchList(line: JSONObject): List<TerminalEntryUi> {
-    val rows = nameCountRows(line, "찾아두기 ")
+    val rows = nameCountRows(line, listKey = "searches", nameKey = "query", commandPrefix = "찾아두기 ")
     if (rows.isEmpty()) {
         return listOf(
             info("찾아둔 것 없음"),
@@ -246,7 +251,7 @@ internal fun connectionDay(iso: String): String = runCatching {
 private fun connectionList(line: JSONObject): List<TerminalEntryUi> {
     val connections = line.optJSONArray("connections") ?: JSONArray()
     return buildList {
-        add(info("연결 주소  ${line.optString("text")}"))
+        add(info("연결 주소  ${line.optString("mcpUrl")}"))
         add(PlainLine("  AI 도구의 연결(MCP) 설정에 이 주소를 넣고 그렙 계정으로 로그인. 연결한 도구는 검색·읽기만 가능", dim = true))
         if (connections.length() == 0) {
             add(info("연결 0개"))
@@ -268,7 +273,7 @@ private fun connectionList(line: JSONObject): List<TerminalEntryUi> {
 }
 
 private fun importFinished(line: JSONObject): List<TerminalEntryUi> {
-    val result = line.optJSONObject("importResult") ?: return emptyList()
+    val result = line
     return buildList {
         add(
             ok(
