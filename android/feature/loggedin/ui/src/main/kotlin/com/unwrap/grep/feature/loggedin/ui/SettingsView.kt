@@ -98,7 +98,7 @@ private fun SettingsRows(presentation: SettingsPresentation, onSignOutRequested:
     )
     SettingsSignOutEverywhereRow(onRun)
 
-    SettingsConnectionsSection(presentation.connections, onRun)
+    SettingsConnectionsSection(presentation.connections, onRun, isLoaded = presentation.accountLabel != null)
 
     SectionHeader("화면")
     GrepSettingRow(label = "테마", sub = "어두운 · 준비 중", actionLabel = "바꾸기", actionTestTag = "settingsFuture_theme")
