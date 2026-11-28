@@ -91,10 +91,11 @@ class SamplesApiTest : ArchiveApiTestSupport() {
 
 	@Test
 	fun `하나라도실패하면_아무것도저장하지않는지`() {
-		// given: 일곱째 샘플(S30)과 같은 링크가 휴지통에 있으면 같은 자료 판정 색인에 걸려 그 행을 넣지 못한다
+		// given: 3번 자리를 이미 쓴 채 발급 번호를 0으로 되돌려, 셋째 샘플이 번호 충돌로 들어가지 못하게 한다
 		val token = newUser()
-		saveLink(token, "https://carti1108.github.io/grep-seed-demo/s30.html").andExpect { status { isCreated() } }
-		moveToTrash(token, 1)
+		saveLinks(token, 3)
+		jdbc.sql("DELETE FROM items WHERE user_id = :userId AND number < 3").param("userId", userIdOf(token)).update()
+		jdbc.sql("UPDATE users SET last_item_number = 0 WHERE id = :userId").param("userId", userIdOf(token)).update()
 		val pathsBefore = storage.paths()
 
 		// when
@@ -105,5 +106,26 @@ class SamplesApiTest : ArchiveApiTestSupport() {
 		assertEquals(1, countItems(token))
 		assertEquals(mapOf("sample_first_number" to null, "sample_last_number" to null), sampleRange(token))
 		assertEquals(pathsBefore, storage.paths())
+	}
+
+	@Test
+	fun `샘플과같은링크가휴지통에있을때_샘플을받으면_8건을모두저장하는지`() {
+		// given: 일곱째 샘플(S30)과 같은 링크가 휴지통에 있다(ARC-010 규칙 2·3, QA BUG-01)
+		val token = newUser()
+		val s30 = "https://carti1108.github.io/grep-seed-demo/s30.html"
+		saveLink(token, s30).andExpect { status { isCreated() } }
+		moveToTrash(token, 1)
+
+		// when
+		val result = saveSamples(token)
+
+		// then: 8건을 다음 번호부터 받고, 휴지통의 옛 자료는 그대로 같은 자료로 잡힌다
+		result.andExpect {
+			status { isCreated() }
+			jsonPath("$.firstNumber") { value(2) }
+			jsonPath("$.lastNumber") { value(9) }
+		}
+		assertEquals(9, countItems(token))
+		saveLink(token, s30).andExpect { jsonPath("$.result") { value("inTrash") } }
 	}
 }

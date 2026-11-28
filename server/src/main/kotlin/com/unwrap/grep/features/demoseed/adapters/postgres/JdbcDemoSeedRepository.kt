@@ -61,13 +61,13 @@ class JdbcDemoSeedRepository(private val jdbc: JdbcClient) : DemoSeedRepository 
 			.param("userId", userId)
 			.param("kind", row.kind.value)
 			.param("url", row.url, Types.VARCHAR)
-			.param("normalizedUrl", row.normalizedUrl, Types.VARCHAR)
+			.param("normalizedUrl", row.normalizedUrl?.let { if (row.sameItemKeys) it else it + SAMPLE_KEY_SUFFIX }, Types.VARCHAR)
 			.param("textBody", row.textBody, Types.VARCHAR)
 			.param("objectPath", file?.objectPath, Types.VARCHAR)
 			.param("fileName", file?.fileName, Types.VARCHAR)
 			.param("fileFormat", file?.format?.value, Types.VARCHAR)
 			.param("fileSize", file?.size, Types.BIGINT)
-			.param("contentHash", file?.contentHash, Types.VARCHAR)
+			.param("contentHash", file?.contentHash?.let { if (row.sameItemKeys) it else it + SAMPLE_KEY_SUFFIX }, Types.VARCHAR)
 			.param("title", row.title)
 			.param("source", row.source, Types.VARCHAR)
 			.param("status", row.status)
@@ -90,5 +90,11 @@ class JdbcDemoSeedRepository(private val jdbc: JdbcClient) : DemoSeedRepository 
 		/** 요약은 미리 만든 값이라 모델 대신 출처를 적는다(ADR-BCK-008 결정 3 칸). */
 		const val SEED_MODEL = "demo-seed"
 		const val SEED_PROMPT_VERSION = "seed.json v1"
+
+		/**
+		 * 같은 자료 판정 열을 쓰지 않을 때 붙인다. 검사 제약상 링크·파일은 두 열을 비울 수 없어 겹치지 않는 값으로 바꾼다.
+		 * 두 열은 같은 자료 판정에만 쓰인다(COM-001).
+		 */
+		const val SAMPLE_KEY_SUFFIX = "#sample"
 	}
 }

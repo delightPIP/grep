@@ -20,6 +20,20 @@ class JdbcSampleRangeRepository(private val jdbc: JdbcClient) : SampleRangeRepos
 			.list()
 			.single()
 
+	override fun findTakenSameItemKeys(userId: UUID, normalizedUrls: Collection<String>, contentHashes: Collection<String>): Set<String> =
+		jdbc.sql(
+			"""
+			SELECT normalized_url AS taken FROM items WHERE user_id = :userId AND normalized_url = ANY(:urls)
+			UNION
+			SELECT content_hash FROM items WHERE user_id = :userId AND content_hash = ANY(:hashes)
+			""".trimIndent(),
+		)
+			.param("userId", userId)
+			.param("urls", normalizedUrls.toTypedArray())
+			.param("hashes", contentHashes.toTypedArray())
+			.query { rs, _ -> rs.getString("taken") }
+			.set()
+
 	override fun saveReceivedRange(userId: UUID, range: LongRange) {
 		jdbc.sql("UPDATE users SET sample_first_number = :first, sample_last_number = :last WHERE id = :userId")
 			.param("first", range.first)

@@ -22,6 +22,9 @@ interface SampleRangeRepository {
 	fun lockReceivedRange(userId: UUID): LongRange?
 
 	fun saveReceivedRange(userId: UUID, range: LongRange)
+
+	/** 그 사용자 자료(휴지통 포함)가 이미 쓰는 정규화 주소·내용 해시. */
+	fun findTakenSameItemKeys(userId: UUID, normalizedUrls: Collection<String>, contentHashes: Collection<String>): Set<String>
 }
 
 sealed interface SampleOutcome {
@@ -66,10 +69,21 @@ class SampleService(
 		return outcome
 	}
 
-	/** 앞의 확인과 이 트랜잭션 사이에 같은 요청이 끼어들 수 있어 잠근 뒤 다시 본다. */
+	/**
+	 * 앞의 확인과 이 트랜잭션 사이에 같은 요청이 끼어들 수 있어 잠근 뒤 다시 본다.
+	 * 휴지통 등에 같은 자료가 있는 샘플은 같은 자료 판정 열을 겹치지 않는 값으로 바꿔 넣어 8건을 모두 받는다(ARC-010 규칙 2·3, QA BUG-01).
+	 * 그 샘플은 나중에 같은 링크·파일을 저장해도 같은 자료로 잡히지 않는다. 기존 자료는 계속 잡힌다.
+	 */
 	private fun insertAll(userId: UUID, rows: List<SeedRow>): SampleOutcome {
 		ranges.lockReceivedRange(userId)?.let { return SampleOutcome.AlreadyReceived(it) }
-		val numbers = rows.map { items.insert(userId, it) }
+		val taken = ranges.findTakenSameItemKeys(
+			userId,
+			rows.mapNotNull { it.normalizedUrl },
+			rows.mapNotNull { it.file?.contentHash },
+		)
+		val numbers = rows
+			.map { row -> if (row.normalizedUrl in taken || row.file?.contentHash in taken) row.copy(sameItemKeys = false) else row }
+			.map { items.insert(userId, it) }
 		val range = numbers.first()..numbers.last()
 		ranges.saveReceivedRange(userId, range)
 		return SampleOutcome.Saved(range)

@@ -32,6 +32,8 @@ data class SeedRow(
 	val savedAt: Instant,
 	/** 링크·파일의 본문(V5). 글 자료는 textBody가 본문이다. */
 	val body: ItemBody? = null,
+	/** false면 같은 자료 판정 열(정규화 주소·내용 해시)을 겹치지 않는 값으로 바꿔 넣는다. 샘플이 휴지통의 같은 자료와 부딪치지 않게 한다(ARC-010 규칙 2·3). */
+	val sameItemKeys: Boolean = true,
 )
 
 interface DemoSeedRepository {
