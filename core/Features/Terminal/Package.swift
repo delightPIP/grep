@@ -64,6 +64,51 @@ let package = Package(
             path: "TerminalConnections/Sources"
         ),
         .target(
+            name: "TerminalCommandKitTesting",
+            dependencies: [core("GrepCore"), core("GrepCoreTesting"), "TerminalDomain", "TerminalCommandKit"],
+            path: "Shared/CommandKit/Testing"
+        ),
+        .testTarget(
+            name: "TerminalSaveTests",
+            dependencies: [
+                "TerminalSave", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
+                core("GrepCore"), core("GrepCoreTesting"),
+            ],
+            path: "TerminalSave/Tests"
+        ),
+        .testTarget(
+            name: "TerminalBrowseTests",
+            dependencies: [
+                "TerminalBrowse", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
+                core("GrepCore"), core("GrepCoreTesting"),
+            ],
+            path: "TerminalBrowse/Tests"
+        ),
+        .testTarget(
+            name: "TerminalHandoffTests",
+            dependencies: [
+                "TerminalHandoff", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
+                core("GrepCore"), core("GrepCoreTesting"),
+            ],
+            path: "TerminalHandoff/Tests"
+        ),
+        .testTarget(
+            name: "TerminalCollectionsTests",
+            dependencies: [
+                "TerminalCollections", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
+                core("GrepCore"), core("GrepCoreTesting"),
+            ],
+            path: "TerminalCollections/Tests"
+        ),
+        .testTarget(
+            name: "TerminalConnectionsTests",
+            dependencies: [
+                "TerminalConnections", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
+                core("GrepCore"), core("GrepCoreTesting"),
+            ],
+            path: "TerminalConnections/Tests"
+        ),
+        .target(
             name: "FeatureTerminalInterface",
             dependencies: [ribs, core("GrepCore"), "TerminalDomain"],
             path: "TerminalMain/Interface"

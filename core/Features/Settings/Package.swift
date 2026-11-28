@@ -4,6 +4,7 @@ import PackageDescription
 // 설정 탭 피처(#168). MusicSearch `Features/<피처>`와 같은 배치.
 //   Shared/Domain  SettingsDomain   계정 값과 SettingsRepository 계약
 //   Shared/Data    SettingsData     SettingsRepository 구현(`/me`, `/connections`)
+//   Shared/Testing SettingsSharedTesting  가짜 SettingsRepository
 //   SettingsMain   FeatureSettingsInterface(화면 계약) · FeatureSettings(RIB) · FeatureSettingsTesting(가짜) · 테스트
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
@@ -12,7 +13,7 @@ func core(_ name: String) -> Target.Dependency { .product(name: name, package: "
 let package = Package(
     name: "FeatureSettings",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: ["SettingsDomain", "SettingsData", "FeatureSettingsInterface", "FeatureSettings", "FeatureSettingsTesting"].map {
+    products: ["SettingsDomain", "SettingsData", "SettingsSharedTesting", "FeatureSettingsInterface", "FeatureSettings", "FeatureSettingsTesting"].map {
         .library(name: $0, targets: [$0])
     },
     dependencies: [
@@ -25,6 +26,11 @@ let package = Package(
             name: "SettingsData",
             dependencies: ["SettingsDomain", core("GrepCore"), core("GrepData")],
             path: "Shared/Data/Sources"
+        ),
+        .target(
+            name: "SettingsSharedTesting",
+            dependencies: ["SettingsDomain", core("GrepDomain")],
+            path: "Shared/Testing/Sources"
         ),
         .target(
             name: "FeatureSettingsInterface",
@@ -45,7 +51,8 @@ let package = Package(
             name: "FeatureSettingsTests",
             dependencies: [
                 ribs, core("GrepCore"), core("GrepCoreTesting"),
-                "SettingsDomain", "SettingsData", "FeatureSettingsInterface", "FeatureSettings", "FeatureSettingsTesting",
+                "SettingsDomain", "SettingsData", "SettingsSharedTesting", "FeatureSettingsInterface", "FeatureSettings",
+                "FeatureSettingsTesting",
             ],
             path: "SettingsMain/Tests"
         ),

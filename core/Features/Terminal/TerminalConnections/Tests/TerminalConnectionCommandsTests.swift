@@ -1,0 +1,62 @@
+import GrepCore
+import GrepCoreTesting
+import TerminalCommandKitTesting
+import TerminalDomain
+import Testing
+
+@testable import TerminalConnections
+
+/// 연결 모듈만 붙여 확인 대기(COM-007, ACC-002)를 본다.
+@MainActor
+struct TerminalConnectionCommandsTests {
+    private let context = FakeTerminalContext()
+    private var commands: TerminalConnectionCommands { TerminalConnectionCommands(context: context) }
+
+    @Test func 로그아웃모든기기를물었을때_로그아웃으로답하면_전역로그아웃을요청하는지() async {
+        // given
+        let commands = commands
+        commands.askSignOutEverywhere(typed: "로그아웃 모든기기")
+
+        // when
+        let answered = commands.answer("로그아웃")
+
+        // then
+        #expect(answered)
+        #expect(context.signOutEverywhereCount == 1)
+        #expect(!commands.hasPendingAnswer)
+    }
+
+    @Test func 로그아웃모든기기를물었을때_다른글로답하면_답으로받지않고대기를남기는지() {
+        // given
+        let commands = commands
+        commands.askSignOutEverywhere(typed: "로그아웃 모든기기")
+
+        // when
+        let answered = commands.answer("최근")
+
+        // then
+        #expect(!answered)
+        #expect(commands.hasPendingAnswer)
+        #expect(context.signOutEverywhereCount == 0)
+    }
+
+    @Test func 연결끊기를물었을때_끊기로답해끊기면_연결이바뀌었다고알리는지() async {
+        // given
+        let commands = commands
+        commands.handleConnections("끊기 1", typed: "연결 끊기 1")
+        await runCurrent()
+        context.transport.respond(json: #"{"mcpUrl":"https://g/mcp","connections":[{"number":1,"client":"Claude","connectedAt":"2026-11-20T10:00:00+09:00","lastReadAt":null}]}"#)
+        await runCurrent()
+
+        // when
+        let answered = commands.answer("끊기")
+        await runCurrent()
+        context.transport.respond(json: #"{"result":"ended","client":"Claude"}"#)
+        await runCurrent()
+
+        // then
+        #expect(answered)
+        #expect(context.transport.requests.last?.path == "/connections/1")
+        #expect(context.connectionsChangedCount == 1)
+    }
+}

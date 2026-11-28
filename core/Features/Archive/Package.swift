@@ -4,6 +4,7 @@ import PackageDescription
 // 보관함 탭 피처(#168, ARC-007). MusicSearch `Features/Archive`와 같은 배치.
 //   Shared/Domain  ArchiveDomain   보관함 값(거르기·자동 묶음)과 ArchiveRepository 계약
 //   Shared/Data    ArchiveData     ArchiveRepository 구현(서버 API, 거르기 → 요청)
+//   Shared/Testing ArchiveSharedTesting  가짜 ArchiveRepository
 //   ArchiveMain    FeatureArchiveInterface(화면 계약) · FeatureArchive(RIB) · FeatureArchiveTesting(가짜) · 테스트
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
@@ -12,7 +13,7 @@ func core(_ name: String) -> Target.Dependency { .product(name: name, package: "
 let package = Package(
     name: "FeatureArchive",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: ["ArchiveDomain", "ArchiveData", "FeatureArchiveInterface", "FeatureArchive", "FeatureArchiveTesting"].map {
+    products: ["ArchiveDomain", "ArchiveData", "ArchiveSharedTesting", "FeatureArchiveInterface", "FeatureArchive", "FeatureArchiveTesting"].map {
         .library(name: $0, targets: [$0])
     },
     dependencies: [
@@ -25,6 +26,11 @@ let package = Package(
             name: "ArchiveData",
             dependencies: ["ArchiveDomain", core("GrepCore"), core("GrepData")],
             path: "Shared/Data/Sources"
+        ),
+        .target(
+            name: "ArchiveSharedTesting",
+            dependencies: ["ArchiveDomain", core("GrepDomain")],
+            path: "Shared/Testing/Sources"
         ),
         .testTarget(
             name: "ArchiveDataTests",
@@ -50,7 +56,8 @@ let package = Package(
             name: "FeatureArchiveTests",
             dependencies: [
                 ribs, core("GrepCore"), core("GrepCoreTesting"),
-                "ArchiveDomain", "ArchiveData", "FeatureArchiveInterface", "FeatureArchive", "FeatureArchiveTesting",
+                "ArchiveDomain", "ArchiveData", "ArchiveSharedTesting", "FeatureArchiveInterface", "FeatureArchive",
+                "FeatureArchiveTesting",
             ],
             path: "ArchiveMain/Tests"
         ),

@@ -1,0 +1,39 @@
+import GrepCore
+import GrepCoreTesting
+import TerminalCommandKitTesting
+import TerminalDomain
+import Testing
+
+@testable import TerminalHandoff
+
+/// 고르기·넘기기 모듈만 붙여 본다(COM-008, MOB-002).
+@MainActor
+struct TerminalHandoffCommandsTests {
+    @Test func 고른자료가있을때_고르기비우기를치면_요청없이선택을비우는지() {
+        // given
+        let ref = ItemRef(number: 5, title: "자료 5", kind: .link, source: "example.com")
+        let context = FakeTerminalContext(viewState: TerminalViewState(selection: [ref]))
+        let commands = TerminalHandoffCommands(context: context)
+
+        // when
+        commands.pick(PickCommand.parse("비우기"), typed: "고르기 비우기")
+
+        // then
+        #expect(context.viewState.selection.isEmpty)
+        #expect(context.viewState.lines.last == .pickCleared(count: 1))
+        #expect(context.transport.requests.isEmpty)
+    }
+
+    @Test func 고른자료가없을때_넘기기를치면_요청없이빠진인자줄을찍는지() {
+        // given
+        let context = FakeTerminalContext()
+        let commands = TerminalHandoffCommands(context: context)
+
+        // when
+        commands.handOffSelection(typed: "넘기기")
+
+        // then
+        #expect(context.viewState.lines == [.prompt("넘기기"), .missingArgument(.handoff)])
+        #expect(context.transport.requests.isEmpty)
+    }
+}
