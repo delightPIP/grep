@@ -28,6 +28,7 @@ enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case revise = "고치기 131 편집 칸 (실제 입력)"
     case removeTags = "고치기 131 -#가이드 태그 지우기 (실제 입력)"
     case bundles = "묶음 목록·넣기·안 자료·지우기 확인 (#206)"
+    case gather = "찾아두기·찾아둔 목록·시점 오류·지우기 확인 (#207)"
     case expired = "로그인 만료 이벤트"
 
     var id: String { rawValue }
@@ -361,6 +362,22 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                     .bundleNameInvalid(.format),
                     .prompt("묶음 지우기 결제"),
                     .bundleDeleteConfirm(name: "결제", itemCount: 5),
+                ]
+            ))
+        case .gather:
+            currentScreen?.render(TerminalViewState(
+                itemCount: 129,
+                lines: [
+                    .prompt("찾아두기 결제"),
+                    .searchSaved(query: "결제", total: 4, already: false),
+                    .prompt("찾아두기 환불"),
+                    .searchSaved(query: "환불", total: 0, already: false),
+                    .prompt("찾아두기"),
+                    .savedSearchList([SavedSearchEntry(query: "결제", count: 4), SavedSearchEntry(query: "환불", count: 0)]),
+                    .prompt("찾아두기 결제 지난달"),
+                    .savedSearchPeriod(period: "지난달", suggestion: "찾아두기 결제"),
+                    .prompt("찾아두기 지우기 환불"),
+                    .savedSearchDeleteConfirm(query: "환불"),
                 ]
             ))
         case .expired:
