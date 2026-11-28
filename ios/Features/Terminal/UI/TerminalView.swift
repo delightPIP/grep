@@ -78,6 +78,9 @@ public struct TerminalView: View {
         ))
         .onChange(of: isInputFocused) { _, focused in
             onKeyboardVisibilityChange?(focused)
+            // 시안 M2: 빈 입력창을 누르면 명령 격자를 연다. `찾기 _`처럼 명령을 넣으며 포커스를 받으면 열지 않는다.
+            // 키보드를 내리면 접는다.
+            showAllKeys = focused && presentation.input.isEmpty
         }
     }
 

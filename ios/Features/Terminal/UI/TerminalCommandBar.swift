@@ -30,16 +30,8 @@ struct TerminalCommandBar: View {
 
     private var compactCommandRow: some View {
         HStack(spacing: 8) {
-            commandKey("최근") {
-                onSubmit("최근")
-            }
-            commandKey("찾기 _") {
-                onInputChange("찾기 ")
-                isInputFocused.wrappedValue = true
-            }
-            commandKey("고르기 _") {
-                onInputChange("고르기 ")
-                isInputFocused.wrappedValue = true
+            ForEach(TerminalCommandKeys.compact) { key in
+                commandKey(key.label) { run(key) }
             }
             commandKey("더보기") {
                 showAllKeys.toggle()
@@ -53,48 +45,40 @@ struct TerminalCommandBar: View {
                 Text("명령 전체")
                     .font(.system(size: 12, weight: .bold, design: .monospaced))
                     .foregroundStyle(palette.ink)
-                Text("_ 는 이어 치기")
+                Text("입력창을 누르거나 더보기 · _ 는 이어 치기")
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(palette.inkMuted)
-                Spacer()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 4)
                 Button("닫기") {
                     showAllKeys = false
                 }
                 .font(.system(size: 12, weight: .bold, design: .monospaced))
                 .foregroundStyle(palette.command)
                 .buttonStyle(.plain)
+                .frame(minHeight: 44)
             }
 
             let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
             LazyVGrid(columns: columns, spacing: 8) {
-                expandedKey("최근", desc: "바로 실행") {
-                    showAllKeys = false
-                    onSubmit("최근")
-                }
-                expandedKey("찾기 _", desc: "검색어 치기") {
-                    showAllKeys = false
-                    onInputChange("찾기 ")
-                    isInputFocused.wrappedValue = true
-                }
-                expandedKey("고르기 _", desc: "번호 치기") {
-                    showAllKeys = false
-                    onInputChange("고르기 ")
-                    isInputFocused.wrappedValue = true
-                }
-                expandedKey("담기 _", desc: "링크·글 저장") {
-                    showAllKeys = false
-                    onInputChange("담기 ")
-                    isInputFocused.wrappedValue = true
-                }
-                expandedKey("도움말", desc: "바로 실행") {
-                    showAllKeys = false
-                    onSubmit("도움말")
-                }
-                expandedKey("로그아웃", desc: "세션 종료") {
-                    showAllKeys = false
-                    onSubmit("로그아웃")
+                ForEach(TerminalCommandKeys.grid) { key in
+                    expandedKey(key.label, desc: key.desc) {
+                        showAllKeys = false
+                        run(key)
+                    }
                 }
             }
+        }
+    }
+
+    /// 인자 없는 명령은 바로 실행, `_` 명령은 입력줄에 넣고 커서를 둔다(PRD US-7).
+    private func run(_ key: TerminalCommandKey) {
+        if key.submitsImmediately {
+            onSubmit(key.command)
+        } else {
+            onInputChange(key.command)
+            isInputFocused.wrappedValue = true
         }
     }
 
@@ -206,4 +190,32 @@ struct TerminalCommandBar: View {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.count > 10 && (trimmed.hasPrefix("https://") || trimmed.hasPrefix("http://"))
     }
+}
+
+/// 명령 버튼 한 칸. `command`가 빈칸으로 끝나면 입력줄에 찍기만 한다.
+struct TerminalCommandKey: Identifiable, Equatable, Sendable {
+    var id: String { label }
+    let label: String
+    let desc: String
+    let command: String
+
+    var submitsImmediately: Bool { !command.hasSuffix(" ") }
+}
+
+/// 시안 M1(아래쪽 명령 버튼)·M2(명령 격자) 칸. `더보기`는 격자를 여는 화면 버튼이라 여기 두지 않는다.
+enum TerminalCommandKeys {
+    static let compact = [recent, seek, pick]
+
+    static let grid = [
+        recent,
+        seek,
+        pick,
+        TerminalCommandKey(label: "넘기기", desc: "공유 · 복사", command: "넘기기"),
+        TerminalCommandKey(label: "묶음 _", desc: "이름 치기", command: "묶음 "),
+        TerminalCommandKey(label: "도움말", desc: "바로 실행", command: "도움말"),
+    ]
+
+    private static let recent = TerminalCommandKey(label: "최근", desc: "바로 실행", command: "최근")
+    private static let seek = TerminalCommandKey(label: "찾기 _", desc: "검색어 치기", command: "찾기 ")
+    private static let pick = TerminalCommandKey(label: "고르기 _", desc: "번호 치기", command: "고르기 ")
 }
