@@ -30,4 +30,5 @@
 ## 문서 검사
 
 - 문서를 고치면 `bash Scripts/check-docs.sh`를 실행해 링크, 정책·ADR·로그 목록 표, 정책·ADR 번호 참조가 맞는지 확인한다. 위반이 있으면 고친 뒤에 커밋한다.
+- 코드 배치를 바꾸면 `bash Scripts/check-architecture.sh`로 구조 규칙([docs/architecture.md](docs/architecture.md))을 확인한다.
 - 루트 `AGENTS.md`(및 호환용 `CLAUDE.md`)는 매 턴 컨텍스트에 포함되므로 작게 유지한다. 세부 도메인 규칙·릴리스 절차·아키텍처 결정은 `docs/README.md` 및 하위 문서에 두고 루트에는 링크만 남긴다.

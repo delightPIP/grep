@@ -24,6 +24,7 @@ jobs:
       ios: ${{ steps.filter.outputs.ios }}
       android: ${{ steps.filter.outputs.android }}
       docs: ${{ steps.filter.outputs.docs }}
+      architecture: ${{ steps.filter.outputs.architecture }}
     steps:
       - uses: actions/checkout@v7
       - id: filter
@@ -57,6 +58,14 @@ jobs:
               - 'docs/**'
               - '**/*.md'
               - 'Scripts/**'
+            architecture:
+              - *all
+              - 'core/**'
+              - 'ios/**'
+              - 'android/**'
+              - 'web/**'
+              - 'server/**'
+              - 'Scripts/check-architecture.sh'
 
   # Testcontainers가 러너의 Docker로 PGroonga 이미지를 띄운다.
   server:
@@ -209,3 +218,14 @@ jobs:
       - uses: actions/checkout@v7
       - name: 문서 검사
         run: bash Scripts/check-docs.sh
+
+  # 구조 규칙(docs/architecture.md, #196). git이 추적하는 파일만 본다.
+  architecture:
+    needs: changes
+    if: needs.changes.outputs.architecture == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: 구조 검사
+        run: bash Scripts/check-architecture.sh
