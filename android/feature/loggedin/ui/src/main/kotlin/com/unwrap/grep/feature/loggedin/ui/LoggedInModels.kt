@@ -11,6 +11,32 @@ data class ArchiveItemRow(
     val isPicked: Boolean = false,
 )
 
+/** 보관함 목록을 무엇으로 거르는지(core `ArchiveFilter`). 구역을 누르면 이 값으로 `select`를 보낸다. */
+sealed interface ArchiveFilterValue {
+    data object All : ArchiveFilterValue
+
+    /** 자동 묶음. `group`은 `format`·`source`·`date`·`tag`. */
+    data class Auto(val group: String, val value: String) : ArchiveFilterValue
+
+    data class Bundle(val name: String) : ArchiveFilterValue
+
+    data class SavedSearch(val query: String) : ArchiveFilterValue
+}
+
+/** 자동 묶음 한 줄(core `AutoGroupEntry`). `value`의 표시 낱말은 구역 뷰가 정한다. */
+data class ArchiveAutoGroupEntry(val group: String, val value: String, val count: Int)
+
+/** 이름과 건수(묶음·찾아둔 검색). */
+data class ArchiveNamedCount(val name: String, val count: Int)
+
+/** 보관함 구역에 쓸 값(ARC-007). 문구와 배치는 `ArchiveSectionsView`가 정한다. */
+data class ArchiveSections(
+    val groups: List<ArchiveAutoGroupEntry> = emptyList(),
+    val bundles: List<ArchiveNamedCount> = emptyList(),
+    val savedSearches: List<ArchiveNamedCount> = emptyList(),
+    val filter: ArchiveFilterValue = ArchiveFilterValue.All,
+)
+
 /** 보관함 순수 뷰가 그리는 값 전체. */
 data class ArchivePresentation(
     val statusText: String = "자료",
@@ -21,6 +47,7 @@ data class ArchivePresentation(
     val isLoadingMore: Boolean = false,
     val hasMore: Boolean = false,
     val errorMessage: String? = null,
+    val sections: ArchiveSections = ArchiveSections(),
 )
 
 /** 설정 탭 순수 뷰가 그리는 값 전체(시안 `MobileSettings.dc.html` M10). */
@@ -29,4 +56,13 @@ data class SettingsPresentation(
     val accountDetail: String? = null,
     val isSigningOut: Boolean = false,
     val appVersionLabel: String = "그렙 0.1",
+    val connections: List<SettingsConnectionRow> = emptyList(),
+)
+
+/** AI 도구 연결 한 줄(core `ConnectionEntry`). 날짜는 받은 ISO 시각 그대로이고 표시는 연결 구역이 정한다. */
+data class SettingsConnectionRow(
+    val number: Int,
+    val client: String,
+    val connectedAt: String,
+    val lastReadAt: String?,
 )

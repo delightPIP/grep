@@ -123,5 +123,6 @@
 | 120 | 2026-11-28 | [Android 터미널이 버리던 피처 줄 40가지를 그리기](120-android-terminal-feature-lines.md) |
 | 121 | 2026-11-28 | [통합: /health DB 접촉, QA 결함 6건, 구조 규칙, 정책 구현 위치](121-integration-health-qa-architecture.md) |
 | 122 | 2026-11-28 | [데스크톱 첫 실험(Tauri 상주 두더지·빠른 창)과 ADR-0019](122-desktop-first-experiment.md) |
+| 123 | 2026-11-29 | [Android 보관함·설정 탭을 core Archive·Settings RIB에 잇기](123-android-tabs-core-rib.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

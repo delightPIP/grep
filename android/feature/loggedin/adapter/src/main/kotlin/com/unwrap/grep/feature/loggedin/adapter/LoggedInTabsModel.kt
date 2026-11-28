@@ -4,21 +4,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.unwrap.grep.feature.loggedin.ui.ArchiveItemRow
+import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchivePresentation
 import com.unwrap.grep.feature.loggedin.ui.LoggedInTab
 import com.unwrap.grep.feature.loggedin.ui.SettingsPresentation
 
+/** 보관함 RIB에 보내는 동작(core `ArchiveViewAction`). Swift `ArchiveScreenHandle`이 받고, demo·테스트는 가짜로 바꾼다. */
+interface ArchiveActions {
+    fun open()
+    fun more()
+    fun select(filter: ArchiveFilterValue)
+}
+
+/** 설정 RIB에 보내는 동작(core `SettingsViewAction`). */
+fun interface SettingsActions {
+    fun open()
+}
+
 /**
- * 하단 탭 3개(터미널·보관함·설정)의 상태와 보관함 로드·설정 로그아웃을 관리한다(MOB-001). iOS `LoggedInTabsModel`(#91)과 같은 규칙이다.
- * 선택은 터미널 코어가 갖고(MOB-001 규칙 7), 보관함 체크·해제·로그아웃은 터미널 명령으로 보낸다.
+ * 하단 탭 3개(터미널·보관함·설정)의 상태(MOB-001). 보관함·설정 값은 core `Archive`·`Settings` RIB이 주고(#217),
+ * 이 모델은 그 상태를 화면 값으로 바꾸고 탭을 열 때 `open`을 보낸다. 세션 만료는 core가 처리한다.
+ * 선택은 터미널 코어가 갖고(MOB-001 규칙 7), 보관함 체크·해제·로그아웃과 설정 행 동작은 터미널 명령으로 보낸다.
  */
 class LoggedInTabsModel(
-    private val archiveLoader: ArchiveItemLoader,
+    private val archiveActions: ArchiveActions,
+    private val settingsActions: SettingsActions,
     private val sendCommand: (String) -> Unit,
     initialTab: LoggedInTab = LoggedInTab.TERMINAL,
-    private val pageLimit: Int = DEFAULT_PAGE_LIMIT,
-    private val onSessionExpired: () -> Unit = {},
 ) {
     /** MOB-001 규칙 3: 앱을 열면 늘 터미널 탭에서 시작한다. */
     var selectedTab by mutableStateOf(initialTab)
@@ -34,15 +46,32 @@ class LoggedInTabsModel(
     var settingsResetToRootTrigger by mutableIntStateOf(0)
         private set
 
-    private var rows: List<ArchiveItemRow> = emptyList()
-    private var nextCursor: String? = null
-    private var hasLoadedArchive = false
+    private var archiveState: ArchiveStateValue? = null
+    private var hasOpenedArchive = false
+    private var hasOpenedSettings = false
+    /** 지금 받는 쪽이 `더 보기`인지. core 상태는 첫 쪽과 다음 쪽을 같은 `loading`으로 준다. */
+    private var isRequestingMore = false
     private var itemCount: Int? = null
     private var pickedNumbers: Set<Int> = emptySet()
 
     fun select(tab: LoggedInTab) {
         selectedTab = tab
-        if (tab == LoggedInTab.ARCHIVE) loadArchiveIfNeeded()
+        openSelectedTabIfNeeded()
+    }
+
+    /** 고른 탭의 RIB에 처음 한 번 `open`을 보낸다. 그 뒤 자료·연결이 바뀌면 core가 다시 받는다. */
+    fun openSelectedTabIfNeeded() {
+        when (selectedTab) {
+            LoggedInTab.ARCHIVE -> if (!hasOpenedArchive) {
+                hasOpenedArchive = true
+                archiveActions.open()
+            }
+            LoggedInTab.SETTINGS -> if (!hasOpenedSettings) {
+                hasOpenedSettings = true
+                settingsActions.open()
+            }
+            LoggedInTab.TERMINAL -> Unit
+        }
     }
 
     /** MOB-001 규칙 8: 보고 있는 탭을 다시 누르면 각 탭의 시작 위치로 돌아간다. */
@@ -62,43 +91,37 @@ class LoggedInTabsModel(
         rebuildArchive()
     }
 
-    fun loadArchiveIfNeeded() {
-        if (!hasLoadedArchive) refreshArchive()
+    /** core 보관함 상태를 받았다. 처음 열기 전이면 null. */
+    fun applyArchiveState(state: ArchiveStateValue?) {
+        archiveState = state
+        if (state?.status != ArchiveLoadStatus.LOADING) isRequestingMore = false
+        rebuildArchive()
+    }
+
+    /** core 설정 상태를 받았다. 처음 열기 전이면 null. */
+    fun applySettingsState(state: SettingsStateValue?) {
+        val account = state?.account
+        settingsPresentation = settingsPresentation.copy(
+            accountLabel = account?.let { "${providerLabel(it.authProvider)} 계정" },
+            accountDetail = account?.let { "자료 ${it.itemCount}" },
+            connections = state?.connections.orEmpty(),
+        )
     }
 
     fun refreshArchive() {
-        if (archivePresentation.isLoading) return
-        archivePresentation = archivePresentation.copy(isLoading = true, errorMessage = null)
-        archiveLoader.loadPage(pageLimit, null) { outcome ->
-            archivePresentation = archivePresentation.copy(isLoading = false)
-            when (outcome) {
-                is ArchivePageOutcome.Page -> {
-                    hasLoadedArchive = true
-                    rows = outcome.rows
-                    nextCursor = outcome.nextCursor
-                    rebuildArchive()
-                }
-                else -> handleFailure(outcome)
-            }
-        }
+        if (archiveState?.status == ArchiveLoadStatus.LOADING) return
+        archiveActions.open()
     }
 
     fun loadMoreArchive() {
-        val cursor = nextCursor ?: return
-        if (archivePresentation.isLoading || archivePresentation.isLoadingMore) return
-        archivePresentation = archivePresentation.copy(isLoadingMore = true, errorMessage = null)
-        archiveLoader.loadPage(pageLimit, cursor) { outcome ->
-            archivePresentation = archivePresentation.copy(isLoadingMore = false)
-            when (outcome) {
-                is ArchivePageOutcome.Page -> {
-                    val existing = rows.map { it.number }.toSet()
-                    rows = rows + outcome.rows.filterNot { it.number in existing }
-                    nextCursor = outcome.nextCursor
-                    rebuildArchive()
-                }
-                else -> handleFailure(outcome)
-            }
-        }
+        val state = archiveState ?: return
+        if (!state.hasMore || state.status == ArchiveLoadStatus.LOADING) return
+        isRequestingMore = true
+        archiveActions.more()
+    }
+
+    fun selectArchiveFilter(filter: ArchiveFilterValue) {
+        archiveActions.select(filter)
     }
 
     fun togglePick(number: Int) {
@@ -114,30 +137,27 @@ class LoggedInTabsModel(
         selectedTab = LoggedInTab.TERMINAL
     }
 
+    /** 탭의 동작을 터미널 명령으로 실행하고 결과를 보도록 터미널 탭으로 옮긴다(웹 `settings.tsx`의 `onRun`과 같다). */
+    fun run(command: String) {
+        sendCommand(command)
+        selectedTab = LoggedInTab.TERMINAL
+    }
+
     fun requestSignOut() {
         if (settingsPresentation.isSigningOut) return
         settingsPresentation = settingsPresentation.copy(isSigningOut = true)
         sendCommand(SIGN_OUT_COMMAND)
     }
 
-    private fun handleFailure(outcome: ArchivePageOutcome) {
-        when (outcome) {
-            is ArchivePageOutcome.Failed -> {
-                archivePresentation = archivePresentation.copy(errorMessage = outcome.message)
-                rebuildArchive()
-            }
-            ArchivePageOutcome.SessionExpired -> onSessionExpired()
-            ArchivePageOutcome.Cancelled, is ArchivePageOutcome.Page -> Unit
-        }
-    }
-
     private fun rebuildArchive() {
-        val shown = rows.map { it.copy(isPicked = it.number in pickedNumbers) }
+        val state = archiveState
+        val shown = state?.rows.orEmpty().map { it.copy(isPicked = it.number in pickedNumbers) }
         val pickedSummary = shown.filter { it.isPicked }.joinToString(" · ") { "${it.number} ${it.title}" }
         val count = itemCount
+        val loading = state?.status == ArchiveLoadStatus.LOADING
         val statusText = when {
             count != null -> "자료 $count"
-            hasLoadedArchive -> if (nextCursor == null) "자료 ${shown.size}" else "자료 ${shown.size}+"
+            state != null && !loading -> if (state.hasMore) "자료 ${shown.size}+" else "자료 ${shown.size}"
             else -> "자료"
         }
         archivePresentation = archivePresentation.copy(
@@ -145,13 +165,25 @@ class LoggedInTabsModel(
             items = shown,
             pickedCount = pickedNumbers.size,
             pickedSummary = pickedSummary.ifEmpty { "${pickedNumbers.size}건 선택됨" },
-            hasMore = nextCursor != null,
+            isLoading = loading && !isRequestingMore,
+            isLoadingMore = loading && isRequestingMore,
+            hasMore = state?.hasMore == true,
+            errorMessage = if (state?.status == ArchiveLoadStatus.ERROR) LOAD_FAILED_MESSAGE else null,
+            sections = state?.sections ?: archivePresentation.sections,
         )
     }
 
+    private fun providerLabel(authProvider: String): String = when (authProvider) {
+        "google" -> "Google"
+        "github" -> "GitHub"
+        else -> authProvider
+    }
+
     companion object {
-        const val DEFAULT_PAGE_LIMIT = 20
         const val SIGN_OUT_COMMAND = "로그아웃"
         const val CLEAR_PICKED_COMMAND = "고르기 비우기"
+
+        /** shortcut: 웹·iOS 보관함 탭과 같은 문구. 정책 문구가 생기면 바꾼다. */
+        const val LOAD_FAILED_MESSAGE = "불러오기 안 됨"
     }
 }

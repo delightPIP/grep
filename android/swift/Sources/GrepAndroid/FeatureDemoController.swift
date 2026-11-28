@@ -65,6 +65,10 @@ public final class FeatureDemoController: RibController {
         stack.registry.screen(id: id, as: type)
     }
 
+    public func latestScreen<Screen: AndroidScreen>(as type: Screen.Type) -> Screen? {
+        stack.registry.latest(as: type)
+    }
+
     public func stop() {
         guard let child = router else { return }
         parent.detach(child)

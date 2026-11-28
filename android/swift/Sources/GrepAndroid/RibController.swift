@@ -7,6 +7,8 @@ import RIBsAndroid
 public protocol RibController: AnyObject {
     func start()
     func screen<Screen: AndroidScreen>(id: Int64, as type: Screen.Type) -> Screen?
+    /// 화면 트리 밖의 화면(보관함·설정 탭)을 종류로 찾는다.
+    func latestScreen<Screen: AndroidScreen>(as type: Screen.Type) -> Screen?
     func stop()
     var encodedTree: String { get }
 }

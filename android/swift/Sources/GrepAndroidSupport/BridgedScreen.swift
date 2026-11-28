@@ -59,6 +59,11 @@ public final class ScreenRegistry {
     public func screen<Screen: AndroidScreen>(id: Int64, as type: Screen.Type) -> Screen? {
         screens.lazy.compactMap(\.screen).first { $0.id == id } as? Screen
     }
+
+    /// 화면 트리에 오르지 않는 화면(로그인 뒤 보관함·설정 탭)을 종류로 찾는다. 여럿이면 가장 늦게 만든 것.
+    public func latest<Screen: AndroidScreen>(as type: Screen.Type) -> Screen? {
+        screens.reversed().lazy.compactMap { $0.screen as? Screen }.first
+    }
 }
 
 private struct WeakScreen {

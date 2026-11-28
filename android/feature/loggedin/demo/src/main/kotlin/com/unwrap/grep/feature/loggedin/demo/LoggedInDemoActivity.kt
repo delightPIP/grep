@@ -38,11 +38,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.unwrap.grep.feature.loggedin.adapter.ArchiveItemLoader
-import com.unwrap.grep.feature.loggedin.adapter.ArchivePageOutcome
+import com.unwrap.grep.feature.loggedin.adapter.ArchiveActions
+import com.unwrap.grep.feature.loggedin.adapter.ArchiveLoadStatus
+import com.unwrap.grep.feature.loggedin.adapter.ArchiveStateValue
 import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsModel
 import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsScreen
+import com.unwrap.grep.feature.loggedin.adapter.SettingsAccountValue
+import com.unwrap.grep.feature.loggedin.adapter.SettingsStateValue
+import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchiveItemRow
+import com.unwrap.grep.feature.loggedin.ui.ArchiveSections
 import com.unwrap.grep.feature.loggedin.ui.LoggedInTab
 
 /** iOS `LoggedInExampleApp`(#91)과 같은 시나리오. */
@@ -65,29 +70,26 @@ class LoggedInDemoViewModel : ViewModel() {
     private var picked: Set<Int> = emptySet()
 
     fun launch(scenario: LoggedInDemoScenario) {
-        val (initialTab, loader, itemCount) = when (scenario) {
-            LoggedInDemoScenario.FULL_TABS ->
-                Triple(LoggedInTab.TERMINAL, DemoArchiveLoader(DemoMode.Paginated(sampleRows(25))), 25)
-            LoggedInDemoScenario.ARCHIVE_WITH_ITEMS ->
-                Triple(LoggedInTab.ARCHIVE, DemoArchiveLoader(DemoMode.Paginated(sampleRows(25))), 25)
-            LoggedInDemoScenario.ARCHIVE_EMPTY ->
-                Triple(LoggedInTab.ARCHIVE, DemoArchiveLoader(DemoMode.Empty), 0)
+        val (initialTab, mode, itemCount) = when (scenario) {
+            LoggedInDemoScenario.FULL_TABS -> Triple(LoggedInTab.TERMINAL, DemoMode.Paginated(sampleRows(25)), 25)
+            LoggedInDemoScenario.ARCHIVE_WITH_ITEMS -> Triple(LoggedInTab.ARCHIVE, DemoMode.Paginated(sampleRows(25)), 25)
+            LoggedInDemoScenario.ARCHIVE_EMPTY -> Triple(LoggedInTab.ARCHIVE, DemoMode.Paginated(emptyList()), 0)
             LoggedInDemoScenario.ARCHIVE_OFFLINE_THEN_RECOVER ->
-                Triple(LoggedInTab.ARCHIVE, DemoArchiveLoader(DemoMode.FailOnce("연결 끊김", sampleRows(6))), null)
-            LoggedInDemoScenario.SETTINGS_SIGN_OUT ->
-                Triple(LoggedInTab.SETTINGS, DemoArchiveLoader(DemoMode.Paginated(sampleRows(6))), 6)
+                Triple(LoggedInTab.ARCHIVE, DemoMode.FailOnce(sampleRows(6)), null)
+            LoggedInDemoScenario.SETTINGS_SIGN_OUT -> Triple(LoggedInTab.SETTINGS, DemoMode.Paginated(sampleRows(6)), 6)
         }
         picked = emptySet()
+        val archive = DemoArchiveRib(mode)
         lateinit var created: LoggedInTabsModel
         created = LoggedInTabsModel(
-            archiveLoader = loader,
+            archiveActions = archive,
+            settingsActions = {
+                created.applySettingsState(SettingsStateValue(SettingsAccountValue("google", itemCount ?: 6), emptyList()))
+            },
             sendCommand = { command -> handleCommand(created, command, itemCount) },
             initialTab = initialTab,
-            onSessionExpired = {
-                lastEvent = "로그인 만료"
-                stop()
-            },
         )
+        archive.onState = created::applyArchiveState
         created.updateTerminalContext(itemCount, emptySet())
         model = created
         activeScenario = scenario
@@ -110,7 +112,7 @@ class LoggedInDemoViewModel : ViewModel() {
             }
             command == LoggedInTabsModel.CLEAR_PICKED_COMMAND -> emptySet()
             words.size == 3 && words[1] == "빼기" -> picked - words[2].toInt()
-            words.size == 2 -> picked + words[1].toInt()
+            words.size == 2 -> words[1].toIntOrNull()?.let { picked + it } ?: picked
             else -> picked
         }
         target.updateTerminalContext(itemCount, picked)
@@ -118,39 +120,54 @@ class LoggedInDemoViewModel : ViewModel() {
 }
 
 private sealed interface DemoMode {
-    data object Empty : DemoMode
     data class Paginated(val rows: List<ArchiveItemRow>) : DemoMode
-    data class FailOnce(val message: String, val rows: List<ArchiveItemRow>) : DemoMode
+    data class FailOnce(val rows: List<ArchiveItemRow>) : DemoMode
 }
 
-private class DemoArchiveLoader(private val mode: DemoMode) : ArchiveItemLoader {
+/** core 보관함 RIB 흉내: 열기·더 보기를 받으면 `loading` 상태를 준 뒤 잠시 후 한 쪽을 붙인다. */
+private class DemoArchiveRib(private val mode: DemoMode) : ArchiveActions {
+    var onState: (ArchiveStateValue?) -> Unit = {}
     private val main = Handler(Looper.getMainLooper())
+    private var shown: List<ArchiveItemRow> = emptyList()
     private var attempt = 0
 
-    override fun loadPage(limit: Int, cursor: String?, onResult: (ArchivePageOutcome) -> Unit) {
-        attempt += 1
-        val outcome = when (mode) {
-            DemoMode.Empty -> ArchivePageOutcome.Page(emptyList(), null)
-            is DemoMode.Paginated -> slice(mode.rows, limit, cursor)
-            is DemoMode.FailOnce ->
-                if (attempt == 1 && cursor == null) ArchivePageOutcome.Failed(mode.message) else slice(mode.rows, limit, cursor)
+    private val rows: List<ArchiveItemRow>
+        get() = when (mode) {
+            is DemoMode.Paginated -> mode.rows
+            is DemoMode.FailOnce -> mode.rows
         }
-        main.postDelayed({ onResult(outcome) }, DELAY_MILLIS)
+
+    override fun open() = load(from = 0)
+
+    override fun more() = load(from = shown.size)
+
+    override fun select(filter: ArchiveFilterValue) = open()
+
+    private fun load(from: Int) {
+        attempt += 1
+        if (from == 0) shown = emptyList()
+        emit(ArchiveLoadStatus.LOADING)
+        main.postDelayed({
+            if (mode is DemoMode.FailOnce && attempt == 1) {
+                emit(ArchiveLoadStatus.ERROR)
+            } else {
+                shown = shown + rows.drop(from).take(PAGE_SIZE)
+                emit(ArchiveLoadStatus.IDLE)
+            }
+        }, DELAY_MILLIS)
     }
 
-    private fun slice(rows: List<ArchiveItemRow>, limit: Int, cursor: String?): ArchivePageOutcome {
-        val start = cursor?.toIntOrNull() ?: 0
-        if (start >= rows.size) return ArchivePageOutcome.Page(emptyList(), null)
-        val end = minOf(start + limit, rows.size)
-        return ArchivePageOutcome.Page(rows.subList(start, end), if (end < rows.size) end.toString() else null)
+    private fun emit(status: ArchiveLoadStatus) {
+        onState(ArchiveStateValue(shown, hasMore = shown.size < rows.size, status = status, sections = ArchiveSections()))
     }
 
     private companion object {
+        const val PAGE_SIZE = 20
         const val DELAY_MILLIS = 250L
     }
 }
 
-/** iOS 예제의 `sampleItems`를 Swift `ArchiveItemMapper`가 만든 값으로 옮긴 것. */
+/** iOS 예제의 `sampleItems`를 core `ItemRowText` 규칙으로 만든 행 값으로 옮긴 것. */
 private fun sampleRows(count: Int): List<ArchiveItemRow> {
     val base = listOf(
         ArchiveItemRow(132, "Swift 6 동시성 마이그레이션 노트", "swift.org · 2026-11-27 15:00", "· 요약 생성 중", false, emptyList()),

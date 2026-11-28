@@ -11,7 +11,7 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 let ribsAndroid: Target.Dependency = .product(name: "RIBsAndroid", package: "carti-RIBs-Swift")
-let features = ["LoggedOut", "Terminal"]
+let features = ["LoggedOut", "Terminal", "Archive", "Settings"]
 
 /// 공유 코어(`../core`)는 패키지 여러 개다(ADR-0017). 제품 이름으로 그 제품이 든 패키지를 찾는다.
 let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn"]
@@ -70,8 +70,8 @@ let package = Package(
         ),
         .testTarget(
             name: "GrepAndroidTests",
-            dependencies: ["GrepAndroid", "GrepAndroidSupport", ribs, core("GrepCore"), core("GrepCoreTesting"), core("FeatureTerminalInterface")]
-                + features.map { .target(name: "Feature\($0)Android") }
+            dependencies: ["GrepAndroid", "GrepAndroidSupport", ribs, core("GrepCore"), core("GrepCoreTesting")]
+                + features.flatMap { name -> [Target.Dependency] in [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")] }
         ),
     ] + featureTargets,
     swiftLanguageModes: [.v6]

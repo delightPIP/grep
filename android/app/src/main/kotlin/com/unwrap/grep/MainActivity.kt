@@ -6,9 +6,8 @@ import com.unwrap.grep.core.AuthConfig
 import com.unwrap.grep.core.RibActivity
 import com.unwrap.grep.core.RibTreeStarter
 import com.unwrap.grep.core.SwiftBridge
-import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsModel
 import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsScreen
-import com.unwrap.grep.feature.loggedin.adapter.rememberSwiftArchiveItemLoader
+import com.unwrap.grep.feature.loggedin.adapter.rememberSwiftLoggedInTabsModel
 import com.unwrap.grep.feature.loggedout.adapter.LOGGED_OUT_KIND
 import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
 import com.unwrap.grep.feature.terminal.adapter.TERMINAL_KIND
@@ -43,10 +42,7 @@ class MainActivity : RibActivity() {
 @Composable
 private fun LoggedInHostScreen(terminalScreenId: Long) {
     val commandSender = remember(terminalScreenId) { TerminalCommandSender() }
-    val archiveLoader = rememberSwiftArchiveItemLoader()
-    val model = remember(terminalScreenId) {
-        LoggedInTabsModel(archiveLoader = archiveLoader, sendCommand = commandSender::send)
-    }
+    val model = rememberSwiftLoggedInTabsModel(sendCommand = commandSender::send)
 
     LoggedInTabsScreen(model = model) { scrollToBottomTrigger ->
         TerminalScreen(

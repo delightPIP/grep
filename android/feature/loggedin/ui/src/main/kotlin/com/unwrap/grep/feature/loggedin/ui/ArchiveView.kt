@@ -73,6 +73,8 @@ fun ArchiveView(
     onMovePickedToTerminal: () -> Unit = {},
     onClearPicked: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    onSelectFilter: (ArchiveFilterValue) -> Unit = {},
+    onRun: (String) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -85,6 +87,7 @@ fun ArchiveView(
             plain = true,
             statusTestTag = "archiveStatusText",
         )
+        ArchiveSectionsView(presentation.sections, onSelectFilter)
         PullToRefreshBox(
             isRefreshing = presentation.isLoading && presentation.items.isNotEmpty(),
             onRefresh = onRefresh,
@@ -98,6 +101,7 @@ fun ArchiveView(
                 else -> ArchiveList(presentation, listState, scrollToTopTrigger, onTogglePick, onLoadMore)
             }
         }
+        ArchiveDetailPane(onRun)
         if (presentation.pickedCount > 0) {
             GrepPickBar(
                 count = presentation.pickedCount,

@@ -34,6 +34,7 @@ fun SettingsView(
     presentation: SettingsPresentation,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    onRun: (String) -> Unit = {},
     resetToRootTrigger: Int = 0,
     onModalVisibilityChange: (Boolean) -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
@@ -61,7 +62,7 @@ fun SettingsView(
                     .padding(16.dp)
                     .testTag("settingsList"),
             ) {
-                SettingsRows(presentation, onSignOutRequested = { showSignOutSheet = true })
+                SettingsRows(presentation, onSignOutRequested = { showSignOutSheet = true }, onRun = onRun)
             }
         }
         if (showSignOutSheet) {
@@ -82,7 +83,7 @@ fun SettingsView(
 }
 
 @Composable
-private fun SettingsRows(presentation: SettingsPresentation, onSignOutRequested: () -> Unit) {
+private fun SettingsRows(presentation: SettingsPresentation, onSignOutRequested: () -> Unit, onRun: (String) -> Unit) {
     SectionHeader("계정", isFirst = true)
     presentation.accountLabel?.let { label ->
         GrepSettingRow(label = label, sub = presentation.accountDetail.orEmpty())
@@ -95,34 +96,21 @@ private fun SettingsRows(presentation: SettingsPresentation, onSignOutRequested:
         actionTestTag = "settingsSignOutButton",
         onAction = onSignOutRequested,
     )
-    GrepSettingRow(
-        label = "모든 기기 로그아웃",
-        sub = "AI 도구 연결도 끊김 · 준비 중",
-        actionLabel = "모든 기기",
-        actionKind = GrepButtonKind.DANGER,
-        actionTestTag = "settingsFuture_signOutAll",
-    )
+    SettingsSignOutEverywhereRow(onRun)
 
-    SectionHeader("AI 도구 연결")
-    GrepSettingRow(label = "연결 목록", sub = "연결 주소 · 끊기 · 준비 중")
+    SettingsConnectionsSection(presentation.connections, onRun)
 
     SectionHeader("화면")
     GrepSettingRow(label = "테마", sub = "어두운 · 준비 중", actionLabel = "바꾸기", actionTestTag = "settingsFuture_theme")
 
-    SectionHeader("자료")
-    GrepSettingRow(
-        label = "휴지통",
-        sub = "30일 뒤 영구 삭제 · 준비 중",
-        actionLabel = "열기",
-        actionTestTag = "settingsFuture_trash",
-    )
+    SettingsTrashSection(onRun)
 
     SectionHeader("정보")
     GrepSettingRow(label = presentation.appVersionLabel, sub = "만든 팀 Unwrap")
 }
 
 @Composable
-private fun SectionHeader(title: String, isFirst: Boolean = false) {
+internal fun SectionHeader(title: String, isFirst: Boolean = false) {
     MonoText(
         text = title,
         color = LoggedInPalette.Ink,

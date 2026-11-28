@@ -1,25 +1,22 @@
 package com.unwrap.grep.feature.loggedin.adapter
 
+import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchiveItemRow
+import com.unwrap.grep.feature.loggedin.ui.ArchiveSections
 import com.unwrap.grep.feature.loggedin.ui.LoggedInTab
+import com.unwrap.grep.feature.loggedin.ui.SettingsConnectionRow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-private class FakeArchiveLoader : ArchiveItemLoader {
-    val requests = mutableListOf<Pair<Int, String?>>()
-    private val pending = ArrayDeque<(ArchivePageOutcome) -> Unit>()
+private class FakeArchiveActions : ArchiveActions {
+    val sent = mutableListOf<String>()
 
-    override fun loadPage(limit: Int, cursor: String?, onResult: (ArchivePageOutcome) -> Unit) {
-        requests += limit to cursor
-        pending.addLast(onResult)
-    }
-
-    fun respond(outcome: ArchivePageOutcome) {
-        pending.removeFirst().invoke(outcome)
-    }
+    override fun open() { sent += "open" }
+    override fun more() { sent += "more" }
+    override fun select(filter: ArchiveFilterValue) { sent += "select $filter" }
 }
 
 private fun row(number: Int) = ArchiveItemRow(
@@ -31,36 +28,61 @@ private fun row(number: Int) = ArchiveItemRow(
     tags = emptyList(),
 )
 
+private fun archive(
+    rows: List<ArchiveItemRow> = emptyList(),
+    hasMore: Boolean = false,
+    status: ArchiveLoadStatus = ArchiveLoadStatus.IDLE,
+) = ArchiveStateValue(rows = rows, hasMore = hasMore, status = status, sections = ArchiveSections())
+
 class LoggedInTabsModelTest {
-    private val loader = FakeArchiveLoader()
+    private val archiveActions = FakeArchiveActions()
+    private var settingsOpenCount = 0
     private val commands = mutableListOf<String>()
-    private var expiredCount = 0
     private val model = LoggedInTabsModel(
-        archiveLoader = loader,
+        archiveActions = archiveActions,
+        settingsActions = { settingsOpenCount += 1 },
         sendCommand = { commands += it },
-        pageLimit = 2,
-        onSessionExpired = { expiredCount += 1 },
     )
 
     @Test
-    fun 모델을만들었을때_시작탭을확인하면_터미널인지() {
+    fun 모델을만들었을때_시작탭을확인하면_터미널이고아무것도열지않는지() {
         // given & when & then
         assertEquals(LoggedInTab.TERMINAL, model.selectedTab)
-        assertTrue(loader.requests.isEmpty())
+        assertTrue(archiveActions.sent.isEmpty())
+        assertEquals(0, settingsOpenCount)
     }
 
     @Test
-    fun 보관함탭을처음열때_목록을받으면_행과머리줄과더보기를채우는지() {
-        // given
+    fun 보관함과설정탭을두번씩열때_RIB에열기를한번씩만보내는지() {
+        // given & when
         model.select(LoggedInTab.ARCHIVE)
-        assertTrue(model.archivePresentation.isLoading)
+        model.select(LoggedInTab.SETTINGS)
+        model.select(LoggedInTab.ARCHIVE)
+        model.select(LoggedInTab.SETTINGS)
 
-        // when
-        loader.respond(ArchivePageOutcome.Page(listOf(row(9), row(8)), nextCursor = "c1"))
+        // then
+        assertEquals(listOf("open"), archiveActions.sent)
+        assertEquals(1, settingsOpenCount)
+    }
+
+    @Test
+    fun 첫쪽을받는중일때_보관함을그리면_불러오는중이고더보기중은아닌지() {
+        // given & when
+        model.applyArchiveState(archive(status = ArchiveLoadStatus.LOADING))
+
+        // then
+        assertTrue(model.archivePresentation.isLoading)
+        assertFalse(model.archivePresentation.isLoadingMore)
+        assertEquals("자료", model.archivePresentation.statusText)
+    }
+
+    @Test
+    fun 다음쪽이있는상태를받을때_보관함을그리면_행과머리줄과더보기를채우는지() {
+        // given & when
+        model.applyArchiveState(archive(rows = listOf(row(9), row(8)), hasMore = true))
 
         // then
         val presentation = model.archivePresentation
-        assertEquals(listOf(2 to null), loader.requests)
         assertFalse(presentation.isLoading)
         assertEquals(listOf(9, 8), presentation.items.map { it.number })
         assertEquals("자료 2+", presentation.statusText)
@@ -68,85 +90,74 @@ class LoggedInTabsModelTest {
     }
 
     @Test
-    fun 이미불러온뒤_보관함탭을다시열면_다시부르지않는지() {
+    fun 더보기를누를때_RIB에더보기를보내고받는중은더보기로그리는지() {
         // given
-        model.select(LoggedInTab.ARCHIVE)
-        loader.respond(ArchivePageOutcome.Page(listOf(row(1)), nextCursor = null))
-        model.select(LoggedInTab.SETTINGS)
-
-        // when
-        model.select(LoggedInTab.ARCHIVE)
-
-        // then
-        assertEquals(1, loader.requests.size)
-    }
-
-    @Test
-    fun 더보기를누를때_겹친번호가오면_중복없이뒤에붙이는지() {
-        // given
-        model.select(LoggedInTab.ARCHIVE)
-        loader.respond(ArchivePageOutcome.Page(listOf(row(9), row(8)), nextCursor = "c1"))
+        model.applyArchiveState(archive(rows = listOf(row(9)), hasMore = true))
 
         // when
         model.loadMoreArchive()
-        loader.respond(ArchivePageOutcome.Page(listOf(row(8), row(7)), nextCursor = null))
+        model.applyArchiveState(archive(rows = listOf(row(9)), hasMore = true, status = ArchiveLoadStatus.LOADING))
 
         // then
-        assertEquals(2 to "c1", loader.requests.last())
-        assertEquals(listOf(9, 8, 7), model.archivePresentation.items.map { it.number })
-        assertFalse(model.archivePresentation.hasMore)
-        assertEquals("자료 3", model.archivePresentation.statusText)
+        assertEquals(listOf("more"), archiveActions.sent)
+        assertTrue(model.archivePresentation.isLoadingMore)
+        assertFalse(model.archivePresentation.isLoading)
+    }
+
+    @Test
+    fun 다음쪽이없거나받는중일때_더보기를누르면_보내지않는지() {
+        // given
+        model.applyArchiveState(archive(rows = listOf(row(9)), hasMore = false))
+        model.loadMoreArchive()
+        model.applyArchiveState(archive(rows = listOf(row(9)), hasMore = true, status = ArchiveLoadStatus.LOADING))
+
+        // when
+        model.loadMoreArchive()
+
+        // then
+        assertTrue(archiveActions.sent.isEmpty())
+    }
+
+    @Test
+    fun 불러오기가실패한상태일때_보관함을그리면_오류문구를쓰고다시시도하면열기를보내는지() {
+        // given
+        model.applyArchiveState(archive(status = ArchiveLoadStatus.ERROR))
+        assertEquals("불러오기 안 됨", model.archivePresentation.errorMessage)
+
+        // when
+        model.refreshArchive()
+        model.applyArchiveState(archive(rows = listOf(row(1))))
+
+        // then
+        assertEquals(listOf("open"), archiveActions.sent)
+        assertNull(model.archivePresentation.errorMessage)
+    }
+
+    @Test
+    fun 구역을고를때_RIB에거르기를그대로보내는지() {
+        // given & when
+        model.selectArchiveFilter(ArchiveFilterValue.Bundle("발표"))
+
+        // then
+        assertEquals(listOf("select ${ArchiveFilterValue.Bundle("발표")}"), archiveActions.sent)
     }
 
     @Test
     fun 터미널이자료수를알때_보관함머리줄을만들면_터미널자료수를쓰는지() {
         // given
-        model.updateTerminalContext(itemCount = 25, pickedNumbers = emptySet())
+        model.applyArchiveState(archive(rows = listOf(row(9)), hasMore = true))
 
         // when
-        model.select(LoggedInTab.ARCHIVE)
-        loader.respond(ArchivePageOutcome.Page(listOf(row(1)), nextCursor = "c1"))
+        model.updateTerminalContext(itemCount = 40, pickedNumbers = emptySet())
 
         // then
-        assertEquals("자료 25", model.archivePresentation.statusText)
-    }
-
-    @Test
-    fun 불러오기가실패할때_보관함을그리면_오류문구가남고다시시도하면지우는지() {
-        // given
-        model.select(LoggedInTab.ARCHIVE)
-
-        // when
-        loader.respond(ArchivePageOutcome.Failed("연결 끊김"))
-
-        // then
-        assertEquals("연결 끊김", model.archivePresentation.errorMessage)
-
-        // when
-        model.refreshArchive()
-
-        // then
-        assertNull(model.archivePresentation.errorMessage)
-        assertTrue(model.archivePresentation.isLoading)
-    }
-
-    @Test
-    fun 세션이만료됐을때_목록을받으면_만료를알리는지() {
-        // given
-        model.select(LoggedInTab.ARCHIVE)
-
-        // when
-        loader.respond(ArchivePageOutcome.SessionExpired)
-
-        // then
-        assertEquals(1, expiredCount)
+        assertEquals("자료 40", model.archivePresentation.statusText)
     }
 
     @Test
     fun 터미널선택이바뀔때_보관함을그리면_고른행과요약과개수를맞추는지() {
         // given
-        model.select(LoggedInTab.ARCHIVE)
-        loader.respond(ArchivePageOutcome.Page(listOf(row(9), row(8)), nextCursor = null))
+        model.applyArchiveState(archive(rows = listOf(row(9), row(8))))
 
         // when
         model.updateTerminalContext(itemCount = 2, pickedNumbers = setOf(8))
@@ -156,6 +167,34 @@ class LoggedInTabsModelTest {
         assertEquals(listOf(false, true), presentation.items.map { it.isPicked })
         assertEquals(1, presentation.pickedCount)
         assertEquals("8 자료 8", presentation.pickedSummary)
+    }
+
+    @Test
+    fun 설정상태를받을때_설정을그리면_계정줄과연결목록을채우는지() {
+        // given
+        val connection = SettingsConnectionRow(1, "Claude", "2026-11-19T16:00:00Z", null)
+
+        // when
+        model.applySettingsState(SettingsStateValue(SettingsAccountValue("github", 12), listOf(connection)))
+
+        // then
+        val presentation = model.settingsPresentation
+        assertEquals("GitHub 계정", presentation.accountLabel)
+        assertEquals("자료 12", presentation.accountDetail)
+        assertEquals(listOf(connection), presentation.connections)
+    }
+
+    @Test
+    fun 탭에서명령을실행할때_터미널로명령을보내고터미널탭으로옮기는지() {
+        // given
+        model.select(LoggedInTab.SETTINGS)
+
+        // when
+        model.run("휴지통")
+
+        // then
+        assertEquals(listOf("휴지통"), commands)
+        assertEquals(LoggedInTab.TERMINAL, model.selectedTab)
     }
 
     @Test

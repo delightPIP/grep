@@ -1,3 +1,4 @@
+import Foundation
 import FeatureLoggedOut
 import FeatureLoggedOutAndroid
 import FeatureLoggedOutInterface

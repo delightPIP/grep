@@ -1,0 +1,105 @@
+package com.unwrap.grep.feature.loggedin.adapter
+
+import com.unwrap.grep.feature.loggedin.ui.ArchiveAutoGroupEntry
+import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
+import com.unwrap.grep.feature.loggedin.ui.ArchiveItemRow
+import com.unwrap.grep.feature.loggedin.ui.ArchiveNamedCount
+import com.unwrap.grep.feature.loggedin.ui.ArchiveSections
+import org.json.JSONArray
+import org.json.JSONObject
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** core `ArchiveStatus`. */
+enum class ArchiveLoadStatus { IDLE, LOADING, ERROR }
+
+/** core `ArchiveState`를 읽은 값. 행의 고른 표시는 모델이 터미널 선택과 맞춰 붙인다. */
+data class ArchiveStateValue(
+    val rows: List<ArchiveItemRow>,
+    val hasMore: Boolean,
+    val status: ArchiveLoadStatus,
+    val sections: ArchiveSections,
+)
+
+/**
+ * Swift `ArchiveStateEncoder`가 넘긴 core 화면 계약 JSON(`web/support/view-state.ts`의 `ArchiveState`)을 읽는다.
+ * 처음 열기 전(`null`)이거나 읽을 수 없으면 null.
+ */
+fun decodeArchiveState(json: String): ArchiveStateValue? {
+    val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
+    return ArchiveStateValue(
+        rows = root.optJSONArray("items").objects().map(::decodeArchiveRow),
+        hasMore = root.optBoolean("hasMore"),
+        status = when (root.optString("status")) {
+            "loading" -> ArchiveLoadStatus.LOADING
+            "error" -> ArchiveLoadStatus.ERROR
+            else -> ArchiveLoadStatus.IDLE
+        },
+        sections = ArchiveSections(
+            groups = root.optJSONArray("groups").objects().map {
+                ArchiveAutoGroupEntry(it.optString("group"), it.optString("value"), it.optInt("count"))
+            },
+            bundles = root.optJSONArray("bundles").objects().map { ArchiveNamedCount(it.optString("name"), it.optInt("count")) },
+            savedSearches = root.optJSONArray("savedSearches").objects().map {
+                ArchiveNamedCount(it.optString("query"), it.optInt("count"))
+            },
+            filter = decodeFilter(root.optJSONObject("filter")),
+        ),
+    )
+}
+
+private fun decodeFilter(filter: JSONObject?): ArchiveFilterValue = when (filter?.optString("kind")) {
+    "auto" -> ArchiveFilterValue.Auto(filter.optString("group"), filter.optString("value"))
+    "bundle" -> ArchiveFilterValue.Bundle(filter.optString("name"))
+    "savedSearch" -> ArchiveFilterValue.SavedSearch(filter.optString("query"))
+    else -> ArchiveFilterValue.All
+}
+
+private const val LIST_TAG_LIMIT = 3
+private const val TEXT_TITLE_LIMIT = 24
+private val seoulZone: ZoneId = ZoneId.of("Asia/Seoul")
+private val savedAtFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+
+/**
+ * 보관함 한 행의 글자. core `ItemRowText`(ARC-004·005, iOS와 같은 규칙)를 옮긴 것이다.
+ * shortcut: 규칙이 core와 Kotlin 두 곳에 있다. core가 행 글자를 화면 계약 JSON에 싣게 되면 그 값을 읽는다.
+ */
+internal fun decodeArchiveRow(item: JSONObject): ArchiveItemRow {
+    val number = item.optInt("number")
+    val rawTitle = item.optString("title")
+    val status = item.optString("status")
+    val source = item.optNullableString("source")?.takeIf { it.isNotEmpty() }
+    val savedAt = formatSavedAt(item.optString("savedAt"))
+    val tags = item.optJSONArray("tags")
+    return ArchiveItemRow(
+        number = number,
+        title = if (item.optString("kind") == "text") textTitle(rawTitle) else rawTitle,
+        meta = listOfNotNull(source, savedAt.takeIf { it.isNotEmpty() }).joinToString(" · "),
+        summary = rowSummary(number, status, item.optNullableString("listSummary"), item.optNullableString("partialNote")),
+        summaryIsWarning = status == "blocked" || status == "failed",
+        tags = if (tags == null) emptyList() else (0 until minOf(tags.length(), LIST_TAG_LIMIT)).map { tags.optString(it) },
+    )
+}
+
+private fun rowSummary(number: Int, status: String, listSummary: String?, partialNote: String?): String? = when (status) {
+    "received", "processing" -> "· 요약 생성 중"
+    "blocked" -> "! 본문 못 가져옴 → 고치기 $number"
+    "failed" -> "! 요약 못 만듦  제목·출처만 넘김"
+    else -> when {
+        listSummary == null -> null
+        !partialNote.isNullOrEmpty() -> "$listSummary ($partialNote)"
+        else -> listSummary
+    }
+}
+
+private fun textTitle(raw: String): String = raw.lineSequence().first().take(TEXT_TITLE_LIMIT).trimEnd()
+
+private fun formatSavedAt(raw: String): String =
+    runCatching { Instant.parse(raw).atZone(seoulZone).format(savedAtFormatter) }.getOrDefault(raw)
+
+internal fun JSONArray?.objects(): List<JSONObject> =
+    if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+
+internal fun JSONObject.optNullableString(name: String): String? =
+    if (has(name) && !isNull(name)) optString(name) else null
