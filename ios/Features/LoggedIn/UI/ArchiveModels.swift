@@ -41,6 +41,10 @@ public struct ArchivePresentation: Equatable, Sendable {
     public var hasMore: Bool
     /// core 보관함 상태가 오류다. core는 이유를 주지 않는다.
     public var isFailed: Bool
+    /// 목록 위 구역(ARC-007 차례). 처음 열기 전이면 비어 있다.
+    public var sections: [ArchiveSection]
+    /// 지금 거른 조건의 이름(`전체`, `묶음 겨울캠페인`, `형식 · 이미지` 등).
+    public var filterTitle: String
 
     public init(
         statusText: String = "자료",
@@ -50,7 +54,9 @@ public struct ArchivePresentation: Equatable, Sendable {
         isLoading: Bool = false,
         isLoadingMore: Bool = false,
         hasMore: Bool = false,
-        isFailed: Bool = false
+        isFailed: Bool = false,
+        sections: [ArchiveSection] = [],
+        filterTitle: String = "전체"
     ) {
         self.statusText = statusText
         self.items = items
@@ -60,5 +66,36 @@ public struct ArchivePresentation: Equatable, Sendable {
         self.isLoadingMore = isLoadingMore
         self.hasMore = hasMore
         self.isFailed = isFailed
+        self.sections = sections
+        self.filterTitle = filterTitle
+    }
+}
+
+/// 보관함 구역 하나(묶음·저장한 찾기·형식·출처·날짜·태그). 맨 앞 `전체` 구역은 제목이 없다.
+public struct ArchiveSection: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let title: String?
+    public let entries: [ArchiveSectionEntry]
+
+    public init(id: String, title: String?, entries: [ArchiveSectionEntry]) {
+        self.id = id
+        self.title = title
+        self.entries = entries
+    }
+}
+
+/// 구역 안 한 칸. `id`는 어댑터가 거르기 조건으로 되돌리는 열쇠이고 뷰는 그대로 돌려준다.
+public struct ArchiveSectionEntry: Identifiable, Equatable, Sendable {
+    public let id: String
+    public let label: String
+    /// 건수. `전체`처럼 건수를 보이지 않는 칸은 nil.
+    public let count: Int?
+    public let isCurrent: Bool
+
+    public init(id: String, label: String, count: Int?, isCurrent: Bool) {
+        self.id = id
+        self.label = label
+        self.count = count
+        self.isCurrent = isCurrent
     }
 }

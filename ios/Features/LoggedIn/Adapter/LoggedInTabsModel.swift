@@ -37,6 +37,8 @@ public final class LoggedInTabsModel {
 
     /// core가 마지막으로 준 보관함 상태. 처음 열기 전이면 nil.
     @ObservationIgnored private var archive: ArchiveState?
+    /// 구역 칸 열쇠 → 거르기 조건.
+    @ObservationIgnored private var sectionFilters: [String: ArchiveFilter] = [:]
     @ObservationIgnored private var itemCount: Int?
     /// 지금 받는 중인 것이 `더 보기`인지. core 상태만으로는 다시 받기와 구별되지 않는다.
     @ObservationIgnored private var isLoadingMoreRequested = false
@@ -127,6 +129,12 @@ public final class LoggedInTabsModel {
         onArchiveAction(.select(filter))
     }
 
+    /// 구역 칸을 눌렀다(#213). 모르는 칸이면 아무것도 하지 않는다.
+    public func selectArchiveSection(_ id: String) {
+        guard let filter = sectionFilters[id] else { return }
+        selectArchiveFilter(filter)
+    }
+
     /// 설정 탭을 열었다. 계정과 AI 도구 연결을 받는다.
     public func openSettings() {
         onSettingsAction(.open)
@@ -198,6 +206,9 @@ public final class LoggedInTabsModel {
             statusText = "자료"
         }
 
+        let mapped = archive.map(ArchiveSectionMapper.sections(for:))
+        sectionFilters = mapped?.filters ?? [:]
+
         archivePresentation = ArchivePresentation(
             statusText: statusText,
             items: rows,
@@ -206,7 +217,9 @@ public final class LoggedInTabsModel {
             isLoading: isLoading && !isLoadingMore,
             isLoadingMore: isLoadingMore,
             hasMore: archive?.hasMore ?? false,
-            isFailed: archive?.status == .error
+            isFailed: archive?.status == .error,
+            sections: mapped?.sections ?? [],
+            filterTitle: ArchiveSectionMapper.title(for: archive?.filter ?? .all)
         )
     }
 

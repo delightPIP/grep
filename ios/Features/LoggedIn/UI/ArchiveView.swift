@@ -9,6 +9,7 @@ public struct ArchiveView: View {
     let onTogglePick: ((Int) -> Void)?
     let onMovePickedToTerminal: (() -> Void)?
     let onClearPicked: (() -> Void)?
+    let onSelectSection: ((String) -> Void)?
 
     public init(
         presentation: ArchivePresentation,
@@ -17,7 +18,8 @@ public struct ArchiveView: View {
         onLoadMore: @escaping () -> Void,
         onTogglePick: ((Int) -> Void)? = nil,
         onMovePickedToTerminal: (() -> Void)? = nil,
-        onClearPicked: (() -> Void)? = nil
+        onClearPicked: (() -> Void)? = nil,
+        onSelectSection: ((String) -> Void)? = nil
     ) {
         self.presentation = presentation
         self.scrollToTopTrigger = scrollToTopTrigger
@@ -26,6 +28,7 @@ public struct ArchiveView: View {
         self.onTogglePick = onTogglePick
         self.onMovePickedToTerminal = onMovePickedToTerminal
         self.onClearPicked = onClearPicked
+        self.onSelectSection = onSelectSection
     }
 
     private let palette = LoggedInPalette.dark
@@ -104,6 +107,7 @@ public struct ArchiveView: View {
 
     private var emptyView: some View {
         ScrollView {
+            sectionsView
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("·")
@@ -136,6 +140,8 @@ public struct ArchiveView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     Color.clear.frame(height: 1).id("archiveTop")
+                    sectionsView
+                    filterHeader
 
                     ForEach(presentation.items) { item in
                         mobileListRow(item)
@@ -204,6 +210,73 @@ public struct ArchiveView: View {
     }
 
     /// 시안 `MList.dc.html`: 왼쪽 44pt 체크박스 칸 + 번호(4ch) + 제목·메타 두 줄.
+    // MARK: - 구역(#213, ARC-007)
+
+    /// 목록 위 구역. 구역마다 칩 한 줄을 가로로 밀어 본다. 누르면 그 조건으로 목록을 거른다.
+    @ViewBuilder
+    private var sectionsView: some View {
+        if !presentation.sections.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(presentation.sections) { section in
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let title = section.title {
+                            Text(title)
+                                .font(.system(size: 12, design: .monospaced))
+                                .foregroundStyle(palette.inkMuted)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(section.entries) { entry in
+                                    sectionChip(entry)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .accessibilityIdentifier("archiveSections")
+        }
+    }
+
+    private func sectionChip(_ entry: ArchiveSectionEntry) -> some View {
+        Button {
+            onSelectSection?(entry.id)
+        } label: {
+            HStack(spacing: 6) {
+                Text(entry.label)
+                    .foregroundStyle(entry.isCurrent ? palette.command : palette.ink)
+                if let count = entry.count {
+                    Text("\(count)")
+                        .foregroundStyle(palette.inkMuted)
+                }
+            }
+            .font(.system(size: 13, design: .monospaced))
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(entry.isCurrent ? palette.select : palette.surfaceRaised)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(entry.count.map { "\(entry.label) \($0)건" } ?? entry.label)
+        .accessibilityAddTraits(entry.isCurrent ? .isSelected : [])
+    }
+
+    /// 거른 조건이 있으면 목록 머리에 그 이름을 둔다(`전체`면 뺀다).
+    @ViewBuilder
+    private var filterHeader: some View {
+        if presentation.filterTitle != "전체" {
+            Text("· \(presentation.filterTitle)")
+                .font(.system(size: 14, weight: .bold, design: .monospaced))
+                .foregroundStyle(palette.ink)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
     private func mobileListRow(_ item: ArchiveItemRow) -> some View {
         HStack(alignment: .center, spacing: 0) {
             Button {

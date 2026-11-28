@@ -50,6 +50,9 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onClearPicked: {
                     model.clearPicked()
+                },
+                onSelectSection: { id in
+                    model.selectArchiveSection(id)
                 }
             )
         } settingsContent: {

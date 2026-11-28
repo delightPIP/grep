@@ -332,6 +332,19 @@ final class ExampleArchiveFeed {
     private let mode: Mode
     private var attempt = 0
     private var shown: [ItemSummary] = []
+    /// 지금 거른 조건. 가짜라 목록은 거르지 않고 구역 표시만 바꾼다.
+    private var filter: ArchiveFilter = .all
+    private static let groups = [
+        AutoGroupEntry(group: .format, value: "link", count: 7),
+        AutoGroupEntry(group: .format, value: "image", count: 9),
+        AutoGroupEntry(group: .source, value: "direct", count: 27),
+        AutoGroupEntry(group: .date, value: "today", count: 1),
+        AutoGroupEntry(group: .date, value: "week", count: 5),
+        AutoGroupEntry(group: .tag, value: "겨울", count: 12),
+        AutoGroupEntry(group: .tag, value: "텀블러", count: 8),
+    ]
+    private static let bundles = [BundleEntry(name: "겨울캠페인", count: 2)]
+    private static let savedSearches = [SavedSearchEntry(query: "텀블러 캠페인", count: 4)]
     /// 늦게 온 응답을 버리는 차례 번호(core `ArchiveInteractor`의 `load`와 같다).
     private var load = 0
 
@@ -341,11 +354,14 @@ final class ExampleArchiveFeed {
 
     func handle(_ action: ArchiveViewAction) {
         switch action {
-        case .open, .select:
+        case .select(let next):
+            filter = next
+            respond(loading: state(status: .loading), reset: true)
+        case .open:
             // core처럼 보던 목록은 두고 첫 쪽을 다시 받는다.
-            respond(loading: ArchiveState(items: shown, status: .loading), reset: true)
+            respond(loading: state(status: .loading), reset: true)
         case .more:
-            respond(loading: ArchiveState(items: shown, hasMore: true, status: .loading), reset: false)
+            respond(loading: state(hasMore: true, status: .loading), reset: false)
         }
     }
 
@@ -359,6 +375,19 @@ final class ExampleArchiveFeed {
             if reset { shown = [] }
             finish()
         }
+    }
+
+    /// core처럼 구역 값은 받는 중에도 그대로 둔다.
+    private func state(hasMore: Bool = false, status: ArchiveStatus = .idle) -> ArchiveState {
+        ArchiveState(
+            groups: Self.groups,
+            bundles: Self.bundles,
+            savedSearches: Self.savedSearches,
+            filter: filter,
+            items: shown,
+            hasMore: hasMore,
+            status: status
+        )
     }
 
     private func finish() {
@@ -377,7 +406,7 @@ final class ExampleArchiveFeed {
             all = items
         }
         shown = Array(all.prefix(shown.count + Self.pageSize))
-        model?.showArchive(ArchiveState(items: shown, hasMore: shown.count < all.count))
+        model?.showArchive(state(hasMore: shown.count < all.count))
     }
 }
 
