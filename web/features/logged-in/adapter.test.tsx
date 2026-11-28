@@ -1,5 +1,5 @@
 import { act } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LoggedInScreenHandle } from "../../support/swift";
 import type { BridgedLoggedInState } from "../../support/bridge-state";
 import type { DroppedFile } from "../../support/view-state";
@@ -19,6 +19,18 @@ function relayChannel() {
   };
   return { ...channel, sent, send: (message: unknown) => listeners.forEach((listener) => listener(message)) };
 }
+
+/**
+ * 테스트가 붙인 화면. 끝나면 떼어 두더지(Burrow)의 깜빡임 타이머를 멈춘다.
+ * 떼지 않으면 jsdom이 정리된 뒤 타이머가 React를 깨워 `window is not defined`가 난다(CI에서만 가끔).
+ * 어댑터는 떼는 함수가 없어, 빈 자리에 다시 붙여 앞 화면의 루트를 내린다(ReactScreen.mount).
+ */
+const mounted: (() => void)[] = [];
+
+afterEach(() => {
+  act(() => mounted.splice(0).forEach((unmount) => unmount()));
+  document.body.replaceChildren();
+});
 
 function mountAdapter(held: DroppedFile[] = [], lines: BridgedLoggedInState["lines"] = [], dropChannel?: RelayChannel) {
   const handle = {
@@ -41,6 +53,7 @@ function mountAdapter(held: DroppedFile[] = [], lines: BridgedLoggedInState["lin
   document.body.append(host);
   const adapter = new LoggedInAdapter({ hold }, dropChannel);
   adapter.mount(host, handle);
+  mounted.push(() => adapter.mount(document.createElement("div"), handle));
   act(() =>
     adapter.render({ itemCount: 34, lines, input: "", selection: [], processingCount: 0, isOffline: false }),
   );
