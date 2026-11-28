@@ -1,0 +1,165 @@
+//! 그렙 데스크톱 첫 실험(#140). 웹 화면은 빠른 창이 배포 주소를 그대로 띄우고,
+//! 브라우저로 못 하는 것(상주 두더지·전역 단축키·트레이·클립보드 알림·전체 화면 감지·켤 때 시작)만 여기서 한다.
+//! shortcut: 실험용 뼈대다. 저장 연동과 정책 값은 실험 결과로 ADR·DSK 정책을 확정한 뒤 붙인다.
+
+mod clipboard;
+mod fullscreen;
+mod placement;
+
+use std::time::Duration;
+use tauri::menu::{CheckMenuItem, Menu, MenuItem};
+use tauri::tray::TrayIconBuilder;
+use tauri::webview::NewWindowResponse;
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+
+const MOLE: &str = "mole";
+const QUICK: &str = "quick";
+/// 배포 주소(ADR-0016: 웹·API가 같은 주소).
+const WEB_URL: &str = "https://grep-l7kv.onrender.com/";
+/// DSK-003 기본 단축키.
+const QUICK_SHORTCUT: &str = "CommandOrControl+Shift+G";
+/// DSK-001 `1시간 숨기기`.
+const HIDE_FOR: Duration = Duration::from_secs(60 * 60);
+
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
+        .setup(|app| {
+            let handle = app.handle().clone();
+            let web = web_url();
+            build_quick(&handle, &web)?;
+            let mole = build_mole(&handle, &web)?;
+            placement::restore_and_track(&handle, &mole);
+            let _ = mole.show();
+            register_quick_shortcut(&handle);
+            build_tray(&handle)?;
+            clipboard::watch(handle.clone());
+            fullscreen::watch(handle.clone(), MOLE);
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // 빠른 창은 닫아도 끝내지 않고 숨긴다. 두더지가 상주하는 동안 앱은 산다.
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == QUICK {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
+        .run(tauri::generate_context!())
+        .expect("그렙 데스크톱을 시작하지 못함");
+}
+
+/// 웹 주소. 개발 중에는 `GREP_WEB_URL=http://localhost:5173/`로 로컬 웹을 띄울 수 있다.
+/// 두더지 창 권한(capabilities/default.json `remote`)에 없는 주소면 창을 끌어 옮길 수 없다.
+fn web_url() -> tauri::Url {
+    let raw = std::env::var("GREP_WEB_URL").unwrap_or_else(|_| WEB_URL.to_string());
+    raw.parse().unwrap_or_else(|_| WEB_URL.parse().expect("WEB_URL은 올바른 주소"))
+}
+
+/// 상주 두더지 창(DSK-001). 두더지(하늘 91px)·흙(11px) 위에 카드 자리(약 68px)를 둬 200×170으로 둔다. shortcut: 카드 자리는 비어 있어도 뒤 창의 클릭을 막는다. 카드가 뜰 때만 창을 키울지는 확정 때 정한다. 웹의 `/mole.html`을 띄워 두더지 그림·동작을 웹과 한 벌로 쓰고,
+/// 빠른 창과 같은 출처라 로그인 세션도 같이 쓴다. 놓기는 웹 페이지가 브라우저 표준으로 받는다.
+fn build_mole(app: &AppHandle, web: &tauri::Url) -> tauri::Result<tauri::WebviewWindow> {
+    let url = web.join("mole.html").expect("mole.html 주소");
+    WebviewWindowBuilder::new(app, MOLE, WebviewUrl::External(url))
+        .title("grep")
+        .inner_size(200.0, 170.0)
+        .resizable(false)
+        .decorations(false)
+        .transparent(true)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .shadow(false)
+        .visible(false)
+        .disable_drag_drop_handler()
+        .build()
+}
+
+/// 빠른 창(DSK-003, 420×548). 배포된 웹을 그대로 띄운다.
+/// 웹 로그인은 팝업(`window.open`)으로 하므로 팝업을 허용한다. 기본값은 막혀 있어 웹이 `권한 거부`로 끝난다.
+fn build_quick(app: &AppHandle, web: &tauri::Url) -> tauri::Result<()> {
+    WebviewWindowBuilder::new(app, QUICK, WebviewUrl::External(web.clone()))
+        .title("grep")
+        .inner_size(420.0, 548.0)
+        .center()
+        .visible(false)
+        .on_new_window(|_url, _features| NewWindowResponse::Allow)
+        .build()?;
+    Ok(())
+}
+
+/// 등록에 실패하면(다른 앱이 쓰는 중 등) 두더지에게 알린다(DSK-003 규칙 4).
+fn register_quick_shortcut(app: &AppHandle) {
+    let result = app.global_shortcut().on_shortcut(QUICK_SHORTCUT, |app, _shortcut, event| {
+        if event.state() == ShortcutState::Pressed {
+            toggle_quick(app);
+        }
+    });
+    if let Err(error) = result {
+        let _ = app.emit_to(MOLE, "shortcut-failed", error.to_string());
+    }
+}
+
+fn toggle_quick(app: &AppHandle) {
+    let Some(quick) = app.get_webview_window(QUICK) else { return };
+    if quick.is_visible().unwrap_or(false) {
+        let _ = quick.hide();
+    } else {
+        let _ = quick.show();
+        let _ = quick.set_focus();
+    }
+}
+
+/// 트레이: 빠른 창, 1시간 숨기기, 다시 보이기, 컴퓨터 켤 때 시작, 종료(DSK-001 규칙 6~8).
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let autostart_on = app.autolaunch().is_enabled().unwrap_or(false);
+    let open = MenuItem::with_id(app, "open", "빠른 창 열기", true, None::<&str>)?;
+    let hide = MenuItem::with_id(app, "hide", "1시간 숨기기", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, "show", "다시 보이기", true, None::<&str>)?;
+    let autostart = CheckMenuItem::with_id(app, "autostart", "컴퓨터 켤 때 시작", true, autostart_on, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &hide, &show, &autostart, &quit])?;
+    let mut tray = TrayIconBuilder::new().menu(&menu).tooltip("grep");
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.on_menu_event(move |app, event| match event.id.as_ref() {
+        "open" => toggle_quick(app),
+        "hide" => hide_mole_for(app, HIDE_FOR),
+        "show" => set_mole_visible(app, true),
+        "autostart" => set_autostart(app, &autostart),
+        "quit" => app.exit(0),
+        _ => {}
+    })
+    .build(app)?;
+    Ok(())
+}
+
+/// 메뉴 체크는 누를 때 이미 뒤집혀 있다. 그 값대로 켜고 끄며, 실패하면 체크를 실제 상태로 되돌린다.
+fn set_autostart(app: &AppHandle, item: &CheckMenuItem<tauri::Wry>) {
+    let want = item.is_checked().unwrap_or(false);
+    let manager = app.autolaunch();
+    let result = if want { manager.enable() } else { manager.disable() };
+    if let Err(error) = result {
+        eprintln!("컴퓨터 켤 때 시작을 바꾸지 못함: {error}");
+        let _ = item.set_checked(manager.is_enabled().unwrap_or(false));
+    }
+}
+
+fn set_mole_visible(app: &AppHandle, visible: bool) {
+    if let Some(mole) = app.get_webview_window(MOLE) {
+        let _ = if visible { mole.show() } else { mole.hide() };
+    }
+}
+
+fn hide_mole_for(app: &AppHandle, duration: Duration) {
+    set_mole_visible(app, false);
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(duration);
+        set_mole_visible(&app, true);
+    });
+}

@@ -112,7 +112,7 @@ class SecurityConfig {
 }
 
 /** 웹 빌드(`web/dist`)가 만드는 파일 경로. */
-private val WEB_STATIC_PATHS = arrayOf("/", "/index.html", "/auth-callback.html", "/assets/**", "/favicon.ico")
+private val WEB_STATIC_PATHS = arrayOf("/", "/index.html", "/auth-callback.html", "/mole.html", "/assets/**", "/favicon.ico")
 
 data class HealthResponse(val status: String)
 

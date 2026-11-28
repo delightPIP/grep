@@ -6,6 +6,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   server: { port: 5173, strictPort: true },
+  // 데스크톱 상주 두더지 창(#140)이 띄우는 mole.html을 함께 빌드한다.
+  build: { rollupOptions: { input: { main: "index.html", mole: "mole.html" } } },
   test: {
     environment: "jsdom",
     // wasm 빌드 결과가 없어도 돌아가는 테스트만 둔다(순수 뷰, 로그인 모듈).

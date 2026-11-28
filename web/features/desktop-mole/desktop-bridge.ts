@@ -1,0 +1,36 @@
+// 데스크톱 앱(Tauri, desktop/)과 두더지 페이지 사이의 연결부(#140).
+// 앱이 띄운 창에서만 `window.__TAURI__`가 있다. 브라우저에서 열면 null이라 아무 일도 하지 않는다.
+
+export type DesktopBridge = {
+  /** 마우스를 누른 채로 창을 끌어 옮기기 시작한다. */
+  startDragging(): void;
+  /** 앱이 보내는 소식(`clipboard-changed`, `shortcut-failed`)을 듣는다. 듣기를 끝내는 함수를 준다. */
+  listen(event: string, handler: (payload: unknown) => void): () => void;
+};
+
+type TauriGlobal = {
+  window: { getCurrentWindow(): { startDragging(): Promise<void> } };
+  event: { listen(event: string, handler: (event: { payload: unknown }) => void): Promise<() => void> };
+};
+
+export function tauriDesktopBridge(): DesktopBridge | null {
+  const tauri = (window as { __TAURI__?: TauriGlobal }).__TAURI__;
+  if (!tauri) return null;
+  return {
+    startDragging: () => {
+      void tauri.window.getCurrentWindow().startDragging();
+    },
+    listen: (event, handler) => {
+      let stopped = false;
+      let unlisten: (() => void) | null = null;
+      void tauri.event.listen(event, ({ payload }) => handler(payload)).then((stop) => {
+        if (stopped) stop();
+        else unlisten = stop;
+      });
+      return () => {
+        stopped = true;
+        unlisten?.();
+      };
+    },
+  };
+}

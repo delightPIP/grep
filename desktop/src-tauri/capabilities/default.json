@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mole-web",
+  "description": "두더지 창은 배포 웹의 /mole.html을 띄운다. 그 페이지에는 창 끌어 옮기기와 앱 소식(클립보드·단축키) 듣기만 허락한다. 빠른 창에는 권한을 주지 않는다.",
+  "windows": [
+    "mole"
+  ],
+  "remote": {
+    "urls": [
+      "https://grep-l7kv.onrender.com/*",
+      "http://localhost:5173/*"
+    ]
+  },
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

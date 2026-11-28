@@ -92,6 +92,17 @@ class AuthApiTest {
 	}
 
 	@Test
+	fun `토큰이없을때_데스크톱두더지페이지를부르면_로그인을요구하지않는지`() {
+		// given: 데스크톱 앱이 두더지 창에 /mole.html을 띄운다(#140). 테스트에는 정적 파일이 없어 404면 통과다
+
+		// when
+		val status = mockMvc.get("/mole.html").andReturn().response.status
+
+		// then
+		assertThat(status).isNotEqualTo(401)
+	}
+
+	@Test
 	fun `토큰이없을때_me를부르면_unauthorized로막는지`() {
 		// given: 토큰 없음
 
