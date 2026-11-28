@@ -20,6 +20,7 @@ enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case handoffConfirm = "넘기기 5건 초과 확인 (23건)"
     case handoffDenied = "넘기기 실패 (클립보드 거부)"
     case guide = "도움말 (명령 16줄)"
+    case typo = "없는 명령·오타 제안 (#211)"
     case droppedAndRevived = "버리기 1건 · 되살리기 결과"
     case dropConfirm = "버리기 2건 확인 시트 (실제 입력)"
     case binList = "휴지통 목록 (남은 날 · 다음 명령)"
@@ -299,6 +300,16 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                 lines: [
                     .prompt("도움말"),
                     .guide,
+                ]
+            ))
+        case .typo:
+            currentScreen?.render(TerminalViewState(
+                itemCount: 131,
+                lines: [
+                    .prompt("찻기 결제"),
+                    .unknownCommand("찻기", suggestion: "찾기 결제"),
+                    .prompt("뭐야"),
+                    .unknownCommand("뭐야", suggestion: nil),
                 ]
             ))
         case .droppedAndRevived:

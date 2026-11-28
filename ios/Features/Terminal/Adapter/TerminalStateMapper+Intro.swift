@@ -28,8 +28,13 @@ extension TerminalStateMapper {
         switch line {
         case .prompt(let text):
             return [.prompt(command: text, failed: failed)]
-        case .unknownCommand(let name, _):
-            return [.status(tone: .error, boldPrefix: "없는 명령:", body: " \(name)")]
+        case .unknownCommand(let name, let suggestion):
+            // 오타 제안(#118)이 있으면 고친 입력 전체를 칩으로, 없으면 명령 목록을 안내한다(웹 `UnknownCommandLines`).
+            // 빈 입력 엔터로 제안을 실행하는 것은 core가 한다.
+            let hint: TerminalOutputBlockLine = suggestion.map {
+                .chipLine(prefix: "→ ", chips: [TerminalChip(label: $0, command: $0)], suffix: "?", tone: nil)
+            } ?? .chipLine(prefix: "→ 명령 목록: ", chips: [TerminalChip(label: "도움말", command: "도움말")], suffix: "", tone: nil)
+            return [.status(tone: .error, boldPrefix: "없는 명령:", body: " \(name)"), hint]
         case .missingArgument(let command, _):
             switch command {
             case .keep:
