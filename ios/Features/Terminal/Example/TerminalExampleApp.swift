@@ -11,6 +11,7 @@ import SwiftUI
 enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case welcome = "첫 화면 (자료 0건 · 샘플 8건으로 해 보기)"
     case saved = "저장 완료 (링크)"
+    case connections = "연결 목록·끊기 확인·연결 끝남 (#208)"
     case alreadySaved = "이미 저장됨 (중복)"
     case processing = "처리 중 (요약 생성 중)"
     case recentAndSearch = "최근·찾기 결과 (더 보기)"
@@ -191,6 +192,20 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 132,
                 lines: [.prompt("담기 https://docs.tosspayments.com"), .saved(readyItem)]
+            ))
+        case .connections:
+            currentScreen?.render(TerminalViewState(
+                itemCount: 131,
+                lines: [
+                    .prompt("연결"),
+                    .connectionList(mcpUrl: "https://grep-l7kv.onrender.com/mcp", connections: [
+                        ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-25T16:30:00Z", lastReadAt: "2026-11-27T01:00:00Z"),
+                        ConnectionEntry(number: 2, client: "ChatGPT", connectedAt: "2026-11-28T03:00:00Z", lastReadAt: nil),
+                    ]),
+                    .connectionEnded(client: "ChatGPT", reason: .expired),
+                    .prompt("연결 끊기 1"),
+                    .disconnectConfirm(number: 1, client: "Claude"),
+                ]
             ))
         case .alreadySaved:
             currentScreen?.render(TerminalViewState(
