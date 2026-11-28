@@ -10,7 +10,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 
-private val MolePalette = mapOf(
+/** 두더지 그림 팔레트(디자인 시스템 9절). 테마와 상관없이 같다. */
+internal val MolePalette = mapOf(
     'M' to Color(0xFF4A4460),
     'R' to Color(0xFF6A4228),
     'h' to Color(0xFFF5C9A3),

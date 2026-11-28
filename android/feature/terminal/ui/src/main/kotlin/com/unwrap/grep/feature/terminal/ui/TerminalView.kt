@@ -3,6 +3,7 @@ package com.unwrap.grep.feature.terminal.ui
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -61,8 +63,9 @@ fun TerminalView(
     }
 
     LaunchedEffect(state.blocks.size, scrollToBottomTrigger) {
-        if (state.blocks.isNotEmpty()) {
-            listState.animateScrollToItem(state.blocks.lastIndex)
+        val lastIndex = listState.layoutInfo.totalItemsCount - 1
+        if (state.blocks.isNotEmpty() && lastIndex >= 0) {
+            listState.animateScrollToItem(lastIndex)
         }
     }
 
@@ -79,25 +82,25 @@ fun TerminalView(
             isOffline = state.isOffline,
         )
 
-        // 출력 기록 영역
-        LazyColumn(
-            state = listState,
+        // 출력 기록 영역. #234 땅굴 두더지를 목록 아래쪽에 겹친다. 하늘은 투명해서 위로 올린 출력이 그 뒤로 비치고,
+        // 맨 아래까지 내리면 마지막 줄은 땅굴 위에 놓인다(배경으로 가리지 않음, #187).
+        Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (state.blocks.isEmpty()) {
-                item(key = "empty_welcome") {
-                    WelcomeBlock(
-                        shareGuideDismissed = shareGuideDismissed,
-                        onDismissShareGuide = { shareGuideDismissed = true },
-                        onSubmit = onSubmit,
-                        onPrefill = focusWithInput,
-                    )
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + BurrowHeight),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                // COM-009 규칙 5: 출력 맨 위 터미널 머리. 0건 첫 화면은 core가 보낸 `welcome` 줄이 대신한다.
+                if (state.showsIntro) {
+                    item(key = "terminal_intro") {
+                        TerminalIntroBlock(itemCountLine = state.itemCountLine, onSubmit = onSubmit)
+                    }
                 }
-            } else {
                 items(state.blocks, key = { it.id }) { block ->
                     TerminalBlockItem(
                         block = block,
@@ -110,6 +113,7 @@ fun TerminalView(
                     )
                 }
             }
+            TerminalBurrow(cue = state.mole, modifier = Modifier.align(Alignment.BottomCenter))
         }
 
         // 선택 줄(MPickBar, MOB-001 규칙 4: 선택 중에는 하단 탭바 대신 이 줄이 보인다)

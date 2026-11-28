@@ -143,6 +143,27 @@ sealed interface TerminalEntryUi {
     ) : TerminalEntryUi
 }
 
+/** core `Mole.Action`: 두더지 동작을 부르는 줄의 종류(#234). */
+enum class TerminalMoleAction {
+    /** 찾기 결과·0건이 찍혔다. */
+    SEEK,
+
+    /** 새 저장이 찍혔다. */
+    SAVE,
+
+    /** 복사에 성공했다. */
+    HANDOFF,
+
+    /** `✗` 줄이 찍혔다. */
+    ERROR,
+}
+
+/** core `Mole`과 같은 모양의 두더지 동작. `seq`가 바뀌면 같은 동작도 다시 튼다. */
+data class TerminalMoleCue(
+    val action: TerminalMoleAction,
+    val seq: Int,
+)
+
 data class TerminalBlockUi(
     val id: String,
     val prompt: String?,
@@ -159,7 +180,17 @@ data class TerminalUiState(
     val input: String = "",
     val selection: List<TerminalItemRefUi> = emptyList(),
     val blocks: List<TerminalBlockUi> = emptyList(),
-)
+    /** 땅굴 두더지에 틀 동작(#234). core가 아직 정하지 않았으면 null. */
+    val mole: TerminalMoleCue? = null,
+) {
+    /** 출력 맨 위에 터미널 머리를 둘지(COM-009 규칙 5, 웹 `TerminalIntro`). 0건 첫 화면(`welcome` 줄)일 때만 뺀다. */
+    val showsIntro: Boolean
+        get() = blocks.firstOrNull()?.entries?.firstOrNull() != TerminalEntryUi.Welcome
+
+    /** 머리의 `자료 N건`. 건수를 아직 모르면 null이고 그 줄을 뺀다. */
+    val itemCountLine: String?
+        get() = itemCount?.let { "자료 ${TerminalFormat.formatCount(it)}건" }
+}
 
 object TerminalFormat {
     private val seoulZone: ZoneId = ZoneId.of("Asia/Seoul")

@@ -198,7 +198,32 @@ extension DemoTerminalInteractor {
             return TerminalViewState(itemCount: 23, lines: bundleLines)
         case .detailLines:
             return TerminalViewState(itemCount: 23, lines: detailLines)
+        case .moleTour:
+            return TerminalViewState(itemCount: 131)
         }
+    }
+
+    /// core가 두더지 동작을 정하는 줄 넷과 그 입력, 동작(#234). 데모는 줄과 같은 동작을 `mole`에 넣는다.
+    static func moleTour(refs: [ItemRef]) -> [(line: TerminalViewState.Line, input: String, action: Mole.Action)] {
+        [
+            (
+                .searchResult(
+                    query: SearchQuery(text: "결제", words: "결제", tags: []),
+                    total: 2,
+                    items: Array(sampleItems.prefix(2)),
+                    hasMore: false
+                ),
+                "찾기 결제",
+                .seek
+            ),
+            (.saved(sampleItems[0]), "담기 https://docs.tosspayments.com/webhooks", .save),
+            (
+                .handedOff(HandoffResult(items: refs, charCount: 980, missingSummaryCount: 0, text: sampleHandoffText)),
+                "넘기기",
+                .handoff
+            ),
+            (.unknownCommand("찻기", suggestion: "찾기 결제"), "찻기 결제", .error),
+        ]
     }
 
     static func cleanupLines(refs: [ItemRef]) -> [TerminalViewState.Line] {

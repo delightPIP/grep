@@ -18,6 +18,7 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
     private let onEvent: (String) -> Void
     private var state: TerminalViewState
     private var nextNumber: Int = 142
+    private var moleTask: Task<Void, Never>?
 
     init(presenter: any TerminalPresentable, scenario: DemoTerminalScenario, onEvent: @escaping (String) -> Void) {
         self.scenario = scenario
@@ -32,6 +33,37 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
         presenter.render(state)
         if scenario == .expired {
             onEvent("didExpire(input: \"찾기 결제\")")
+        }
+        if scenario == .moleTour {
+            playMoleTour()
+        }
+    }
+
+    override func willResignActive() {
+        super.willResignActive()
+        moleTask?.cancel()
+        moleTask = nil
+    }
+
+    /// 두더지 동작을 부르는 줄 넷을 3초마다 차례로 그린다. 줄마다 `mole`의 `seq`를 올린다.
+    private func playMoleTour() {
+        let refs = Self.sampleItems.prefix(2).map { ItemRef(number: $0.number, title: $0.title) }
+        let tour = Self.moleTour(refs: refs)
+        moleTask = Task { @MainActor [weak self] in
+            var seq = 0
+            while !Task.isCancelled {
+                for entry in tour {
+                    guard let self, !Task.isCancelled else { return }
+                    seq += 1
+                    state = TerminalViewState(
+                        itemCount: state.itemCount,
+                        lines: state.lines + [.prompt(entry.input), entry.line],
+                        mole: Mole(action: entry.action, seq: seq)
+                    )
+                    presenter.render(state)
+                    try? await Task.sleep(for: .seconds(3))
+                }
+            }
         }
     }
 

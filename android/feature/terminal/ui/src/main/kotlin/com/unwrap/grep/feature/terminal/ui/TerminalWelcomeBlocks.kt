@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -35,27 +36,7 @@ internal fun WelcomeBlock(
     onPrefill: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            MoleMascotIdle(size = 44.dp)
-            Column {
-                Text(
-                    text = "그렙 ~ $",
-                    color = PromptColor,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 26.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "담기 → 찾기 → 넘기기",
-                    color = InkMutedColor,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 13.sp,
-                )
-            }
-        }
+        TerminalHeadBanner()
 
         TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "자료 0건"))
         TerminalTextLine(
@@ -206,6 +187,46 @@ internal fun GuideBlock(
                         append(entry.exampleCommand)
                     }
                 },
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+            )
+        }
+    }
+}
+
+/** 머리의 한 문장. 로그인 화면·웹 `TerminalHead`와 같다(COM-009 규칙 5). */
+private const val HEAD_LEAD = "저장해 둔 링크·캡처·PDF를 찾아 AI 도구에 붙여 넣을 글로 복사"
+
+/**
+ * 첫 화면과 터미널 머리가 같이 쓰는 두더지 머리(시안 MobileHome, iOS `TerminalHeadBanner`):
+ * 두더지 옆 `그렙 ~ $`, 한 문장, 표어. 두더지는 장식이고 글자는 한 덩어리로 읽힌다.
+ */
+@Composable
+internal fun TerminalHeadBanner() {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        MoleMascotIdle(size = 44.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = "그렙 ~ $",
+                color = PromptColor,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = HEAD_LEAD,
+                color = InkColor,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                lineHeight = 19.sp,
+            )
+            Text(
+                text = "담기 → 찾기 → 넘기기",
+                color = InkMutedColor,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
             )

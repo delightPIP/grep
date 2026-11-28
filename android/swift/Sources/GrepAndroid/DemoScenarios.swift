@@ -35,4 +35,6 @@ public enum DemoTerminalScenario: String, CaseIterable, Sendable {
     case bundleLines
     /// 계약 2 자세히 보기·연결·가져오기 줄.
     case detailLines
+    /// #234 땅굴 두더지: 찾기→저장→넘기기→틀림 줄을 3초마다 차례로 그린다(iOS Example `playMoleTour`와 같다).
+    case moleTour
 }

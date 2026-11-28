@@ -4,6 +4,8 @@ import com.unwrap.grep.feature.terminal.ui.TerminalBlockUi
 import com.unwrap.grep.feature.terminal.ui.TerminalChoiceUi
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi
 import com.unwrap.grep.feature.terminal.ui.TerminalFormat
+import com.unwrap.grep.feature.terminal.ui.TerminalMoleAction
+import com.unwrap.grep.feature.terminal.ui.TerminalMoleCue
 import com.unwrap.grep.feature.terminal.ui.TerminalTone
 import com.unwrap.grep.feature.terminal.ui.TerminalUiState
 import org.json.JSONArray
@@ -59,7 +61,21 @@ internal fun decodeTerminalState(jsonString: String): TerminalUiState {
         input = input,
         selection = selection,
         blocks = blocks.map { TerminalBlockUi(it.id, it.prompt, it.failed, it.entries) },
+        mole = decodeMole(root.optJSONObject("mole")),
     )
+}
+
+/** core `Mole`(`{"action","seq"}`). 없거나 모르는 동작이면 null. */
+private fun decodeMole(mole: JSONObject?): TerminalMoleCue? {
+    if (mole == null || !mole.has("seq")) return null
+    val action = when (mole.optString("action")) {
+        "seek" -> TerminalMoleAction.SEEK
+        "save" -> TerminalMoleAction.SAVE
+        "handoff" -> TerminalMoleAction.HANDOFF
+        "error" -> TerminalMoleAction.ERROR
+        else -> return null
+    }
+    return TerminalMoleCue(action, mole.optInt("seq"))
 }
 
 private class MutableBlock(
