@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TerminalLine } from "../../support/view-state";
 import { DEFAULT_WIDTH, setWidth, detail, ARCHIVE, renderView, navItem, current } from "../logged-in/screens-test-support";
@@ -85,6 +85,24 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(onSubmit).toHaveBeenCalledWith("고르기 빼기 7");
   });
 
+  it("자세히_보기_칸이_열렸을때_Esc를_누르면_칸만_닫고_다른_곳이_또_받지_않게_처리했다고_표시하는지", () => {
+    // given: 데스크톱 빠른 창은 아무도 처리하지 않은 Esc로 창을 닫는다(DSK-003 규칙 3)
+    const { rerender } = openArchive({}, 1200);
+    const opened: Partial<LoggedInViewProps> = {
+      archive: ARCHIVE,
+      lines: [{ kind: "prompt", text: "열기 7" }, { kind: "itemDetail", detail: detail(7) }],
+    };
+    fireEvent.click(screen.getByRole("button", { name: "자료 7" }));
+    rerender(opened);
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+    // when
+    document.dispatchEvent(escape);
+
+    // then
+    expect(escape.defaultPrevented).toBe(true);
+  });
+
   it("넓은_폭에서_자세히_보기_칸을_닫기나_Esc로_닫았을때_화면을_보면_칸이_사라지고_명령은_남지_않는지", () => {
     // given
     const { onSubmit, rerender } = openArchive({}, 1200);
@@ -139,6 +157,23 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(screen.getByRole("region", { name: "자세히 보기" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "‹ 보관함" }));
     expect(screen.getByRole("region", { name: "보관함" })).toBeTruthy();
+  });
+
+  it("좁은_폭에서_자세히_보기를_연_뒤_Esc를_누르면_보관함으로_돌아가고_처리했다고_표시하는지", () => {
+    // given: 데스크톱 빠른 창(420px)도 좁은 폭이다. Esc가 창이 아니라 칸을 닫아야 한다(ARC-011 규칙 14, DSK-003 규칙 3)
+    const lines: TerminalLine[] = [{ kind: "itemDetail", detail: detail(7) }];
+    openArchive({ lines }, 420);
+    fireEvent.click(screen.getByRole("button", { name: "자료 7" }));
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+    // when
+    act(() => {
+      document.dispatchEvent(escape);
+    });
+
+    // then
+    expect(screen.getByRole("region", { name: "보관함" })).toBeTruthy();
+    expect(escape.defaultPrevented).toBe(true);
   });
 
   it("자세히_보기의_동작을_눌렀을때_화면을_보면_터미널로_옮겨_입력줄에_찍는지", () => {

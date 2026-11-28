@@ -183,7 +183,14 @@ export function MoleScreen({
           </div>
         )}
       </div>
-      <div onMouseEnter={() => onHover(true)} onMouseLeave={() => onHover(false)}>
+      {/* 두더지를 누르면 찌르기 동작과 함께 빠른 창을 열고 닫는다(DSK-003 규칙 1). */}
+      <div
+        onMouseEnter={() => onHover(true)}
+        onMouseLeave={() => onHover(false)}
+        onClick={(event) => {
+          if ((event.target as Element).closest("button")) desktop?.toggleQuick();
+        }}
+      >
         <Burrow action={action} actionKey={actionKey} size={48} start={0.5} />
       </div>
     </main>

@@ -2,12 +2,19 @@
 import { createRoot } from "react-dom/client";
 import { tauriDesktopBridge } from "./features/desktop-mole/desktop-bridge";
 import { broadcastRelayChannel, requestSave } from "./features/desktop-mole/drop-relay";
+import { broadcastControlChannel, type ControlMessage } from "./features/desktop-mole/quick-escape";
 import { MoleScreen } from "./features/desktop-mole/mole-screen";
 
 const root = document.getElementById("mole");
 const desktop = tauriDesktopBridge();
 // 데스크톱 앱 안에서만 놓은 것을 빠른 창 코어로 넘겨 저장한다(ADR-0019).
 const channel = desktop ? broadcastRelayChannel() : null;
+// 빠른 창이 아무도 처리하지 않은 Esc를 알리면 앱에 전해 빠른 창을 닫는다(DSK-003 규칙 3).
+if (desktop) {
+  broadcastControlChannel().listen((message) => {
+    if ((message as ControlMessage)?.type === "hide-quick") desktop.hideQuick();
+  });
+}
 if (root) {
   createRoot(root).render(<MoleScreen desktop={desktop} relay={channel ? (item) => requestSave(channel, item) : null} />);
 }

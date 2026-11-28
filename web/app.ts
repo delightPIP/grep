@@ -2,6 +2,7 @@
 import { LoggedInAdapter } from "./features/logged-in/adapter";
 import { LoggedOutAdapter } from "./features/logged-out/adapter";
 import { broadcastRelayChannel } from "./features/desktop-mole/drop-relay";
+import { broadcastControlChannel, listenQuickEscape } from "./features/desktop-mole/quick-escape";
 import { createBrowserAuthService } from "./auth/supabase-auth";
 import { browserClipboard } from "./support/browser-clipboard";
 import { BrowserFilePort } from "./support/browser-file-port";
@@ -11,6 +12,9 @@ import { applyStoredTheme } from "./support/theme-store";
 
 // Wasm을 받기 전에 적용해 로그인 화면이 다른 테마로 잠깐 보이지 않게 한다(COM-012 규칙 4).
 applyStoredTheme();
+
+// 데스크톱 빠른 창에서 아무도 처리하지 않은 Esc는 창 닫기로 두더지 창에 알린다(DSK-003 규칙 3). 브라우저에서는 받는 쪽이 없다.
+listenQuickEscape(broadcastControlChannel());
 
 const { exports } = await init();
 const files = new BrowserFilePort();

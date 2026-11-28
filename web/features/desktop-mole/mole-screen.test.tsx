@@ -9,6 +9,8 @@ function fakeDesktop() {
   const bridge = {
     startDragging: vi.fn(),
     openQuick: vi.fn(),
+    toggleQuick: vi.fn(),
+    hideQuick: vi.fn(),
     listen: (event: string, handler: (payload: unknown) => void) => {
       handlers.set(event, handler);
       return () => handlers.delete(event);
@@ -213,6 +215,18 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     // then
     expect(shown).toBe("✗ 저장 안 됨: 로그인 안 됨빠른 창 열기");
     expect(desktop.openQuick).toHaveBeenCalledTimes(1);
+  });
+
+  it("데스크톱앱에서_두더지를누르면_빠른창을열고닫게하는지", () => {
+    // given: 두더지를 누르면 빠른 창이 열리고, 다시 누르면 닫힌다(DSK-003 규칙 1)
+    const desktop = fakeDesktop();
+    render(<MoleScreen desktop={desktop} />);
+
+    // when
+    fireEvent.click(screen.getByRole("button", { name: "두더지 누르기" }));
+
+    // then
+    expect(desktop.toggleQuick).toHaveBeenCalledTimes(1);
   });
 
   it("데스크톱앱이단축키등록실패를보내면_오류카드를보이는지", () => {

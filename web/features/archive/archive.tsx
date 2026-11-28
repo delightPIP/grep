@@ -162,16 +162,32 @@ function ListStatus({ archive, onRetry }: { archive: ArchiveState; onRetry: () =
   return null;
 }
 
-function DetailPane({ detail, backButton, onClose }: { detail: ItemDetail | null; backButton?: ReactNode; onClose?: () => void }) {
+/**
+ * [onClose]가 있으면 `닫기` 칩을 보인다(넓은 폭). [onEscape]는 Esc로 닫기다. 좁은 폭은 `‹ 보관함`과 같은 뒤로 가기다.
+ */
+function DetailPane({
+  detail,
+  backButton,
+  onClose,
+  onEscape,
+}: {
+  detail: ItemDetail | null;
+  backButton?: ReactNode;
+  onClose?: () => void;
+  onEscape?: () => void;
+}) {
   // ARC-011 규칙 14: 칸은 `닫기`나 Esc로 닫는다. 화면에서만 닫고 명령은 남기지 않는다.
   useEffect(() => {
-    if (!onClose) return;
+    if (!onEscape) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key !== "Escape") return;
+      // 처리했다고 표시해 데스크톱 빠른 창이 같은 Esc로 창까지 닫지 않게 한다(DSK-003 규칙 3).
+      event.preventDefault();
+      onEscape();
     };
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [onClose]);
+  }, [onEscape]);
   return (
     <section className="gt-detail-pane" aria-label="자세히 보기 칸">
       {backButton}
@@ -223,7 +239,7 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
     );
     return (
       <ChipContext.Provider value={detailChips}>
-        <DetailPane detail={detail} backButton={back} />
+        <DetailPane detail={detail} backButton={back} onEscape={closeDetail} />
       </ChipContext.Provider>
     );
   }
@@ -249,7 +265,7 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
       </section>
       {isWide && opened !== null && (
         <ChipContext.Provider value={detailChips}>
-          <DetailPane detail={detail} onClose={closeDetail} />
+          <DetailPane detail={detail} onClose={closeDetail} onEscape={closeDetail} />
         </ChipContext.Provider>
       )}
     </div>

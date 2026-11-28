@@ -6,6 +6,10 @@ export type DesktopBridge = {
   startDragging(): void;
   /** 빠른 창을 연다(DSK-003). 앱에 `open-quick` 소식을 보낸다. */
   openQuick(): void;
+  /** 빠른 창을 열거나 닫는다(DSK-003 규칙 1). 앱에 `toggle-quick` 소식을 보낸다. */
+  toggleQuick(): void;
+  /** 빠른 창을 닫는다(Esc, DSK-003 규칙 3). 앱에 `hide-quick` 소식을 보낸다. */
+  hideQuick(): void;
   /** 앱이 보내는 소식(`clipboard-changed`, `shortcut-failed`)을 듣는다. 듣기를 끝내는 함수를 준다. */
   listen(event: string, handler: (payload: unknown) => void): () => void;
 };
@@ -27,6 +31,12 @@ export function tauriDesktopBridge(): DesktopBridge | null {
     },
     openQuick: () => {
       void tauri.event.emit("open-quick");
+    },
+    toggleQuick: () => {
+      void tauri.event.emit("toggle-quick");
+    },
+    hideQuick: () => {
+      void tauri.event.emit("hide-quick");
     },
     listen: (event, handler) => {
       let stopped = false;
