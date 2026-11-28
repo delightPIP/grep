@@ -115,6 +115,12 @@ interface ItemRepository {
 
 	/** [numbers] 중 휴지통 밖 자료. 순서는 정하지 않는다. */
 	fun findActiveByNumbers(userId: UUID, numbers: Collection<Long>): List<StoredItem>
+
+	/**
+	 * [numbers] 중 휴지통 밖 자료의 번호. 행을 공유 잠금해 커밋 전까지 버리기를 막는다. 트랜잭션 안에서만 부른다.
+	 * 이미 버리는 중인 행은 그 트랜잭션이 끝난 뒤 다시 보므로 휴지통으로 간 자료는 빠진다.
+	 */
+	fun lockActiveNumbers(userId: UUID, numbers: Collection<Long>): Set<Long>
 }
 
 interface UploadRepository {

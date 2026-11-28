@@ -29,8 +29,7 @@ class HandoffService(
 	}
 
 	/**
-	 * `넘기기 <이름>`: 휴지통 밖 자료를 번호 큰 순으로 넘기고, 휴지통으로 빠진 수를 함께 준다(ARC-003 규칙 10).
-	 * shortcut: 영구 삭제된 자료는 bundle_items가 CASCADE로 지워져 셀 수 없어 removedCount에 들지 않는다. 정책이 그 수까지 요구하면 삭제 기록 열을 더한다.
+	 * `넘기기 <이름>`: 휴지통 밖 자료를 번호 큰 순으로 넘기고, 빠진 수(휴지통 + 영구 삭제)를 함께 준다(ARC-003 규칙 10).
 	 */
 	fun composeBundle(userId: UUID, name: String): Handoff {
 		val bundle = bundles.find(userId, name) ?: throw ApiProblem(ApiErrorCode.NOT_FOUND)

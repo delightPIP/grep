@@ -75,17 +75,49 @@ class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 			.single()
 
 	override fun deleteTrashed(userId: UUID): List<String?> =
-		jdbc.sql("DELETE FROM items WHERE user_id = :userId AND deleted_at IS NOT NULL RETURNING object_path")
+		jdbc.sql(purgeSql("user_id = :userId AND deleted_at IS NOT NULL"))
 			.param("userId", userId)
 			.query { rs, _ -> rs.getString("object_path") }
 			.list()
 
 	/** 예약 작업이 모든 사용자를 한 번에 훑는다. `items_trashed_idx`(V3)를 탄다. */
 	override fun deleteTrashedBefore(boundary: Instant): List<String?> =
-		jdbc.sql("DELETE FROM items WHERE deleted_at < :boundary RETURNING object_path")
+		jdbc.sql(purgeSql("deleted_at < :boundary"))
 			.param("boundary", boundary.utc())
 			.query { rs, _ -> rs.getString("object_path") }
 			.list()
+
+	override fun recordOrphans(objectPaths: Collection<String>) {
+		jdbc.sql("INSERT INTO orphan_objects (object_path) SELECT unnest(:paths) ON CONFLICT DO NOTHING")
+			.param("paths", objectPaths.toTypedArray())
+			.update()
+	}
+
+	override fun findOrphans(limit: Int): List<String> =
+		jdbc.sql("SELECT object_path FROM orphan_objects ORDER BY failed_at LIMIT :limit")
+			.param("limit", limit)
+			.query { rs, _ -> rs.getString("object_path") }
+			.list()
+
+	override fun forgetOrphan(objectPath: String) {
+		jdbc.sql("DELETE FROM orphan_objects WHERE object_path = :path").param("path", objectPath).update()
+	}
+
+	/**
+	 * [condition]에 맞는 자료를 지우고, 그 자료가 들어 있던 묶음마다 `purged_count`를 올린다(V8, ARC-003 규칙 10).
+	 * 한 문장 안의 CTE는 같은 스냅숏을 보므로 CASCADE로 지워지기 전의 bundle_items로 센다.
+	 */
+	private fun purgeSql(condition: String): String =
+		"""
+		WITH gone AS (
+			DELETE FROM items WHERE $condition RETURNING id, object_path
+		), bumped AS (
+			UPDATE bundles b SET purged_count = b.purged_count + c.n
+			FROM (SELECT bi.bundle_id, count(*)::int AS n FROM bundle_items bi JOIN gone g ON g.id = bi.item_id GROUP BY bi.bundle_id) c
+			WHERE b.id = c.bundle_id
+		)
+		SELECT object_path FROM gone
+		""".trimIndent()
 
 	private fun Instant.utc(): OffsetDateTime = OffsetDateTime.ofInstant(this, ZoneOffset.UTC)
 }

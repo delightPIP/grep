@@ -187,6 +187,13 @@ class JdbcItemRepository(private val jdbc: JdbcClient) :
 			.query(ITEM_ROW)
 			.list()
 
+	override fun lockActiveNumbers(userId: UUID, numbers: Collection<Long>): Set<Long> =
+		jdbc.sql("SELECT number FROM items WHERE user_id = :userId AND deleted_at IS NULL AND number = ANY(:numbers) FOR SHARE")
+			.param("userId", userId)
+			.param("numbers", numbers.toLongArray())
+			.query { rs, _ -> rs.getLong("number") }
+			.set()
+
 	override fun findActiveForHandoff(userId: UUID, numbers: Collection<Long>): List<HandoffSource> =
 		jdbc.sql(
 			"""

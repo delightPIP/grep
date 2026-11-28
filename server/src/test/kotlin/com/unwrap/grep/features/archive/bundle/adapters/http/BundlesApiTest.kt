@@ -3,6 +3,8 @@ package com.unwrap.grep.features.archive.bundle.adapters.http
 import com.jayway.jsonpath.JsonPath
 import com.unwrap.grep.features.archive.testing.ArchiveApiTestSupport
 import org.hamcrest.Matchers.contains
+import org.springframework.beans.factory.annotation.Autowired
+import javax.sql.DataSource
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -14,6 +16,9 @@ import kotlin.test.assertEquals
 
 /** 묶음 API와 `넘기기 <이름>`. 근거: ARC-003, handoff-format 2·5절, ARC-001 규칙 10, COM-006. */
 class BundlesApiTest : ArchiveApiTestSupport() {
+
+	@Autowired
+	private lateinit var dataSource: DataSource
 
 	private fun post(path: String, token: String, body: String, vararg vars: Any) = mockMvc.post(path, *vars) {
 		header("Authorization", "Bearer $token")
@@ -138,6 +143,29 @@ class BundlesApiTest : ArchiveApiTestSupport() {
 			jsonPath("$.numbers") { value(contains(2, 9)) }
 		}
 		view(token, "조사").andExpect { status { isNotFound() } }
+	}
+
+	@Test
+	fun `넣는사이다른요청이그자료를버리고있을때_넣으면_버리기가끝난뒤not_found인지`() {
+		// given: 다른 트랜잭션이 1번을 휴지통으로 옮기고 아직 커밋하지 않았다(ARC-003, ARC-001 규칙 10)
+		val token = newUser()
+		saveLinks(token, 1)
+		val trashing = dataSource.connection.apply { autoCommit = false }
+		trashing.prepareStatement("UPDATE items SET deleted_at = now() WHERE user_id = ? AND number = 1").use {
+			it.setObject(1, userIdOf(token))
+			it.executeUpdate()
+		}
+
+		// when: 넣기는 버리기가 끝날 때까지 기다려야 한다
+		val adding = CompletableFuture.supplyAsync { add(token, "조사", 1).andReturn().response.status }
+		Thread.sleep(500)
+		val finishedBeforeCommit = adding.isDone
+		trashing.commit()
+		trashing.close()
+
+		// then
+		assertEquals(false, finishedBeforeCommit)
+		assertEquals(404, adding.get())
 	}
 
 	@Test
@@ -296,6 +324,27 @@ class BundlesApiTest : ArchiveApiTestSupport() {
 		}.andReturn().response.contentAsString
 		val opening = JsonPath.read<String>(body, "$.text").lines().first()
 		assertEquals(true, opening.endsWith(""" 묶음="넘길것">"""), opening)
+	}
+
+	@Test
+	fun `묶음자료를영구삭제했을때_묶음으로넘기면_휴지통건과영구삭제건을함께빠진건수로주는지`() {
+		// given: 2번은 영구 삭제, 3번은 휴지통, 1번은 다른 묶음에 없다(ARC-003 규칙 10, QA BUG-02)
+		val token = newUser()
+		saveLinks(token, 3)
+		add(token, "넘길것", 1, 2, 3).andExpect { status { isOk() } }
+		moveToTrash(token, 2)
+		mockMvc.delete("/items/trash") { header("Authorization", "Bearer $token") }.andExpect { status { isOk() } }
+		moveToTrash(token, 3)
+
+		// when
+		val result = post("/handoff", token, """{"bundle":"넘길것"}""")
+
+		// then
+		result.andExpect {
+			status { isOk() }
+			jsonPath("$.items[*].number") { value(contains(1)) }
+			jsonPath("$.removedCount") { value(2) }
+		}
 	}
 
 	@Test

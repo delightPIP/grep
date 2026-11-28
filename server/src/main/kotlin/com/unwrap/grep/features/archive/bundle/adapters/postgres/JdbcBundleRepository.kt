@@ -84,7 +84,10 @@ class JdbcBundleRepository(private val jdbc: JdbcClient) : BundleRepository {
 
 	override fun countVisible(bundleId: UUID): Long = countWhere(bundleId, "i.deleted_at IS NULL").toLong()
 
-	override fun countTrashed(bundleId: UUID): Int = countWhere(bundleId, "i.deleted_at IS NOT NULL")
+	/** 휴지통에 있는 자료 수 + 영구 삭제한 자료 수(V8 `purged_count`). `넘기기 <이름>`의 빠진 자료 수다(ARC-003 규칙 10). */
+	override fun countTrashed(bundleId: UUID): Int =
+		countWhere(bundleId, "i.deleted_at IS NOT NULL") +
+			jdbc.sql("SELECT purged_count FROM bundles WHERE id = :bundleId").param("bundleId", bundleId).query(Int::class.java).single()
 
 	private fun countWhere(bundleId: UUID, condition: String): Int =
 		jdbc.sql("SELECT count(*) FROM bundle_items b JOIN items i ON i.id = b.item_id WHERE b.bundle_id = :bundleId AND $condition")

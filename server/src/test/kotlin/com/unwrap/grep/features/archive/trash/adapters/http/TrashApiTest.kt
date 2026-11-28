@@ -327,6 +327,30 @@ class TrashApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `영구삭제때원본삭제가실패했을때_삭제작업이돌면_남은원본을다시지우는지`() {
+		// given: 휴지통을 비울 때 저장소가 그 원본을 지우지 못했다(ARC-008, QA BUG-04)
+		val token = newUser()
+		val path = savePdf(token, "%PDF-1.7\n남는 원본".toByteArray())
+		trash(token, """{"numbers":[1]}""").andExpect { status { isOk() } }
+		storage.failingDeletes += path
+		try {
+			emptyTrash(token).andExpect { jsonPath("$.count") { value(1) } }
+			assertTrue(storage.exists(path))
+		} finally {
+			storage.failingDeletes -= path
+		}
+
+		// when
+		trashService.purgeExpired()
+
+		// then
+		assertFalse(storage.exists(path))
+		val left = jdbc.sql("SELECT count(*) FROM orphan_objects WHERE object_path = :p").param("p", path)
+			.query(Int::class.java).single()
+		assertEquals(0, left)
+	}
+
+	@Test
 	fun `휴지통자료와같은링크를저장하면_휴지통에있다고알리는지`() {
 		// given
 		val token = newUser()

@@ -36,7 +36,11 @@ class FakeObjectStorage : ObjectStorage {
 		return if (bytes.size > maxBytes) StoredObject.TooLarge(bytes.size.toLong()) else StoredObject.Content(bytes)
 	}
 
+	/** 여기 넣은 경로는 delete가 실패한다. 저장소 장애를 흉내 낸다. */
+	val failingDeletes: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
 	override fun delete(objectPath: String) {
+		if (objectPath in failingDeletes) error("저장소 삭제 실패: $objectPath")
 		objects.remove(objectPath)
 		contentTypes.remove(objectPath)
 	}

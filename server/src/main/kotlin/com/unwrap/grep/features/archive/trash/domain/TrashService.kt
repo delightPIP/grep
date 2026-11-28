@@ -42,6 +42,14 @@ interface TrashRepository {
 
 	/** 모든 사용자의 자료 중 [boundary] 전에 휴지통에 들어간 것을 영구 삭제한다. 원본 경로를 준다. */
 	fun deleteTrashedBefore(boundary: Instant): List<String?>
+
+	/** 저장소에서 지우지 못한 원본 경로를 남긴다(V9). 이미 있으면 그대로 둔다. */
+	fun recordOrphans(objectPaths: Collection<String>)
+
+	/** 남은 원본 경로를 오래된 순으로 [limit]개. */
+	fun findOrphans(limit: Int): List<String>
+
+	fun forgetOrphan(objectPath: String)
 }
 
 /**
@@ -89,7 +97,17 @@ class TrashService(
 		val boundary = today.minusDays(KEEP_DAYS).atStartOfDay(KOREA).toInstant()
 		val objectPaths = transaction.execute { trash.deleteTrashedBefore(boundary) }!!
 		deleteOriginals(objectPaths)
+		retryOrphans()
 		return objectPaths.size
+	}
+
+	/** 전에 지우지 못한 원본을 다시 지운다. 또 실패하면 남겨 두고 다음 날 다시 한다. */
+	private fun retryOrphans() {
+		trash.findOrphans(ORPHAN_BATCH).forEach { path ->
+			runCatching { storage.delete(path) }
+				.onSuccess { trash.forgetOrphan(path) }
+				.onFailure { log.warn("남은 원본 다시 삭제 실패: {}", path, it) }
+		}
 	}
 
 	private fun change(userId: UUID, numbers: List<Long>, fromTrash: Boolean): List<ItemRef> {
@@ -105,12 +123,15 @@ class TrashService(
 
 	/**
 	 * 행은 이미 지웠으므로 원본 하나를 못 지워도 다음 원본으로 넘어간다.
-	 * shortcut: 못 지운 원본은 로그로만 남는다. 고아 원본을 훑는 작업은 실제 사용자를 받을 때 만든다.
+	 * 못 지운 원본은 경로를 남겨 30일 삭제 작업이 다시 지운다(ARC-008, V9).
 	 */
 	private fun deleteOriginals(objectPaths: List<String?>) {
-		objectPaths.filterNotNull().forEach { path ->
-			runCatching { storage.delete(path) }.onFailure { log.warn("휴지통 원본 삭제 실패: {}", path, it) }
+		val failed = objectPaths.filterNotNull().filter { path ->
+			runCatching { storage.delete(path) }
+				.onFailure { log.warn("휴지통 원본 삭제 실패: {}", path, it) }
+				.isFailure
 		}
+		if (failed.isNotEmpty()) trash.recordOrphans(failed)
 	}
 
 	/** 30일째(ARC-008 값)까지 되살릴 수 있다. 지운 날이 30일 남음, 30일째가 0일 남음. */
@@ -121,6 +142,9 @@ class TrashService(
 
 	private companion object {
 		const val KEEP_DAYS = 30L
+
+		/** 하루에 다시 지워 보는 남은 원본 수. 무료 저장소 호출을 한 번에 몰지 않는다. */
+		const val ORPHAN_BATCH = 100
 		val KOREA: ZoneId = ZoneId.of("Asia/Seoul")
 		val log = LoggerFactory.getLogger(TrashService::class.java)
 	}

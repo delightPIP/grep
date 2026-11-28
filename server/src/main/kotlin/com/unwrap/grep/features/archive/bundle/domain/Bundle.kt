@@ -38,6 +38,7 @@ interface BundleRepository {
 
 	fun countVisible(bundleId: UUID): Long
 
+	/** 묶음에서 빠진 자료 수. 휴지통에 있는 것과 영구 삭제한 것을 함께 센다(ARC-003 규칙 10). */
 	fun countTrashed(bundleId: UUID): Int
 
 	/** 휴지통 밖 자료를 번호 큰 순으로. [limit]이 null이면 모두. */

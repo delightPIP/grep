@@ -35,10 +35,11 @@ class BundleService(
 	fun add(userId: UUID, name: String, numbers: List<Long>): BundleAddResult {
 		BundleName.validate(name)
 		val unique = numbers.distinct()
-		val found = items.findActiveByNumbers(userId, unique).map { it.number }.toSet()
-		val missing = unique.filterNot { it in found }
-		if (missing.isNotEmpty()) throw ApiProblem(ApiErrorCode.NOT_FOUND, numbers = missing)
 		return transaction.execute {
+			// 같은 트랜잭션에서 잠그고 확인해야 넣는 사이 버린 자료가 묶음에 들어가지 않는다.
+			val found = items.lockActiveNumbers(userId, unique)
+			val missing = unique.filterNot { it in found }
+			if (missing.isNotEmpty()) throw ApiProblem(ApiErrorCode.NOT_FOUND, numbers = missing)
 			val bundle = bundles.createOrTouch(userId, name)
 			val inserted = bundles.addItems(userId, bundle.id, unique)
 			BundleAddResult(bundle.name, bundles.countVisible(bundle.id), unique.size - inserted)
