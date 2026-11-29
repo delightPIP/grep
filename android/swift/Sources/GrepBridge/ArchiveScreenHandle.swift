@@ -38,6 +38,11 @@ public final class ArchiveScreenHandle: Sendable {
         MainActor.assumeIsolated { screen?.send(.select(filter)) }
     }
 
+    /// 날짜를 건다(터미널 시점 낱말, ARC-007 규칙 12). nil이면 날짜만 푼다.
+    public func selectPeriod(label: String?) {
+        MainActor.assumeIsolated { screen?.send(.selectPeriod(label)) }
+    }
+
     @MainActor private var screen: ArchiveAndroidScreen? {
         controller?.latestScreen(as: ArchiveAndroidScreen.self)
     }

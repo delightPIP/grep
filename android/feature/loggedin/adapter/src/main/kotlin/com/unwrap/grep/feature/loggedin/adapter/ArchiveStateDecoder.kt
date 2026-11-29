@@ -45,6 +45,7 @@ fun decodeArchiveState(json: String): ArchiveStateValue? {
                 ArchiveNamedCount(it.optString("query"), it.optInt("count"))
             },
             filter = decodeFilter(root.optJSONObject("filter")),
+            period = root.optNullableString("period")?.takeIf { it.isNotEmpty() },
         ),
     )
 }

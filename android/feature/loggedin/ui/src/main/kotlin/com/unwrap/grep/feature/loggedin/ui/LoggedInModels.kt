@@ -37,6 +37,8 @@ data class ArchiveSections(
     val bundles: List<ArchiveNamedCount> = emptyList(),
     val savedSearches: List<ArchiveNamedCount> = emptyList(),
     val filter: ArchiveFilterValue = ArchiveFilterValue.All,
+    /** [filter]와 함께 거는 날짜(터미널 시점 F22 낱말, ARC-007 규칙 12). 없으면 null. */
+    val period: String? = null,
 )
 
 /** 보관함 순수 뷰가 그리는 값 전체. */

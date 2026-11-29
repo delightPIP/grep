@@ -17,6 +17,7 @@ private class FakeArchiveActions : ArchiveActions {
     override fun open() { sent += "open" }
     override fun more() { sent += "more" }
     override fun select(filter: ArchiveFilterValue) { sent += "select $filter" }
+    override fun selectPeriod(period: String?) { sent += "period $period" }
 }
 
 private fun row(number: Int) = ArchiveItemRow(
@@ -143,6 +144,42 @@ class LoggedInTabsModelTest {
 
         // then
         assertEquals(listOf("select ${ArchiveFilterValue.Bundle("발표")}"), archiveActions.sent)
+    }
+
+    @Test
+    fun 날짜칩을누를때_RIB에날짜를그대로보내는지() {
+        // given & when
+        model.selectArchivePeriod("지난주")
+        model.selectArchivePeriod(null)
+
+        // then
+        assertEquals(listOf("period 지난주", "period null"), archiveActions.sent)
+    }
+
+    @Test
+    fun 날짜와조건이걸린채로보관함으로돌아갈때_날짜를먼저풀고전체를고르는지() {
+        // given
+        model.applyArchiveState(
+            archive().copy(sections = ArchiveSections(filter = ArchiveFilterValue.Auto("format", "image"), period = "오늘")),
+        )
+
+        // when
+        model.goArchiveHome()
+
+        // then
+        assertEquals(listOf("period null", "select ${ArchiveFilterValue.All}"), archiveActions.sent)
+    }
+
+    @Test
+    fun 날짜만걸린채로보관함으로돌아갈때_날짜만푸는지() {
+        // given
+        model.applyArchiveState(archive().copy(sections = ArchiveSections(period = "오늘")))
+
+        // when
+        model.goArchiveHome()
+
+        // then
+        assertEquals(listOf("period null"), archiveActions.sent)
     }
 
     @Test

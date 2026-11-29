@@ -18,9 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -74,6 +72,10 @@ fun ArchiveView(
     onClearPicked: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     onSelectFilter: (ArchiveFilterValue) -> Unit = {},
+    /** 날짜 칩. null이면 날짜만 푼다(ARC-007 규칙 12). */
+    onSelectPeriod: (String?) -> Unit = {},
+    /** `‹ 보관함`: 날짜와 조건을 모두 푼다(ARC-007 규칙 13). */
+    onGoHome: () -> Unit = {},
     onRun: (String) -> Unit = {},
     onOpenItem: (Int) -> Unit = {},
     onCloseItem: () -> Unit = {},
@@ -94,19 +96,21 @@ fun ArchiveView(
             plain = true,
             statusTestTag = "archiveStatusText",
         )
-        ArchiveSectionsView(presentation.sections, onSelectFilter)
         PullToRefreshBox(
             isRefreshing = presentation.isLoading && presentation.items.isNotEmpty(),
             onRefresh = onRefresh,
             modifier = Modifier.weight(1f).fillMaxWidth(),
         ) {
-            val errorMessage = presentation.errorMessage
-            when {
-                presentation.isLoading && presentation.items.isEmpty() -> ArchiveLoading()
-                errorMessage != null && presentation.items.isEmpty() -> ArchiveError(errorMessage, onRefresh)
-                presentation.items.isEmpty() -> ArchiveEmpty(onRefresh)
-                else -> ArchiveList(presentation, listState, scrollToTopTrigger, onTogglePick, onLoadMore, onOpenItem)
+            // 머리(첫 화면 구역 버튼 또는 들어간 화면 머리·날짜 칩)는 목록과 함께 넘어간다(ARC-007 규칙 12·13).
+            val head: @Composable () -> Unit = {
+                val sections = presentation.sections
+                if (isArchiveHome(sections)) {
+                    ArchiveHomeHead(sections, onSelectFilter, onRun)
+                } else {
+                    ArchiveEnteredHead(sections, onGoHome, onSelectPeriod)
+                }
             }
+            ArchiveList(presentation, listState, scrollToTopTrigger, head, onTogglePick, onLoadMore, onOpenItem, onRefresh)
         }
         if (presentation.pickedCount > 0) {
             GrepPickBar(
@@ -122,7 +126,7 @@ fun ArchiveView(
 @Composable
 private fun ArchiveLoading() {
     Column(
-        modifier = Modifier.fillMaxSize().testTag("archiveLoadingView"),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 32.dp).testTag("archiveLoadingView"),
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -135,11 +139,10 @@ private fun ArchiveLoading() {
 private fun ArchiveError(message: String, onRetry: () -> Unit) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp)
+            .fillMaxWidth()
+            .padding(vertical = 24.dp)
             .testTag("archiveErrorView"),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MonoText("✗", LoggedInPalette.Danger, bold = true)
@@ -154,12 +157,11 @@ private fun ArchiveError(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun ArchiveEmpty(onRefresh: () -> Unit) {
+private fun ArchiveEmpty(onRefresh: () -> Unit, showGuide: Boolean) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .fillMaxWidth()
+            .padding(vertical = 16.dp)
             .testTag("archiveEmptyView"),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -167,11 +169,14 @@ private fun ArchiveEmpty(onRefresh: () -> Unit) {
             MonoText("·", LoggedInPalette.Command, bold = true)
             MonoText("자료 0건", LoggedInPalette.Ink, bold = true)
         }
-        MonoText(
-            text = "터미널 탭에서 링크나 글을 저장하면 여기에 최근 순으로 모입니다.",
-            color = LoggedInPalette.InkMuted,
-            singleLine = false,
-        )
+        // 조건을 건 화면의 0건은 저장 안내가 아니라 조건에 맞는 것이 없다는 뜻이라 안내를 뺀다.
+        if (showGuide) {
+            MonoText(
+                text = "터미널 탭에서 링크나 글을 저장하면 여기에 최근 순으로 모입니다.",
+                color = LoggedInPalette.InkMuted,
+                singleLine = false,
+            )
+        }
         GrepUiButton(
             label = "새로고침",
             modifier = Modifier.testTag("archiveRefreshButton"),
@@ -185,9 +190,11 @@ private fun ArchiveList(
     presentation: ArchivePresentation,
     listState: LazyListState,
     scrollToTopTrigger: Int,
+    head: @Composable () -> Unit,
     onTogglePick: (Int) -> Unit,
     onLoadMore: () -> Unit,
     onOpenItem: (Int) -> Unit,
+    onRefresh: () -> Unit,
 ) {
     // MOB-001 규칙 8: 보관함 탭을 다시 누르면 맨 위로 간다.
     LaunchedEffect(scrollToTopTrigger) {
@@ -199,6 +206,20 @@ private fun ArchiveList(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        item(key = "archiveHead") {
+            Box(modifier = Modifier.padding(bottom = 8.dp)) { head() }
+        }
+        val errorMessage = presentation.errorMessage
+        if (presentation.items.isEmpty()) {
+            item(key = "archiveState") {
+                when {
+                    presentation.isLoading -> ArchiveLoading()
+                    errorMessage != null -> ArchiveError(errorMessage, onRefresh)
+                    else -> ArchiveEmpty(onRefresh, showGuide = isArchiveHome(presentation.sections))
+                }
+            }
+            return@LazyColumn
+        }
         items(presentation.items, key = { it.number }) { row ->
             ArchiveRow(row = row, onTogglePick = onTogglePick, onOpen = onOpenItem)
         }

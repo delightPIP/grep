@@ -151,6 +151,11 @@ private class DemoArchiveRib(private val mode: DemoMode, private var sections: A
         open()
     }
 
+    override fun selectPeriod(period: String?) {
+        sections = sections.copy(period = period)
+        open()
+    }
+
     private fun load(from: Int) {
         attempt += 1
         if (from == 0) shown = emptyList()

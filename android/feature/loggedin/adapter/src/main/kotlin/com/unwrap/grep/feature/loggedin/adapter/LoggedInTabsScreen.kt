@@ -28,6 +28,10 @@ private class SwiftArchiveBridge : ArchiveActions, ArchiveViewBridge {
     override fun render(stateJson: String) = onState(decodeArchiveState(stateJson))
     override fun open() { handle?.open() }
     override fun more() { handle?.more() }
+    override fun selectPeriod(period: String?) {
+        handle?.selectPeriod(Optional.ofNullable(period))
+    }
+
     override fun select(filter: ArchiveFilterValue) {
         val handle = handle ?: return
         when (filter) {
@@ -129,6 +133,8 @@ fun LoggedInTabsScreen(
                 onClearPicked = model::clearPicked,
                 listState = archiveListState,
                 onSelectFilter = model::selectArchiveFilter,
+                onSelectPeriod = model::selectArchivePeriod,
+                onGoHome = model::goArchiveHome,
                 onRun = model::run,
                 onOpenItem = model::openArchiveItem,
                 onCloseItem = model::closeArchiveItem,

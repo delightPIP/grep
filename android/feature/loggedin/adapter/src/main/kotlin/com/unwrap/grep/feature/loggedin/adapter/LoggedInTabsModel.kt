@@ -14,6 +14,9 @@ interface ArchiveActions {
     fun open()
     fun more()
     fun select(filter: ArchiveFilterValue)
+
+    /** 날짜를 건다(core `selectPeriod`). null이면 날짜만 푼다(ARC-007 규칙 12). */
+    fun selectPeriod(period: String?)
 }
 
 /** 설정 RIB에 보내는 동작(core `SettingsViewAction`). */
@@ -124,6 +127,21 @@ class LoggedInTabsModel(
 
     fun selectArchiveFilter(filter: ArchiveFilterValue) {
         archiveActions.select(filter)
+    }
+
+    /** 날짜 칩. 걸린 날짜를 다시 누르면 뷰가 null을 넘긴다(ARC-007 규칙 12). */
+    fun selectArchivePeriod(period: String?) {
+        archiveActions.selectPeriod(period)
+    }
+
+    /**
+     * `‹ 보관함`: 날짜와 조건을 모두 풀고 첫 화면으로 돌아간다(ARC-007 규칙 13).
+     * 날짜를 먼저 푼다. 전체는 날짜와 겹쳐 걸리므로 전체를 먼저 고르면 날짜가 남는다(웹 `ArchiveEnteredHead`와 같다).
+     */
+    fun goArchiveHome() {
+        val sections = archiveState?.sections ?: return
+        if (sections.period != null) archiveActions.selectPeriod(null)
+        if (sections.filter != ArchiveFilterValue.All) archiveActions.select(ArchiveFilterValue.All)
     }
 
     fun togglePick(number: Int) {

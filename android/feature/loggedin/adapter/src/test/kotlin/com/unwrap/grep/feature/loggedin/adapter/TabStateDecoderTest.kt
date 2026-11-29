@@ -42,6 +42,21 @@ class TabStateDecoderTest {
     }
 
     @Test
+    fun 날짜가걸린보관함상태일때_디코드하면_날짜를읽고없으면null인지() {
+        // given
+        val withPeriod = """{"filter":{"kind":"auto","group":"format","value":"image"},"period":"지난주","items":[],"status":"idle"}"""
+        val withoutPeriod = """{"filter":{"kind":"all"},"period":null,"items":[],"status":"idle"}"""
+
+        // when
+        val period = decodeArchiveState(withPeriod)?.sections?.period
+        val none = decodeArchiveState(withoutPeriod)?.sections?.period
+
+        // then
+        assertEquals("지난주", period)
+        assertEquals(null, none)
+    }
+
+    @Test
     fun 처리끝난링크자료일때_행을디코드하면_출처와한국시각과태그3개를쓰는지() {
         // given
         val json = """
