@@ -132,9 +132,17 @@ export function TerminalScreen({
   };
 
   function handlePaste(event: ClipboardEvent) {
+    const text = event.clipboardData.getData("text");
+    // 글 없이 이미지(캡처·이미지 복사)만 있으면 끌어 놓기와 같이 파일로 저장한다(#277, 기획서 F1).
+    // 이미지는 입력줄에 칠 수 없으니 명령을 치던 중이어도 저장하고, 치던 글자는 그대로 둔다. 글과 같이 있으면 글이 먼저다.
+    const files = Array.from(event.clipboardData.files ?? []);
+    if (text.trim() === "" && files.length > 0) {
+      event.preventDefault();
+      onFilesDrop(files);
+      return;
+    }
     // 명령을 치던 중이면 보통 붙여 넣기다(검색어 등).
     if (input !== "") return;
-    const text = event.clipboardData.getData("text");
     if (text.trim() === "") return;
     event.preventDefault();
     onPaste(text);

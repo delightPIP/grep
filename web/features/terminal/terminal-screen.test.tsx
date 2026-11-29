@@ -216,6 +216,50 @@ describe("LoggedInView", () => {
       expect(notPrevented).toBe(true);
     });
 
+    function imageClipboard(files: File[], text = "") {
+      return { clipboardData: { getData: () => text, files } };
+    }
+
+    it("입력줄이비었을때_이미지만붙여넣으면_끌어놓기와같이파일로저장하는지", () => {
+      // given: 캡처·이미지 복사는 클립보드에 글 없이 이미지만 있다(#277, 기획서 F1)
+      const { input, onPaste, onFilesDrop } = renderView();
+      const image = new File(["png"], "image.png", { type: "image/png" });
+
+      // when
+      const notPrevented = fireEvent.paste(input, imageClipboard([image]));
+
+      // then
+      expect(onFilesDrop).toHaveBeenCalledExactlyOnceWith([image]);
+      expect(onPaste).not.toHaveBeenCalled();
+      expect(notPrevented).toBe(false);
+    });
+
+    it("명령을치던중일때_이미지를붙여넣으면_입력줄은두고이미지를저장하는지", () => {
+      // given: 이미지는 입력줄에 칠 수 없다(#277 개발 결정)
+      const { input, onFilesDrop, onInputChange } = renderView({ input: "찾기 " });
+      const image = new File(["png"], "image.png", { type: "image/png" });
+
+      // when
+      fireEvent.paste(input, imageClipboard([image]));
+
+      // then
+      expect(onFilesDrop).toHaveBeenCalledExactlyOnceWith([image]);
+      expect(onInputChange).not.toHaveBeenCalled();
+    });
+
+    it("글과이미지가함께있을때_붙여넣으면_글을붙여넣고이미지는저장하지않는지", () => {
+      // given: 웹페이지 일부 복사처럼 글이 있으면 글이 먼저다(#277 개발 결정)
+      const { input, onPaste, onFilesDrop } = renderView();
+      const image = new File(["png"], "image.png", { type: "image/png" });
+
+      // when
+      fireEvent.paste(input, imageClipboard([image], "https://example.com/a"));
+
+      // then
+      expect(onPaste).toHaveBeenCalledExactlyOnceWith("https://example.com/a");
+      expect(onFilesDrop).not.toHaveBeenCalled();
+    });
+
     it("파일을끌어올때_화면을그리면_놓으면저장과받는형식을보이는지", () => {
       // given
       const { container } = renderView();
