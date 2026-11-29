@@ -18,7 +18,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="grep" android:host="auth" android:pathPrefix="/callback" />
+                <data android:scheme="grep" android:host="auth-callback" />
             </intent-filter>
         </activity>
         <!-- 다른 앱의 공유로 저장(ADR-AND-001, 시안 M4). 앱을 열지 않고 반투명 시트로 받는다. -->

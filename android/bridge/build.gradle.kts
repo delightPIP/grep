@@ -137,6 +137,8 @@ dependencies {
     api(libs.androidx.compose.material3)
     api(libs.androidx.activity.compose)
     api(libs.androidx.lifecycle.viewmodel.compose)
+    // 로그인 창을 앱 위 Custom Tabs로 연다(iOS ASWebAuthenticationSession과 같은 방식).
+    implementation(libs.androidx.browser)
 
     testImplementation(libs.junit)
 }

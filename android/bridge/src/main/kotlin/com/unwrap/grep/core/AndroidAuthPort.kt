@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Base64
+import androidx.browser.customtabs.CustomTabsIntent
 import com.unwrap.grep.swiftbridge.AuthServiceBridge
 import com.unwrap.grep.swiftbridge.AuthServiceHandle
 import org.json.JSONObject
@@ -30,7 +31,8 @@ data class AuthConfig(
         get() = supabaseUrl.isNotBlank() && supabaseAnonKey.isNotBlank()
 
     companion object {
-        const val DEFAULT_REDIRECT_URI = "grep://auth/callback"
+        /** iOS(`WebAuthService`)와 같은 돌아올 주소. Supabase Redirect URLs에 있는 값이다. */
+        const val DEFAULT_REDIRECT_URI = "grep://auth-callback"
     }
 }
 
@@ -115,17 +117,7 @@ class AndroidAuthPort(
     ) : this(
         config = config,
         storage = SharedPrefsAuthSessionStorage(context.applicationContext),
-        openBrowser = { uri ->
-            try {
-                val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(intent)
-                true
-            } catch (_: Throwable) {
-                false
-            }
-        },
+        openBrowser = { uri -> openSignInPage(context, uri) },
         onSignInComplete = { id, outcome, reason -> handle.completeSignIn(id, outcome, reason) },
         onSignOutComplete = { id -> handle.completeSignOut(id) },
         onAccessTokenComplete = { id, token -> handle.completeAccessToken(id, Optional.ofNullable(token)) },
@@ -329,8 +321,10 @@ class AndroidAuthPort(
             val encodedProvider = URLEncoder.encode(provider, "UTF-8")
             val encodedRedirect = URLEncoder.encode(config.redirectUri, "UTF-8")
             val encodedChallenge = URLEncoder.encode(challenge, "UTF-8")
+            // iOS와 같이 Google은 계정을 고르게 한다.
+            val prompt = if (provider == "google") "&prompt=select_account" else ""
             return "$base/auth/v1/authorize?provider=$encodedProvider&redirect_to=$encodedRedirect" +
-                "&code_challenge=$encodedChallenge&code_challenge_method=S256"
+                "&code_challenge=$encodedChallenge&code_challenge_method=S256$prompt"
         }
 
         internal fun generateCodeVerifier(): String {
@@ -349,4 +343,21 @@ class AndroidAuthPort(
 private fun defaultMainDelayedPoster(): (Long, () -> Unit) -> Unit {
     val main = Handler(Looper.getMainLooper())
     return { delayMillis, block -> main.postDelayed(block, delayMillis) }
+}
+
+/**
+ * 로그인 페이지를 앱 위 Custom Tabs로 연다. 크롬 앱으로 넘어가지 않고, 로그인이 끝나 `grep://auth-callback`으로
+ * 돌아오면 앱이 다시 앞에 온다. Custom Tabs를 지원하는 브라우저가 없으면 기본 브라우저로 연다.
+ * Google은 앱 안 WebView 로그인을 막으므로 브라우저 탭을 쓴다.
+ */
+private fun openSignInPage(context: Context, uri: Uri): Boolean {
+    val customTab = runCatching {
+        CustomTabsIntent.Builder().setShowTitle(true).build().apply {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }.launchUrl(context, uri)
+    }
+    if (customTab.isSuccess) return true
+    return runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.isSuccess
 }

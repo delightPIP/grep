@@ -68,6 +68,7 @@ Authentication → URL Configuration:
   - `<PUBLIC_URL>/auth-callback.html`: 웹 로그인 팝업이 돌아오는 곳(`web/public/auth-callback.html`)
   - `<PUBLIC_URL>/oauth/callback`: AI 도구 연결 승인 화면의 로그인(ADR-BCK-015)
   - 로컬용 `http://localhost:5173/auth-callback.html`, `http://localhost:8080/oauth/callback`은 그대로 둔다
+  - `grep://auth-callback`: iOS·Android 앱 로그인이 돌아오는 곳(iOS `WebAuthService`, Android `AndroidAuthPort`). 없으면 앱 로그인 뒤 웹 주소로 간다
 
 Google 로그인의 리디렉션 주소는 Supabase 주소(`<SUPABASE_URL>/auth/v1/callback`)라 웹 주소가 바뀌어도 그대로다. Google Cloud 콘솔의 승인된 JavaScript 원본에 `http://localhost:5173`을 넣어 두었다면 `<PUBLIC_URL>`도 더한다.
 
