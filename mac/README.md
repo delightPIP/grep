@@ -1,0 +1,40 @@
+# 그렙 맥 앱
+
+메뉴 막대 앱이다. 두더지 창(항상 위)과 빠른 창(iOS와 같은 화면)을 띄운다. 구조는 [ADR-0021](../docs/adr/ADR-0021-mac-app-swift-native.md)을 따른다.
+
+## 빌드
+
+```bash
+cd mac
+tuist generate --no-open
+xcodebuild -workspace GrepMac.xcworkspace -scheme GrepMac -destination 'platform=macOS' build
+```
+
+로그인 값(`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`)은 iOS와 같은 `ios/Config/Secrets.xcconfig`에서 읽는다. 파일이 없으면 로그인 창을 열지 않는다.
+
+테스트:
+
+```bash
+tuist test GrepMacPlatform --no-selective-testing
+tuist test FeatureMacMole --no-selective-testing
+```
+
+## 받기
+
+GitHub Actions `mac-dmg` 워크플로가 `.dmg`를 만든다. `mac-v<버전>` 태그를 올리면 릴리스에 붙는다.
+
+## 첫 실행 경고
+
+Apple 개발자 등록 없이 ad-hoc 서명만 해서 처음 열 때 "확인되지 않은 개발자" 경고가 뜬다(#317 PO 확인 전, COM-005).
+
+1. `그렙.app`을 응용 프로그램 폴더로 옮긴다.
+2. Finder에서 앱을 Control-클릭하고 `열기`를 누른 뒤, 경고 창에서 다시 `열기`를 누른다.
+3. 그래도 열리지 않으면 시스템 설정 → 개인정보 보호 및 보안에서 `그래도 열기`를 누른다.
+
+## PO 확인 전 임시값(#317)
+
+| 항목 | 지금 값 | 코드 |
+| :--- | :--- | :--- |
+| 빠른 창 단축키 | `⌘⇧G` (Finder `폴더로 이동`과 겹침) | `HotKey.quickDefault` |
+| 복사한 링크 알림 | 메뉴에서 켜면 1초마다 `changeCount`를 본다(COM-003 규칙 9와 부딪힘). 기본 꺼짐 | `ClipboardLinkWatcher.interval` |
+| 서명 | ad-hoc 서명 | `Config/App.xcconfig`, `.github/workflows/mac-dmg.yml` |

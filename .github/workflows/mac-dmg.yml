@@ -1,0 +1,57 @@
+# 맥 앱 디스크 이미지(.dmg)를 빌드한다(#317, ADR-0021).
+# - 손으로 실행(workflow_dispatch): 빌드 결과물(grep-mac-dmg)만 올린다
+# - `mac-v<버전>` 태그를 올리면: 빌드한 .dmg로 GitHub 릴리스를 만든다
+# #317 PO 확인 전: Apple 개발자 등록 없이 ad-hoc 서명만 한다(COM-005). 첫 실행 경고 대처는 mac/README.md.
+name: mac-dmg
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "mac-v*"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v7
+      - name: 최신 Xcode 선택
+        run: |
+          XCODE_APP="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+      - name: Tuist 설치
+        run: brew install --cask tuist
+      - name: 앱 빌드
+        run: |
+          tuist generate --no-open
+          xcodebuild -workspace GrepMac.xcworkspace -scheme GrepMac -destination 'platform=macOS' \
+            -configuration Release -derivedDataPath build CODE_SIGN_IDENTITY=- build -quiet
+      - name: 디스크 이미지 만들기
+        run: |
+          mkdir -p dist/stage
+          cp -R build/Build/Products/Release/GrepMac.app dist/stage/그렙.app
+          ln -s /Applications dist/stage/Applications
+          hdiutil create -volname 그렙 -srcfolder dist/stage -ov -format UDZO dist/Grep.dmg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: grep-mac-dmg
+          path: mac/dist/Grep.dmg
+          if-no-files-found: error
+          retention-days: 14
+      - name: GitHub 릴리스 만들기
+        if: startsWith(github.ref, 'refs/tags/mac-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/Grep.dmg \
+            --title "그렙 맥 ${GITHUB_REF_NAME#mac-v}" \
+            --notes-file README.md
