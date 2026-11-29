@@ -21,6 +21,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
@@ -69,6 +72,9 @@ private fun MonoSpan(text: String, color: Color = InkMutedColor) {
     Text(text = text, color = color, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 20.sp)
 }
 
+/** 칩을 읽어 줄 이름. 뒤를 이어 치는 표시 `_`는 읽지 않는다(iOS `TerminalChipLineView`와 같음). */
+internal fun spokenChipLabel(label: String): String = label.replace("_", "").trim()
+
 /** 누르는 명령 칩. 터치 목표 44dp(모바일 시안 규칙 9). */
 @Composable
 private fun TerminalChip(chip: TerminalChipUi, onClick: (TerminalChipUi) -> Unit) {
@@ -82,6 +88,7 @@ private fun TerminalChip(chip: TerminalChipUi, onClick: (TerminalChipUi) -> Unit
         modifier = Modifier
             .heightIn(min = 44.dp)
             .clickable(role = Role.Button) { onClick(chip) }
+            .clearAndSetSemantics { contentDescription = spokenChipLabel(chip.label); role = Role.Button }
             .padding(vertical = 12.dp),
     )
 }

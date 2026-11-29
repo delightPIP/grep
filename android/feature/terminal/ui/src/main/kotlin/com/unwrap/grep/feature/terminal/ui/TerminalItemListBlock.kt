@@ -20,6 +20,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -117,7 +119,7 @@ internal fun MobileItemRow(
                     modifier = Modifier
                         .size(44.dp)
                         .clickable(role = Role.Button, onClick = onMenu)
-                        .semantics { contentDescription = "${item.number}번 메뉴" }
+                        .clearAndSetSemantics { contentDescription = "${item.number}번 메뉴"; role = Role.Button }
                         .testTag("itemMenu_${item.number}"),
                     contentAlignment = Alignment.Center,
                 ) {

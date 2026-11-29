@@ -28,6 +28,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -109,10 +113,11 @@ internal fun CommandBar(
             ) {
                 if (input.isEmpty()) {
                     Text(
-                        text = "명령 · 링크",
+                        text = INPUT_PLACEHOLDER,
                         color = InkMutedColor,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 14.sp,
+                        modifier = Modifier.clearAndSetSemantics {},
                     )
                 }
                 BasicTextField(
@@ -130,6 +135,8 @@ internal fun CommandBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
+                        // 칸에 이름이 없으면 TalkBack이 "편집 상자"만 읽는다(iOS는 자리표시 글이 이름).
+                        .semantics { contentDescription = INPUT_PLACEHOLDER }
                         .testTag(TerminalTags.INPUT_FIELD),
                 )
             }
@@ -171,7 +178,8 @@ private fun CompactCommandChip(
             .heightIn(min = MIN_TOUCH_TARGET)
             .background(SurfaceColor, RoundedCornerShape(4.dp))
             .border(1.dp, LineColor, RoundedCornerShape(4.dp))
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .clearAndSetSemantics { contentDescription = spokenChipLabel(label); role = Role.Button }
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -185,6 +193,9 @@ private fun CompactCommandChip(
         )
     }
 }
+
+/** 입력줄 자리표시 글. TalkBack이 칸 이름으로도 읽는다. */
+private const val INPUT_PLACEHOLDER = "명령 · 링크"
 
 /** 터치 목표 최소 높이(MOB-001 값 44px). */
 private val MIN_TOUCH_TARGET = 44.dp

@@ -1,7 +1,7 @@
 package com.unwrap.grep.feature.loggedin.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
@@ -154,7 +156,7 @@ private fun BottomTabBar(
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .clickable { onSelect(tab) }
+                        .selectable(selected = active, role = Role.Tab) { onSelect(tab) }
                         .padding(vertical = 6.dp)
                         .testTag(LoggedInTabTags.tab(tab)),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -166,6 +168,8 @@ private fun BottomTabBar(
                         fontFamily = FontFamily.Monospace,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
+                        // 아이콘 글자(`>_` 등)는 TalkBack이 읽지 않는다. 탭 이름만 읽는다.
+                        modifier = Modifier.clearAndSetSemantics {},
                     )
                     Text(
                         text = tab.label,
