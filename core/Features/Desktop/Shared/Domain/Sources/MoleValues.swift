@@ -73,6 +73,20 @@ public struct MoleCard: Equatable, Sendable {
     public let pressOpensQuick: Bool
     /// 없으면 닫기를 누르거나 다른 카드가 올 때까지 둔다.
     public let closeAfterMs: Int?
+
+    public init(
+        id: Int, kind: Kind, tone: Tone, title: String, detail: [String], buttons: [MoleCardButton],
+        pressOpensQuick: Bool, closeAfterMs: Int?
+    ) {
+        self.id = id
+        self.kind = kind
+        self.tone = tone
+        self.title = title
+        self.detail = detail
+        self.buttons = buttons
+        self.pressOpensQuick = pressOpensQuick
+        self.closeAfterMs = closeAfterMs
+    }
 }
 
 /// 두더지 화면·앱이 보내는 소식.
