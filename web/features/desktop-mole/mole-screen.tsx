@@ -14,6 +14,8 @@ import type { ControlMessage, QuickStatus } from "./quick-control";
 
 /** DSK-002 로그 카드 3초. */
 const DROP_CARD_MS = 3000;
+/** 카드가 뜨고 닫혀 앱이 창 크기를 바꾼 뒤, 웹 화면이 새 크기로 다시 그려질 때까지 마우스 들어옴·나감을 미루는 시간. */
+const RESIZE_SETTLE_MS = 300;
 /** COM-003 `담기?` 8초. 오류 카드도 같은 시간 둔다. */
 const PROMPT_CARD_MS = 8000;
 
@@ -136,10 +138,18 @@ export function MoleScreen({
   /** 앱이 카드를 연 쪽. 두더지가 화면 왼쪽 끝이면 오른쪽에 연다(card.rs). */
   const [cardSide, setCardSide] = useState<"left" | "right">("left");
   const hasCard = card !== null;
+  // 미뤄 둔 마우스 판단(applyHover)이 최신 카드·자료 수를 보게 한다.
+  const cardRef = useRef(card);
+  cardRef.current = card;
+  const pointerInside = useRef(false);
+  const settleUntil = useRef(0);
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // 자식 요소를 지날 때도 dragenter·dragleave가 오므로 깊이로 진짜 들어오고 나감을 가린다.
   const depth = useRef(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [status, setStatus] = useState<QuickStatus | null>(null);
+  const statusRef = useRef(status);
+  statusRef.current = status;
   /** 이번 실행에서 이미 물은 링크. 무시했거나 그냥 사라진 링크는 다시 묻지 않는다(COM-003 규칙 6, 메모리에만 둔다). */
   const askedLinks = useRef(new Set<string>());
 
@@ -186,8 +196,13 @@ export function MoleScreen({
   }, [desktop, lookupLink]);
 
   // 평소 창은 두더지만큼이다. 카드가 뜨고 닫힐 때 앱이 창을 옆으로 넓히고 줄인다(DSK-001 값).
+  // 창이 바뀐 직후에는 두더지가 마우스 밑에서 잠깐 비켜나 나감·들어옴이 잡힌다. 그동안의 마우스 소식은 미룬다(onHover).
+  const sentCard = useRef<boolean | null>(null);
   useEffect(() => {
-    desktop?.cardChanged(hasCard);
+    if (!desktop) return;
+    desktop.cardChanged(hasCard);
+    if (sentCard.current !== null && sentCard.current !== hasCard) settleUntil.current = Date.now() + RESIZE_SETTLE_MS;
+    sentCard.current = hasCard;
   }, [desktop, hasCard]);
 
   useEffect(() => {
@@ -200,6 +215,7 @@ export function MoleScreen({
 
   useEffect(() => () => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
   }, []);
 
   /** 두더지(누르면 찌르기)만 빼고 어디를 눌러도 창을 끌어 옮긴다(DSK-001 규칙 4). */
@@ -211,14 +227,29 @@ export function MoleScreen({
 
   /** 자료 수·선택 수·단축키 한 장(DSK-001 규칙 9). 빠른 창이 아직 알리지 않았으면(로그인 전) 단축키만. 다른 소식 카드가 떠 있으면 그대로 둔다. */
   function onHover(entering: boolean) {
-    if (entering && !card) {
+    pointerInside.current = entering;
+    if (hoverTimer.current) clearTimeout(hoverTimer.current);
+    const settling = settleUntil.current - Date.now();
+    // 창이 막 바뀌었으면 다 그려진 뒤 마지막 상태로 정한다. 그 사이의 나감·들어옴은 화면이 다시 그려져 생긴 것이다.
+    if (settling > 0) {
+      hoverTimer.current = setTimeout(applyHover, settling);
+      return;
+    }
+    applyHover();
+  }
+
+  function applyHover() {
+    hoverTimer.current = null;
+    const current = cardRef.current;
+    if (pointerInside.current && !current) {
+      const latest = statusRef.current;
       show(
-        status
-          ? { tone: "info", title: `그렙  자료 ${status.itemCount} · 선택 ${status.selectionCount}`, detail: HOVER_HINT, hover: true }
+        latest
+          ? { tone: "info", title: `그렙  자료 ${latest.itemCount} · 선택 ${latest.selectionCount}`, detail: HOVER_HINT, hover: true }
           : { tone: "info", title: HOVER_HINT[0], detail: HOVER_HINT[1], hover: true },
       );
     }
-    if (!entering && card?.hover) show(null);
+    if (!pointerInside.current && current?.hover) show(null);
   }
 
   function onDragEnter(event: DragEvent) {
