@@ -17,6 +17,18 @@
 | `feature/<피처>/demo` | 해당 피처만 띄우는 단독 실행 앱 |
 | `app` | 전체 앱(`MainActivity`) |
 
+## 서버·로그인 설정
+
+`android/local.properties`(커밋하지 않음)에 아래 값을 넣고 빌드한다. 값은 `web/.env.local`의 `VITE_SUPABASE_URL`·`VITE_SUPABASE_PUBLISHABLE_KEY`와 같다(브라우저에 노출해도 되는 공개 키). Gradle 속성(`-Pgrep.supabaseUrl=…`)으로 넘겨도 된다.
+
+```properties
+grep.apiBaseUrl=https://grep-l7kv.onrender.com
+grep.supabaseUrl=https://<project-ref>.supabase.co
+grep.supabasePublishableKey=<공개 키>
+```
+
+값이 없으면 빌드는 되지만 로그인 버튼은 `권한 거부`를 보이고, 서버 주소는 에뮬레이터의 로컬(`http://10.0.2.2:8080`)이다. 개발 중에는 `adb shell am start -n com.unwrap.grep/.MainActivity --es apiBaseUrl … --es supabaseUrl … --es supabaseAnonKey …`로 실행 때 바꿀 수 있다.
+
 ## 빌드와 테스트 (WSL Ubuntu / macOS / Linux)
 
 ```bash

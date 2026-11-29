@@ -26,13 +26,19 @@ import com.unwrap.grep.feature.terminal.ui.TerminalItemDetailPane
 import com.unwrap.grep.feature.terminal.ui.TerminalUiState
 import org.json.JSONObject
 
+/** 실행 인텐트 값, 없으면 빌드 값. 둘 다 비면 null. */
+private fun android.app.Activity.launchConfig(extra: String, built: String): String? =
+    intent.getStringExtra(extra)?.takeIf { it.isNotBlank() } ?: built.takeIf { it.isNotBlank() }
+
 /** 전체 앱. 화면 종류를 피처 어댑터 모듈의 Composable로 잇는 곳은 여기뿐이다. */
 class MainActivity : RibActivity() {
     override val startTree: RibTreeStarter = { onRender ->
-        val apiBaseUrl = intent.getStringExtra(EXTRA_API_BASE_URL) ?: DEFAULT_API_BASE_URL
+        // 실행 값(개발용 `am start --es`)이 먼저, 없으면 빌드 값(local.properties), 그것도 없으면 로컬 서버(iOS와 같은 차례).
+        // 아이콘이나 공유 시트 `앱 열기`로 열면 실행 값이 없다.
+        val apiBaseUrl = launchConfig(EXTRA_API_BASE_URL, BuildConfig.GREP_API_BASE_URL) ?: DEFAULT_API_BASE_URL
         val authConfig = AuthConfig(
-            supabaseUrl = intent.getStringExtra(EXTRA_SUPABASE_URL).orEmpty(),
-            supabaseAnonKey = intent.getStringExtra(EXTRA_SUPABASE_ANON_KEY).orEmpty(),
+            supabaseUrl = launchConfig(EXTRA_SUPABASE_URL, BuildConfig.GREP_SUPABASE_URL).orEmpty(),
+            supabaseAnonKey = launchConfig(EXTRA_SUPABASE_ANON_KEY, BuildConfig.GREP_SUPABASE_PUBLISHABLE_KEY).orEmpty(),
         )
         // 공유 받기(#227)는 이 실행 값을 받지 못해 같은 값을 저장해 둔다.
         ShareRuntimeConfigStore.save(
