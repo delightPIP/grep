@@ -11,6 +11,8 @@ import ProjectDescription
 let deploymentTargets: DeploymentTargets = .iOS("17.0")
 let swiftSettings: Settings = .settings(base: ["SWIFT_VERSION": "6.0"])
 let bundlePrefix = "com.unwrap.grep"
+/// 앱과 공유 확장이 붙는 서버(Render 배포 서버). 로컬 서버로 확인할 때는 UserDefaults `grepBaseURL`로 바꾼다.
+let apiBaseURL = "https://grep-l7kv.onrender.com"
 let features = ["LoggedOut", "Terminal"]
 
 func uiTarget(_ name: String) -> Target {
@@ -202,6 +204,7 @@ let shareExtensionTarget: Target = .target(
         // #271 만료된 토큰을 확장에서 갱신한다(MOB-003 규칙 2). 값은 앱과 같은 Config/App.xcconfig에서 온다.
         "SUPABASE_URL": "$(SUPABASE_URL)",
         "SUPABASE_PUBLISHABLE_KEY": "$(SUPABASE_PUBLISHABLE_KEY)",
+        "GREP_API_BASE_URL": .string(apiBaseURL),
         "GrepKeychainAccessGroup": "$(AppIdentifierPrefix)com.unwrap.grep.shared",
         "NSExtension": .dictionary([
             "NSExtensionPointIdentifier": "com.apple.share-services",
@@ -252,6 +255,7 @@ let appInfoPlist: InfoPlist = .extendingDefault(with: [
     // ACC-001 로그인. 값은 Config/App.xcconfig → 커밋하지 않는 Secrets.xcconfig에서 온다.
     "SUPABASE_URL": "$(SUPABASE_URL)",
     "SUPABASE_PUBLISHABLE_KEY": "$(SUPABASE_PUBLISHABLE_KEY)",
+    "GREP_API_BASE_URL": .string(apiBaseURL),
     // #204 공유 확장과 함께 쓰는 키체인 그룹. 서명 팀이 없으면 접두가 비어 앱만 쓴다(SharedContainer).
     "GrepKeychainAccessGroup": "$(AppIdentifierPrefix)com.unwrap.grep.shared",
     "CFBundleURLTypes": .array([
