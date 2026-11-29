@@ -10,7 +10,9 @@ internal fun decodeItemRefs(array: JSONArray?): List<TerminalItemRefUi> {
     if (array == null) return emptyList()
     return (0 until array.length()).mapNotNull { i ->
         val obj = array.optJSONObject(i) ?: return@mapNotNull null
-        TerminalItemRefUi(number = obj.optInt("number"), title = obj.optString("title", ""))
+        val number = obj.optInt("number")
+        val title = obj.optString("title", "")
+        TerminalItemRefUi(number = number, title = title, tag = pickTag(number, obj.optString("kind"), obj.optNullableString("source"), title))
     }
 }
 
@@ -63,4 +65,20 @@ internal fun decodeItemRow(obj: JSONObject, pickedNumbers: Set<Int>): TerminalIt
         tags = tags,
         isPicked = number in pickedNumbers,
     )
+}
+
+private val FileExtension = Regex("""\.([A-Za-z0-9]+)$""")
+
+/**
+ * 선택 칩·선택 줄의 `<종류 낱말> <번호>`(ARC-003 규칙 14, 웹 `pickWord`·iOS `PickWord`와 같다).
+ * 링크는 호스트, 글은 `글`, 파일은 확장자 대문자(이미지도 `PNG` 등).
+ * shortcut: 호스트가 없는 링크·형식이 없는 파일은 정책에 낱말이 없어 `링크`·`파일`로 둔다(웹과 같음).
+ */
+internal fun pickTag(number: Int, kind: String, source: String?, title: String): String {
+    val word = when (kind) {
+        "text" -> "글"
+        "file", "image" -> (source?.takeIf { it.isNotEmpty() } ?: FileExtension.find(title)?.groupValues?.get(1))?.uppercase() ?: "파일"
+        else -> source?.takeIf { it.isNotEmpty() } ?: "링크"
+    }
+    return "$word $number"
 }

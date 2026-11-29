@@ -101,4 +101,12 @@ class TabStateDecoderTest {
         assertNull(state.connections.single().lastReadAt)
         assertNull(noAccount.account)
     }
+
+    @Test
+    fun 보관함자료일때_고른것낱말을만들면_터미널선택줄과같은규칙인지() {
+        // given & when & then
+        assertEquals("tosspayments 131", archivePickTag(131, "link", "tosspayments", "결제"))
+        assertEquals("글 5", archivePickTag(5, "text", null, "메모"))
+        assertEquals("PDF 9", archivePickTag(9, "file", null, "a.pdf"))
+    }
 }

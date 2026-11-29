@@ -9,6 +9,8 @@ data class ArchiveItemRow(
     val summaryIsWarning: Boolean,
     val tags: List<String>,
     val isPicked: Boolean = false,
+    /** 고른 것 줄의 `<종류 낱말> <번호>`(ARC-003 규칙 14). */
+    val pickTag: String = "$number",
 )
 
 /** 보관함 목록을 무엇으로 거르는지(core `ArchiveFilter`). 구역을 누르면 이 값으로 `select`를 보낸다. */

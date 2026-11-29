@@ -171,7 +171,8 @@ class LoggedInTabsModel(
     private fun rebuildArchive() {
         val state = archiveState
         val shown = state?.rows.orEmpty().map { it.copy(isPicked = it.number in pickedNumbers) }
-        val pickedSummary = shown.filter { it.isPicked }.joinToString(" · ") { "${it.number} ${it.title}" }
+        // ARC-003 규칙 14: `PDF 25 · 글 12 · example.com 3`(iOS·웹과 같다).
+        val pickedSummary = shown.filter { it.isPicked }.joinToString(" · ") { it.pickTag }
         val count = itemCount
         val loading = state?.status == ArchiveLoadStatus.LOADING
         val statusText = when {

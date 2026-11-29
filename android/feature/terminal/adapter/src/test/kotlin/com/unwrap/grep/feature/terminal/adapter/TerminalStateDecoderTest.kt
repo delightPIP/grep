@@ -97,8 +97,13 @@ class TerminalStateDecoderTest {
 
         // then
         assertTrue(state.blocks.single().failed)
-        val line = state.blocks.single().entries.single() as TerminalEntryUi.TextLine
+        val entries = state.blocks.single().entries
+        val line = entries.first() as TerminalEntryUi.TextLine
         assertEquals("없는 명령:", line.emphasis)
         assertEquals(" 없는거", line.tail)
+        // 웹 `UnknownCommandLines`: 제안이 없으면 `→ 명령 목록: 도움말`.
+        val hint = entries[1] as TerminalEntryUi.ChipLine
+        assertEquals("→ 명령 목록: ", hint.prefix)
+        assertEquals("도움말", hint.chips.single().command)
     }
 }

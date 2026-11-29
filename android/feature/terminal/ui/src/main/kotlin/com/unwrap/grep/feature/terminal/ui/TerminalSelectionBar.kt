@@ -30,7 +30,8 @@ internal fun SelectionBar(
     selection: List<TerminalItemRefUi>,
     onHandoff: () -> Unit,
 ) {
-    val summary = selection.joinToString(" · ") { "${it.number} ${it.title}" }
+    // 웹 선택 줄과 같다: `선택 2  PDF 25 · 글 12`(ARC-003 규칙 14).
+    val summary = selection.joinToString(" · ") { it.tag }
     Column(
         modifier = Modifier
             .fillMaxWidth()

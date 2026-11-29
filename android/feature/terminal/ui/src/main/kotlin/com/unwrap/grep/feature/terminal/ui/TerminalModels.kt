@@ -17,6 +17,8 @@ enum class TerminalTone {
 data class TerminalItemRefUi(
     val number: Int,
     val title: String,
+    /** 선택 줄의 `<종류 낱말> <번호>`(ARC-003 규칙 14, #179). 예: `PDF 25`, `글 12`, `example.com 3`. */
+    val tag: String = "$number",
 )
 
 data class TerminalItemRowUi(

@@ -39,7 +39,8 @@ class TerminalLineValuesTest {
         )
 
         // then
-        val list = result.single() as TerminalEntryUi.ItemList
+        // 지난달은 여러 주에 걸쳐 머리 뒤에 주 구분선이 붙는다(웹 ListLines). 머리는 첫 항목이다.
+        val list = result.first() as TerminalEntryUi.ItemList
         assertEquals("12건 중 1건 · 지난달 (10/1~10/31)", list.header)
     }
 
@@ -77,7 +78,7 @@ class TerminalLineValuesTest {
         val plain = entries("""{"kind":"recentList","items":[$item],"hasMore":false}""")
 
         // then
-        assertEquals("3건 중 1건 · 지난달 (10/1~10/31)", (withPeriod.single() as TerminalEntryUi.ItemList).header)
+        assertEquals("3건 중 1건 · 지난달 (10/1~10/31)", (withPeriod.first() as TerminalEntryUi.ItemList).header)
         assertNull((plain.single() as TerminalEntryUi.ItemList).header)
     }
 

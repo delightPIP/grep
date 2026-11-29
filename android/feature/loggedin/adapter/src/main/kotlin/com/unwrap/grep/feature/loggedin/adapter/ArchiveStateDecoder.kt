@@ -79,7 +79,20 @@ internal fun decodeArchiveRow(item: JSONObject): ArchiveItemRow {
         summary = rowSummary(number, status, item.optNullableString("listSummary"), item.optNullableString("partialNote")),
         summaryIsWarning = status == "blocked" || status == "failed",
         tags = if (tags == null) emptyList() else (0 until minOf(tags.length(), LIST_TAG_LIMIT)).map { tags.optString(it) },
+        pickTag = archivePickTag(number, item.optString("kind"), source, rawTitle),
     )
+}
+
+private val FileExtension = Regex("""\.([A-Za-z0-9]+)$""")
+
+/** 고른 것 줄의 `<종류 낱말> <번호>`. 터미널 선택 줄과 같은 규칙이다(모듈이 달라 따로 둔다, iOS와 같음). */
+internal fun archivePickTag(number: Int, kind: String, source: String?, title: String): String {
+    val word = when (kind) {
+        "text" -> "글"
+        "file", "image" -> (source ?: FileExtension.find(title)?.groupValues?.get(1))?.uppercase() ?: "파일"
+        else -> source ?: "링크"
+    }
+    return "$word $number"
 }
 
 private fun rowSummary(number: Int, status: String, listSummary: String?, partialNote: String?): String? = when (status) {

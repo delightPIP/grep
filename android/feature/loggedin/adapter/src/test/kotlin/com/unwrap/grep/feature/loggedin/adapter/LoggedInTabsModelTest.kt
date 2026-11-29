@@ -26,6 +26,7 @@ private fun row(number: Int) = ArchiveItemRow(
     summary = null,
     summaryIsWarning = false,
     tags = emptyList(),
+    pickTag = "a.com $number",
 )
 
 private fun archive(
@@ -168,7 +169,7 @@ class LoggedInTabsModelTest {
         val presentation = model.archivePresentation
         assertEquals(listOf(false, true), presentation.items.map { it.isPicked })
         assertEquals(1, presentation.pickedCount)
-        assertEquals("8 자료 8", presentation.pickedSummary)
+        assertEquals("a.com 8", presentation.pickedSummary)
     }
 
     @Test
