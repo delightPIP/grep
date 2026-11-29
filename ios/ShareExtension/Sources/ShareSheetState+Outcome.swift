@@ -9,32 +9,40 @@ extension ShareSheetState {
         case .queued(let count): self = .queued(count: count)
         case .rejected: self = .rejected
         case .unreadable: self = .unreadable
-        case .done(let items) where items.count == 1: self = Self.single(items[0])
-        case .done(let items): self = .savedMany(count: items.count, breakdown: Self.breakdown(inputs))
+        case .done(let items) where items.count == 1:
+            self = items[0].map { Self.single($0, linkOnly: Self.isLinkOnly(inputs)) } ?? .rejected
+        case .done(let items):
+            self = .many(zip(items, inputs).map { item, input in Self.result(item, input: input) })
         }
     }
 
-    private static func single(_ item: ShareSavedItem) -> ShareSheetState {
+    /// MOB-003 규칙 4: 다른 앱이 링크 하나만 넘겼다.
+    private static func isLinkOnly(_ inputs: [ShareInput]) -> Bool {
+        guard inputs.count == 1, case .link = inputs[0] else { return false }
+        return true
+    }
+
+    private static func single(_ item: ShareSavedItem, linkOnly: Bool) -> ShareSheetState {
         switch item {
-        case .saved(_, let title, let source): .saved(title: title, source: source ?? "")
+        case .saved(_, let title, let source): .saved(title: title, source: source ?? "", linkOnly: linkOnly)
         case .duplicate(let number): .alreadySaved(number: number)
         case .inTrash(let number): .inTrash(number: number)
         }
     }
 
-    /// 예: `이미지 2 · PDF 1`.
-    private static func breakdown(_ inputs: [ShareInput]) -> String {
-        let labels = inputs.map { input -> String in
-            switch input {
-            case .link: "링크"
-            case .text: "글"
-            case .file(_, let name): name.lowercased().hasSuffix(".pdf") ? "PDF" : "이미지"
-            }
+    private static func result(_ item: ShareSavedItem?, input: ShareInput) -> ShareManyResult {
+        switch item {
+        case .saved: .saved(kind: kind(of: input))
+        case .duplicate, .inTrash: .alreadySaved
+        case nil: .failed
         }
-        let order = ["링크", "글", "이미지", "PDF"]
-        return order.compactMap { label in
-            let count = labels.filter { $0 == label }.count
-            return count > 0 ? "\(label) \(count)" : nil
-        }.joined(separator: " · ")
+    }
+
+    private static func kind(of input: ShareInput) -> String {
+        switch input {
+        case .link: "링크"
+        case .text: "글"
+        case .file(_, let name): name.lowercased().hasSuffix(".pdf") ? "PDF" : "이미지"
+        }
     }
 }

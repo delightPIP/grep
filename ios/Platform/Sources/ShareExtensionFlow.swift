@@ -21,8 +21,8 @@ public enum ShareSavedItem: Equatable, Sendable {
 public enum ShareFlowOutcome: Equatable, Sendable {
     /// 이 기기에 로그인 세션이 없다. 대기열에 넣지 않는다.
     case loginRequired
-    /// 공유한 것을 모두 저장했다(서버 결과 순서대로).
-    case done([ShareSavedItem])
+    /// 저장을 마쳤다. 받은 순서대로 한 칸씩이고, 거절된 칸은 nil이다(MOB-003 규칙 5).
+    case done([ShareSavedItem?])
     /// 아직 올리지 못해 대기열에 남은 칸 수.
     case queued(count: Int)
     /// 받지 않는 형식·크기 초과로 거절됐다.
@@ -69,8 +69,8 @@ public final class ShareExtensionFlow {
 
         let remaining = queue.pending().filter { ids.contains($0.id) }.count
         if remaining > 0 { return .queued(count: remaining) }
-        let saved = ids.compactMap(detail)
-        return saved.isEmpty ? .rejected : .done(saved)
+        let results = ids.map(detail)
+        return results.allSatisfy { $0 == nil } ? .rejected : .done(results)
     }
 
     /// 비우기가 끝나거나 `waitLimit`이 지나면 돌아온다. 비우기는 멈추지 않고 이어 간다.

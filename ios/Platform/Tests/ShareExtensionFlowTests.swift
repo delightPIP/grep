@@ -37,6 +37,19 @@ struct ShareExtensionFlowTests {
         #expect(queue.pending().isEmpty)
     }
 
+    @Test func 여러건중일부가거절됐을때_받은순서대로거절칸을비워끝나는지() async {
+        // given
+        let saver = LinkOnlySaverStub(detail: .saved(number: 9, title: "링크", source: nil))
+        let flow = ShareExtensionFlow(queue: queue, hasSession: { true }, saver: saver, detail: { saver.details[$0] })
+
+        // when
+        let outcome = await flow.run([.text("메모"), .link(URL(string: "https://example.com/a")!)])
+
+        // then
+        #expect(outcome == .done([nil, .saved(number: 9, title: "링크", source: nil)]))
+        #expect(queue.pending().isEmpty)
+    }
+
     @Test func 연결이없으면_대기열에남기고대기건수를알리는지() async {
         // given
         let saver = SaverStub(result: .retryLater)
@@ -115,5 +128,22 @@ private final class SaverStub: ShareSaving {
         if let delay { try? await Task.sleep(for: delay) }
         if let detail { details[entry.id] = detail }
         return result
+    }
+}
+
+/// 링크만 저장하고 나머지는 거절하는 저장 대역.
+@MainActor
+private final class LinkOnlySaverStub: ShareSaving {
+    private let detail: ShareSavedItem
+    private(set) var details: [UUID: ShareSavedItem] = [:]
+
+    init(detail: ShareSavedItem) {
+        self.detail = detail
+    }
+
+    func save(_ entry: ShareQueueEntry) async -> ShareSaveResult {
+        guard case .link = entry.payload else { return .rejected }
+        details[entry.id] = detail
+        return .done
     }
 }

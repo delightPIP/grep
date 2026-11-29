@@ -39,8 +39,8 @@ struct ShareSheetStateTests {
         let state = ShareSheetState.loginRequired
 
         // when / then
-        #expect(state.headline == "저장 안 됨: 로그인 필요")
-        #expect(state.lines == ["그렙 앱에서 먼저 로그인해야 저장됨. 공유한 링크는 저장하지 않음"])
+        #expect(state.headline == "저장 안 됨: 로그인 안 됨")
+        #expect(state.lines == ["그렙 앱에서 로그인"])
         #expect(!state.autoCloses)
         #expect(state.footer == "→ 닫기를 누를 때까지 열림")
         #expect(state.isFailure)
@@ -52,7 +52,7 @@ struct ShareSheetStateTests {
 
         // when / then
         #expect(state.headline == "올리기 대기 1건")
-        #expect(state.lines == ["연결되면 올림. 앱을 닫아도 이어짐"])
+        #expect(state.lines == ["연결되면 올림"])
         #expect(state.autoCloses)
     }
 
@@ -64,5 +64,45 @@ struct ShareSheetStateTests {
         #expect(state.headline == "저장 안 됨: 받지 않는 형식이거나 너무 큼")
         #expect(!state.autoCloses)
         #expect(state.isFailure)
+    }
+
+    @Test func 링크만받아저장했을때_본문못가져옴줄을함께보이는지() {
+        // given
+        let state = ShareSheetState.saved(title: "제목", source: "example.com", linkOnly: true)
+
+        // when / then
+        #expect(state.headline == "저장됨")
+        #expect(state.lines == ["제목", "example.com · 방금", "! 본문 못 가져옴: 공유된 것이 링크뿐"])
+        #expect(state.autoCloses)
+    }
+
+    @Test func 여러건결과일때_저장된종류만세고이미저장됨과실패는따로세는지() {
+        // given
+        let results: [ShareManyResult] = [.saved(kind: "이미지"), .saved(kind: "이미지"), .saved(kind: "PDF"), .alreadySaved, .failed]
+
+        // when
+        let state = ShareSheetState.many(results)
+
+        // then
+        #expect(state == .savedMany(count: 3, breakdown: "이미지 2 · PDF 1 · 이미 저장됨 1건 · 실패 1건"))
+    }
+
+    @Test func 여러건이모두이미저장됐을때_저장됨0건으로세는지() {
+        // given / when
+        let state = ShareSheetState.many([.alreadySaved, .alreadySaved])
+
+        // then
+        #expect(state == .savedMany(count: 0, breakdown: "이미 저장됨 2건"))
+    }
+
+    @Test func 상태마다_정책의앞기호를붙이는지() {
+        // given / when / then
+        #expect(ShareSheetState.saved(title: "t", source: "").symbol == "✓")
+        #expect(ShareSheetState.savedMany(count: 2, breakdown: "").symbol == "✓")
+        #expect(ShareSheetState.alreadySaved(number: 3).symbol == "!")
+        #expect(ShareSheetState.loginRequired.symbol == "✗")
+        #expect(ShareSheetState.rejected.symbol == "✗")
+        #expect(ShareSheetState.queued(count: 1).symbol == "·")
+        #expect(ShareSheetState.saving.symbol == nil)
     }
 }

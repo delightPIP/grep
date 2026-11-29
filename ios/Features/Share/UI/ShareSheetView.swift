@@ -21,7 +21,7 @@ public struct ShareSheetView: View {
                 .font(.system(size: 12, design: .monospaced))
                 .foregroundStyle(SharePalette.inkMuted)
 
-            Text(state.headline)
+            Text((state.symbol.map { "\($0) " } ?? "") + state.headline)
                 .font(.system(size: 16, weight: .bold, design: .monospaced))
                 .foregroundStyle(headlineColor)
                 .fixedSize(horizontal: false, vertical: true)
