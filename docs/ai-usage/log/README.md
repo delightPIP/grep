@@ -131,5 +131,6 @@
 | 128 | 2026-11-29 | [데스크톱 설치 파일 배포를 발표 전으로](128-desktop-exe-before-demo.md) |
 | 130 | 2026-11-29 | [웹 로컬 실행 방법 확인과 이슈 기록](130-web-local-run-issue.md) |
 | 131 | 2026-11-29 | [Android QA 3차 수정과 웹·iOS 동작 맞추기](131-android-qa3-and-parity.md) |
+| 132 | 2026-11-29 | [Android 실서버 에뮬레이터 확인과 그때 찾은 결함 수정](132-android-real-server-check.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
