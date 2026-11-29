@@ -15,7 +15,7 @@ let javaScriptKit: Target.Dependency = .product(name: "JavaScriptKit", package: 
 let features = ["LoggedOut", "Terminal"]
 
 /// 공유 코어(`../core`)는 패키지 여러 개다(ADR-0017). 제품 이름으로 그 제품이 든 패키지를 찾는다.
-let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn"]
+let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn", "Desktop"]
 func corePackage(of product: String) -> String {
     if product == "GrepAppRoot" { return "App" }
     if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") || product.hasPrefix($0) }) {
@@ -49,7 +49,7 @@ let package = Package(
                 ribs, ribsWeb, javaScriptKit, "GrepWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
                 core("GrepCore"), core("GrepAppRoot"),
-                core("FeatureArchiveInterface"), core("FeatureSettingsInterface"),
+                core("FeatureArchiveInterface"), core("FeatureSettingsInterface"), core("DesktopDomain"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Web"), core("Feature\(name)Interface")]
             },

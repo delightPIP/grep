@@ -74,8 +74,9 @@ def rust_test_modules(paths):
     return chr(10).join(parts)
 
 
-# 데스크톱(DSK-001~003, COM-003): 두더지 화면 웹 테스트 + Rust 테스트 모듈.
-mole_tests = glob.glob(os.path.join(root, "web", "features", "desktop-mole", "*.test.*"))
+# 데스크톱(DSK-001~003, COM-003): 두더지 판단 core 테스트(ADR-0020) + 두더지 화면 웹 테스트 + Rust 테스트 모듈.
+mole_tests = glob.glob(os.path.join(root, "web", "features", "desktop-mole", "*.test.*")) + glob.glob(
+    os.path.join(root, "core", "Features", "Desktop", "**", "Tests", "*.swift"), recursive=True)
 rust_sources = glob.glob(os.path.join(root, "desktop", "src-tauri", "src", "*.rs"))
 if mole_tests or rust_sources:
     audited_platforms.append("Desktop")

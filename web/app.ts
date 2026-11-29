@@ -3,6 +3,7 @@ import { LoggedInAdapter } from "./features/logged-in/adapter";
 import { LoggedOutAdapter } from "./features/logged-out/adapter";
 import { broadcastRelayChannel } from "./features/desktop-mole/drop-relay";
 import { broadcastControlChannel, listenQuickEscape } from "./features/desktop-mole/quick-control";
+import { broadcastMoleChannel, MoleBrainHost } from "./features/desktop-mole/mole-brain";
 import { createBrowserAuthService } from "./auth/supabase-auth";
 import { browserClipboard } from "./support/browser-clipboard";
 import { BrowserFilePort } from "./support/browser-file-port";
@@ -18,11 +19,13 @@ const desktopControl = broadcastControlChannel();
 listenQuickEscape(desktopControl);
 
 const { exports } = await init();
+// 두더지 창이 보낸 소식을 core가 판단해 돌려준다(ADR-0020). 브라우저에서는 보낼 두더지 창이 없다.
+const moleBrain = new MoleBrainHost(broadcastMoleChannel(), (event) => exports.moleHandle(event));
 const files = new BrowserFilePort();
 exports.startGrepApp(
   new LoggedOutAdapter(),
   // 데스크톱 두더지 창이 놓은 것을 넘기는 통로(ADR-0019). 브라우저에서는 보낼 쪽이 없어 쓰이지 않는다.
-  new LoggedInAdapter(files, broadcastRelayChannel(), (status) => desktopControl.post({ type: "status", ...status })),
+  new LoggedInAdapter(files, broadcastRelayChannel(), (status) => moleBrain.statusChanged(status)),
   createBrowserAuthService(),
   browserClipboard,
   files,

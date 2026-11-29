@@ -63,6 +63,7 @@ jobs:
               - 'desktop/**'
               - 'web/features/desktop-mole/**'
               - 'web/features/logged-in/layout.test.tsx'
+              - 'core/Features/Desktop/**'
               - 'server/src/test/**'
             desktop:
               - *all
