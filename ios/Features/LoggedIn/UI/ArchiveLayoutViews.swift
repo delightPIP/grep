@@ -17,8 +17,7 @@ struct ArchiveSearchField: View {
             TextField("낱말 또는 #태그, 엔터", text: $text)
                 .font(.system(size: 14, design: .monospaced))
                 .foregroundStyle(palette.ink)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                .plainTextInput()
                 .submitLabel(.search)
                 .onSubmit { onSearch(text) }
                 .accessibilityLabel("보관함에서 찾기")

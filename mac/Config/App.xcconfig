@@ -1,0 +1,8 @@
+// 맥 앱 빌드 설정. 로그인 값은 iOS와 같은 Secrets.xcconfig(커밋하지 않음)에서 읽는다(docs/dev-team-config.md 비밀키 규칙).
+// 파일이 없으면(CI 등) 빈 값으로 빌드되고, 앱은 로그인 창을 열지 않고 `권한 거부`를 보인다.
+#include? "../../ios/Config/Secrets.xcconfig"
+
+// #317 PO 확인 전: Apple 개발자 등록 없이 ad-hoc 서명(이 컴퓨터에서 실행)만 한다.
+CODE_SIGN_IDENTITY = -
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM =

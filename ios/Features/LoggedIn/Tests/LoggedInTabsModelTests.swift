@@ -16,6 +16,30 @@ struct LoggedInTabsModelTests {
         #expect(model.selectedTab == .terminal)
     }
 
+    @Test func 자료수와고른번호가바뀌었을때_onStatus가자료수와고른수로불리는지() {
+        // given
+        var statuses: [[Int]] = []
+        let model = LoggedInTabsModel(onSignOut: {}, onStatus: { statuses.append([$0, $1]) })
+
+        // when
+        model.updateTerminalContext(itemCount: 12, pickedNumbers: [3, 5])
+
+        // then
+        #expect(statuses == [[12, 2]])
+    }
+
+    @Test func 자료수를모를때_onStatus는불리지않는지() {
+        // given
+        var called = false
+        let model = LoggedInTabsModel(onSignOut: {}, onStatus: { _, _ in called = true })
+
+        // when
+        model.updateTerminalContext(itemCount: nil, pickedNumbers: [3])
+
+        // then
+        #expect(!called)
+    }
+
     @Test func 보관함탭을열고더보기와거르기를누를때_core에같은동작을보내는지() {
         // given
         var sent: [ArchiveViewAction] = []

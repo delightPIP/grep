@@ -9,6 +9,9 @@ import ProjectDescription
 //   Grep               GrepAppRoot와 어댑터·플랫폼 포트를 잇는 앱
 
 let deploymentTargets: DeploymentTargets = .iOS("17.0")
+/// 맥 앱(ADR-0021)도 함께 쓰는 화면·어댑터·플랫폼 모듈. 맥 앱은 `../mac`에서 이 대상들을 가져간다.
+let sharedDestinations: Destinations = [.iPhone, .iPad, .mac]
+let sharedDeploymentTargets: DeploymentTargets = .multiplatform(iOS: "17.0", macOS: "14.0")
 let swiftSettings: Settings = .settings(base: ["SWIFT_VERSION": "6.0"])
 let bundlePrefix = "com.unwrap.grep"
 /// 앱과 공유 확장이 붙는 서버(Render 배포 서버). 로컬 서버로 확인할 때는 UserDefaults `grepBaseURL`로 바꾼다.
@@ -18,10 +21,10 @@ let features = ["LoggedOut", "Terminal"]
 func uiTarget(_ name: String) -> Target {
     .target(
         name: "Feature\(name)UI",
-        destinations: .iOS,
+        destinations: sharedDestinations,
         product: .staticFramework,
         bundleId: "\(bundlePrefix).feature.\(name.lowercased()).ui",
-        deploymentTargets: deploymentTargets,
+        deploymentTargets: sharedDeploymentTargets,
         sources: ["Features/\(name)/UI/**"],
         settings: swiftSettings
     )
@@ -30,10 +33,10 @@ func uiTarget(_ name: String) -> Target {
 func adapterTarget(_ name: String) -> Target {
     .target(
         name: "Feature\(name)Adapter",
-        destinations: .iOS,
+        destinations: sharedDestinations,
         product: .staticFramework,
         bundleId: "\(bundlePrefix).feature.\(name.lowercased()).adapter",
-        deploymentTargets: deploymentTargets,
+        deploymentTargets: sharedDeploymentTargets,
         sources: ["Features/\(name)/Adapter/**"],
         dependencies: [
             .target(name: "Feature\(name)UI"),
@@ -71,10 +74,10 @@ func exampleTarget(_ name: String) -> Target {
 
 let platformTarget: Target = .target(
     name: "GrepPlatform",
-    destinations: .iOS,
+    destinations: sharedDestinations,
     product: .staticFramework,
     bundleId: "\(bundlePrefix).platform",
-    deploymentTargets: deploymentTargets,
+    deploymentTargets: sharedDeploymentTargets,
     sources: ["Platform/Sources/**"],
     dependencies: [.package(product: "GrepCore"), .package(product: "GrepData")],
     settings: swiftSettings
@@ -99,10 +102,10 @@ let loggedInUITarget: Target = uiTarget("LoggedIn")
 
 let loggedInAdapterTarget: Target = .target(
     name: "FeatureLoggedInAdapter",
-    destinations: .iOS,
+    destinations: sharedDestinations,
     product: .staticFramework,
     bundleId: "\(bundlePrefix).feature.loggedin.adapter",
-    deploymentTargets: deploymentTargets,
+    deploymentTargets: sharedDeploymentTargets,
     sources: ["Features/LoggedIn/Adapter/**"],
     dependencies: [
         .target(name: "FeatureLoggedInUI"),

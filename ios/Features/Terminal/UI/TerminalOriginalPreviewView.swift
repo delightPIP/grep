@@ -1,6 +1,20 @@
 import PDFKit
 import SwiftUI
 
+#if os(iOS)
+import UIKit
+private typealias PlatformImage = UIImage
+private extension Image {
+    init(platformImage: PlatformImage) { self.init(uiImage: platformImage) }
+}
+#else
+import AppKit
+private typealias PlatformImage = NSImage
+private extension Image {
+    init(platformImage: PlatformImage) { self.init(nsImage: platformImage) }
+}
+#endif
+
 /// 자세히 보기 원본 미리보기(ARC-011 규칙 9). 이미지는 그림, PDF는 첫 쪽 그림.
 /// 받지 못하면 그림 칸을 비우지 않고 `미리보기 못 그림` 한 줄을 보인다. 원본은 아래 `원본 열기`로 연다.
 struct TerminalOriginalPreviewView: View {
@@ -24,7 +38,7 @@ struct TerminalOriginalPreviewView: View {
                 }
             case .pdfFirstPage(let url):
                 TerminalPDFFirstPageView(url: terminalWebURL(url), maxHeight: Self.maxHeight) { image in
-                    framed(Image(uiImage: image).resizable())
+                    framed(Image(platformImage: image).resizable())
                 } failed: {
                     failedLine
                 } loading: {
@@ -59,13 +73,13 @@ struct TerminalOriginalPreviewView: View {
 private struct TerminalPDFFirstPageView<Content: View, Failed: View, Loading: View>: View {
     let url: URL?
     let maxHeight: CGFloat
-    @ViewBuilder let content: (UIImage) -> Content
+    @ViewBuilder let content: (PlatformImage) -> Content
     @ViewBuilder let failed: () -> Failed
     @ViewBuilder let loading: () -> Loading
 
     private enum Phase {
         case loading
-        case loaded(UIImage)
+        case loaded(PlatformImage)
         case failed
     }
 

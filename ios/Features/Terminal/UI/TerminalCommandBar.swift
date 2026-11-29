@@ -153,8 +153,7 @@ struct TerminalCommandBar: View {
                 .font(.system(size: 16, design: .monospaced))
                 .foregroundStyle(palette.ink)
                 .tint(palette.prompt)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                .plainTextInput()
                 .submitLabel(.send)
                 .focused(isInputFocused)
                 .onSubmit {

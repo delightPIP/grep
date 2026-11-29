@@ -2,10 +2,16 @@ import ProjectDescription
 
 // 그렙 맥 앱(ADR-0021). 생성: `mac/`에서 `tuist generate --no-open`.
 //   GrepMacPlatform  OS 어댑터(자리 계산, 설정, 놓기 저장, 단축키, 메뉴 막대, 클립보드)
+//   FeatureMacMole   두더지 창(판단은 core FeatureDesktop의 MoleLogic)
+//   GrepMac          메뉴 막대 앱. 빠른 창은 ../ios의 화면·어댑터·플랫폼 모듈을 macOS로 빌드해 쓴다
 
 let deploymentTargets: DeploymentTargets = .macOS("14.0")
 let swiftSettings: Settings = .settings(base: ["SWIFT_VERSION": "6.0"])
 let bundlePrefix = "com.unwrap.grep.mac"
+/// ios/Project.swift `apiBaseURL`과 같은 서버.
+let apiBaseURL = "https://grep-l7kv.onrender.com"
+
+func ios(_ target: String) -> TargetDependency { .project(target: target, path: "../ios") }
 
 let platformTarget: Target = .target(
     name: "GrepMacPlatform",
@@ -14,6 +20,12 @@ let platformTarget: Target = .target(
     bundleId: "\(bundlePrefix).platform",
     deploymentTargets: deploymentTargets,
     sources: ["Platform/Sources/**"],
+    dependencies: [
+        ios("GrepPlatform"),
+        .package(product: "GrepCore"),
+        .package(product: "GrepData"),
+        .package(product: "DesktopDomain"),
+    ],
     settings: swiftSettings
 )
 
@@ -24,11 +36,68 @@ let platformTestsTarget: Target = .target(
     bundleId: "\(bundlePrefix).platform.tests",
     deploymentTargets: deploymentTargets,
     sources: ["Platform/Tests/**"],
-    dependencies: [.target(name: "GrepMacPlatform")],
+    dependencies: [
+        .target(name: "GrepMacPlatform"),
+        .package(product: "GrepCore"),
+        .package(product: "GrepCoreTesting"),
+        .package(product: "DesktopDomain"),
+    ],
     settings: swiftSettings
+)
+
+let appTarget: Target = .target(
+    name: "GrepMac",
+    destinations: .macOS,
+    product: .app,
+    bundleId: bundlePrefix,
+    deploymentTargets: deploymentTargets,
+    infoPlist: .extendingDefault(with: [
+        "CFBundleDisplayName": "그렙",
+        // 메뉴 막대 앱: 독 아이콘과 앱 메뉴를 띄우지 않는다.
+        "LSUIElement": true,
+        "SUPABASE_URL": "$(SUPABASE_URL)",
+        "SUPABASE_PUBLISHABLE_KEY": "$(SUPABASE_PUBLISHABLE_KEY)",
+        "GREP_API_BASE_URL": .string(apiBaseURL),
+    ]),
+    sources: ["App/Sources/**"],
+    dependencies: [
+        .target(name: "GrepMacPlatform"),
+        ios("GrepPlatform"),
+        ios("FeatureLoggedOutAdapter"),
+        ios("FeatureTerminalAdapter"),
+        ios("FeatureLoggedInAdapter"),
+        ios("FeatureLoggedInUI"),
+        .package(product: "GrepAppRoot"),
+        .package(product: "GrepCore"),
+        .package(product: "RIBs"),
+        .package(product: "RIBsSwiftUI"),
+        .package(product: "DesktopDomain"),
+        .package(product: "FeatureArchiveInterface"),
+        .package(product: "FeatureSettingsInterface"),
+        .package(product: "FeatureLoggedOutInterface"),
+        .package(product: "FeatureTerminalInterface"),
+    ],
+    settings: .settings(
+        base: ["SWIFT_VERSION": "6.0"],
+        configurations: [
+            .debug(name: .debug, xcconfig: "Config/App.xcconfig"),
+            .release(name: .release, xcconfig: "Config/App.xcconfig"),
+        ]
+    )
 )
 
 let project = Project(
     name: "GrepMac",
-    targets: [platformTarget, platformTestsTarget]
+    packages: [
+        .local(path: "../core/Core"),
+        .local(path: "../core/Features/LoggedOut"),
+        .local(path: "../core/Features/Terminal"),
+        .local(path: "../core/Features/Archive"),
+        .local(path: "../core/Features/Settings"),
+        .local(path: "../core/Features/LoggedIn"),
+        .local(path: "../core/Features/Desktop"),
+        .local(path: "../core/App"),
+        .remote(url: "https://github.com/carti1108/carti-RIBs-Swift.git", requirement: .exact("0.1.0")),
+    ],
+    targets: [platformTarget, platformTestsTarget, appTarget]
 )

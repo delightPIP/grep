@@ -37,6 +37,8 @@ public final class LoggedInTabsModel {
     @ObservationIgnored private let onUnpickItem: (@MainActor (Int) -> Void)?
     @ObservationIgnored private let onClearPicked: (@MainActor () -> Void)?
     @ObservationIgnored private let onRunCommand: (@MainActor (String) -> Void)?
+    /// 자료 수·고른 수가 올 때마다 부른다(맥 두더지 마우스 올림 카드, DSK-001 규칙 9).
+    @ObservationIgnored private let onStatus: (@MainActor (_ itemCount: Int, _ selectionCount: Int) -> Void)?
 
     /// core가 마지막으로 준 보관함 상태. 처음 열기 전이면 nil.
     @ObservationIgnored private var archive: ArchiveState?
@@ -64,8 +66,10 @@ public final class LoggedInTabsModel {
         onClearPicked: (@MainActor () -> Void)? = nil,
         onRunCommand: (@MainActor (String) -> Void)? = nil,
         onStageCommand: (@MainActor (String) -> Void)? = nil,
+        onStatus: (@MainActor (_ itemCount: Int, _ selectionCount: Int) -> Void)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
+        self.onStatus = onStatus
         self.onStageCommand = onStageCommand
         self.now = now
         self.selectedTab = initialTab
@@ -88,6 +92,7 @@ public final class LoggedInTabsModel {
         let changed = self.itemCount != itemCount || self.pickedNumbers != pickedNumbers
         self.itemCount = itemCount
         self.pickedNumbers = pickedNumbers
+        if let itemCount { onStatus?(itemCount, pickedNumbers.count) }
         if changed {
             rebuildArchivePresentation()
         }
