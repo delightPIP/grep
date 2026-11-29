@@ -1,72 +1,95 @@
-//! 두더지 옆 카드 자리(DSK-001 값, 시안 D3 "옆에 로그 카드"). 평소 창은 두더지만큼만 두고,
-//! 두더지 화면이 카드를 띄우면(`mole-card` true) 창을 왼쪽으로 넓힌다. 왼쪽에 자리가 없으면 오른쪽으로 넓힌다.
-//! 카드가 닫히면 원래 크기·자리로 돌린다. 투명한 빈 자리가 뒤 창의 클릭을 막지 않게 하려는 것이다.
+//! 두더지 옆 카드 자리(DSK-001 값, 시안 D3 "옆에 로그 카드"). 창은 처음부터 두더지 + 카드 자리 크기로 고정한다.
+//! 창 크기를 바꾸면 투명 창의 웹 화면이 새 크기로 다시 그려지기 전 장면이 비쳐 깜빡였다(크기 변경과 웹 그리기가 맞춰지지 않음).
+//! 대신 빈 곳은 클릭이 뒤 창으로 지나가게 한다: 마우스가 두더지 위, 또는 카드가 떠 있을 때 카드 위에 있을 때만 창이 마우스를 받는다.
+//! 카드는 보통 두더지 왼쪽이고, 창이 화면 왼쪽 가장자리에 붙으면 오른쪽이다(`mole-card-side`).
 
-use std::sync::atomic::{AtomicU8, Ordering};
-use tauri::{AppHandle, Emitter, Listener, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::Duration;
+use tauri::{AppHandle, Emitter, Listener, Manager, WebviewWindow};
 
-/// 두더지만 있을 때 창 크기(논리 픽셀). 땅굴(120×102)에 여백을 더했다.
-pub const MOLE_SIZE: (f64, f64) = (130.0, 110.0);
-/// 카드 자리 너비(논리 픽셀).
+/// 창 크기(논리 픽셀). 두더지 땅굴 자리 130 + 카드 자리 220, 높이 110.
+pub const WINDOW_SIZE: (f64, f64) = (MOLE_WIDTH + CARD_WIDTH, 110.0);
+const MOLE_WIDTH: f64 = 130.0;
 const CARD_WIDTH: f64 = 220.0;
+/// 마우스 위치를 보는 간격. 창이 마우스를 받을지 정한다.
+const HIT_POLL: Duration = Duration::from_millis(50);
+/// 이만큼 안이면 창이 화면 왼쪽 가장자리에 붙은 것으로 본다(물리 픽셀, 가장자리 여백 24보다 조금 넉넉히).
+const LEFT_EDGE_SLACK: i32 = 32;
 
-const CLOSED: u8 = 0;
-const LEFT: u8 = 1;
-const RIGHT: u8 = 2;
-/// 카드가 열린 쪽. 닫혀 있으면 CLOSED.
-static SIDE: AtomicU8 = AtomicU8::new(CLOSED);
+/// 카드가 떠 있는가(두더지 화면의 `mole-card`).
+static CARD_OPEN: AtomicBool = AtomicBool::new(false);
+/// 카드가 두더지 오른쪽인가(창이 화면 왼쪽 가장자리에 붙음).
+static CARD_RIGHT: AtomicBool = AtomicBool::new(false);
 
-/// 카드가 열려 있는가. 열린 동안의 창 이동은 자리 기억(placement)에 넣지 않는다.
-pub fn is_open() -> bool {
-    SIDE.load(Ordering::SeqCst) != CLOSED
+fn scale(mole: &WebviewWindow) -> f64 {
+    mole.scale_factor().unwrap_or(1.0)
 }
 
-/// 두더지(땅굴) 오른쪽 끝의 x(물리 픽셀). 카드가 오른쪽에 열려 있으면 카드 너비를 뺀다.
-pub fn mole_right(mole: &WebviewWindow) -> Option<i32> {
-    let (Ok(position), Ok(size)) = (mole.outer_position(), mole.outer_size()) else { return None };
+/// 두더지(땅굴) 자리의 왼쪽·오른쪽 x(물리 픽셀).
+fn mole_span(mole: &WebviewWindow) -> Option<(i32, i32)> {
+    let (position, size) = (mole.outer_position().ok()?, mole.outer_size().ok()?);
+    let mole_width = (MOLE_WIDTH * scale(mole)).round() as i32;
     let right = position.x + size.width as i32;
-    Some(if SIDE.load(Ordering::SeqCst) == RIGHT { right - card_width(mole) } else { right })
+    Some(if CARD_RIGHT.load(Ordering::SeqCst) { (position.x, position.x + mole_width) } else { (right - mole_width, right) })
 }
 
-fn card_width(mole: &WebviewWindow) -> i32 {
-    (CARD_WIDTH * mole.scale_factor().unwrap_or(1.0)).round() as i32
+/// 두더지 오른쪽 끝의 x(물리 픽셀). 빠른 창을 두더지 바로 위에 맞출 때 쓴다(DSK-003 규칙 2).
+pub fn mole_right(mole: &WebviewWindow) -> Option<i32> {
+    mole_span(mole).map(|(_, right)| right)
 }
 
-pub fn listen(app: &AppHandle, label: &'static str) {
+/// 창 자리로 카드 쪽을 정하고, 바뀌었으면 두더지 화면에 알린다. 자리를 붙이거나 되살린 뒤 부른다.
+pub fn update_side(app: &AppHandle, mole: &WebviewWindow) {
+    let Ok(position) = mole.outer_position() else { return };
+    let left = mole.current_monitor().ok().flatten().map(|m| m.work_area().position.x).unwrap_or(i32::MIN);
+    let right_side = position.x - left <= LEFT_EDGE_SLACK;
+    if CARD_RIGHT.swap(right_side, Ordering::SeqCst) != right_side {
+        emit_side(app, mole.label());
+    }
+}
+
+fn emit_side(app: &AppHandle, label: &str) {
+    let side = if CARD_RIGHT.load(Ordering::SeqCst) { "right" } else { "left" };
+    let _ = app.emit_to(label, "mole-card-side", side);
+}
+
+/// 두더지 화면의 소식(`mole-card` 카드 열림, `mole-ready` 준비됨)을 듣고, 마우스 위치로 창이 클릭을 받을지 정한다.
+pub fn watch(app: &AppHandle, label: &'static str) {
+    app.listen_any("mole-card", |event| CARD_OPEN.store(event.payload() == "true", Ordering::SeqCst));
     let handle = app.clone();
-    app.listen_any("mole-card", move |event| {
-        let Some(mole) = handle.get_webview_window(label) else { return };
-        let open = event.payload() == "true";
-        if let Some(side) = resize(&mole, open) {
-            let _ = handle.emit_to(label, "mole-card-side", side);
+    app.listen_any("mole-ready", move |_event| emit_side(&handle, label));
+
+    let handle = app.clone();
+    let ignoring = Arc::new(AtomicBool::new(false));
+    std::thread::spawn(move || loop {
+        std::thread::sleep(HIT_POLL);
+        let Some(mole) = handle.get_webview_window(label) else { continue };
+        if !mole.is_visible().unwrap_or(false) {
+            continue;
+        }
+        let ignore = !over_hit_area(&mole);
+        if ignoring.swap(ignore, Ordering::SeqCst) != ignore {
+            let _ = mole.set_ignore_cursor_events(ignore);
         }
     });
 }
 
-/// 열 때는 넓힌 쪽(`left`·`right`)을 준다. 이미 그 상태면 아무것도 하지 않는다.
-fn resize(mole: &WebviewWindow, open: bool) -> Option<&'static str> {
-    let side = SIDE.load(Ordering::SeqCst);
-    let position = mole.outer_position().ok()?;
-    let width = card_width(mole);
-    if !open {
-        if side == CLOSED {
-            return None;
-        }
-        SIDE.store(CLOSED, Ordering::SeqCst);
-        let x = if side == LEFT { position.x + width } else { position.x };
-        let _ = mole.set_size(LogicalSize::new(MOLE_SIZE.0, MOLE_SIZE.1));
-        let _ = mole.set_position(PhysicalPosition::new(x, position.y));
-        return None;
+/// 마우스가 두더지 위이거나, 카드가 떠 있고 카드 자리 위인가.
+fn over_hit_area(mole: &WebviewWindow) -> bool {
+    let (Ok(cursor), Ok(position), Ok(size), Some((mole_left, mole_right))) =
+        (mole.cursor_position(), mole.outer_position(), mole.outer_size(), mole_span(mole))
+    else {
+        return true;
+    };
+    let (x, y) = (cursor.x.round() as i32, cursor.y.round() as i32);
+    let inside_window = x >= position.x
+        && x < position.x + size.width as i32
+        && y >= position.y
+        && y < position.y + size.height as i32;
+    if !inside_window {
+        return false;
     }
-    if side != CLOSED {
-        return Some(if side == LEFT { "left" } else { "right" });
-    }
-    let left_edge = mole.current_monitor().ok().flatten().map(|m| m.work_area().position.x).unwrap_or(i32::MIN);
-    let grows_left = position.x - width >= left_edge;
-    SIDE.store(if grows_left { LEFT } else { RIGHT }, Ordering::SeqCst);
-    let _ = mole.set_size(LogicalSize::new(MOLE_SIZE.0 + CARD_WIDTH, MOLE_SIZE.1));
-    if grows_left {
-        let _ = mole.set_position(PhysicalPosition::new(position.x - width, position.y));
-    }
-    Some(if grows_left { "left" } else { "right" })
+    let over_mole = x >= mole_left && x < mole_right;
+    over_mole || CARD_OPEN.load(Ordering::SeqCst)
 }

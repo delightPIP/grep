@@ -10,11 +10,11 @@
       html, body { margin: 0; height: 100%; overflow: hidden; background: transparent !important; }
       .gt-desktop-mole { position: fixed; inset: 0; display: flex; flex-direction: row; align-items: flex-end; justify-content: flex-end; cursor: grab; }
       .gt-desktop-mole[data-card-side="right"] { flex-direction: row-reverse; }
-      /* 카드가 뜨는 자리(시안 D3 "옆에 로그 카드"). 카드가 뜰 때만 앱이 창을 이만큼 넓힌다(card.rs). */
+      /* 카드가 뜨는 자리(시안 D3 "옆에 로그 카드"). 창은 이 자리까지 고정이고, 빈 곳은 클릭이 지나간다(card.rs). */
       .gt-desktop-mole-card-slot { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 4px 8px; }
       .gt-desktop-mole[data-card-side="right"] .gt-desktop-mole-card-slot { justify-content: flex-start; }
       .gt-desktop-mole-card-slot:empty { display: none; }
-      /* 땅굴은 창 오른쪽(카드가 오른쪽이면 왼쪽)에 붙는다. 평소 창은 땅굴만큼이다. */
+      /* 땅굴은 창 오른쪽(카드가 오른쪽이면 왼쪽)에 붙는다. */
       .gt-desktop-mole-burrow { width: 120px; flex-shrink: 0; margin: 0 5px 4px; }
       .gt-desktop-mole-card {
         display: flex; flex-direction: column; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 6px 10px;

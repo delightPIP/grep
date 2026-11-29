@@ -18,6 +18,7 @@ pub fn restore_and_track(app: &AppHandle, mole: &WebviewWindow) {
     // 기억한 자리도 한 번 붙인다. 창 크기가 바뀐 예전 판(200×170)의 자리도 가장자리로 맞춰진다.
     let position = load(app).filter(|p| on_some_monitor(mole, *p)).map(|p| snap(mole, p)).unwrap_or_else(|| default_position(mole));
     let _ = mole.set_position(position);
+    crate::card::update_side(app, mole);
 
     let moves = Arc::new(AtomicU64::new(0));
     let handle = app.clone();
@@ -35,10 +36,6 @@ pub fn restore_and_track(app: &AppHandle, mole: &WebviewWindow) {
             if moves.load(Ordering::SeqCst) != ticket {
                 return;
             }
-            // 카드가 열려 창을 넓힌 동안의 자리는 두더지 자리가 아니다. 닫혀 돌아온 뒤에 붙이고 저장한다.
-            if crate::card::is_open() {
-                return;
-            }
             let Ok(current) = window.outer_position() else { return };
             let snapped = snap(&window, current);
             if snapped != current {
@@ -46,6 +43,8 @@ pub fn restore_and_track(app: &AppHandle, mole: &WebviewWindow) {
                 let _ = window.set_position(snapped);
             }
             save(&handle, snapped);
+            // 왼쪽 가장자리에 붙었으면 카드를 두더지 오른쪽에 둔다.
+            crate::card::update_side(&handle, &window);
         });
     });
 }

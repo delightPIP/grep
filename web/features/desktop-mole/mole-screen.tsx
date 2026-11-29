@@ -185,7 +185,7 @@ export function MoleScreen({
     return () => stops.forEach((stop) => stop());
   }, [desktop, lookupLink]);
 
-  // 평소 창은 두더지만큼이다. 카드가 뜨고 닫힐 때 앱이 창을 옆으로 넓히고 줄인다(DSK-001 값).
+  // 창은 두더지 + 카드 자리 크기로 고정이다. 카드가 떠 있는 동안만 앱이 카드 자리에서도 클릭을 받는다(card.rs).
   useEffect(() => {
     desktop?.cardChanged(hasCard);
   }, [desktop, hasCard]);

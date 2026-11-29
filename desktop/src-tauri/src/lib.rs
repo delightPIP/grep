@@ -49,7 +49,7 @@ pub fn run() {
             let _ = mole.show();
             register_quick_shortcut(&handle);
             listen_open_quick(&handle);
-            card::listen(&handle, MOLE);
+            card::watch(&handle, MOLE);
             build_tray(&handle, settings.clone())?;
             clipboard::watch(handle.clone(), settings);
             fullscreen::watch(handle.clone(), MOLE);
@@ -75,13 +75,13 @@ fn web_url() -> tauri::Url {
     raw.parse().unwrap_or_else(|_| WEB_URL.parse().expect("WEB_URL은 올바른 주소"))
 }
 
-/// 상주 두더지 창(DSK-001). 평소에는 두더지만큼(card::MOLE_SIZE), 카드가 뜨면 옆으로 넓힌다(card.rs). 웹의 `/mole.html`을 띄워 두더지 그림·동작을 웹과 한 벌로 쓰고,
+/// 상주 두더지 창(DSK-001). 두더지와 옆 카드 자리를 합친 크기로 고정하고, 빈 곳은 클릭이 지나가게 한다(card.rs). 웹의 `/mole.html`을 띄워 두더지 그림·동작을 웹과 한 벌로 쓰고,
 /// 빠른 창과 같은 출처라 로그인 세션도 같이 쓴다. 놓기는 웹 페이지가 브라우저 표준으로 받는다.
 fn build_mole(app: &AppHandle, web: &tauri::Url) -> tauri::Result<tauri::WebviewWindow> {
     let url = web.join("mole.html").expect("mole.html 주소");
     WebviewWindowBuilder::new(app, MOLE, WebviewUrl::External(url))
         .title("grep")
-        .inner_size(card::MOLE_SIZE.0, card::MOLE_SIZE.1)
+        .inner_size(card::WINDOW_SIZE.0, card::WINDOW_SIZE.1)
         .resizable(false)
         .decorations(false)
         .transparent(true)
