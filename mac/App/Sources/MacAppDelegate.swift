@@ -18,6 +18,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     private var launcher: MacAppLauncher?
     private var quickWindow: NSWindow?
     private var mole: MolePanel?
+    private var dropSaver: MacDropSaver?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let controller = MoleController(handler: self)
@@ -28,7 +29,19 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         quickWindow = makeQuickWindow(launcher: launcher)
         launcher.start()
 
-        let mole = MolePanel(controller: controller, settings: settings, onMolePressed: { [weak self] in self?.toggleQuick() })
+        let authService = launcher.authService
+        let dropSaver = MacDropSaver(
+            transport: launcher.httpTransport,
+            accessToken: { await authService.accessToken() },
+            uploader: URLSessionFileUploader()
+        )
+        self.dropSaver = dropSaver
+        let mole = MolePanel(
+            controller: controller,
+            settings: settings,
+            onMolePressed: { [weak self] in self?.toggleQuick() },
+            saveDropped: { await dropSaver.save($0) }
+        )
         self.mole = mole
         mole.show()
     }
@@ -81,9 +94,12 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension MacAppDelegate: MoleEffectHandler {
+    /// core에 이미 저장한 링크 찾기 API가 없어 늘 확인 못 함이다. 그래도 묻는다(COM-003 규칙 5).
     func lookUpLink(_ link: String) async -> MoleLinkLookup { .unknown }
 
-    func saveText(_ text: String) async -> MoleDropResult? { nil }
+    func saveText(_ text: String) async -> MoleDropResult? {
+        await dropSaver?.save([.text(text)])
+    }
 
     func openQuick() { showQuick() }
 }

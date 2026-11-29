@@ -16,22 +16,32 @@ public final class MolePanel {
     private let scene = MoleScene()
     private let panel: NSPanel
     private let onMolePressed: () -> Void
+    /// 놓은 것을 저장한다. 로그인 전이면 nil.
+    private let saveDropped: ([DroppedThing]) async -> MoleDropResult?
     private var hitTimer: Timer?
     private var settleTask: Task<Void, Never>?
     private var isHovering = false
     /// 숨긴 이유들. 하나라도 있으면 숨긴다(1시간 숨기기와 전체 화면 감지가 따로 센다).
     private var hideReasons: Set<String> = []
 
-    public init(controller: MoleController, settings: MoleSettings, onMolePressed: @escaping () -> Void) {
+    public init(
+        controller: MoleController,
+        settings: MoleSettings,
+        onMolePressed: @escaping () -> Void,
+        saveDropped: @escaping ([DroppedThing]) async -> MoleDropResult?
+    ) {
         self.controller = controller
         self.settings = settings
         self.onMolePressed = onMolePressed
+        self.saveDropped = saveDropped
         self.panel = Self.makePanel()
         panel.contentView = NSHostingView(rootView: MoleView(
             controller: controller,
             scene: scene,
             onMolePressed: { [weak self] in self?.molePressed() },
-            onMoleDragged: { [weak self] in self?.dragWindow() }
+            onMoleDragged: { [weak self] in self?.dragWindow() },
+            onDropTargeted: { [weak self] in self?.dropTargeted($0) },
+            onDrop: { [weak self] in self?.dropped($0) ?? false }
         ))
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.windowMoved() }
@@ -115,6 +125,33 @@ public final class MolePanel {
             areas: Self.workAreas(),
             cardWidth: MoleLayout.cardWidth
         )
+    }
+
+    // MARK: 놓기(DSK-002)
+
+    private func dropTargeted(_ isTargeted: Bool) {
+        controller.send(isTargeted ? .dragEntered : .dragLeft)
+        scene.play(isTargeted ? .dragover : .idle)
+    }
+
+    private func dropped(_ providers: [NSItemProvider]) -> Bool {
+        scene.play(.save)
+        controller.send(.dropSaving)
+        Task { [weak self] in
+            let things = await MoleDrop.things(from: providers)
+            guard let self else { return }
+            guard !things.isEmpty else {
+                // 읽을 수 있는 파일·링크·글이 없으면 `받지 않는 형식`(DSK-002).
+                let unreadable = MoleDropResult(
+                    saved: 0, already: 0, inTrash: 0, alreadyNumbers: [], failures: [.unsupportedFormat(fileExtension: "")]
+                )
+                controller.send(.dropFinished(unreadable))
+                return
+            }
+            let result = await saveDropped(things)
+            controller.send(result.map(MoleEvent.dropFinished) ?? .dropUnavailable)
+        }
+        return true
     }
 
     // MARK: 클릭 통과·마우스 올림

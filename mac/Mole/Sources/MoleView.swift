@@ -30,6 +30,8 @@ struct MoleView: View {
     let scene: MoleScene
     let onMolePressed: () -> Void
     let onMoleDragged: () -> Void
+    let onDropTargeted: (Bool) -> Void
+    let onDrop: ([NSItemProvider]) -> Bool
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -38,6 +40,7 @@ struct MoleView: View {
             if scene.side == .left { mole }
         }
         .frame(width: MoleLayout.windowSize.width, height: MoleLayout.height, alignment: .bottom)
+        .onDrop(of: MoleDrop.types, isTargeted: Binding(get: { false }, set: onDropTargeted), perform: onDrop)
         .onChange(of: controller.card?.id) { _, _ in
             // ✗ 카드가 뜨면 두더지가 놀란다(웹 mole-screen과 같다).
             if controller.card?.tone == .error { scene.play(.error) }
