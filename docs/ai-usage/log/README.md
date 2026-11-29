@@ -144,5 +144,6 @@
 | 141 | 2026-11-29 | [데스크톱 Rust 테스트와 정책 합격 기준 검사를 CI에](141-desktop-ci-and-policy-acceptance.md) |
 | 142 | 2026-11-29 | [두더지 판단을 core Desktop 피처로 옮기기](142-desktop-mole-logic-in-core.md) |
 | 143 | 2026-11-29 | [맥 데스크톱 앱을 Swift 네이티브로 만들기](143-mac-desktop-app.md) |
+| 147 | 2026-11-30 | [발표 준비 인수인계 문서를 지금 상태로 고치기](147-presentation-handoff-refresh.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
