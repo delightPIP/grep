@@ -48,6 +48,16 @@ class TerminalFeatureLineDecoderTest {
     }
 
     @Test
+    fun 가져오기를쳤을때_디코드하면_앱은웹데스크톱안내한줄이고칩이없는지() {
+        // given & when
+        val result = entries("""{"kind":"importPrompt"}""")
+
+        // then
+        assertEquals(listOf("가져오기는 웹·데스크톱에서 (북마크 파일을 끌어다 놓기)"), texts(result))
+        assertEquals(1, result.size)
+    }
+
+    @Test
     fun 여러건버리기확인줄일때_디코드하면_경고와실행낱말칩이나오는지() {
         // given & when
         val result = entries("""{"kind":"dropConfirm","total":3}""")

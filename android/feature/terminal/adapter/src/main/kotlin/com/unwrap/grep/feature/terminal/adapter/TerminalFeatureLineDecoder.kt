@@ -120,7 +120,8 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>, limits
             )
         }
         // commands 6절 북마크 가져오기
-        "importPrompt" -> listOf(info("북마크 파일을 끌어다 놓기 (브라우저에서 내보낸 HTML, 한 번에 ${limits.importMax}건)"))
+        // MOB-002 규칙 8: 앱에는 북마크 파일을 받을 길이 없어 안내 한 줄만 보이고 가져오기 칩은 두지 않는다(iOS #297과 같다).
+        "importPrompt" -> listOf(info("가져오기는 웹·데스크톱에서 (북마크 파일을 끌어다 놓기)"))
         "importProgress" -> listOf(
             info("가져오는 중  ${line.optInt("done")} / ${line.optInt("total")}건"),
             PlainLine("  다른 명령을 쳐도 계속됨", dim = true),
