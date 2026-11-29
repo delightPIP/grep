@@ -10,6 +10,8 @@ public struct ArchiveState: Equatable, Sendable {
     /// 찾아둔 검색. 0건은 숨긴다(ARC-012).
     public let savedSearches: [SavedSearchEntry]
     public let filter: ArchiveFilter
+    /// [filter]와 함께 거는 날짜(터미널 시점 F22 낱말, #278). nil이면 날짜로 거르지 않는다.
+    public let period: String?
     public let items: [ItemSummary]
     public let hasMore: Bool
     public let status: ArchiveStatus
@@ -19,6 +21,7 @@ public struct ArchiveState: Equatable, Sendable {
         bundles: [BundleEntry] = [],
         savedSearches: [SavedSearchEntry] = [],
         filter: ArchiveFilter = .all,
+        period: String? = nil,
         items: [ItemSummary] = [],
         hasMore: Bool = false,
         status: ArchiveStatus = .idle
@@ -27,6 +30,7 @@ public struct ArchiveState: Equatable, Sendable {
         self.bundles = bundles
         self.savedSearches = savedSearches
         self.filter = filter
+        self.period = period
         self.items = items
         self.hasMore = hasMore
         self.status = status

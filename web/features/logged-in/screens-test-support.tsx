@@ -84,6 +84,7 @@ export function renderView(state: Partial<LoggedInViewProps> = {}) {
     onFilesDrop: vi.fn(),
     onArchiveOpen: vi.fn(),
     onArchiveSelect: vi.fn(),
+    onArchivePeriod: vi.fn(),
     onArchiveMore: vi.fn(),
     onSettingsOpen: vi.fn(),
     onThemeChange: vi.fn(),

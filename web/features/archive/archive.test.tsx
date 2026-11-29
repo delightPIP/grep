@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TerminalLine } from "../../support/view-state";
 import { DEFAULT_WIDTH, setWidth, detail, ARCHIVE, renderView, navItem, current } from "../logged-in/screens-test-support";
 import type { LoggedInViewProps } from "../logged-in/view";
@@ -46,7 +46,48 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(within(region).queryByRole("button", { name: /없는것/ })).toBeNull();
     expect(within(region).getByRole("button", { name: "직접 넣음 1건" })).toBeTruthy();
     expect(within(region).getByRole("button", { name: "#결제 2건" })).toBeTruthy();
-    expect(within(region).getByRole("button", { name: "오늘 3건" })).toBeTruthy();
+    expect(within(region).getByRole("button", { name: "오늘" })).toBeTruthy();
+  });
+
+  it("날짜_구역을_보면_터미널_시점_낱말을_건수_없는_칩으로_차례로_보이는지", () => {
+    // given: #278 날짜를 잘게. 낱말은 터미널 `찾기`·`최근`의 시점(F22)과 같다. 2026-11-29 기준이면 지지난 두 달은 9월·8월
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 10, 29, 12));
+    openArchive({ archive: { ...ARCHIVE, groups: [...ARCHIVE.groups, { group: "date", value: "week", count: 4 }] } });
+    vi.useRealTimers();
+
+    // when
+    const dates = within(screen.getByRole("group", { name: "날짜" })).getAllByRole("button").map((button) => button.textContent);
+
+    // then
+    expect(dates).toEqual(["오늘", "어제", "이번주", "지난주", "이번달", "지난달", "9월", "8월"]);
+  });
+
+  it("날짜를_눌렀을때_알림을_보면_그_날짜로_archivePeriod하고_걸린_날짜를_다시_누르면_푸는지", () => {
+    // given
+    const { onArchivePeriod, rerender } = openArchive();
+
+    // when
+    fireEvent.click(screen.getByRole("button", { name: "지난주" }));
+    rerender({ archive: { ...ARCHIVE, period: "지난주" } });
+    fireEvent.click(screen.getByRole("button", { name: "지난주" }));
+
+    // then
+    expect(onArchivePeriod).toHaveBeenNthCalledWith(1, "지난주");
+    expect(onArchivePeriod).toHaveBeenNthCalledWith(2, null);
+  });
+
+  it("형식과_날짜가_함께_걸렸을때_화면을_보면_목록_머리에_둘을_함께_보이고_둘_다_골라진_것으로_보이는지", () => {
+    // given: #278 겹쳐 거르기
+    openArchive({ archive: { ...ARCHIVE, filter: { kind: "auto", group: "format", value: "link" }, period: "지난주" } }, 1200);
+
+    // when
+    const region = screen.getByRole("region", { name: "보관함" });
+
+    // then
+    expect(region.textContent).toContain("형식 · 링크 · 지난주");
+    expect(screen.getByRole("button", { name: "지난주" }).getAttribute("aria-current")).toBe("true");
+    expect(screen.getByRole("button", { name: "링크 5건" }).getAttribute("aria-current")).toBe("true");
   });
 
   it("구역을_눌렀을때_알림을_보면_그_필터로_archiveSelect하는지", () => {

@@ -19,6 +19,8 @@ export type LoggedInViewProps = Omit<TerminalScreenProps, "selection"> &
      */
     onArchiveOpen?: () => void;
     onArchiveSelect?: (filter: ArchiveFilter) => void;
+    /** 보관함 날짜를 골랐다. 걸린 날짜를 다시 누르면 null(계약 `archivePeriod`, #278). */
+    onArchivePeriod?: (period: string | null) => void;
     onArchiveMore?: () => void;
     onSettingsOpen?: () => void;
     /** COM-012 고른 테마. 없으면 시스템 따름. 저장은 `support/theme-store.ts`(M). */
@@ -53,6 +55,7 @@ export function LoggedInView(props: LoggedInViewProps) {
     onInputChange,
     onArchiveOpen,
     onArchiveSelect,
+    onArchivePeriod,
     onArchiveMore,
     onSettingsOpen,
     onThemeChange,
@@ -80,6 +83,11 @@ export function LoggedInView(props: LoggedInViewProps) {
     onArchiveSelect?.(filter);
   }
 
+  function selectPeriod(period: string | null) {
+    show("archive");
+    onArchivePeriod?.(period);
+  }
+
   // 다른 화면에서 실행한 명령이 치던 글을 지우지 않게 되돌린다(COM-011 규칙 5).
   function run(command: string) {
     onSubmit(command);
@@ -105,7 +113,7 @@ export function LoggedInView(props: LoggedInViewProps) {
       layout={layout}
       current={tab}
       onSelect={select}
-      archiveSections={<ArchiveSections archive={archive} onSelect={selectFilter} />}
+      archiveSections={<ArchiveSections archive={archive} onSelect={selectFilter} onPeriod={selectPeriod} />}
     />
   );
 
@@ -131,6 +139,7 @@ export function LoggedInView(props: LoggedInViewProps) {
               onRun={run}
               onInsert={insertInTerminal}
               onSelect={selectFilter}
+              onPeriod={selectPeriod}
               onMore={() => onArchiveMore?.()}
             />
           </div>

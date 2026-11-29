@@ -23,6 +23,7 @@ extension ArchiveState {
             "bundles": bundles.viewJSON,
             "savedSearches": savedSearches.viewJSON,
             "filter": filter.viewJSON,
+            "period": period.map(ViewJSON.string) ?? .null,
             "items": items.viewJSON,
             "hasMore": .bool(hasMore),
             "status": .string(status.rawValue),

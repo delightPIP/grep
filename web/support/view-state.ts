@@ -315,6 +315,8 @@ export type ArchiveState = {
   /** 0건은 숨긴다(ARC-012) */
   savedSearches: SavedSearchEntry[];
   filter: ArchiveFilter;
+  /** filter와 함께 거는 날짜(터미널 시점 F22 낱말: `오늘`·`지난주`·`10월` 등). 없거나 null이면 날짜로 거르지 않는다(#278, 통합 승인) */
+  period?: string | null;
   items: ItemSummary[];
   hasMore: boolean;
   status: "idle" | "loading" | "error";

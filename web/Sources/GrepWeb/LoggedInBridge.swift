@@ -80,6 +80,11 @@ import JavaScriptKit
         MainActor.assumeIsolated { sendArchive(.select(filter)) }
     }
 
+    /// 보관함 날짜(터미널 시점 낱말). nil이면 날짜를 푼다(#278).
+    @JS func archivePeriod(label: String?) {
+        MainActor.assumeIsolated { sendArchive(.selectPeriod(label)) }
+    }
+
     @JS func archiveMore() {
         MainActor.assumeIsolated { sendArchive(.more) }
     }

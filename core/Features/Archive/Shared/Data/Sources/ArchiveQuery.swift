@@ -23,6 +23,15 @@ enum ArchiveQuery {
     static let periodValues = ["today": "today", "thisWeek": "week", "thisMonth": "month", "earlier": "earlier"]
     private static let formatValues: Set = ["link", "text", "image", "file"]
 
+    /// [period](터미널 시점 F22 낱말)는 목록 요청에 `from`·`to`로 덧붙인다(#278). 묶음·저장한 찾기에는 걸지 않는다.
+    /// 모르는 값이나 날짜 낱말이면 nil.
+    static func request(for filter: ArchiveFilter, period: String?, now: Date, timeZone: TimeZone) -> ArchiveRequest? {
+        guard let base = request(for: filter, now: now, timeZone: timeZone) else { return nil }
+        guard let period else { return base }
+        guard case .items(let conditions) = base, let range = PeriodParser.parse(period, now: now) else { return nil }
+        return .items(conditions: conditions + ["from=\(encoded(range.from))", "to=\(encoded(range.to))"])
+    }
+
     /// 모르는 값이면 nil.
     static func request(for filter: ArchiveFilter, now: Date, timeZone: TimeZone) -> ArchiveRequest? {
         switch filter {

@@ -16,11 +16,27 @@ const DATE_LABEL: Record<string, string> = { today: "오늘", week: "이번 주"
 const GROUP_TITLE: Record<AutoGroup, string> = { format: "형식", source: "출처", date: "날짜", tag: "태그 (AI 추정)" };
 const GROUP_ORDER: readonly AutoGroup[] = ["format", "source", "date", "tag"];
 
+/**
+ * 보관함 날짜 낱말(#278). 터미널 `찾기`·`최근`의 시점(F22)과 같은 말이고, 코어가 같은 해석기로 구간을 만든다.
+ * 지난달보다 오래된 것은 그 앞 두 달을 `N월`로 보인다.
+ */
+export function periodChoices(now: Date = new Date()): string[] {
+  const month = (back: number) => `${((now.getMonth() - back + 12) % 12) + 1}월`;
+  return ["오늘", "어제", "이번주", "지난주", "이번달", "지난달", month(2), month(3)];
+}
+
 export function autoGroupLabel({ group, value }: Pick<AutoGroupEntry, "group" | "value">): string {
   if (group === "format") return FORMAT_LABEL[value] ?? value;
   if (group === "date") return DATE_LABEL[value] ?? value;
   if (group === "source") return value === "direct" ? "직접 넣음" : value;
   return `#${value}`;
+}
+
+/** 목록 머리 이름. 날짜가 걸려 있으면 뒤에 붙인다(#278). */
+function archiveTitle(filter: ArchiveFilter, period: string | null | undefined): string {
+  const base = filterTitle(filter);
+  if (!period) return base;
+  return filter.kind === "all" ? period : `${base} · ${period}`;
 }
 
 /** 목록 머리 이름. shortcut: `전체`는 정책에 문구가 없어 AI 제안이다. PO 확인 때 바꾼다. */
@@ -73,13 +89,43 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-type SectionsProps = { archive: ArchiveState | null | undefined; onSelect: (filter: ArchiveFilter) => void };
+type SectionsProps = {
+  archive: ArchiveState | null | undefined;
+  onSelect: (filter: ArchiveFilter) => void;
+  /** 날짜를 골랐다. 걸린 날짜를 다시 누르면 null(#278). */
+  onPeriod?: (period: string | null) => void;
+};
+
+/**
+ * 날짜 칩 줄(#278). 날짜는 건수로 고르는 묶음이 아니라 다른 조건에 덧붙이는 범위라 건수 없이 가로로 감긴다.
+ * 형식·출처·태그와 함께 걸리므로 `aria-current`가 따로 선다. 걸린 날짜를 다시 누르면 푼다.
+ */
+function PeriodChips({ current, onPeriod }: { current: string | null | undefined; onPeriod?: (period: string | null) => void }) {
+  return (
+    <div className="gt-section" role="group" aria-label="날짜">
+      <div className="gt-section-title">날짜</div>
+      <div className="gt-period-chips">
+        {periodChoices().map((label) => (
+          <button
+            key={label}
+            type="button"
+            className="gt-period-chip"
+            aria-current={current === label ? "true" : undefined}
+            onClick={() => onPeriod?.(current === label ? null : label)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 /**
  * ARC-007 보관함 구역. 차례는 묶음 → 저장한 찾기 → 형식·출처·날짜·태그.
  * 묶음은 0건도 보이고(ARC-003 규칙 9), 0건 저장한 찾기는 숨긴다(ARC-012). 0건 자동 묶음은 서버가 뺀다.
  */
-export function ArchiveSections({ archive, onSelect }: SectionsProps) {
+export function ArchiveSections({ archive, onSelect, onPeriod }: SectionsProps) {
   if (!archive) return null;
   const current = archive.filter;
   const savedSearches = archive.savedSearches.filter((entry) => entry.count > 0);
@@ -115,6 +161,8 @@ export function ArchiveSections({ archive, onSelect }: SectionsProps) {
         </Section>
       )}
       {GROUP_ORDER.map((group) => {
+        // 날짜는 서버 날짜 묶음 대신 터미널 시점 낱말로 고르고, 형식·출처·태그와 함께 건다(#278).
+        if (group === "date") return <PeriodChips key={group} current={archive.period} onPeriod={onPeriod} />;
         const entries = archive.groups.filter((entry) => entry.group === group && entry.count > 0);
         if (entries.length === 0) return null;
         return (
@@ -211,10 +259,11 @@ export type ArchiveScreenProps = {
   /** 명령을 터미널 입력줄에 찍고 터미널로 옮긴다(자세히 보기의 동작, ARC-011 규칙 10). */
   onInsert: (command: string) => void;
   onSelect: (filter: ArchiveFilter) => void;
+  onPeriod?: (period: string | null) => void;
   onMore: () => void;
 };
 
-export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInsert, onSelect, onMore }: ArchiveScreenProps) {
+export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInsert, onSelect, onPeriod, onMore }: ArchiveScreenProps) {
   const [opened, setOpened] = useState<number | null>(null);
   const selected = new Set(selection.map((ref) => ref.number));
   // 목록: 제목은 `열기 N`으로 열고, 번호는 `고르기 N`을 바로 실행한다(ARC-011 규칙 4). 입력줄이 없는 화면이라 찍지 않고 실행한다.
@@ -247,10 +296,10 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
   return (
     <div className={isWide ? "gt-archive gt-archive-wide" : "gt-archive"}>
       <section className="gt-archive-list" aria-label="보관함">
-        {!isWide && <ArchiveSections archive={archive} onSelect={onSelect} />}
+        {!isWide && <ArchiveSections archive={archive} onSelect={onSelect} onPeriod={onPeriod} />}
         {archive ? (
           <>
-            <div className="gt-archive-title">{filterTitle(archive.filter)}</div>
+            <div className="gt-archive-title">{archiveTitle(archive.filter, archive.period)}</div>
             <ChipContext.Provider value={listChips}>
               {archive.items.map((item) => (
                 <ListRow key={item.number} item={item} />

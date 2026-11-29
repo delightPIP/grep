@@ -39,7 +39,8 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
     func handle(_ action: ArchiveViewAction) {
         switch action {
         case .open: reload(filter: state?.filter ?? .all)
-        case .select(let filter): select(filter)
+        case .select(let filter): select(filter, period: Self.periodKept(state?.period, with: filter))
+        case .selectPeriod(let period): select(Self.filterKept(state?.filter ?? .all, with: period), period: period)
         case .more: loadMore()
         }
     }
@@ -54,12 +55,30 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
     // MARK: 받기
 
     /// 거를 것을 골랐다. 보던 목록을 비우고 그 조건의 첫 쪽을 받는다. 옆 목록(묶음 등)은 그대로 둔다.
-    private func select(_ filter: ArchiveFilter) {
+    private func select(_ filter: ArchiveFilter, period: String?) {
         let load = beginLoad()
-        update((state ?? ArchiveState()).with(filter: filter, items: [], hasMore: false, status: .loading))
+        update((state ?? ArchiveState()).with(filter: filter, period: .some(period), items: [], hasMore: false, status: .loading))
         startTask { [weak self] in
-            await self?.fetchPage(filter: filter, cursor: nil, load: load)
+            await self?.fetchPage(filter: filter, period: period, cursor: nil, load: load)
         }
+    }
+
+    /// 날짜와 함께 걸 수 있는 것은 전체와 형식·출처·태그다(#278). 묶음·저장한 찾기·옛 날짜 묶음을 고르면 날짜를 푼다.
+    private static func canCombine(_ filter: ArchiveFilter) -> Bool {
+        switch filter {
+        case .all: true
+        case .auto(let group, _): group != .date
+        case .bundle, .savedSearch: false
+        }
+    }
+
+    private static func periodKept(_ period: String?, with filter: ArchiveFilter) -> String? {
+        canCombine(filter) ? period : nil
+    }
+
+    /// 날짜를 고를 때 함께 걸 수 없는 것을 보던 중이면 전체로 돌아간다.
+    private static func filterKept(_ filter: ArchiveFilter, with period: String?) -> ArchiveFilter {
+        period == nil || canCombine(filter) ? filter : .all
     }
 
     /// `더 보기`. 실패하면 보던 목록을 두고 오류로 둔다. 다시 누르면 같은 커서로 다시 묻는다.
@@ -68,7 +87,7 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
         let load = beginLoad()
         update(state.with(status: .loading))
         startTask { [weak self] in
-            await self?.fetchPage(filter: state.filter, cursor: cursor, load: load)
+            await self?.fetchPage(filter: state.filter, period: state.period, cursor: cursor, load: load)
         }
     }
 
@@ -77,7 +96,7 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
         update((state ?? ArchiveState()).with(filter: filter, status: .loading))
         startTask { [weak self] in
             guard let self else { return }
-            guard await fetchPage(filter: filter, cursor: nil, load: load) else { return }
+            guard await fetchPage(filter: filter, period: self.state?.period, cursor: nil, load: load) else { return }
             await fetchSides(load: load)
         }
     }
@@ -89,8 +108,8 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
 
     /// 한 쪽을 받아 그린다. 늦게 왔거나 실패·만료면 false.
     @discardableResult
-    private func fetchPage(filter: ArchiveFilter, cursor: String?, load: Int) async -> Bool {
-        let outcome = await repository.page(filter: filter, cursor: cursor)
+    private func fetchPage(filter: ArchiveFilter, period: String?, cursor: String?, load: Int) async -> Bool {
+        let outcome = await repository.page(filter: filter, period: period, cursor: cursor)
         guard !Task.isCancelled, load == self.load, let state else { return false }
         switch outcome {
         case .success(let page):

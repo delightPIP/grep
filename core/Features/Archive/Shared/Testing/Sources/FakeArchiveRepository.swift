@@ -8,14 +8,14 @@ public final class FakeArchiveRepository: ArchiveRepository {
     public var groupsOutcome: FetchOutcome<[AutoGroupEntry]> = .success([])
     public var bundlesOutcome: FetchOutcome<[BundleEntry]> = .success([])
     public var savedSearchesOutcome: FetchOutcome<[SavedSearchEntry]> = .success([])
-    /// 받은 `page` 요청(거르기, 커서), 차례대로.
-    public private(set) var pageRequests: [(filter: ArchiveFilter, cursor: String?)] = []
+    /// 받은 `page` 요청(거르기, 날짜, 커서), 차례대로.
+    public private(set) var pageRequests: [(filter: ArchiveFilter, period: String?, cursor: String?)] = []
     public private(set) var sideRequestCount = 0
 
     public init() {}
 
-    public func page(filter: ArchiveFilter, cursor: String?) async -> FetchOutcome<ArchivePage> {
-        pageRequests.append((filter, cursor))
+    public func page(filter: ArchiveFilter, period: String?, cursor: String?) async -> FetchOutcome<ArchivePage> {
+        pageRequests.append((filter, period, cursor))
         return pageOutcome
     }
 

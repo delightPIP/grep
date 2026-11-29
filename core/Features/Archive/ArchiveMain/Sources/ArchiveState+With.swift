@@ -8,6 +8,7 @@ extension ArchiveState {
         bundles: [BundleEntry]? = nil,
         savedSearches: [SavedSearchEntry]? = nil,
         filter: ArchiveFilter? = nil,
+        period: String?? = nil,
         items: [ItemSummary]? = nil,
         hasMore: Bool? = nil,
         status: ArchiveStatus? = nil
@@ -17,6 +18,7 @@ extension ArchiveState {
             bundles: bundles ?? self.bundles,
             savedSearches: savedSearches ?? self.savedSearches,
             filter: filter ?? self.filter,
+            period: period ?? self.period,
             items: items ?? self.items,
             hasMore: hasMore ?? self.hasMore,
             status: status ?? self.status

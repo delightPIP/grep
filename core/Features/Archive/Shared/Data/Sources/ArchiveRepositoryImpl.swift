@@ -15,8 +15,10 @@ public final class ArchiveRepositoryImpl: ArchiveRepository {
         self.deviceTime = deviceTime
     }
 
-    public func page(filter: ArchiveFilter, cursor: String?) async -> FetchOutcome<ArchivePage> {
-        guard let request = ArchiveQuery.request(for: filter, now: deviceTime.now(), timeZone: deviceTime.timeZone) else {
+    public func page(filter: ArchiveFilter, period: String?, cursor: String?) async -> FetchOutcome<ArchivePage> {
+        guard let request = ArchiveQuery.request(
+            for: filter, period: period, now: deviceTime.now(), timeZone: deviceTime.timeZone
+        ) else {
             return .failed
         }
         return await withToken { [httpTransport] token in

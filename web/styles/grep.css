@@ -214,6 +214,11 @@ html, body, #root, #app { height: 100%; }
 .gt-section-entry:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .gt-section-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gt-section-count { color: var(--ink-muted); }
+/* 보관함 날짜 칩 줄(#278). 가로로 감기고 건수는 없다. */
+.gt-period-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: var(--space-1) var(--space-2) 0; }
+.gt-period-chip { min-height: 28px; padding: 0 var(--space-2); font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
+.gt-period-chip[aria-current="true"] { background: var(--chip); color: var(--command); border-color: var(--command); }
+.gt-period-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* 좁은 폭: 구역은 목록 위에 줄지어 */
 .gt-archive-list > .gt-sections { margin: 0 0 var(--space-4); }
 .gt-archive-list > .gt-sections .gt-section-list { display: flex; flex-wrap: wrap; gap: var(--space-1); }

@@ -5,6 +5,7 @@ import Foundation
 #endif
 import ArchiveDomain
 import GrepCore
+import GrepData
 import Testing
 
 @testable import ArchiveData
@@ -73,6 +74,40 @@ struct ArchiveQueryTests {
     func 모르는값일때_요청으로바꾸면_nil인지(filter: ArchiveFilter) {
         // given, when
         let built = request(filter)
+
+        // then
+        #expect(built == nil)
+    }
+
+    // MARK: 날짜와 함께 거르기(#278)
+
+    private func period(_ label: String) -> [String] {
+        let period = PeriodParser.parse(label, now: Self.now)!
+        return ["from=\(BrowseAPI.percentEncoded(period.from))", "to=\(BrowseAPI.percentEncoded(period.to))"]
+    }
+
+    @Test func 형식과날짜를함께골랐을때_요청으로바꾸면_형식과터미널시점과같은구간을함께보내는지() {
+        // given: `지난주` + `이미지`(#278). 날짜 낱말은 터미널 시점(F22)과 같다
+        let filter = ArchiveFilter.auto(group: .format, value: "image")
+
+        // when
+        let built = ArchiveQuery.request(for: filter, period: "지난주", now: Self.now, timeZone: Self.seoul)
+
+        // then
+        #expect(built == .items(conditions: ["kind=image"] + period("지난주")))
+    }
+
+    @Test func 전체에날짜만골랐을때_요청으로바꾸면_날짜구간만보내는지() {
+        // given, when
+        let built = ArchiveQuery.request(for: .all, period: "10월", now: Self.now, timeZone: Self.seoul)
+
+        // then
+        #expect(built == .items(conditions: period("10월")))
+    }
+
+    @Test func 모르는날짜낱말이면_요청으로바꾸면_nil인지() {
+        // given, when
+        let built = ArchiveQuery.request(for: .all, period: "언젠가", now: Self.now, timeZone: Self.seoul)
 
         // then
         #expect(built == nil)

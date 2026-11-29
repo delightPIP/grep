@@ -72,6 +72,7 @@ export class LoggedInAdapter implements LoggedInViewBridge {
         onSamplesRequest={() => handle.samplesRequested()}
         onArchiveOpen={() => handle.archiveOpen()}
         onArchiveSelect={(filter) => handle.archiveSelect(...flattenArchiveFilter(filter))}
+        onArchivePeriod={(period) => handle.archivePeriod(period)}
         onArchiveMore={() => handle.archiveMore()}
         onSettingsOpen={() => handle.settingsOpen()}
         theme={this.#theme}

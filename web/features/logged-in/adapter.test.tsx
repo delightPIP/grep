@@ -50,6 +50,7 @@ function mountAdapter(
     archiveOpen: vi.fn(),
     archiveSelect: vi.fn(),
     archiveMore: vi.fn(),
+    archivePeriod: vi.fn(),
     settingsOpen: vi.fn(),
     release: vi.fn(),
   } satisfies LoggedInScreenHandle;

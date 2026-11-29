@@ -384,6 +384,9 @@ final class ExampleArchiveFeed {
             respond(loading: state(status: .loading), reset: true)
         case .more:
             respond(loading: state(hasMore: true, status: .loading), reset: false)
+        case .selectPeriod:
+            // 예제는 날짜로 거르지 않는다(#278). core 계약에 맞춰 첫 쪽만 다시 보인다.
+            respond(loading: state(status: .loading), reset: true)
         }
     }
 

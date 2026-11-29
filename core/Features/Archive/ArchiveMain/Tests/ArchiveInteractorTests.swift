@@ -92,4 +92,73 @@ final class ArchiveInteractorTests: ArchiveDependency {
         // then
         #expect(repository.pageRequests.map(\.filter) == [.bundle(name: "pay"), .bundle(name: "pay")])
     }
+
+    // MARK: 날짜와 함께 거르기(#278)
+
+    @Test func 형식을고른뒤에_날짜를고르면_둘을함께걸어다시묻는지() async {
+        // given
+        _ = await attach()
+        await send(.select(.auto(group: .format, value: "image")))
+
+        // when
+        await send(.selectPeriod("지난주"))
+
+        // then
+        #expect(state?.filter == .auto(group: .format, value: "image"))
+        #expect(state?.period == "지난주")
+        #expect(repository.pageRequests.last?.filter == .auto(group: .format, value: "image"))
+        #expect(repository.pageRequests.last?.period == "지난주")
+    }
+
+    @Test func 날짜를건채로_형식을바꾸면_날짜는두고형식만바꾸는지() async {
+        // given
+        _ = await attach()
+        await send(.selectPeriod("이번달"))
+
+        // when
+        await send(.select(.auto(group: .source, value: "youtube.com")))
+
+        // then
+        #expect(state?.period == "이번달")
+        #expect(repository.pageRequests.last?.period == "이번달")
+    }
+
+    @Test func 날짜를건채로_묶음을고르면_날짜를푸는지() async {
+        // given: 묶음·저장한 찾기는 날짜와 함께 걸지 않는다
+        _ = await attach()
+        await send(.selectPeriod("지난주"))
+
+        // when
+        await send(.select(.bundle(name: "pay")))
+
+        // then
+        #expect(state?.period == nil)
+        #expect(repository.pageRequests.last?.period == nil)
+    }
+
+    @Test func 묶음을본채로_날짜를고르면_전체에날짜를거는지() async {
+        // given
+        _ = await attach()
+        await send(.select(.bundle(name: "pay")))
+
+        // when
+        await send(.selectPeriod("어제"))
+
+        // then
+        #expect(state?.filter == .all)
+        #expect(state?.period == "어제")
+    }
+
+    @Test func 날짜를건채로_날짜를다시고르면_날짜를푸는지() async {
+        // given
+        _ = await attach()
+        await send(.selectPeriod("지난주"))
+
+        // when
+        await send(.selectPeriod(nil))
+
+        // then
+        #expect(state?.period == nil)
+        #expect(repository.pageRequests.last?.period == nil)
+    }
 }
