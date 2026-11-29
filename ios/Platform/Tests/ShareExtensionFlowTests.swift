@@ -72,6 +72,18 @@ struct ShareExtensionFlowTests {
         #expect(outcome == .queued(count: 1))
     }
 
+    @Test func 대기열에넣을때_공유한계정을함께적는지() async {
+        // given
+        let saver = SaverStub(result: .retryLater)
+        let flow = ShareExtensionFlow(queue: queue, hasSession: { true }, ownerSubject: "user-a", saver: saver, detail: { saver.details[$0] })
+
+        // when
+        _ = await flow.run([.text("메모")])
+
+        // then
+        #expect(queue.pending().map(\.ownerSubject) == ["user-a"])
+    }
+
     @Test func 받은것이없으면_읽지못함인지() async {
         // given
         let saver = SaverStub(result: .done)

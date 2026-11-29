@@ -39,6 +39,8 @@ public final class CoreShareSaver: ShareSaving {
 
     public func save(_ entry: ShareQueueEntry) async -> ShareSaveResult {
         guard let token = await accessToken() else { return .sessionExpired }
+        // #267: 다른 계정이 넣은 칸은 이 계정으로 저장하지 않는다(COM-006).
+        if let owner = entry.ownerSubject, AccessTokenSubject.read(from: token) != owner { return .rejected }
         switch entry.payload {
         case .link(let url):
             return await save(.link(url: url), entry: entry, token: token)

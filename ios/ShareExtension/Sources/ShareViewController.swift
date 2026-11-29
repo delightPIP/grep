@@ -1,4 +1,5 @@
 import FeatureShareUI
+import GrepCore
 import GrepPlatform
 import SwiftUI
 import UIKit
@@ -34,7 +35,13 @@ final class ShareViewController: UIViewController {
             fileDirectory: queue.directory,
             uploader: transfer
         )
-        let flow = ShareExtensionFlow(queue: queue, hasSession: { token != nil }, saver: saver, detail: saver.detail(for:))
+        let flow = ShareExtensionFlow(
+            queue: queue,
+            hasSession: { token != nil },
+            ownerSubject: token.flatMap { AccessTokenSubject.read(from: $0) },
+            saver: saver,
+            detail: saver.detail(for:)
+        )
         show(ShareSheetState(await flow.run(inputs), inputs: inputs))
     }
 

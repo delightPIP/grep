@@ -1,5 +1,6 @@
 import Foundation
 import GrepCore
+import GrepCoreTesting
 @testable import GrepPlatform
 import Testing
 
@@ -108,6 +109,23 @@ struct CoreShareSaverTests {
         // then
         #expect(outcome == .retryLater)
         #expect(transport.requests.map(\.path) == ["/uploads"])
+    }
+}
+
+@MainActor
+struct CoreShareSaverOwnerTests {
+    @Test func 다른계정이넣은칸이면_보내지않고거절하는지() async {
+        // given
+        let transport = TransportStub(responses: [])
+        let saver = CoreShareSaver(transport: transport, accessToken: { fakeAccessToken(subject: "user-b") }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
+        let entry = ShareQueueEntry(payload: .link(url: "https://example.com/a"), ownerSubject: "user-a")
+
+        // when
+        let outcome = await saver.save(entry)
+
+        // then
+        #expect(outcome == .rejected)
+        #expect(transport.requests.isEmpty)
     }
 }
 

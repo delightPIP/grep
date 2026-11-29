@@ -155,7 +155,7 @@ final class AppLauncher {
 
     init() {
         let baseURL = AppLauncher.resolveBaseURL()
-        let authService = AppLauncher.resolveAuthService()
+        let authService = AppLauncher.guardShareQueue(AppLauncher.resolveAuthService())
         let httpTransport = URLSessionHTTPTransport(baseURL: baseURL)
         let platform = PlatformServices(
             authService: authService,
@@ -177,6 +177,12 @@ final class AppLauncher {
             await shareDrainer.drain()
             isDraining = false
         }
+    }
+
+    /// 계정이 바뀌면 공유 대기열을 지운다(#267). 앱 그룹 권한이 없으면 감싸지 않는다.
+    private static func guardShareQueue(_ authService: any AuthService) -> any AuthService {
+        guard let queue = FileShareQueue.appGroup() else { return authService }
+        return ShareAccountGuard(wrapping: authService, queue: queue)
     }
 
     private static func makeShareDrainer(baseURL: URL, authService: any AuthService) -> ShareQueueDrainer? {

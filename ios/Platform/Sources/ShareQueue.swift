@@ -20,10 +20,20 @@ public struct ShareQueueEntry: Codable, Equatable, Sendable, Identifiable {
     public let createdAt: Date
     /// 실패해 다시 시도한 횟수.
     public var attempts: Int
+    /// 공유한 계정(접근 토큰 `sub`, #267). 다른 계정으로 저장하지 않는다(COM-006). 예전 칸은 nil.
+    public let ownerSubject: String?
 
-    public init(payload: Payload, createdAt: Date = Date(), id: UUID = UUID(), idempotencyKey: UUID = UUID(), attempts: Int = 0) {
+    public init(
+        payload: Payload,
+        ownerSubject: String? = nil,
+        createdAt: Date = Date(),
+        id: UUID = UUID(),
+        idempotencyKey: UUID = UUID(),
+        attempts: Int = 0
+    ) {
         self.id = id
         self.payload = payload
+        self.ownerSubject = ownerSubject
         self.idempotencyKey = idempotencyKey
         self.createdAt = createdAt
         self.attempts = attempts
@@ -37,6 +47,8 @@ public protocol ShareQueue: AnyObject {
     func pending() -> [ShareQueueEntry]
     func remove(id: UUID) throws
     func recordFailure(id: UUID) throws
+    /// 칸과 받아 둔 파일을 모두 지운다(로그아웃·계정 바뀜, MOB-003 규칙 7).
+    func removeAll() throws
 }
 
 /// 폴더 하나에 `queue.json`과 복사한 파일을 두는 대기열. 앱과 확장이 같은 앱 그룹 폴더를 쓴다.
@@ -79,6 +91,11 @@ public final class FileShareQueue: ShareQueue {
             next.attempts += 1
             return next
         })
+    }
+
+    public func removeAll() throws {
+        guard FileManager.default.fileExists(atPath: directory.path) else { return }
+        try FileManager.default.removeItem(at: directory)
     }
 
     /// 받은 파일 바이트를 대기열 폴더에 복사하고 파일 칸을 만든다.

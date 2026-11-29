@@ -88,6 +88,7 @@ let platformTestsTarget: Target = .target(
     dependencies: [
         .target(name: "GrepPlatform"),
         .package(product: "GrepCore"),
+        .package(product: "GrepCoreTesting"),
     ],
     settings: swiftSettings
 )
@@ -220,6 +221,7 @@ let shareExtensionTarget: Target = .target(
     dependencies: [
         .target(name: "FeatureShareUI"),
         .target(name: "GrepPlatform"),
+        .package(product: "GrepCore"),
     ],
     settings: .settings(
         base: ["SWIFT_VERSION": "6.0"],

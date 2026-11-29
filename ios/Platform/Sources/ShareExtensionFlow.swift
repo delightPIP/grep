@@ -35,6 +35,7 @@ public enum ShareFlowOutcome: Equatable, Sendable {
 public final class ShareExtensionFlow {
     private let queue: FileShareQueue
     private let hasSession: @MainActor () -> Bool
+    private let ownerSubject: String?
     private let saver: any ShareSaving
     private let detail: @MainActor (UUID) -> ShareSavedItem?
     private let waitLimit: Duration
@@ -44,12 +45,14 @@ public final class ShareExtensionFlow {
     public init(
         queue: FileShareQueue,
         hasSession: @escaping @MainActor () -> Bool,
+        ownerSubject: String? = nil,
         saver: any ShareSaving,
         detail: @escaping @MainActor (UUID) -> ShareSavedItem?,
         waitLimit: Duration = .seconds(5)
     ) {
         self.queue = queue
         self.hasSession = hasSession
+        self.ownerSubject = ownerSubject
         self.saver = saver
         self.detail = detail
         self.waitLimit = waitLimit
@@ -86,7 +89,7 @@ public final class ShareExtensionFlow {
 
     private func enqueue(_ inputs: [ShareInput]) throws -> [UUID] {
         try inputs.map { input in
-            let entry = ShareQueueEntry(payload: try payload(of: input))
+            let entry = ShareQueueEntry(payload: try payload(of: input), ownerSubject: ownerSubject)
             try queue.enqueue(entry)
             return entry.id
         }
