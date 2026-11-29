@@ -36,6 +36,17 @@ public enum MolePlacement {
         return area.maxX - moleFrame.maxX < cardWidth ? .left : .right
     }
 
+    /// 빠른 창을 두더지 바로 위, 오른쪽 끝을 맞춰 띄운다(DSK-003 규칙 2, Windows `place_quick_above_mole`).
+    /// 작업 영역 밖으로 나가면 안으로 넣는다.
+    public static func quickOrigin(moleFrame: CGRect, quickSize: CGSize, areas: [CGRect], gap: CGFloat) -> CGPoint {
+        let wanted = CGPoint(x: moleFrame.maxX - quickSize.width, y: moleFrame.maxY + gap)
+        let center = CGPoint(x: moleFrame.midX, y: moleFrame.midY)
+        guard let area = areas.first(where: { $0.contains(center) }) ?? areas.first else { return wanted }
+        let maxX = max(area.minX, area.maxX - quickSize.width)
+        let maxY = max(area.minY, area.maxY - quickSize.height)
+        return CGPoint(x: min(max(wanted.x, area.minX), maxX), y: min(max(wanted.y, area.minY), maxY))
+    }
+
     private static func defaultOrigin(size: CGSize, areas: [CGRect]) -> CGPoint {
         guard let primary = areas.first else { return .zero }
         return CGPoint(x: primary.maxX - size.width - edgeMargin, y: primary.minY + edgeMargin)

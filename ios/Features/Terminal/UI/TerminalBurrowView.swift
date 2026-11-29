@@ -4,10 +4,28 @@ import SwiftUI
 
 /// 입력줄 위 땅 한 줄과 두더지. core가 준 동작(`cue`)은 `seq`가 바뀔 때만 다시 튼다.
 /// 손쉬운 사용 "동작 줄이기"가 켜져 있으면 움직이지 않고 기본 모습만 보인다.
-struct TerminalBurrowView: View {
-    let cue: TerminalMoleCue?
+/// 맥 두더지 창(ADR-0021)도 이 그림을 쓴다.
+public struct TerminalBurrowView: View {
+    /// 틀 동작과 차례 번호. 번호가 바뀔 때만 다시 튼다.
+    private struct Trigger: Equatable {
+        let action: TerminalBurrowAction
+        let seq: Int
+    }
+
+    private let trigger: Trigger?
     /// 두더지 한 변(pt). 16의 배수.
     var size: CGFloat = 48
+
+    public init(cue: TerminalMoleCue?, size: CGFloat = 48) {
+        self.trigger = cue.map { Trigger(action: TerminalBurrowAction($0.action), seq: $0.seq) }
+        self.size = size
+    }
+
+    /// 맥 두더지 창처럼 core 신호(`cue`) 밖의 동작(끌어 오기·찌르기)도 틀 때 쓴다.
+    public init(action: TerminalBurrowAction, seq: Int, size: CGFloat = 48) {
+        self.trigger = Trigger(action: action, seq: seq)
+        self.size = size
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var scene = TerminalBurrowScene()
@@ -18,7 +36,7 @@ struct TerminalBurrowView: View {
     private var px: CGFloat { size / 16 }
     private var skyHeight: CGFloat { size * 1.9 }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             GeometryReader { geometry in
                 sky(width: geometry.size.width)
@@ -28,8 +46,8 @@ struct TerminalBurrowView: View {
             ground
         }
         .accessibilityElement(children: .contain)
-        .onChange(of: cue?.seq, initial: true) { _, _ in
-            if let cue { play(TerminalBurrowAction(cue.action)) }
+        .onChange(of: trigger?.seq, initial: true) { _, _ in
+            if let trigger { play(trigger.action) }
         }
         .task(id: reduceMotion) {
             // 동작 줄이기를 바꾸면 다시 시작한다. 켜져 있으면 깜빡이지 않는다.

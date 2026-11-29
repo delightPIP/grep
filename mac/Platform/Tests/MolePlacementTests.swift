@@ -94,4 +94,26 @@ struct MolePlacementTests {
         // then
         #expect(side == .right)
     }
+
+    @Test func 두더지가오른쪽아래일때_빠른창은두더지위오른쪽끝에맞추는지() {
+        // given
+        let mole = CGRect(x: 1286, y: 24, width: 130, height: 110)
+
+        // when
+        let origin = MolePlacement.quickOrigin(moleFrame: mole, quickSize: CGSize(width: 440, height: 640), areas: [screen], gap: 8)
+
+        // then
+        #expect(origin == CGPoint(x: 1416 - 440, y: 24 + 110 + 8))
+    }
+
+    @Test func 위공간이모자랄때_빠른창은작업영역안으로들어오는지() {
+        // given
+        let mole = CGRect(x: 24, y: 600, width: 130, height: 110)
+
+        // when
+        let origin = MolePlacement.quickOrigin(moleFrame: mole, quickSize: CGSize(width: 440, height: 640), areas: [screen], gap: 8)
+
+        // then
+        #expect(origin == CGPoint(x: 0, y: 875 - 640))
+    }
 }

@@ -4,7 +4,7 @@ import Foundation
 // 화면 그리기와 떼어 두어 순서만 단위 테스트한다.
 
 /// 일곱 동작. 끌어 오기·누르기·기본은 뷰가 스스로 정하고, 나머지는 core가 `mole`로 넘긴다.
-enum TerminalBurrowAction: Equatable, Sendable {
+public enum TerminalBurrowAction: Equatable, Sendable {
     case idle
     case seek
     case dragover

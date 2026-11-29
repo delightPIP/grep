@@ -45,6 +45,38 @@ let platformTestsTarget: Target = .target(
     settings: swiftSettings
 )
 
+let moleTarget: Target = .target(
+    name: "FeatureMacMole",
+    destinations: .macOS,
+    product: .staticFramework,
+    bundleId: "\(bundlePrefix).mole",
+    deploymentTargets: deploymentTargets,
+    sources: ["Mole/Sources/**"],
+    dependencies: [
+        .target(name: "GrepMacPlatform"),
+        ios("FeatureTerminalUI"),
+        .package(product: "GrepCore"),
+        .package(product: "DesktopDomain"),
+    ],
+    settings: swiftSettings
+)
+
+let moleTestsTarget: Target = .target(
+    name: "FeatureMacMoleTests",
+    destinations: .macOS,
+    product: .unitTests,
+    bundleId: "\(bundlePrefix).mole.tests",
+    deploymentTargets: deploymentTargets,
+    sources: ["Mole/Tests/**"],
+    dependencies: [
+        .target(name: "FeatureMacMole"),
+        .package(product: "GrepCore"),
+        .package(product: "GrepCoreTesting"),
+        .package(product: "DesktopDomain"),
+    ],
+    settings: swiftSettings
+)
+
 let appTarget: Target = .target(
     name: "GrepMac",
     destinations: .macOS,
@@ -62,6 +94,7 @@ let appTarget: Target = .target(
     sources: ["App/Sources/**"],
     dependencies: [
         .target(name: "GrepMacPlatform"),
+        .target(name: "FeatureMacMole"),
         ios("GrepPlatform"),
         ios("FeatureLoggedOutAdapter"),
         ios("FeatureTerminalAdapter"),
@@ -99,5 +132,5 @@ let project = Project(
         .local(path: "../core/App"),
         .remote(url: "https://github.com/carti1108/carti-RIBs-Swift.git", requirement: .exact("0.1.0")),
     ],
-    targets: [platformTarget, platformTestsTarget, appTarget]
+    targets: [platformTarget, platformTestsTarget, moleTarget, moleTestsTarget, appTarget]
 )
