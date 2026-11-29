@@ -1,4 +1,7 @@
 import AuthenticationServices
+#if canImport(AppKit) && !canImport(UIKit)
+import AppKit
+#endif
 import Foundation
 #if canImport(UIKit)
 import UIKit
@@ -51,6 +54,11 @@ public final class ASWebAuthSessionRunner: NSObject, AuthWebSessionRunner, ASWeb
         }
         if let firstScene = scenes.first {
             return ASPresentationAnchor(windowScene: firstScene)
+        }
+        #elseif canImport(AppKit)
+        // 맥 메뉴 막대 앱(ADR-0021): 로그인 시트를 빠른 창에 붙인다. 화면에 없는 새 창에 붙이면 보이지 않는다.
+        if let window = NSApp.keyWindow ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeKey }) {
+            return window
         }
         #endif
         return ASPresentationAnchor()

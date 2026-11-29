@@ -35,11 +35,10 @@ public final class MolePanel {
         self.onMolePressed = onMolePressed
         self.saveDropped = saveDropped
         self.panel = Self.makePanel()
-        let hosting = NSHostingView(rootView: MoleView(
+        let hosting = FirstMouseHostingView(rootView: MoleView(
             controller: controller,
             scene: scene,
             onMolePressed: { [weak self] in self?.molePressed() },
-            onMoleDragged: { [weak self] in self?.dragWindow() },
             onDropTargeted: { [weak self] in self?.dropTargeted($0) },
             onDrop: { [weak self] in self?.dropped($0) ?? false }
         ))
@@ -102,11 +101,6 @@ public final class MolePanel {
         onMolePressed()
     }
 
-    private func dragWindow() {
-        guard let event = NSApp.currentEvent, event.type == .leftMouseDragged || event.type == .leftMouseDown else { return }
-        panel.performDrag(with: event)
-    }
-
     private func windowMoved() {
         settleTask?.cancel()
         settleTask = Task { [weak self] in
@@ -117,6 +111,11 @@ public final class MolePanel {
     }
 
     private func settle() {
+        // 끄는 중에 잠깐 멈춘 것이면 아직 붙이지 않는다. 손을 뗀 뒤 다시 본다.
+        if NSEvent.pressedMouseButtons & 1 != 0 {
+            windowMoved()
+            return
+        }
         let current = panel.frame.origin
         let snapped = MolePlacement.snap(current, size: MoleLayout.windowSize, areas: Self.workAreas())
         if snapped != current { panel.setFrameOrigin(snapped) }

@@ -94,6 +94,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         hideTask = Task { [weak self] in
             try? await Task.sleep(for: Self.hidingCardFor)
             guard !Task.isCancelled else { return }
+            self?.controller?.dismissCard()
             self?.mole?.setHidden(true, reason: Self.hideReason)
             try? await Task.sleep(for: Self.hideFor)
             guard !Task.isCancelled else { return }

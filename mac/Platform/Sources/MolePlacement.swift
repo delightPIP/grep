@@ -11,9 +11,9 @@ public enum MolePlacement {
     public static let edgeMargin: CGFloat = 24
     public static let snapDistance: CGFloat = 48
 
-    /// 저장한 자리가 어느 화면 안이면 붙인 자리로, 없거나 화면 밖이면 주 화면 오른쪽 아래로 둔다.
+    /// 저장한 자리의 창이 어느 화면과 겹치면 붙인 자리로, 없거나 모든 화면 밖이면 주 화면 오른쪽 아래로 둔다.
     public static func restore(saved: CGPoint?, size: CGSize, areas: [CGRect]) -> CGPoint {
-        guard let saved, areas.contains(where: { $0.contains(saved) }) else {
+        guard let saved, areas.contains(where: { overlapArea($0, CGRect(origin: saved, size: size)) > 0 }) else {
             return defaultOrigin(size: size, areas: areas)
         }
         return snap(saved, size: size, areas: areas)
@@ -21,7 +21,7 @@ public enum MolePlacement {
 
     /// 화면 안으로 당기고, 가장자리에서 [snapDistance]보다 가까우면 여백 [edgeMargin]으로 붙인다.
     public static func snap(_ origin: CGPoint, size: CGSize, areas: [CGRect]) -> CGPoint {
-        guard let area = areas.first(where: { $0.contains(origin) }) ?? areas.first else { return origin }
+        guard let area = area(for: CGRect(origin: origin, size: size), in: areas) else { return origin }
         let bounds = innerBounds(of: area, size: size)
         return CGPoint(
             x: snapped(origin.x, low: bounds.minX, high: bounds.maxX),
@@ -45,6 +45,21 @@ public enum MolePlacement {
         let maxX = max(area.minX, area.maxX - quickSize.width)
         let maxY = max(area.minY, area.maxY - quickSize.height)
         return CGPoint(x: min(max(wanted.x, area.minX), maxX), y: min(max(wanted.y, area.minY), maxY))
+    }
+
+    /// 창이 놓인 화면. 창 중심이 든 화면, 없으면 가장 많이 겹친 화면, 그것도 없으면 주 화면이다.
+    /// 맥 원점은 왼쪽 아래라 Dock 쪽(작업 영역 밖)에 놓여도 그 화면에 붙어야 한다.
+    private static func area(for frame: CGRect, in areas: [CGRect]) -> CGRect? {
+        let center = CGPoint(x: frame.midX, y: frame.midY)
+        if let containing = areas.first(where: { $0.contains(center) }) { return containing }
+        let largest = areas.max { overlapArea($0, frame) < overlapArea($1, frame) }
+        if let largest, overlapArea(largest, frame) > 0 { return largest }
+        return areas.first
+    }
+
+    private static func overlapArea(_ area: CGRect, _ frame: CGRect) -> CGFloat {
+        let overlap = area.intersection(frame)
+        return overlap.isNull ? 0 : overlap.width * overlap.height
     }
 
     private static func defaultOrigin(size: CGSize, areas: [CGRect]) -> CGPoint {

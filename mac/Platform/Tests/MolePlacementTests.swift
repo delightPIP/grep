@@ -116,4 +116,40 @@ struct MolePlacementTests {
         // then
         #expect(origin == CGPoint(x: 0, y: 875 - 640))
     }
+
+    @Test func 둘째화면Dock쪽으로원점이작업영역밖일때_붙이면_그화면아래에붙는지() {
+        // given: 둘째 화면 아래 70pt는 Dock이라 작업 영역에서 빠진다.
+        let second = CGRect(x: 1440, y: 70, width: 1920, height: 1010)
+        let origin = CGPoint(x: 2000, y: 40)
+
+        // when
+        let snapped = MolePlacement.snap(origin, size: size, areas: [screen, second])
+
+        // then
+        #expect(snapped == CGPoint(x: 2000, y: 70 + 24))
+    }
+
+    @Test func 둘째화면왼쪽밖으로살짝걸쳤을때_붙이면_그화면왼쪽에붙는지() {
+        // given
+        let second = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        let origin = CGPoint(x: 1430, y: 500)
+
+        // when
+        let snapped = MolePlacement.snap(origin, size: size, areas: [screen, second])
+
+        // then
+        #expect(snapped == CGPoint(x: 1440 + 24, y: 500))
+    }
+
+    @Test func 둘째화면Dock쪽에저장한자리일때_복원하면_그화면아래인지() {
+        // given
+        let second = CGRect(x: 1440, y: 70, width: 1920, height: 1010)
+        let saved = CGPoint(x: 2000, y: 40)
+
+        // when
+        let origin = MolePlacement.restore(saved: saved, size: size, areas: [screen, second])
+
+        // then
+        #expect(origin == CGPoint(x: 2000, y: 70 + 24))
+    }
 }

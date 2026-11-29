@@ -29,7 +29,6 @@ struct MoleView: View {
     let controller: MoleController
     let scene: MoleScene
     let onMolePressed: () -> Void
-    let onMoleDragged: () -> Void
     let onDropTargeted: (Bool) -> Void
     let onDrop: ([NSItemProvider]) -> Bool
 
@@ -52,13 +51,12 @@ struct MoleView: View {
             .frame(width: 120)
             .padding(EdgeInsets(top: 0, leading: 5, bottom: 4, trailing: 5))
             .frame(width: MoleLayout.moleWidth, height: MoleLayout.height, alignment: .bottom)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onMolePressed)
-            .gesture(DragGesture(minimumDistance: 3).onChanged { _ in onMoleDragged() })
+            .overlay { MoleGrabArea(onPress: onMolePressed) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("그렙 두더지")
             .accessibilityHint("누르면 빠른 창을 열고 닫는다")
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, onMolePressed)
     }
 
     private var cardSlot: some View {

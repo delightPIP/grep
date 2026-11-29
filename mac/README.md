@@ -21,7 +21,7 @@ tuist test FeatureMacMole --no-selective-testing
 
 ## 받기
 
-GitHub Actions `mac-dmg` 워크플로가 `.dmg`를 만든다. `mac-v<버전>` 태그를 올리면 릴리스에 붙는다.
+GitHub Actions `mac-dmg` 워크플로가 `.dmg`를 만든다. `mac-v<버전>` 태그를 올리면 릴리스에 붙는다. 워크플로는 저장소 secret `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`가 있어야 돈다(값은 `web/.env.local`과 같다).
 
 ## 첫 실행 경고
 

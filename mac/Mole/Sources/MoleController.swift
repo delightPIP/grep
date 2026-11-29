@@ -37,6 +37,12 @@ public final class MoleController {
         effects.forEach(run)
     }
 
+    /// 떠 있는 카드를 닫는다(두더지를 숨길 때). 숨긴 동안 남은 카드가 클릭을 막지 않게 한다.
+    public func dismissCard() {
+        guard let id = state.card?.id else { return }
+        send(.cardExpired(id: id))
+    }
+
     /// 새 카드에 닫을 시간이 있으면 그 뒤 `cardExpired`를 보낸다. 옛 카드의 타이머는 멈춘다.
     private func scheduleExpiry(_ card: MoleCard?) {
         expiry?.cancel()

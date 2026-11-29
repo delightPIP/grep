@@ -122,4 +122,16 @@ struct MoleControllerTests {
         #expect(handler.openQuickCount == 1)
         #expect(controller.card == nil)
     }
+
+    @Test func 숨김카드가떠있을때_카드를치우면_카드가없는지() {
+        // given
+        let controller = makeController()
+        controller.send(.hiding)
+
+        // when
+        controller.dismissCard()
+
+        // then
+        #expect(controller.card == nil)
+    }
 }
