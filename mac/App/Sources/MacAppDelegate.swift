@@ -13,15 +13,25 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     static let quickMinSize = NSSize(width: 360, height: 480)
     /// 빠른 창과 두더지 사이 틈(Windows `QUICK_GAP`).
     static let quickGap: CGFloat = 8
+    /// 1시간 숨기기(DSK-001 규칙 7)와 숨기기 전 안내 카드 시간(규칙 11).
+    static let hideFor: Duration = .seconds(60 * 60)
+    static let hidingCardFor: Duration = .seconds(3)
+    private static let hideReason = "1시간 숨기기"
 
     private let settings = MoleSettings()
     private var launcher: MacAppLauncher?
     private var quickWindow: NSWindow?
     private var mole: MolePanel?
     private var dropSaver: MacDropSaver?
+    private var controller: MoleController?
+    private var statusMenu: StatusMenu?
+    private let shortcut = GlobalShortcut()
+    private let loginItem = MainAppLoginItem()
+    private var hideTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let controller = MoleController(handler: self)
+        self.controller = controller
         let launcher = MacAppLauncher(onStatus: { itemCount, selectionCount in
             controller.send(.statusChanged(MoleStatus(itemCount: itemCount, selectionCount: selectionCount)))
         })
@@ -44,6 +54,58 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         )
         self.mole = mole
         mole.show()
+
+        statusMenu = makeStatusMenu()
+        if let reason = shortcut.start(.quickDefault, onPress: { [weak self] in self?.toggleQuick() }) {
+            controller.send(.shortcutFailed(reason))
+        }
+        if Autostart.enableOnce(settings: settings, loginItem: loginItem) {
+            controller.send(.autostartEnabled)
+        }
+    }
+
+    private func makeStatusMenu() -> StatusMenu {
+        StatusMenu(
+            actions: .init(
+                openQuick: { [weak self] in self?.toggleQuick() },
+                hideForAnHour: { [weak self] in self?.hideMoleForAnHour() },
+                showMole: { [weak self] in self?.showMoleAgain() },
+                setAutostart: { [weak self] on in self?.setAutostart(on) ?? false },
+                setClipboardLinks: { [weak self] on in self?.settings.clipboardLinks = on }
+            ),
+            autostartOn: loginItem.isEnabled,
+            clipboardLinksOn: settings.clipboardLinks
+        )
+    }
+
+    /// 안내 카드를 잠깐 보이고 숨긴 뒤 1시간 뒤 저절로 다시 보인다(Windows `hide_mole_for`).
+    private func hideMoleForAnHour() {
+        controller?.send(.hiding)
+        hideTask?.cancel()
+        hideTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.hidingCardFor)
+            guard !Task.isCancelled else { return }
+            self?.mole?.setHidden(true, reason: Self.hideReason)
+            try? await Task.sleep(for: Self.hideFor)
+            guard !Task.isCancelled else { return }
+            self?.mole?.setHidden(false, reason: Self.hideReason)
+        }
+    }
+
+    private func showMoleAgain() {
+        hideTask?.cancel()
+        hideTask = nil
+        mole?.setHidden(false, reason: Self.hideReason)
+    }
+
+    /// 실패하면 실제 상태를 돌려줘 메뉴 체크를 되돌린다.
+    private func setAutostart(_ on: Bool) -> Bool {
+        do {
+            try loginItem.setEnabled(on)
+        } catch {
+            NSLog("컴퓨터 켤 때 시작을 바꾸지 못함: %@", String(describing: error))
+        }
+        return loginItem.isEnabled
     }
 
     func showQuick() {

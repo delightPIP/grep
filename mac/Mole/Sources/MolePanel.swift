@@ -21,7 +21,7 @@ public final class MolePanel {
     private var hitTimer: Timer?
     private var settleTask: Task<Void, Never>?
     private var isHovering = false
-    /// 숨긴 이유들. 하나라도 있으면 숨긴다(1시간 숨기기와 전체 화면 감지가 따로 센다).
+    /// 숨긴 이유들. 하나라도 있으면 숨긴다.
     private var hideReasons: Set<String> = []
 
     public init(
@@ -35,7 +35,7 @@ public final class MolePanel {
         self.onMolePressed = onMolePressed
         self.saveDropped = saveDropped
         self.panel = Self.makePanel()
-        panel.contentView = NSHostingView(rootView: MoleView(
+        let hosting = NSHostingView(rootView: MoleView(
             controller: controller,
             scene: scene,
             onMolePressed: { [weak self] in self?.molePressed() },
@@ -43,6 +43,10 @@ public final class MolePanel {
             onDropTargeted: { [weak self] in self?.dropTargeted($0) },
             onDrop: { [weak self] in self?.dropped($0) ?? false }
         ))
+        // 창 크기는 350×110 고정이다. SwiftUI 화면 크기에 창을 맞추지 않는다.
+        hosting.sizingOptions = []
+        panel.contentView = hosting
+        panel.setContentSize(MoleLayout.windowSize)
         NotificationCenter.default.addObserver(forName: NSWindow.didMoveNotification, object: panel, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.windowMoved() }
         }
@@ -84,7 +88,8 @@ public final class MolePanel {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // 전체 화면 앱(발표·게임·영상)의 Space에는 뜨지 않는다(DSK-001 규칙 3). `.fullScreenAuxiliary`를 넣지 않는 이유다.
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary]
         return panel
     }
 
