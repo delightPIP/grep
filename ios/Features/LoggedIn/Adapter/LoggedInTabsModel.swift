@@ -149,6 +149,27 @@ public final class LoggedInTabsModel {
         onArchiveAction(.selectPeriod(archive?.period == label ? nil : label))
     }
 
+    /// `‹ 보관함`: 걸린 날짜와 조건을 모두 풀고 첫 화면으로 돌아간다.
+    /// 날짜를 먼저 풀어야 core가 전체로 바꿀 때 날짜를 남기지 않는다(전체는 날짜와 겹쳐 걸린다, 웹과 같음).
+    public func goArchiveHome() {
+        guard let archive else { return }
+        isLoadingMoreRequested = false
+        if archive.period != nil { onArchiveAction(.selectPeriod(nil)) }
+        if archive.filter != .all { onArchiveAction(.select(.all)) }
+    }
+
+    /// 첫 화면 찾기 칸. 저장한 찾기와 같은 거르기로 보관함에 띄운다(ARC-012, 웹 `SearchBox`).
+    public func searchArchive(_ text: String) {
+        let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty else { return }
+        selectArchiveFilter(.savedSearch(query: query))
+    }
+
+    /// 첫 화면 `휴지통`: 터미널로 옮겨 `휴지통`을 실행한다(웹과 같음).
+    public func openTrashInTerminal() {
+        runInTerminal("휴지통")
+    }
+
     /// 구역 칸을 눌렀다(#213). 모르는 칸이면 아무것도 하지 않는다.
     public func selectArchiveSection(_ id: String) {
         guard let filter = sectionFilters[id] else { return }
@@ -274,12 +295,16 @@ public final class LoggedInTabsModel {
             isFailed: archive?.status == .error,
             sections: mapped?.sections ?? [],
             filterTitle: ArchiveSectionMapper.title(for: archive?.filter ?? .all, period: archive?.period),
-            periodChips: periodChips()
+            periodChips: periodChips(),
+            isHome: archive.map(ArchiveSectionMapper.isHome) ?? true,
+            headCount: archive.flatMap(ArchiveSectionMapper.knownCount),
+            isImageGrid: ArchiveSectionMapper.isImageGrid(archive?.filter ?? .all)
         )
     }
 
     private func periodChips() -> [ArchivePeriodChip] {
-        guard let archive, ArchiveSectionMapper.canAddPeriod(archive.filter) else { return [] }
+        // 첫 화면에는 두지 않는다(웹과 같음). 구역에 들어가거나 날짜가 걸리면 보인다.
+        guard let archive, !ArchiveSectionMapper.isHome(archive), ArchiveSectionMapper.canAddPeriod(archive.filter) else { return [] }
         return ArchiveSectionMapper.periodChoices(now: now()).map {
             ArchivePeriodChip(label: $0, isCurrent: $0 == archive.period)
         }

@@ -58,6 +58,31 @@ enum ArchiveSectionMapper {
         }
     }
 
+    /// 첫 화면인가(웹 `isArchiveHome`). 아무 조건도 날짜도 걸리지 않았을 때다.
+    static func isHome(_ state: ArchiveState) -> Bool {
+        state.filter == .all && state.period == nil
+    }
+
+    /// 걸린 조건의 건수(웹 `knownCount`). 날짜가 겹치면 모르고, 전체는 위 상태줄이 보인다.
+    static func knownCount(_ state: ArchiveState) -> Int? {
+        guard state.period == nil else { return nil }
+        switch state.filter {
+        case .all:
+            return nil
+        case .auto(let group, let value):
+            return state.groups.first { $0.group == group && $0.value == value }?.count
+        case .bundle(let name):
+            return state.bundles.first { $0.name == name }?.count
+        case .savedSearch(let query):
+            return state.savedSearches.first { $0.query == query }?.count
+        }
+    }
+
+    /// 형식 이미지 묶음이면 격자로 그린다(웹 `isImageFilter`).
+    static func isImageGrid(_ filter: ArchiveFilter) -> Bool {
+        filter == .auto(group: .format, value: "image")
+    }
+
     /// 목록 머리 이름에 걸린 날짜를 붙인다(웹 `archiveTitle`).
     static func title(for filter: ArchiveFilter, period: String?) -> String {
         guard let period else { return title(for: filter) }

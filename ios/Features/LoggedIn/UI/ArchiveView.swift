@@ -12,6 +12,9 @@ public struct ArchiveView: View {
     let onSelectSection: ((String) -> Void)?
     let onOpenItem: ((Int) -> Void)?
     let onSelectPeriod: ((String) -> Void)?
+    let onBackHome: (() -> Void)?
+    let onSearch: ((String) -> Void)?
+    let onOpenTrash: (() -> Void)?
 
     public init(
         presentation: ArchivePresentation,
@@ -23,7 +26,10 @@ public struct ArchiveView: View {
         onClearPicked: (() -> Void)? = nil,
         onSelectSection: ((String) -> Void)? = nil,
         onOpenItem: ((Int) -> Void)? = nil,
-        onSelectPeriod: ((String) -> Void)? = nil
+        onSelectPeriod: ((String) -> Void)? = nil,
+        onBackHome: (() -> Void)? = nil,
+        onSearch: ((String) -> Void)? = nil,
+        onOpenTrash: (() -> Void)? = nil
     ) {
         self.presentation = presentation
         self.scrollToTopTrigger = scrollToTopTrigger
@@ -35,6 +41,9 @@ public struct ArchiveView: View {
         self.onSelectSection = onSelectSection
         self.onOpenItem = onOpenItem
         self.onSelectPeriod = onSelectPeriod
+        self.onBackHome = onBackHome
+        self.onSearch = onSearch
+        self.onOpenTrash = onOpenTrash
     }
 
     private let palette = LoggedInPalette.dark
@@ -113,9 +122,9 @@ public struct ArchiveView: View {
 
     private var emptyView: some View {
         ScrollView {
-            sectionsView
-            filterHeader
-            periodRow
+            topArea
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("·")
@@ -148,18 +157,26 @@ public struct ArchiveView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) {
                     Color.clear.frame(height: 1).id("archiveTop")
-                    sectionsView
-                    filterHeader
-                    periodRow
+                    topArea
 
-                    ForEach(presentation.items) { item in
-                        mobileListRow(item)
+                    if presentation.isImageGrid {
+                        ArchiveImageGrid(
+                            items: presentation.items,
+                            palette: palette,
+                            onTogglePick: onTogglePick,
+                            onOpenItem: onOpenItem
+                        )
+                        .padding(.top, 8)
+                    } else {
+                        ForEach(presentation.items) { item in
+                            mobileListRow(item)
+                        }
+
+                        Text("· 왼쪽 칸: 고르기")
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(palette.inkMuted)
+                            .padding(.top, 10)
                     }
-
-                    Text("· 왼쪽 칸: 고르기")
-                        .font(.system(size: 12, design: .monospaced))
-                        .foregroundStyle(palette.inkMuted)
-                        .padding(.top, 10)
 
                     if presentation.isFailed {
                         HStack(spacing: 8) {
@@ -219,6 +236,46 @@ public struct ArchiveView: View {
     }
 
     /// 시안 `MList.dc.html`: 왼쪽 44pt 체크박스 칸 + 번호(4ch) + 제목·메타 두 줄.
+    // MARK: - 첫 화면·들어간 화면(ARC-007 규칙 13, 웹과 같음)
+
+    /// 첫 화면은 찾기 칸·구역 버튼·휴지통과 `전체` 제목, 들어간 화면은 `‹ 보관함` 머리와 날짜 칩 줄.
+    @ViewBuilder
+    private var topArea: some View {
+        if presentation.isHome {
+            VStack(alignment: .leading, spacing: 10) {
+                if let onSearch {
+                    ArchiveSearchField(palette: palette, onSearch: onSearch)
+                }
+                sectionsView
+                if let onOpenTrash {
+                    Button(action: onOpenTrash) {
+                        Text("휴지통")
+                            .underline()
+                            .font(.system(size: 13, design: .monospaced))
+                            .foregroundStyle(palette.command)
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("archiveTrash")
+                }
+                Text("전체")
+                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .foregroundStyle(palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 4) {
+                ArchiveEnteredHead(
+                    title: presentation.filterTitle,
+                    count: presentation.headCount,
+                    palette: palette,
+                    onBack: { onBackHome?() }
+                )
+                periodRow
+            }
+        }
+    }
+
     // MARK: - 구역(#213, ARC-007)
 
     /// 목록 위 구역. 구역마다 칩 한 줄을 가로로 밀어 본다. 누르면 그 조건으로 목록을 거른다.
@@ -226,7 +283,8 @@ public struct ArchiveView: View {
     private var sectionsView: some View {
         if !presentation.sections.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                ForEach(presentation.sections) { section in
+                // 첫 화면 자체가 전체라 `전체` 칸은 두지 않는다(웹과 같음).
+                ForEach(presentation.sections.filter { $0.title != nil }) { section in
                     VStack(alignment: .leading, spacing: 4) {
                         if let title = section.title {
                             Text(title)
@@ -244,8 +302,6 @@ public struct ArchiveView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
             .accessibilityIdentifier("archiveSections")
         }
     }
@@ -290,7 +346,6 @@ public struct ArchiveView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .accessibilityIdentifier("archivePeriodChips")
         }
@@ -311,19 +366,6 @@ public struct ArchiveView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(chip.isCurrent ? "\(chip.label), 걸림. 누르면 풂" : chip.label)
         .accessibilityAddTraits(chip.isCurrent ? .isSelected : [])
-    }
-
-    /// 거른 조건이 있으면 목록 머리에 그 이름을 둔다(`전체`면 뺀다).
-    @ViewBuilder
-    private var filterHeader: some View {
-        if presentation.filterTitle != "전체" {
-            Text("· \(presentation.filterTitle)")
-                .font(.system(size: 14, weight: .bold, design: .monospaced))
-                .foregroundStyle(palette.ink)
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
-                .accessibilityAddTraits(.isHeader)
-        }
     }
 
     private func mobileListRow(_ item: ArchiveItemRow) -> some View {

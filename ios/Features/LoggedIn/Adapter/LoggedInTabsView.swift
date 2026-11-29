@@ -62,6 +62,15 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onSelectPeriod: { label in
                     model.selectArchivePeriod(label)
+                },
+                onBackHome: {
+                    model.goArchiveHome()
+                },
+                onSearch: { text in
+                    model.searchArchive(text)
+                },
+                onOpenTrash: {
+                    model.openTrashInTerminal()
                 }
             )
         } settingsContent: {

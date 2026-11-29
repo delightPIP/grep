@@ -10,6 +10,8 @@ public struct ArchiveItemRow: Identifiable, Equatable, Sendable {
     public let summaryIsWarning: Bool
     public let tags: [String]
     public let isPicked: Bool
+    /// 이미지 미리보기 서명 URL(10분, #305). 격자 칸에 그린다. 없으면 자리표시.
+    public let previewUrl: String?
 
     public init(
         number: Int,
@@ -18,7 +20,8 @@ public struct ArchiveItemRow: Identifiable, Equatable, Sendable {
         summary: String?,
         summaryIsWarning: Bool,
         tags: [String],
-        isPicked: Bool
+        isPicked: Bool,
+        previewUrl: String? = nil
     ) {
         self.number = number
         self.title = title
@@ -27,6 +30,7 @@ public struct ArchiveItemRow: Identifiable, Equatable, Sendable {
         self.summaryIsWarning = summaryIsWarning
         self.tags = tags
         self.isPicked = isPicked
+        self.previewUrl = previewUrl
     }
 }
 
@@ -47,6 +51,12 @@ public struct ArchivePresentation: Equatable, Sendable {
     public var filterTitle: String
     /// 날짜 더하기 칩 줄(ARC-007 규칙 12). 날짜를 겹쳐 걸 수 없는 조건이면 비어 있다.
     public var periodChips: [ArchivePeriodChip]
+    /// 첫 화면(아무 조건도 날짜도 없음). 첫 화면은 찾기 칸·구역 버튼·휴지통을, 들어간 화면은 `‹ 보관함` 머리를 그린다.
+    public var isHome: Bool
+    /// 들어간 화면 머리의 `N건`. 날짜가 겹쳐 걸려 건수를 모르면 nil.
+    public var headCount: Int?
+    /// 형식 이미지를 볼 때는 목록 대신 격자로 그린다.
+    public var isImageGrid: Bool
 
     public init(
         statusText: String = "자료",
@@ -59,7 +69,10 @@ public struct ArchivePresentation: Equatable, Sendable {
         isFailed: Bool = false,
         sections: [ArchiveSection] = [],
         filterTitle: String = "전체",
-        periodChips: [ArchivePeriodChip] = []
+        periodChips: [ArchivePeriodChip] = [],
+        isHome: Bool = true,
+        headCount: Int? = nil,
+        isImageGrid: Bool = false
     ) {
         self.statusText = statusText
         self.items = items
@@ -72,6 +85,9 @@ public struct ArchivePresentation: Equatable, Sendable {
         self.sections = sections
         self.filterTitle = filterTitle
         self.periodChips = periodChips
+        self.isHome = isHome
+        self.headCount = headCount
+        self.isImageGrid = isImageGrid
     }
 }
 

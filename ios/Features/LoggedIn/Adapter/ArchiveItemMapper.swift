@@ -13,7 +13,8 @@ public enum ArchiveItemMapper {
             summary: ItemRowText.summary(item),
             summaryIsWarning: ItemRowText.isWarning(item),
             tags: ItemRowText.tags(item),
-            isPicked: isPicked
+            isPicked: isPicked,
+            previewUrl: item.previewUrl
         )
     }
 
