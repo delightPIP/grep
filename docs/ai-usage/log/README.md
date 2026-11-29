@@ -144,6 +144,7 @@
 | 141 | 2026-11-29 | [데스크톱 Rust 테스트와 정책 합격 기준 검사를 CI에](141-desktop-ci-and-policy-acceptance.md) |
 | 142 | 2026-11-29 | [두더지 판단을 core Desktop 피처로 옮기기](142-desktop-mole-logic-in-core.md) |
 | 143 | 2026-11-29 | [맥 데스크톱 앱을 Swift 네이티브로 만들기](143-mac-desktop-app.md) |
+| 144 | 2026-11-29 | [발표용 사업계획서(PSST)와 발표 덱](144-business-plan-and-deck.md) |
 | 146 | 2026-11-30 | [개발이 정한 정책 13건의 PO 결정 반영(#331)](146-policy-331-po-decisions.md) |
 | 147 | 2026-11-30 | [발표 준비 인수인계 문서를 지금 상태로 고치기](147-presentation-handoff-refresh.md) |
 | 148 | 2026-11-30 | [맥 빠른 창 단축키 ⌃⇧G와 맥 카드 문구(#331 9·12번)](148-mac-shortcut-331.md) |
