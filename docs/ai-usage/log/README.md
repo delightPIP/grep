@@ -140,5 +140,7 @@
 | 138 | 2026-11-29 | [이미 저장한 링크 찾기와 맥 데스크톱 방향 검토](138-clipboard-saved-link-and-mac-direction.md) |
 | 139 | 2026-11-29 | [두더지 놓기 카드 문구와 창 깜빡임](139-mole-drop-cards-and-flicker.md) |
 | 140 | 2026-11-29 | [데스크톱 v0.2.0 릴리스와 이슈 정리](140-desktop-0-2-0-release-and-issues.md) |
+| 141 | 2026-11-29 | [데스크톱 Rust 테스트와 정책 합격 기준 검사를 CI에](141-desktop-ci-and-policy-acceptance.md) |
+| 142 | 2026-11-29 | [두더지 판단을 core Desktop 피처로 옮기기](142-desktop-mole-logic-in-core.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
