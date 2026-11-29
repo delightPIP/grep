@@ -48,6 +48,8 @@ public final class LoggedInTabsModel {
     /// 당겨서 새로 고침이 core의 받기가 끝나길 기다리는 곳.
     @ObservationIgnored private var refreshWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     @ObservationIgnored private var pickedNumbers: Set<Int> = []
+    /// 터미널 입력줄에 명령을 찍는다(실행하지 않음). 이름처럼 사용자가 이어 칠 명령에 쓴다.
+    @ObservationIgnored private let onStageCommand: (@MainActor (String) -> Void)?
     /// 날짜 칩 낱말(`9월` 등)을 만들 때 쓰는 지금 시각. 테스트가 바꿔 넣는다.
     @ObservationIgnored private let now: () -> Date
 
@@ -61,8 +63,10 @@ public final class LoggedInTabsModel {
         onUnpickItem: (@MainActor (Int) -> Void)? = nil,
         onClearPicked: (@MainActor () -> Void)? = nil,
         onRunCommand: (@MainActor (String) -> Void)? = nil,
+        onStageCommand: (@MainActor (String) -> Void)? = nil,
         now: @escaping () -> Date = Date.init
     ) {
+        self.onStageCommand = onStageCommand
         self.now = now
         self.selectedTab = initialTab
         self.onArchiveAction = onArchiveAction
@@ -147,6 +151,16 @@ public final class LoggedInTabsModel {
     public func selectArchivePeriod(_ label: String) {
         isLoadingMoreRequested = false
         onArchiveAction(.selectPeriod(archive?.period == label ? nil : label))
+    }
+
+    /// 선택 바 `묶음 _`를 둘 수 있는지. 입력줄 찍기가 이어졌을 때만이다.
+    public var canStageBundle: Bool { onStageCommand != nil }
+
+    /// 선택 바 `묶음 _`: 터미널 탭으로 옮겨 입력줄에 `묶음 `을 찍는다. 이름은 사용자가 친다(웹 `SelectionBar`와 같음).
+    public func stageBundleForPicked() {
+        guard let onStageCommand else { return }
+        selectedTab = .terminal
+        onStageCommand("묶음 ")
     }
 
     /// `‹ 보관함`: 걸린 날짜와 조건을 모두 풀고 첫 화면으로 돌아간다.

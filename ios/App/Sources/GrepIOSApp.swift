@@ -97,6 +97,7 @@ private struct LoggedInTabWrapper: View {
         self.context = context
         self.terminalView = terminalView
         let sendCommand = context.sendCommand
+        let stageInput = context.stageInput
         let model = LoggedInTabsModel(
             onArchiveAction: { [weak tabs] action in tabs?.sendArchive(action) },
             onSettingsAction: { [weak tabs] action in tabs?.sendSettings(action) },
@@ -111,7 +112,9 @@ private struct LoggedInTabWrapper: View {
             onUnpickItem: { number in sendCommand("고르기 빼기 \(number)") },
             onClearPicked: { sendCommand("고르기 비우기") },
             // 설정의 연결 끊기·연결 주소는 터미널 명령으로 보낸다(#214).
-            onRunCommand: { command in sendCommand(command) }
+            onRunCommand: { command in sendCommand(command) },
+            // 선택 바 `묶음 _`: 이름은 사용자가 입력줄에서 친다(웹과 같음).
+            onStageCommand: { text in stageInput(text) }
         )
         self._model = State(initialValue: model)
         self._trashModel = State(

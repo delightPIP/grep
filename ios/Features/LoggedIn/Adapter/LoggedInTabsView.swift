@@ -71,7 +71,8 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onOpenTrash: {
                     model.openTrashInTerminal()
-                }
+                },
+                onBundlePicked: model.canStageBundle ? { model.stageBundleForPicked() } : nil
             )
         } settingsContent: {
             settingsContent

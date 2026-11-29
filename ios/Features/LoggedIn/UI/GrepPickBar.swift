@@ -7,6 +7,8 @@ struct GrepPickBar: View {
     let count: Int
     let summary: String
     let onMoveToTerminal: () -> Void
+    /// `묶음 _`: 터미널 입력줄에 `묶음 `을 찍는다. nil이면 버튼을 두지 않는다.
+    var onBundle: (() -> Void)? = nil
     let onClear: () -> Void
 
     private let palette = LoggedInPalette.dark
@@ -35,6 +37,18 @@ struct GrepPickBar: View {
                     onMoveToTerminal()
                 }
                 .accessibilityIdentifier("pickBarHandoffButton")
+
+                if let onBundle {
+                    GrepUIButton(
+                        "묶음 _",
+                        kind: .secondary,
+                        size: .md
+                    ) {
+                        onBundle()
+                    }
+                    .accessibilityLabel("묶음에 넣기, 터미널에서 이름 치기")
+                    .accessibilityIdentifier("pickBarBundleButton")
+                }
 
                 GrepUIButton(
                     "해제",

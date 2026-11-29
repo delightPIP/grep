@@ -172,6 +172,9 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
             },
             onRunCommand: { [weak self] command in
                 self?.lastEvent = "터미널 명령: \(command)"
+            },
+            onStageCommand: { [weak self] text in
+                self?.lastEvent = "입력줄에 찍기: \(text)"
             }
         )
         feed.model = model

@@ -15,6 +15,7 @@ public struct ArchiveView: View {
     let onBackHome: (() -> Void)?
     let onSearch: ((String) -> Void)?
     let onOpenTrash: (() -> Void)?
+    let onBundlePicked: (() -> Void)?
 
     public init(
         presentation: ArchivePresentation,
@@ -29,7 +30,8 @@ public struct ArchiveView: View {
         onSelectPeriod: ((String) -> Void)? = nil,
         onBackHome: (() -> Void)? = nil,
         onSearch: ((String) -> Void)? = nil,
-        onOpenTrash: (() -> Void)? = nil
+        onOpenTrash: (() -> Void)? = nil,
+        onBundlePicked: (() -> Void)? = nil
     ) {
         self.presentation = presentation
         self.scrollToTopTrigger = scrollToTopTrigger
@@ -44,6 +46,7 @@ public struct ArchiveView: View {
         self.onBackHome = onBackHome
         self.onSearch = onSearch
         self.onOpenTrash = onOpenTrash
+        self.onBundlePicked = onBundlePicked
     }
 
     private let palette = LoggedInPalette.dark
@@ -62,6 +65,7 @@ public struct ArchiveView: View {
                     count: presentation.pickedCount,
                     summary: presentation.pickedSummary,
                     onMoveToTerminal: { onMovePickedToTerminal?() },
+                    onBundle: onBundlePicked,
                     onClear: { onClearPicked?() }
                 )
             }

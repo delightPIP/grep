@@ -14,6 +14,8 @@ public struct TerminalHostContext {
     public let itemCount: Int?
     public let pickedNumbers: Set<Int>
     public let sendCommand: @MainActor (String) -> Void
+    /// 입력줄에 글을 찍는다(실행하지 않음). 보관함 선택 바 `묶음 _`가 쓴다.
+    public let stageInput: @MainActor (String) -> Void
     /// 그 번호를 마지막으로 연 자세히 보기(#273). 아직 응답 전이면 nil.
     let itemDetail: @MainActor (Int) -> TerminalItemDetailPresentation?
 
@@ -23,6 +25,7 @@ public struct TerminalHostContext {
         itemCount: Int?,
         pickedNumbers: Set<Int>,
         sendCommand: @escaping @MainActor (String) -> Void,
+        stageInput: @escaping @MainActor (String) -> Void = { _ in },
         itemDetail: @escaping @MainActor (Int) -> TerminalItemDetailPresentation? = { _ in nil }
     ) {
         self.isKeyboardVisible = isKeyboardVisible
@@ -30,6 +33,7 @@ public struct TerminalHostContext {
         self.itemCount = itemCount
         self.pickedNumbers = pickedNumbers
         self.sendCommand = sendCommand
+        self.stageInput = stageInput
         self.itemDetail = itemDetail
     }
 
@@ -126,6 +130,9 @@ private struct TerminalContent: View {
                 pickedNumbers: model.pickedNumbers,
                 sendCommand: { command in
                     send(.submitted(command))
+                },
+                stageInput: { text in
+                    send(.inputChanged(text))
                 },
                 itemDetail: { [model] number in model.presentation.latestItemDetail(number: number) }
             )
