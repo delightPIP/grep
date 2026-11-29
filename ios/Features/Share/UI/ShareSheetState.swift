@@ -17,7 +17,7 @@ public enum ShareSheetState: Equatable, Sendable {
         case .saving: "저장하는 중"
         case .saved(let number, _): "저장됨 → \(number)번"
         case .savedMany(let count, _): "저장됨 \(count)건"
-        case .alreadySaved(let number): "이미 저장됨 → \(number)번 (새로 만들지 않음)"
+        case .alreadySaved(let number): "이미 저장됨 → \(number)번"
         case .inTrash(let number): "휴지통에 있음 → \(number)번. 앱에서 되살리기 \(number)"
         case .queued(let count): "올리기 대기 \(count)건"
         case .loginRequired: "저장 안 됨: 로그인 안 됨"

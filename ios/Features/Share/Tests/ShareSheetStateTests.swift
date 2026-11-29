@@ -19,7 +19,7 @@ struct ShareSheetStateTests {
         let state = ShareSheetState.alreadySaved(number: 30)
 
         // when / then
-        #expect(state.headline == "이미 저장됨 → 30번 (새로 만들지 않음)")
+        #expect(state.headline == "이미 저장됨 → 30번")
         #expect(!state.autoCloses)
         #expect(state.footer == nil)
     }
