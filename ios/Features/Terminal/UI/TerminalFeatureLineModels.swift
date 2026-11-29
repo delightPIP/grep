@@ -42,6 +42,14 @@ public struct TerminalDetailRow: Equatable, Sendable {
     }
 }
 
+/// 자세히 보기 원본 미리보기(ARC-011 규칙 9). 링크·글에는 두지 않는다.
+public enum TerminalOriginalPreview: Equatable, Sendable {
+    /// 서버가 준 이미지 미리보기 서명 URL.
+    case image(url: String)
+    /// 서버에 PDF 첫 쪽 그림이 없어, 원본 서명 URL을 받아 앱이 첫 쪽을 그린다.
+    case pdfFirstPage(url: String)
+}
+
 /// `열기 <번호>` 자세히 보기(ARC-011 규칙 6). 문구는 매퍼가 채운다.
 public struct TerminalItemDetailPresentation: Equatable, Sendable {
     public let number: Int
@@ -57,6 +65,7 @@ public struct TerminalItemDetailPresentation: Equatable, Sendable {
     /// `· 본문 없음: <이유>`의 이유. 본문이 있거나 이유가 없으면 nil.
     public let noBodyReason: String?
     public let originalUrl: String?
+    public let preview: TerminalOriginalPreview?
     public let actions: [TerminalChip]
 
     public init(
@@ -69,6 +78,7 @@ public struct TerminalItemDetailPresentation: Equatable, Sendable {
         bodyExpandedInitially: Bool,
         noBodyReason: String?,
         originalUrl: String?,
+        preview: TerminalOriginalPreview? = nil,
         actions: [TerminalChip]
     ) {
         self.number = number
@@ -80,6 +90,7 @@ public struct TerminalItemDetailPresentation: Equatable, Sendable {
         self.bodyExpandedInitially = bodyExpandedInitially
         self.noBodyReason = noBodyReason
         self.originalUrl = originalUrl
+        self.preview = preview
         self.actions = actions
     }
 }

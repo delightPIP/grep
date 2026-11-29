@@ -19,6 +19,9 @@ struct TerminalItemDetailView: View {
                 TerminalDetailRowView(row: row, palette: palette, onStage: onStage, onSubmit: onSubmit)
             }
             bodySection
+            if let preview = detail.preview {
+                TerminalOriginalPreviewView(preview: preview, title: detail.title, palette: palette)
+            }
             if let url = terminalWebURL(detail.originalUrl) {
                 Link(destination: url) {
                     Text("원본 열기").bold().underline()

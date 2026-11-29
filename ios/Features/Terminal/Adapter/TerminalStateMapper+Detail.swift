@@ -52,6 +52,7 @@ extension TerminalStateMapper {
             bodyExpandedInitially: item.kind == .text,
             noBodyReason: detail.body == nil ? noBodyReason(item) : nil,
             originalUrl: detail.originalUrl,
+            preview: originalPreview(detail),
             actions: [
                 TerminalChip(label: "고르기 \(item.number)", command: "고르기 \(item.number)"),
                 TerminalChip(label: "묶음 <이름>", command: "묶음 "),
@@ -59,6 +60,14 @@ extension TerminalStateMapper {
                 TerminalChip(label: "버리기 \(item.number)", command: "버리기 \(item.number)"),
             ]
         )
+    }
+
+    /// ARC-011 규칙 9: 이미지는 미리보기 그림, PDF는 원본 첫 쪽. 링크·글은 없음.
+    private static func originalPreview(_ detail: ItemDetail) -> TerminalOriginalPreview? {
+        guard detail.item.kind == .file else { return nil }
+        if let previewUrl = detail.previewUrl { return .image(url: previewUrl) }
+        guard detail.item.source?.lowercased() == "pdf", let originalUrl = detail.originalUrl else { return nil }
+        return .pdfFirstPage(url: originalUrl)
     }
 
     /// ARC-011 규칙 6-2 출처 글. 링크는 호스트, 아니면 `직접 넣음 · <형식>`. 미리보기 URL이 있는 파일은 이미지다.
