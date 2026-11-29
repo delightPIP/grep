@@ -75,6 +75,8 @@ class ShareReceiveActivity : ComponentActivity() {
                     finish()
                 },
                 onInteract = { touched = true },
+                touched = touched,
+                autoCloseMillis = AUTO_CLOSE_MILLIS,
             )
         }
         // 화면을 다시 만들 때(회전 등)는 받은 것을 모델이 들고 있어 다시 받지 않는다.

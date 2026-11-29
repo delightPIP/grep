@@ -4,6 +4,7 @@ import androidx.work.Data
 import androidx.work.WorkInfo
 import com.unwrap.grep.feature.share.ui.ShareFailure
 import com.unwrap.grep.feature.share.ui.ShareRowState
+import com.unwrap.grep.feature.share.ui.shareKindWord
 
 /** 대기열 작업 상태를 시트 한 줄로. `waitingForNetwork`는 망이 없어 작업이 아직 돌지 않는 때. */
 fun shareRowState(item: ShareItem, info: WorkInfo?, waitingForNetwork: Boolean): ShareRowState {
@@ -30,7 +31,8 @@ fun finishedRow(label: String, item: ShareItem, output: Data): ShareRowState {
     return when (output.getString(ShareSaveWorker.OUT_RESULT)) {
         "SAVED" -> ShareRowState.Saved(
             label = label,
-            title = output.getString(ShareSaveWorker.OUT_TITLE).orEmpty().ifEmpty { label },
+            number = number,
+            kindWord = shareKindWord(output.getString(ShareSaveWorker.OUT_ITEM_KIND).orEmpty(), label),
             bodyArrived = shareItemCarriesBody(item),
         )
         "DUPLICATE" -> ShareRowState.Duplicate(label, number)
