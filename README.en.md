@@ -36,6 +36,15 @@ A terminal-style screen, not a real CLI. The screen text is Korean. Every comman
 
 Full reference (Korean): [commands](docs/planning/commands.md)
 
+## Try it
+
+| Device | How |
+|---|---|
+| Web | https://grep-l7kv.onrender.com (free server; the first page can take 30 s to 1 min when it has been asleep) |
+| Desktop (Windows) | Installer from [desktop-v0.2.0](https://github.com/delightPIP/grep/releases/tag/desktop-v0.2.0). It is unsigned: if Windows warns, choose `More info` → `Run anyway` |
+| Android (dev build) | APK from [android-v0.1.0](https://github.com/delightPIP/grep/releases/tag/android-v0.1.0) |
+| macOS, iOS | Build from source ([mac/README.md](mac/README.md), [ios/README.md](ios/README.md), Korean) |
+
 ## Demo scope (2026-12-01)
 
 1. Save by paste or drag and drop, flag duplicates, generate a summary
@@ -50,7 +59,10 @@ Success: find saved Korean items and paste them into an AI tool's input in under
 |---|---|---|
 | Server | Kotlin, Spring Boot, modular monolith | [BCK-003](docs/adr/backend/ADR-BCK-003-kotlin-spring-boot.md), [BCK-004](docs/adr/backend/ADR-BCK-004-modular-monolith-hexagonal.md) |
 | Data, auth, files | Supabase | [BCK-006](docs/adr/backend/ADR-BCK-006-supabase-without-lock-in.md) |
-| Web, desktop | React, shared Swift core, Tauri | [WEB-007](docs/adr/web/ADR-WEB-007-react-views-swift-core-tauri.md) |
+| Web | React views + shared Swift core (Wasm) | [WEB-007](docs/adr/web/ADR-WEB-007-react-views-swift-core-tauri.md) |
+| Mobile | iOS SwiftUI, Android Compose, both on the shared Swift core | [ADR-0015](docs/adr/ADR-0015-mobile-feature-modules-per-issue.md) |
+| Desktop | Windows: Tauri shell over the deployed web. macOS: native Swift. Mole logic lives in the shared core | [ADR-0019](docs/adr/ADR-0019-desktop-shell-loads-deployed-web.md), [ADR-0021](docs/adr/ADR-0021-mac-app-swift-native.md), [ADR-0020](docs/adr/ADR-0020-desktop-mole-logic-in-core.md) |
+| Hosting | One Render service serves web and API from the same address | [ADR-0016](docs/adr/ADR-0016-server-serves-web-keep-awake.md) |
 | Summary | Small LLM on the server | [BCK-008](docs/adr/backend/ADR-BCK-008-server-small-llm-summary.md) |
 | API | OpenAPI contract first | [ADR-0001](docs/adr/ADR-0001-api-contract-first.md) |
 
