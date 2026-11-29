@@ -1,14 +1,18 @@
 import SwiftUI
 
-// 공유 시트 화면(#216, 시안 MShareSheet·IosShareStates I1). 묻는 것 없이 결과만 보인다.
+// 공유 시트 화면(#216, 시안 M4 MShareSheet·IosShareStates I1). 묻는 것 없이 결과만 보인다.
+// iOS 26은 공유 확장을 늘 전체 높이 시스템 시트로 띄우므로 그 시트를 카드로 쓰고, 색은 시스템을 따른다.
 // 저절로 닫히는 상태는 2초 뒤 닫고, 시트에 손대면 멈춘다.
 
 public struct ShareSheetView: View {
     private static let autoCloseDelay: Duration = .seconds(2)
+    private static let autoCloseSeconds: TimeInterval = 2
+    private static let mascotSize: CGFloat = 48
 
     private let state: ShareSheetState
     private let onClose: () -> Void
     @State private var isTouched = false
+    @State private var autoCloseStart = Date()
 
     public init(state: ShareSheetState, onClose: @escaping () -> Void) {
         self.state = state
@@ -16,58 +20,100 @@ public struct ShareSheetView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("공유 시트에서 · 묻는 것 없음")
-                .font(.system(size: 12, design: .monospaced))
-                .foregroundStyle(SharePalette.inkMuted)
+        VStack(alignment: .leading, spacing: 16) {
+            header
+            resultBox
+            if state.autoCloses, !isTouched {
+                countdown
+            }
+            if let footer = state.footer, !isTouched || !state.autoCloses {
+                Text(footer)
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 16)
+            closeButton
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture().onEnded { isTouched = true })
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in isTouched = true })
+        .task(id: state) {
+            guard state.autoCloses else { return }
+            autoCloseStart = Date()
+            try? await Task.sleep(for: Self.autoCloseDelay)
+            guard !Task.isCancelled, !isTouched else { return }
+            onClose()
+        }
+    }
 
+    /// 두더지 + "그렙에 저장" + 묻는 것 없음.
+    private var header: some View {
+        HStack(spacing: 12) {
+            ShareMoleView(size: Self.mascotSize)
+            VStack(alignment: .leading, spacing: 2) {
+                (Text("그렙").foregroundStyle(SharePalette.prompt) + Text("에 저장").foregroundStyle(.primary))
+                    .font(.system(size: 18, weight: .bold, design: .monospaced))
+                    .accessibilityAddTraits(.isHeader)
+                Text("공유 시트에서 · 묻는 것 없음")
+                    .font(.system(size: 13, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// 결과 줄을 담는 테두리 상자.
+    private var resultBox: some View {
+        VStack(alignment: .leading, spacing: 8) {
             Text((state.symbol.map { "\($0) " } ?? "") + state.headline)
                 .font(.system(size: 16, weight: .bold, design: .monospaced))
                 .foregroundStyle(headlineColor)
                 .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("shareHeadline")
 
             ForEach(state.lines, id: \.self) { line in
                 Text(line)
-                    .font(.system(size: 13, design: .monospaced))
-                    .foregroundStyle(SharePalette.inkMuted)
+                    .font(.system(size: 14, design: .monospaced))
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if state == .saving {
                 ProgressView().tint(SharePalette.prompt)
             }
-
-            if let footer = state.footer, !isTouched || !state.autoCloses {
-                Text(footer)
-                    .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(SharePalette.inkMuted)
-            }
-
-            Button(action: onClose) {
-                Text("닫기")
-                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(SharePalette.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(SharePalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 8))
-            }
-            .accessibilityIdentifier("shareClose")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(SharePalette.surface, in: RoundedRectangle(cornerRadius: 14))
-        .padding(16)
-        .frame(maxHeight: .infinity, alignment: .bottom)
-        .contentShape(Rectangle())
-        .simultaneousGesture(TapGesture().onEnded { isTouched = true })
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { _ in isTouched = true })
-        .task(id: state) {
-            guard state.autoCloses else { return }
-            try? await Task.sleep(for: Self.autoCloseDelay)
-            guard !Task.isCancelled, !isTouched else { return }
-            onClose()
+        .background(.quinary, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary))
+    }
+
+    /// 저절로 닫힐 때까지 남은 시간. 시트에 손대면 사라진다.
+    private var countdown: some View {
+        ProgressView(
+            timerInterval: autoCloseStart...autoCloseStart.addingTimeInterval(Self.autoCloseSeconds),
+            countsDown: true,
+            label: { EmptyView() },
+            currentValueLabel: { EmptyView() }
+        )
+        .tint(SharePalette.prompt)
+        .accessibilityHidden(true)
+    }
+
+    /// 엄지가 닿는 아래쪽. 시안처럼 초록으로 채운다. 앱을 열 수 없어 `그렙에서 보기`는 두지 않는다(MOB-003).
+    private var closeButton: some View {
+        Button(action: onClose) {
+            Text("닫기")
+                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                .foregroundStyle(Color.black)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(SharePalette.prompt, in: RoundedRectangle(cornerRadius: 12))
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("shareClose")
     }
 
     private var headlineColor: Color {
@@ -79,18 +125,13 @@ public struct ShareSheetView: View {
     }
 }
 
-/// 터미널과 같은 어두운 색(TerminalPalette.dark). 확장은 터미널 모듈을 가져오지 않는다.
+/// 상태 색. 시스템 색이라 밝은·어두운 시트 모두에서 읽힌다.
 enum SharePalette {
-    static let surface = Color(red: 0x14 / 255, green: 0x17 / 255, blue: 0x1c / 255)
-    static let surfaceRaised = Color(red: 0x1c / 255, green: 0x20 / 255, blue: 0x27 / 255)
-    static let ink = Color(red: 0xe7 / 255, green: 0xe9 / 255, blue: 0xec / 255)
-    static let inkMuted = Color(red: 0x99 / 255, green: 0xa2 / 255, blue: 0xad / 255)
-    static let prompt = Color(red: 0x7f / 255, green: 0xe0 / 255, blue: 0xa3 / 255)
-    static let notice = Color(red: 0xf2 / 255, green: 0xc8 / 255, blue: 0x6b / 255)
-    static let danger = Color(red: 0xff / 255, green: 0x8f / 255, blue: 0x86 / 255)
+    static let prompt = Color.green
+    static let notice = Color.orange
+    static let danger = Color.red
 }
 
 #Preview {
     ShareSheetView(state: .saved(number: 131), onClose: {})
-        .background(Color.black)
 }
