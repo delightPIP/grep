@@ -129,5 +129,6 @@
 | 126 | 2026-11-29 | [리허설 전날 QA 검수 2차](126-qa-demo-readiness-2.md) |
 | 127 | 2026-11-29 | [플랫폼 PR QA 검수 3차](127-qa-platform-review-3.md) |
 | 128 | 2026-11-29 | [데스크톱 설치 파일 배포를 발표 전으로](128-desktop-exe-before-demo.md) |
+| 129 | 2026-11-29 | [데스크톱 exe를 Actions로 빌드해 설치 시험](129-desktop-exe-actions-try.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
