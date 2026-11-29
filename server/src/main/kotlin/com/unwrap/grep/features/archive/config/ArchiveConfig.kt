@@ -22,6 +22,7 @@ import com.unwrap.grep.features.archive.search.domain.NearestItems
 import com.unwrap.grep.features.archive.item.domain.ObjectStorage
 import com.unwrap.grep.features.archive.search.domain.RelatedSearch
 import com.unwrap.grep.features.archive.item.domain.ReviseItemService
+import com.unwrap.grep.features.archive.item.domain.LinkLookupService
 import com.unwrap.grep.features.archive.item.domain.SaveItemService
 import com.unwrap.grep.features.archive.search.domain.SavedSearchRepository
 import com.unwrap.grep.features.archive.search.domain.SavedSearchService
@@ -48,6 +49,9 @@ class ArchiveConfig {
 		clock: Clock,
 		saveListener: ItemSaveListener,
 	) = SaveItemService(items, uploads, storage, transaction, clock, saveListener)
+
+	@Bean
+	fun linkLookupService(items: ItemRepository) = LinkLookupService(items)
 
 	@Bean
 	fun uploadService(uploads: UploadRepository, storage: ObjectStorage, clock: Clock) = UploadService(uploads, storage, clock)

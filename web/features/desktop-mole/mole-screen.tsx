@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "re
 import { Burrow, type MoleAction } from "../../ui/burrow";
 import type { DesktopBridge } from "./desktop-bridge";
 import type { DropItem, DropResult } from "./drop-relay";
+import type { LinkLookup } from "./link-lookup";
 import type { ControlMessage, QuickStatus } from "./quick-control";
 
 /** DSK-002 로그 카드 3초. */
@@ -65,11 +66,14 @@ export function MoleScreen({
   desktop = null,
   relay = null,
   control = null,
+  lookupLink = null,
 }: {
   desktop?: DesktopBridge | null;
   relay?: ((item: DropItem) => Promise<DropResult>) | null;
   /** 빠른 창 웹 앱이 보내는 소식(자료 수·고른 수). quick-control.ts */
   control?: { listen(listener: (message: unknown) => void): () => void } | null;
+  /** 이미 저장한 링크 찾기(COM-003 규칙 5). 없거나 확인을 못 하면 묻는다. link-lookup.ts */
+  lookupLink?: LinkLookup | null;
 }) {
   const [action, setAction] = useState<MoleAction>("idle");
   const [actionKey, setActionKey] = useState(0);
@@ -104,7 +108,13 @@ export function MoleScreen({
         const link = String(payload);
         if (askedLinks.current.has(link)) return;
         askedLinks.current.add(link);
-        show({ tone: "info", title: "복사한 링크 담기?", detail: link, action: { label: "담기", run: () => save({ kind: "text", text: link }) } }, PROMPT_CARD_MS);
+        const ask = () =>
+          show({ tone: "info", title: "복사한 링크 담기?", detail: link, action: { label: "담기", run: () => save({ kind: "text", text: link }) } }, PROMPT_CARD_MS);
+        // 이미 저장한 링크면 묻지 않는다(규칙 5). 찾기가 없거나 확인을 못 하면 묻는다.
+        if (!lookupLink) return ask();
+        void lookupLink(link).then((found) => {
+          if (found !== "saved") ask();
+        });
       }),
       desktop.listen("shortcut-failed", (payload) =>
         show({ tone: "error", title: "✗ 단축키를 쓰지 못함", detail: String(payload) }, PROMPT_CARD_MS),
@@ -118,7 +128,7 @@ export function MoleScreen({
     // 듣기를 건 뒤에 알려야 앱이 미뤄 둔 소식(첫 실행 카드)을 놓치지 않는다.
     desktop.ready();
     return () => stops.forEach((stop) => stop());
-  }, [desktop]);
+  }, [desktop, lookupLink]);
 
   // 평소 창은 두더지만큼이다. 카드가 뜨고 닫힐 때 앱이 창을 옆으로 넓히고 줄인다(DSK-001 값).
   useEffect(() => {

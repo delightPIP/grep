@@ -346,4 +346,32 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     // then
     expect(container.querySelector(".gt-desktop-mole")?.getAttribute("data-card-side")).toBe("right");
   });
+
+  it("이미저장한링크를복사했을때_앱이알리면_담기카드를띄우지않는지", async () => {
+    // given: COM-003 규칙 5
+    const desktop = fakeDesktop();
+    render(<MoleScreen desktop={desktop} lookupLink={async () => "saved"} />);
+
+    // when
+    await act(async () => desktop.send("clipboard-link", "https://example.com/saved"));
+
+    // then
+    expect(card()).toBeNull();
+  });
+
+  it("저장하지않았거나확인못한링크를복사했을때_앱이알리면_담기카드를띄우는지", async () => {
+    // given: 확인을 못 하면(오프라인·로그인 전) 묻는다. 담기를 누르면 일반 저장이 이미 저장됨을 알린다
+    const desktop = fakeDesktop();
+    const lookupLink = vi.fn().mockResolvedValueOnce("notSaved").mockResolvedValueOnce("unknown");
+    render(<MoleScreen desktop={desktop} lookupLink={lookupLink} />);
+
+    // when
+    await act(async () => desktop.send("clipboard-link", "https://example.com/new"));
+    const first = card();
+    await act(async () => desktop.send("clipboard-link", "https://example.com/unknown"));
+
+    // then
+    expect(first).toContain("https://example.com/new");
+    expect(card()).toContain("https://example.com/unknown");
+  });
 });
