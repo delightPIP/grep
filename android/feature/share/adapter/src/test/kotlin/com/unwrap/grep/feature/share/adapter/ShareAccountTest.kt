@@ -37,15 +37,22 @@ class ShareAccountTest {
     }
 
     @Test
-    fun 끝내실패한공유일때_알림문구를만들면_시트와같은실패문구와이름표인지() {
-        // given & when & then
-        assertEquals(
-            "공유로 저장 안 됨: 20MB 넘음 (a.pdf · 24MB)  a.pdf",
-            shareFailureNotice(RememberedShareFailure("a.pdf", ShareFailure("tooLarge", fileName = "a.pdf", bytes = 25_165_824L))),
+    fun 끝내실패한공유일때_core에넘길JSON을만들면_이름과SaveFailure모양인지() {
+        // given
+        val failures = listOf(
+            RememberedShareFailure("a.pdf", ShareFailure("tooLarge", fileName = "a.pdf", bytes = 25_165_824L)),
+            RememberedShareFailure("a.zip", ShareFailure("unsupportedFormat", fileExtension = "zip")),
+            RememberedShareFailure("https://a.com", ShareFailure("notSignedIn")),
         )
-        assertEquals(
-            "공유로 저장 안 됨: 로그인 안 됨  https://a.com",
-            shareFailureNotice(RememberedShareFailure("https://a.com", ShareFailure("notSignedIn"))),
-        )
+
+        // when
+        val json = org.json.JSONArray(shareFailuresViewJson(failures))
+
+        // then
+        val reasons = (0 until json.length()).map { json.getJSONObject(it).getJSONObject("reason") }
+        assertEquals(listOf("a.pdf", "a.zip", "https://a.com"), (0 until json.length()).map { json.getJSONObject(it).getString("name") })
+        assertEquals(listOf("tooLarge", "unsupportedFormat", "serverError"), reasons.map { it.getString("kind") })
+        assertEquals(25_165_824L, reasons[0].getLong("bytes"))
+        assertEquals("zip", reasons[1].getString("fileExtension"))
     }
 }

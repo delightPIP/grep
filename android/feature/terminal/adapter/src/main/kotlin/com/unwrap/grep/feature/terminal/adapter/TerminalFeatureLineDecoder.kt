@@ -2,6 +2,7 @@ package com.unwrap.grep.feature.terminal.adapter
 
 import com.unwrap.grep.feature.terminal.ui.TerminalChipUi
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi
+import com.unwrap.grep.feature.terminal.ui.TerminalFormat
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi.ChipLine
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi.PlainLine
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi.TextLine
@@ -18,6 +19,8 @@ import java.time.ZoneId
 internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>, limits: TerminalLimits): List<TerminalEntryUi>? =
     when (line.optString("kind")) {
         // ARC-008 정리
+        // MOB-003 규칙 6: 공유로 끝내 저장하지 못한 것(iOS `mapShareFailures`와 같은 문구).
+        "shareFailed" -> shareFailedEntries(line, limits)
         "dropConfirm" -> confirm("버리기? ${line.optInt("total")}건 (휴지통으로)", "버리기")
         "dropped" -> {
             val numbers = refNumbers(line).joinToString(" ")
@@ -292,4 +295,23 @@ private fun importFinished(line: JSONObject, limits: TerminalLimits): List<Termi
             )
         }
     }
+}
+
+private fun shareFailedEntries(line: JSONObject, limits: TerminalLimits): List<TerminalEntryUi> {
+    val items = line.optJSONArray("items")
+    val notices = (0 until (items?.length() ?: 0)).mapNotNull { items?.optJSONObject(it) }
+    return listOf(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "공유로 저장 못 함 ${notices.size}건")) +
+        notices.map { notice ->
+            val reason = notice.optJSONObject("reason") ?: JSONObject()
+            TerminalEntryUi.PlainLine("${notice.optString("name")} · ${saveFailureText(reason, limits)}", dim = true)
+        }
+}
+
+/** core `SaveFailure` 문구(COM-004·COM-010). 저장 실패 줄과 같다. */
+private fun saveFailureText(reason: JSONObject, limits: TerminalLimits): String = when (reason.optString("kind")) {
+    "disconnected" -> "연결 끊김"
+    "timedOut" -> "응답 없음"
+    "unsupportedFormat" -> "받지 않는 형식 (.${reason.optString("fileExtension")})"
+    "tooLarge" -> "${limits.uploadMaxMegabytes}MB 넘음 (${reason.optString("fileName")} · ${TerminalFormat.formatMegabytes(reason.optInt("bytes"))})"
+    else -> "서버 오류"
 }

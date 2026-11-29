@@ -48,7 +48,8 @@ public func nativeStart(env: Env, thiz: jobject) {
             httpTransport: httpTransport,
             clipboard: clipboardPort,
             files: filePort,
-            historyStore: historyStore
+            historyStore: historyStore,
+            shareFailures: shareFailureInbox ?? EmptyShareFailureInbox()
         )
         return GrepAppController(platform: platform, sink: sendToKotlin)
     }

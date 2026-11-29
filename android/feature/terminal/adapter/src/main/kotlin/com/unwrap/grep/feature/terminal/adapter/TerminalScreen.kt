@@ -52,8 +52,6 @@ fun TerminalScreen(
     modifier: Modifier = Modifier,
     /** 상태가 바뀔 때마다 받는다. 보관함 자세히 보기 칸이 `itemDetail` 줄을 읽는다. */
     onStateChanged: (TerminalUiState) -> Unit = {},
-    /** 출력 맨 위에 한 번 보일 알림(공유로 저장 실패 등, MOB-003 규칙 6). */
-    notices: List<String> = emptyList(),
 ) {
     val adapter = remember { TerminalAdapter() }
     val handle = rememberAttachedHandle(
@@ -90,6 +88,5 @@ fun TerminalScreen(
         onRequestSamples = { handle.requestSamples() },
         onReviseSubmit = { number, title, summary -> handle.submitRevise(number, title, summary) },
         onReviseCancel = { handle.cancelRevise() },
-        notices = notices,
     )
 }

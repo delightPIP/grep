@@ -2,7 +2,6 @@ package com.unwrap.grep.feature.share.adapter
 
 import android.content.Context
 import com.unwrap.grep.feature.share.ui.ShareFailure
-import com.unwrap.grep.feature.share.ui.shareFailureText
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -38,13 +37,25 @@ object ShareFailureStore {
     }
 }
 
-/** 터미널 첫 줄 문구. 공유 시트와 같은 실패 문구를 쓴다. */
-fun shareFailureNotice(failure: RememberedShareFailure): String =
-    if (failure.failure.reason == NOT_SIGNED_IN) {
-        "공유로 저장 안 됨: 로그인 안 됨  ${failure.label}"
-    } else {
-        "공유로 저장 안 됨: ${shareFailureText(failure.failure)}  ${failure.label}"
+/**
+ * 남은 실패를 꺼내 core 화면 계약 JSON(`ShareFailureNotice`)으로 바꾼다. core가 터미널을 열 때 `shareFailed` 줄로 알린다.
+ * core `SaveFailure`에 없는 이유(로그인 없음·파일 못 읽음)는 `serverError`로 보낸다.
+ */
+fun ShareFailureStore.takeAsViewJson(context: Context): String = shareFailuresViewJson(take(context))
+
+internal fun shareFailuresViewJson(list: List<RememberedShareFailure>): String = JSONArray().apply {
+    list.forEach { item ->
+        val failure = item.failure
+        val reason = JSONObject()
+        when (failure.reason) {
+            "disconnected", "timedOut", "serverError" -> reason.put("kind", failure.reason)
+            "unsupportedFormat" -> reason.put("kind", "unsupportedFormat").put("fileExtension", failure.fileExtension.orEmpty())
+            "tooLarge" -> reason.put("kind", "tooLarge").put("fileName", failure.fileName ?: item.label).put("bytes", failure.bytes ?: 0L)
+            else -> reason.put("kind", "serverError")
+        }
+        put(JSONObject().put("name", item.label).put("reason", reason))
     }
+}.toString()
 
 internal fun encodeFailures(list: List<RememberedShareFailure>): String = JSONArray().apply {
     list.forEach { item ->

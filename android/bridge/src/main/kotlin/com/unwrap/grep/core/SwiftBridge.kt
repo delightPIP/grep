@@ -9,6 +9,8 @@ import com.unwrap.grep.swiftbridge.ClipboardPortHandle
 import com.unwrap.grep.swiftbridge.FilePortHandle
 import com.unwrap.grep.swiftbridge.HTTPTransportHandle
 import com.unwrap.grep.swiftbridge.HistoryStoreHandle
+import com.unwrap.grep.swiftbridge.ShareFailureInboxBridge
+import com.unwrap.grep.swiftbridge.ShareFailureInboxHandle
 import org.swift.swiftkit.core.SwiftArena
 
 /**
@@ -23,6 +25,7 @@ object SwiftBridge {
     private var clipboardPort: Pair<ClipboardPortHandle, AndroidClipboardPort>? = null
     private var filePort: Pair<FilePortHandle, AndroidFilePort>? = null
     private var historyStore: Pair<HistoryStoreHandle, SharedPrefsHistoryStore>? = null
+    private var shareFailureInbox: ShareFailureInboxHandle? = null
 
     init {
         check(Looper.myLooper() == Looper.getMainLooper()) {
@@ -95,6 +98,19 @@ object SwiftBridge {
         filePort?.second?.release(fileID)
     }
 
+    /**
+     * 공유로 끝내 저장하지 못한 것을 core에 넘길 통로를 설치한다(MOB-003 규칙 6). [start] 전에 부른다.
+     * [take]는 core 화면 계약 JSON(`[{"name":…,"reason":{"kind":…}}]`)을 돌려주고, 꺼낸 것은 다시 내지 않는다.
+     */
+    fun installShareFailureInbox(take: () -> String) {
+        if (shareFailureInbox != null) return
+        val handle = ShareFailureInboxHandle.init(SwiftArena.ofAuto())
+        handle.install(object : ShareFailureInboxBridge {
+            override fun takeJson(): String = take()
+        })
+        shareFailureInbox = handle
+    }
+
     /** OAuth 콜백 딥링크를 현재 인증 포트에 넘긴다. */
     fun handleAuthRedirect(uri: Uri): Boolean = authPort?.second?.handleRedirectUri(uri) ?: false
 
@@ -140,6 +156,10 @@ object SwiftBridge {
             filePort = null
             handle.uninstall()
             port.shutdown()
+        }
+        shareFailureInbox?.let { handle ->
+            shareFailureInbox = null
+            handle.uninstall()
         }
         historyStore?.let { (handle, _) ->
             historyStore = null

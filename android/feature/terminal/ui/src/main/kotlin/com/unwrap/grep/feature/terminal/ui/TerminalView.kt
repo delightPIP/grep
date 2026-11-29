@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +45,6 @@ fun TerminalView(
     onRequestSamples: () -> Unit = {},
     onReviseSubmit: (number: Int, title: String, summary: String) -> Unit = { _, _, _ -> },
     onReviseCancel: () -> Unit = {},
-    /** 출력 맨 위 `✗` 알림 줄(앱 밖에서 끝난 일, 예: 공유로 저장 실패). */
-    notices: List<String> = emptyList(),
 ) {
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -93,10 +92,12 @@ fun TerminalView(
         runCatching { context.startActivity(chooser) }
     }
 
-    LaunchedEffect(state.blocks.size, scrollToBottomTrigger, state.revising?.number) {
+    LaunchedEffect(state.blocks.size, state.blocks.lastOrNull()?.entries?.size, scrollToBottomTrigger, state.revising?.number) {
         val lastIndex = listState.layoutInfo.totalItemsCount - 1
         if (state.blocks.isNotEmpty() && lastIndex >= 0) {
             listState.animateScrollToItem(lastIndex)
+            // 마지막 블록이 화면보다 길면 그 끝(새로 붙은 줄)까지 내린다. 끝에서 멈춘다.
+            listState.animateScrollBy(SCROLL_TO_END_PX)
         }
     }
 
@@ -126,13 +127,6 @@ fun TerminalView(
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + BurrowHeight),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (notices.isNotEmpty()) {
-                    item(key = "terminal_notices") {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            notices.forEach { TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", it)) }
-                        }
-                    }
-                }
                 // COM-009 규칙 5: 출력 맨 위 터미널 머리. 0건 첫 화면은 core가 보낸 `welcome` 줄이 대신한다.
                 if (state.showsIntro) {
                     item(key = "terminal_intro") {
@@ -254,3 +248,6 @@ private fun TerminalViewWelcomePreview() {
         onMoreRequested = {},
     )
 }
+
+/** 출력 끝까지 내릴 때 넉넉한 거리. 목록 끝에서 멈추므로 실제로는 남은 만큼만 움직인다. */
+private const val SCROLL_TO_END_PX = 100_000f
