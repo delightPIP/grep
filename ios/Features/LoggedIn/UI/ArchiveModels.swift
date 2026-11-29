@@ -43,8 +43,10 @@ public struct ArchivePresentation: Equatable, Sendable {
     public var isFailed: Bool
     /// 목록 위 구역(ARC-007 차례). 처음 열기 전이면 비어 있다.
     public var sections: [ArchiveSection]
-    /// 지금 거른 조건의 이름(`전체`, `묶음 겨울캠페인`, `형식 · 이미지` 등).
+    /// 지금 거른 조건의 이름(`전체`, `묶음 겨울캠페인`, `형식 · 이미지 · 이번주` 등).
     public var filterTitle: String
+    /// 날짜 더하기 칩 줄(ARC-007 규칙 12). 날짜를 겹쳐 걸 수 없는 조건이면 비어 있다.
+    public var periodChips: [ArchivePeriodChip]
 
     public init(
         statusText: String = "자료",
@@ -56,7 +58,8 @@ public struct ArchivePresentation: Equatable, Sendable {
         hasMore: Bool = false,
         isFailed: Bool = false,
         sections: [ArchiveSection] = [],
-        filterTitle: String = "전체"
+        filterTitle: String = "전체",
+        periodChips: [ArchivePeriodChip] = []
     ) {
         self.statusText = statusText
         self.items = items
@@ -68,6 +71,7 @@ public struct ArchivePresentation: Equatable, Sendable {
         self.isFailed = isFailed
         self.sections = sections
         self.filterTitle = filterTitle
+        self.periodChips = periodChips
     }
 }
 
@@ -96,6 +100,18 @@ public struct ArchiveSectionEntry: Identifiable, Equatable, Sendable {
         self.id = id
         self.label = label
         self.count = count
+        self.isCurrent = isCurrent
+    }
+}
+
+/// 날짜 더하기 칩 하나. 낱말은 터미널 시점(F22)과 같다(`오늘`·`지난주`·`9월`).
+public struct ArchivePeriodChip: Identifiable, Equatable, Sendable {
+    public var id: String { label }
+    public let label: String
+    public let isCurrent: Bool
+
+    public init(label: String, isCurrent: Bool) {
+        self.label = label
         self.isCurrent = isCurrent
     }
 }

@@ -59,6 +59,9 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onOpenItem: itemDetailContent == nil ? nil : { number in
                     model.openItem(number: number)
+                },
+                onSelectPeriod: { label in
+                    model.selectArchivePeriod(label)
                 }
             )
         } settingsContent: {

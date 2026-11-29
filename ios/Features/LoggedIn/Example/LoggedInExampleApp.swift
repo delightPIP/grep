@@ -356,6 +356,7 @@ final class ExampleArchiveFeed {
     private var shown: [ItemSummary] = []
     /// 지금 거른 조건. 가짜라 목록은 거르지 않고 구역 표시만 바꾼다.
     private var filter: ArchiveFilter = .all
+    private var period: String?
     private static let groups = [
         AutoGroupEntry(group: .format, value: "link", count: 7),
         AutoGroupEntry(group: .format, value: "image", count: 9),
@@ -378,14 +379,20 @@ final class ExampleArchiveFeed {
         switch action {
         case .select(let next):
             filter = next
+            // core처럼 묶음·저장한 찾기를 고르면 날짜를 푼다(#278).
+            if case .bundle = next { period = nil }
+            if case .savedSearch = next { period = nil }
             respond(loading: state(status: .loading), reset: true)
         case .open:
             // core처럼 보던 목록은 두고 첫 쪽을 다시 받는다.
             respond(loading: state(status: .loading), reset: true)
         case .more:
             respond(loading: state(hasMore: true, status: .loading), reset: false)
-        case .selectPeriod:
-            // 예제는 날짜로 거르지 않는다(#278). core 계약에 맞춰 첫 쪽만 다시 보인다.
+        case .selectPeriod(let next):
+            // 예제는 날짜로 자료를 거르지 않고 걸린 날짜만 보인다(#278). 묶음·저장한 찾기를 보던 중이면 전체로 돌아간다.
+            period = next
+            if case .bundle = filter, next != nil { filter = .all }
+            if case .savedSearch = filter, next != nil { filter = .all }
             respond(loading: state(status: .loading), reset: true)
         }
     }
@@ -409,6 +416,7 @@ final class ExampleArchiveFeed {
             bundles: Self.bundles,
             savedSearches: Self.savedSearches,
             filter: filter,
+            period: period,
             items: shown,
             hasMore: hasMore,
             status: status

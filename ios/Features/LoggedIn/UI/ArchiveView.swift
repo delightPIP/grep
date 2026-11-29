@@ -11,6 +11,7 @@ public struct ArchiveView: View {
     let onClearPicked: (() -> Void)?
     let onSelectSection: ((String) -> Void)?
     let onOpenItem: ((Int) -> Void)?
+    let onSelectPeriod: ((String) -> Void)?
 
     public init(
         presentation: ArchivePresentation,
@@ -21,7 +22,8 @@ public struct ArchiveView: View {
         onMovePickedToTerminal: (() -> Void)? = nil,
         onClearPicked: (() -> Void)? = nil,
         onSelectSection: ((String) -> Void)? = nil,
-        onOpenItem: ((Int) -> Void)? = nil
+        onOpenItem: ((Int) -> Void)? = nil,
+        onSelectPeriod: ((String) -> Void)? = nil
     ) {
         self.presentation = presentation
         self.scrollToTopTrigger = scrollToTopTrigger
@@ -32,6 +34,7 @@ public struct ArchiveView: View {
         self.onClearPicked = onClearPicked
         self.onSelectSection = onSelectSection
         self.onOpenItem = onOpenItem
+        self.onSelectPeriod = onSelectPeriod
     }
 
     private let palette = LoggedInPalette.dark
@@ -111,6 +114,8 @@ public struct ArchiveView: View {
     private var emptyView: some View {
         ScrollView {
             sectionsView
+            filterHeader
+            periodRow
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("·")
@@ -145,6 +150,7 @@ public struct ArchiveView: View {
                     Color.clear.frame(height: 1).id("archiveTop")
                     sectionsView
                     filterHeader
+                    periodRow
 
                     ForEach(presentation.items) { item in
                         mobileListRow(item)
@@ -265,6 +271,46 @@ public struct ArchiveView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(entry.count.map { "\(entry.label) \($0)건" } ?? entry.label)
         .accessibilityAddTraits(entry.isCurrent ? .isSelected : [])
+    }
+
+    /// 날짜 더하기 칩 줄(ARC-007 규칙 12, 웹 `PeriodRow`). 걸린 날짜는 `✕`를 붙이고, 다시 누르면 푼다.
+    @ViewBuilder
+    private var periodRow: some View {
+        if !presentation.periodChips.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("날짜 더하기")
+                    .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(palette.inkMuted)
+                    .accessibilityAddTraits(.isHeader)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(presentation.periodChips) { chip in
+                            periodChip(chip)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 6)
+            .accessibilityIdentifier("archivePeriodChips")
+        }
+    }
+
+    private func periodChip(_ chip: ArchivePeriodChip) -> some View {
+        Button {
+            onSelectPeriod?(chip.label)
+        } label: {
+            Text(chip.isCurrent ? "\(chip.label) ✕" : chip.label)
+                .foregroundStyle(chip.isCurrent ? palette.command : palette.ink)
+                .font(.system(size: 13, design: .monospaced))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(chip.isCurrent ? palette.select : palette.surfaceRaised)
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(chip.isCurrent ? "\(chip.label), 걸림. 누르면 풂" : chip.label)
+        .accessibilityAddTraits(chip.isCurrent ? .isSelected : [])
     }
 
     /// 거른 조건이 있으면 목록 머리에 그 이름을 둔다(`전체`면 뺀다).

@@ -42,6 +42,28 @@ enum ArchiveSectionMapper {
         return (sections, filters)
     }
 
+    /// 날짜 낱말(ARC-007 규칙 12, 웹 `periodChoices`). 지난달보다 오래된 것은 그 앞 두 달을 `N월`로 보인다.
+    static func periodChoices(now: Date, calendar: Calendar = .current) -> [String] {
+        let month = calendar.component(.month, from: now)
+        func monthBack(_ back: Int) -> String { "\((month - back + 11) % 12 + 1)월" }
+        return ["오늘", "어제", "이번주", "지난주", "이번달", "지난달", monthBack(2), monthBack(3)]
+    }
+
+    /// 날짜를 겹쳐 걸 수 있는 조건(웹 `canAddPeriod`). 묶음·저장한 찾기는 core가 날짜를 고르면 전체로 바꾸고, 날짜 묶음은 이미 날짜다.
+    static func canAddPeriod(_ filter: ArchiveFilter) -> Bool {
+        switch filter {
+        case .all: true
+        case .auto(let group, _): group != .date
+        case .bundle, .savedSearch: false
+        }
+    }
+
+    /// 목록 머리 이름에 걸린 날짜를 붙인다(웹 `archiveTitle`).
+    static func title(for filter: ArchiveFilter, period: String?) -> String {
+        guard let period else { return title(for: filter) }
+        return filter == .all ? period : "\(title(for: filter)) · \(period)"
+    }
+
     /// 목록 머리 이름(웹 `filterTitle`).
     static func title(for filter: ArchiveFilter) -> String {
         switch filter {

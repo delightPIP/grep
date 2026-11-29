@@ -48,6 +48,8 @@ public final class LoggedInTabsModel {
     /// 당겨서 새로 고침이 core의 받기가 끝나길 기다리는 곳.
     @ObservationIgnored private var refreshWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     @ObservationIgnored private var pickedNumbers: Set<Int> = []
+    /// 날짜 칩 낱말(`9월` 등)을 만들 때 쓰는 지금 시각. 테스트가 바꿔 넣는다.
+    @ObservationIgnored private let now: () -> Date
 
     public init(
         initialTab: LoggedInTab = .terminal,
@@ -58,8 +60,10 @@ public final class LoggedInTabsModel {
         onPickItem: (@MainActor (Int) -> Void)? = nil,
         onUnpickItem: (@MainActor (Int) -> Void)? = nil,
         onClearPicked: (@MainActor () -> Void)? = nil,
-        onRunCommand: (@MainActor (String) -> Void)? = nil
+        onRunCommand: (@MainActor (String) -> Void)? = nil,
+        now: @escaping () -> Date = Date.init
     ) {
+        self.now = now
         self.selectedTab = initialTab
         self.onArchiveAction = onArchiveAction
         self.onSettingsAction = onSettingsAction
@@ -137,6 +141,12 @@ public final class LoggedInTabsModel {
     public func selectArchiveFilter(_ filter: ArchiveFilter) {
         isLoadingMoreRequested = false
         onArchiveAction(.select(filter))
+    }
+
+    /// 날짜 칩을 눌렀다(ARC-007 규칙 12). 걸린 날짜를 다시 누르면 푼다.
+    public func selectArchivePeriod(_ label: String) {
+        isLoadingMoreRequested = false
+        onArchiveAction(.selectPeriod(archive?.period == label ? nil : label))
     }
 
     /// 구역 칸을 눌렀다(#213). 모르는 칸이면 아무것도 하지 않는다.
@@ -263,8 +273,16 @@ public final class LoggedInTabsModel {
             hasMore: archive?.hasMore ?? false,
             isFailed: archive?.status == .error,
             sections: mapped?.sections ?? [],
-            filterTitle: ArchiveSectionMapper.title(for: archive?.filter ?? .all)
+            filterTitle: ArchiveSectionMapper.title(for: archive?.filter ?? .all, period: archive?.period),
+            periodChips: periodChips()
         )
+    }
+
+    private func periodChips() -> [ArchivePeriodChip] {
+        guard let archive, ArchiveSectionMapper.canAddPeriod(archive.filter) else { return [] }
+        return ArchiveSectionMapper.periodChoices(now: now()).map {
+            ArchivePeriodChip(label: $0, isCurrent: $0 == archive.period)
+        }
     }
 
     private func resumeRefreshWaiters() {
