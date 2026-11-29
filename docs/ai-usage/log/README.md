@@ -132,5 +132,11 @@
 | 130 | 2026-11-29 | [웹 로컬 실행 방법 확인과 이슈 기록](130-web-local-run-issue.md) |
 | 131 | 2026-11-29 | [Android QA 3차 수정과 웹·iOS 동작 맞추기](131-android-qa3-and-parity.md) |
 | 132 | 2026-11-29 | [Android 실서버 에뮬레이터 확인과 그때 찾은 결함 수정](132-android-real-server-check.md) |
+| 133 | 2026-11-28 | [데스크톱 두더지 놓아 저장과 터미널 땅굴 D1 고정](133-desktop-drop-save-and-burrow-d1.md) |
+| 134 | 2026-11-28 | [저장소 데우기와 두더지 누르기·Esc·자료 수·링크 알림](134-storage-warmup-and-mole-quick-window.md) |
+| 135 | 2026-11-29 | [데스크톱 설치 파일 워크플로, 이미지 붙여 넣기, PR 머지와 이슈 정리](135-desktop-release-image-paste-merges.md) |
+| 136 | 2026-11-29 | [보관함 날짜 겹쳐 걸기와 시안 10 구조](136-archive-period-and-layout-10.md) |
+| 137 | 2026-11-29 | [두더지 카드 옆 배치와 정책 문구·안내 카드](137-mole-card-side-and-policy-copy.md) |
+| 138 | 2026-11-29 | [이미 저장한 링크 찾기와 맥 데스크톱 방향 검토](138-clipboard-saved-link-and-mac-direction.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
