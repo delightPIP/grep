@@ -1,0 +1,55 @@
+import GrepDomain
+
+/// 두더지 카드 문구. 근거는 DSK-001·DSK-002 사용자 문구 표, 받는 형식은 COM-004, 실패 낱말은 ARC-005.
+enum MoleCopy {
+    static let close = MoleCardButton(label: "닫기", action: .close)
+    static let saving = "저장 중…"
+    static let drag = ["놓으면 저장", "링크 · 글 · 이미지 · PDF · md · docx"]
+    static let loginNeeded = ["✗ 저장 안 됨: 로그인 필요", "  두더지를 눌러 로그인"]
+    static let autostart = ["컴퓨터 켤 때 시작함", "트레이 메뉴에서 끌 수 있다"]
+    static let hiding = ["· 두더지 숨김  1시간 뒤 다시 뜸", "  숨긴 동안에도 Ctrl+Shift+G로 빠른 창"]
+
+    /// 마우스 올림. 빠른 창이 자료 수를 알리기 전(로그인 전)에는 첫 줄을 뺀다.
+    static func hover(_ status: MoleStatus?) -> [String] {
+        let hint = ["누르기 열기 · Ctrl Shift G", "끌어다 놓기 저장"]
+        guard let status else { return hint }
+        return ["그렙  자료 \(status.itemCount) · 선택 \(status.selectionCount)"] + hint
+    }
+
+    static func saved(_ count: Int) -> String { "✓ 저장됨  \(count)건" }
+
+    static func already(_ numbers: [Int]) -> String {
+        "! 이미 저장됨 → \(numbers.map { "\($0)번" }.joined(separator: ", ")) (새로 만들지 않음)"
+    }
+
+    /// shortcut: 휴지통에 있는 자료는 DSK-002에 문구가 없어 건수만 보인다. 정책에 생기면 바꾼다.
+    static func inTrash(_ count: Int) -> String { "휴지통에 있음 \(count)건" }
+
+    /// 실패 이유 낱말을 겹치지 않게 잇는다. 연결은 DSK-002 `연결 없음`, 나머지는 ARC-005·COM-004.
+    static func failureWords(_ failures: [SaveFailure], uploadMaxMegabytes: Int) -> String {
+        var words: [String] = []
+        for failure in failures {
+            let word = failureWord(failure, uploadMaxMegabytes: uploadMaxMegabytes)
+            if !words.contains(word) { words.append(word) }
+        }
+        return words.joined(separator: " · ")
+    }
+
+    private static func failureWord(_ failure: SaveFailure, uploadMaxMegabytes: Int) -> String {
+        switch failure {
+        case .unsupportedFormat(let fileExtension): "받지 않는 형식 (.\(fileExtension))"
+        case .disconnected: "연결 없음"
+        case .timedOut: "응답 없음"
+        case .serverError: "서버 오류"
+        case .tooLarge(let fileName, let bytes): "\(uploadMaxMegabytes)MB 넘음 (\(fileName) · \(megabytes(bytes)))"
+        }
+    }
+
+    /// 웹 `megabytes`와 같다: 소수 첫째 자리까지, 0이면 정수.
+    private static func megabytes(_ bytes: Int) -> String {
+        let tenths = (Double(bytes) / 1_048_576 * 10).rounded()
+        let whole = Int(tenths) / 10
+        let fraction = Int(tenths) % 10
+        return fraction == 0 ? "\(whole)MB" : "\(whole).\(fraction)MB"
+    }
+}

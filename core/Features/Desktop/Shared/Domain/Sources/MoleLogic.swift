@@ -1,0 +1,134 @@
+import GrepDomain
+
+/// 두더지 판단(ADR-0020). 소식을 받아 다음 상태와 플랫폼에 시킬 일을 돌려준다. 시간은 재지 않고, 카드에 닫을 시간을 적는다.
+public struct MoleLogic: Sendable {
+    /// DSK-002 로그 카드 3초.
+    public static let resultCardMs = 3000
+    /// COM-003 `담기?` 8초. 단축키 실패 카드도 같은 시간 둔다.
+    public static let promptCardMs = 8000
+
+    /// COM-004 파일 크기 상한. 문구 `20MB 넘음`에 쓴다.
+    private let uploadMaxMegabytes: Int
+
+    public init(uploadMaxMegabytes: Int = 20) {
+        self.uploadMaxMegabytes = uploadMaxMegabytes
+    }
+
+    public func reduce(_ state: MoleState, _ event: MoleEvent) -> (MoleState, [MoleEffect]) {
+        var next = state
+        switch event {
+        case .hoverChanged(let entering):
+            if entering, state.card == nil {
+                show(&next, kind: .hover, tone: .info, lines: MoleCopy.hover(state.status))
+            } else if !entering, state.card?.kind == .hover {
+                next.card = nil
+            }
+        case .statusChanged(let status):
+            next.status = status
+        case .dragEntered:
+            show(&next, kind: .drag, tone: .info, lines: MoleCopy.drag)
+        case .dragLeft:
+            if state.card?.kind == .drag { next.card = nil }
+        case .dropSaving:
+            show(&next, kind: .saving, tone: .info, lines: [MoleCopy.saving])
+        case .dropFinished(let result):
+            showResult(&next, result)
+        case .dropUnavailable:
+            show(
+                &next, kind: .result, tone: .error, lines: MoleCopy.loginNeeded,
+                buttons: [MoleCardButton(label: "로그인", action: .openQuick), MoleCopy.close]
+            )
+        case .clipboardLink(let link):
+            guard !state.askedLinks.contains(link) else { return (state, []) }
+            next.askedLinks.insert(link)
+            return (next, [.lookUpLink(link)])
+        case .linkLookedUp(let link, let found):
+            // 이미 저장한 링크면 묻지 않는다(COM-003 규칙 5). 확인을 못 하면 묻는다. 떠 있던 카드는 새 링크로 바뀐다(규칙 7).
+            guard found != .saved else { return (state, []) }
+            show(
+                &next, kind: .prompt, tone: .info, lines: ["복사한 링크 담기?", link],
+                buttons: [MoleCardButton(label: "담기", action: .saveLink(link))], closeAfterMs: Self.promptCardMs
+            )
+        case .autostartEnabled:
+            show(&next, kind: .notice, tone: .info, lines: MoleCopy.autostart, buttons: [MoleCopy.close])
+        case .hiding:
+            show(&next, kind: .notice, tone: .info, lines: MoleCopy.hiding)
+        case .shortcutFailed(let reason):
+            show(&next, kind: .notice, tone: .error, lines: ["✗ 단축키를 쓰지 못함", reason], closeAfterMs: Self.promptCardMs)
+        case .cardExpired(let id):
+            if state.card?.id == id { next.card = nil }
+        case .cardButtonPressed(let id, let index):
+            guard let card = state.card, card.id == id, card.buttons.indices.contains(index) else { return (state, []) }
+            next.card = nil
+            return press(&next, card.buttons[index].action)
+        case .cardPressed(let id):
+            guard let card = state.card, card.id == id, card.pressOpensQuick else { return (state, []) }
+            next.card = nil
+            return (next, [.openQuick])
+        }
+        return (next, [])
+    }
+
+    private func press(_ state: inout MoleState, _ action: MoleCardAction) -> (MoleState, [MoleEffect]) {
+        switch action {
+        case .close:
+            return (state, [])
+        case .openQuick:
+            return (state, [.openQuick])
+        case .saveLink(let link):
+            show(&state, kind: .saving, tone: .info, lines: [MoleCopy.saving])
+            return (state, [.saveText(link)])
+        }
+    }
+
+    /// 놓기 결과 카드(DSK-002 사용자 문구). ✗가 있으면 닫기까지 남는다(규칙 8).
+    private func showResult(_ state: inout MoleState, _ result: MoleDropResult) {
+        let already = result.already > 0 ? [MoleCopy.already(result.alreadyNumbers)] : []
+        let inTrash = result.inTrash > 0 ? [MoleCopy.inTrash(result.inTrash)] : []
+        if !result.failures.isEmpty {
+            let stored = result.saved + result.already + result.inTrash
+            if stored == 0, result.failures.allSatisfy(\.isUnsupportedFormat) {
+                show(&state, kind: .result, tone: .error, lines: ["받지 않는 형식"], closeAfterMs: Self.resultCardMs)
+                return
+            }
+            let saved = result.saved > 0 ? [MoleCopy.saved(result.saved)] : []
+            let title = "✗ 저장 안 됨: " + MoleCopy.failureWords(result.failures, uploadMaxMegabytes: uploadMaxMegabytes)
+            show(&state, kind: .result, tone: .error, lines: [title] + saved + already + inTrash, buttons: [MoleCopy.close])
+            return
+        }
+        if result.saved > 0 {
+            show(
+                &state, kind: .result, tone: .ok,
+                lines: [MoleCopy.saved(result.saved), "  요약 생성 중"] + already + inTrash + ["→ 누르면 그렙 열기 · 3초 뒤 닫힘"],
+                pressOpensQuick: true, closeAfterMs: Self.resultCardMs
+            )
+        } else if result.already > 0 {
+            show(&state, kind: .result, tone: .info, lines: already + inTrash, closeAfterMs: Self.resultCardMs)
+        } else {
+            show(&state, kind: .result, tone: .info, lines: [MoleCopy.inTrash(result.inTrash)], closeAfterMs: Self.resultCardMs)
+        }
+    }
+
+    private func show(
+        _ state: inout MoleState,
+        kind: MoleCard.Kind,
+        tone: MoleCard.Tone,
+        lines: [String],
+        buttons: [MoleCardButton] = [],
+        pressOpensQuick: Bool = false,
+        closeAfterMs: Int? = nil
+    ) {
+        state.card = MoleCard(
+            id: state.nextCardId, kind: kind, tone: tone, title: lines.first ?? "", detail: Array(lines.dropFirst()),
+            buttons: buttons, pressOpensQuick: pressOpensQuick, closeAfterMs: closeAfterMs
+        )
+        state.nextCardId += 1
+    }
+}
+
+private extension SaveFailure {
+    var isUnsupportedFormat: Bool {
+        if case .unsupportedFormat = self { return true }
+        return false
+    }
+}
