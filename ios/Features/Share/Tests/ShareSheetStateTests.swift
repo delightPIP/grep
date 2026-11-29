@@ -3,13 +3,13 @@ import Testing
 
 /// 공유 시트 상태별 문구와 자동 닫힘(#216, MShareSheet·IosShareStates I1).
 struct ShareSheetStateTests {
-    @Test func 저장했을때_제목과출처를보이고2초뒤닫히는지() {
+    @Test func 저장했을때_번호와요약생성중을보이고2초뒤닫히는지() {
         // given
-        let state = ShareSheetState.saved(title: "고양이 키우는 법", source: "example.com")
+        let state = ShareSheetState.saved(number: 131)
 
         // when / then
-        #expect(state.headline == "저장됨")
-        #expect(state.lines == ["고양이 키우는 법", "example.com · 방금"])
+        #expect(state.headline == "저장됨 → 131번")
+        #expect(state.lines == ["요약 생성 중"])
         #expect(state.autoCloses)
         #expect(state.footer == "→ 2초 뒤 닫힘 · 시트에 손대면 멈춤")
     }
@@ -68,11 +68,11 @@ struct ShareSheetStateTests {
 
     @Test func 링크만받아저장했을때_본문못가져옴줄을함께보이는지() {
         // given
-        let state = ShareSheetState.saved(title: "제목", source: "example.com", linkOnly: true)
+        let state = ShareSheetState.saved(number: 131, linkOnly: true)
 
         // when / then
-        #expect(state.headline == "저장됨")
-        #expect(state.lines == ["제목", "example.com · 방금", "! 본문 못 가져옴: 공유된 것이 링크뿐"])
+        #expect(state.headline == "저장됨 → 131번")
+        #expect(state.lines == ["! 본문 못 가져옴: 공유된 것이 링크뿐"])
         #expect(state.autoCloses)
     }
 
@@ -97,7 +97,7 @@ struct ShareSheetStateTests {
 
     @Test func 상태마다_정책의앞기호를붙이는지() {
         // given / when / then
-        #expect(ShareSheetState.saved(title: "t", source: "").symbol == "✓")
+        #expect(ShareSheetState.saved(number: 1).symbol == "✓")
         #expect(ShareSheetState.savedMany(count: 2, breakdown: "").symbol == "✓")
         #expect(ShareSheetState.alreadySaved(number: 3).symbol == "!")
         #expect(ShareSheetState.loginRequired.symbol == "✗")

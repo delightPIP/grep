@@ -91,6 +91,6 @@ enum SharePalette {
 }
 
 #Preview {
-    ShareSheetView(state: .saved(title: "고양이 키우는 법", source: "example.com"), onClose: {})
+    ShareSheetView(state: .saved(number: 131), onClose: {})
         .background(Color.black)
 }

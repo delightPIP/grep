@@ -24,7 +24,7 @@ extension ShareSheetState {
 
     private static func single(_ item: ShareSavedItem, linkOnly: Bool) -> ShareSheetState {
         switch item {
-        case .saved(_, let title, let source): .saved(title: title, source: source ?? "", linkOnly: linkOnly)
+        case .saved(let number, _, _): .saved(number: number, linkOnly: linkOnly)
         case .duplicate(let number): .alreadySaved(number: number)
         case .inTrash(let number): .inTrash(number: number)
         }

@@ -2,8 +2,8 @@
 public enum ShareSheetState: Equatable, Sendable {
     /// 올리는 중.
     case saving
-    /// `linkOnly`: 다른 앱이 링크만 넘겼다(MOB-003 규칙 4).
-    case saved(title: String, source: String, linkOnly: Bool = false)
+    /// 저장된 자료 번호. `linkOnly`: 다른 앱이 링크만 넘겼다(MOB-003 규칙 4).
+    case saved(number: Int, linkOnly: Bool = false)
     case savedMany(count: Int, breakdown: String)
     case alreadySaved(number: Int)
     case inTrash(number: Int)
@@ -15,7 +15,7 @@ public enum ShareSheetState: Equatable, Sendable {
     public var headline: String {
         switch self {
         case .saving: "저장하는 중"
-        case .saved: "저장됨"
+        case .saved(let number, _): "저장됨 → \(number)번"
         case .savedMany(let count, _): "저장됨 \(count)건"
         case .alreadySaved(let number): "이미 저장됨 → \(number)번 (새로 만들지 않음)"
         case .inTrash(let number): "휴지통에 있음 → \(number)번. 앱에서 되살리기 \(number)"
@@ -29,8 +29,8 @@ public enum ShareSheetState: Equatable, Sendable {
     /// 제목 아래 흐린 줄들.
     public var lines: [String] {
         switch self {
-        case .saved(let title, let source, let linkOnly):
-            [title, source.isEmpty ? "방금" : "\(source) · 방금"] + (linkOnly ? ["! 본문 못 가져옴: 공유된 것이 링크뿐"] : [])
+        // MOB-003 사용자 문구: 링크만 받았으면 요약 대신 본문을 못 가져왔다고 알린다.
+        case .saved(_, let linkOnly): linkOnly ? ["! 본문 못 가져옴: 공유된 것이 링크뿐"] : ["요약 생성 중"]
         case .savedMany(_, let breakdown): breakdown.isEmpty ? [] : [breakdown]
         case .queued: ["연결되면 올림"]
         case .loginRequired: ["그렙 앱에서 로그인"]
