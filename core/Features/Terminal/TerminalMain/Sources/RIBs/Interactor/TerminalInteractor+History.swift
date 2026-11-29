@@ -16,6 +16,7 @@ extension TerminalInteractor {
             defer {
                 isHistoryLoaded = true
                 showWelcomeIfNeeded()
+                showShareFailures()
             }
             guard !isHistoryForgotten, let token, let subject = AccessTokenSubject.read(from: token) else { return }
             historySubject = subject

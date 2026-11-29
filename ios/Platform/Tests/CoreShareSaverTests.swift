@@ -130,6 +130,22 @@ struct CoreShareSaverOwnerTests {
 }
 
 @MainActor
+struct CoreShareSaverFailureReasonTests {
+    @Test func 연결이끊기면_칸별로실패이유를기억하는지() async {
+        // given
+        let transport = TransportStub(responses: [], error: .unreachable)
+        let saver = CoreShareSaver(transport: transport, accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
+        let entry = ShareQueueEntry(payload: .link(url: "https://example.com/a"))
+
+        // when
+        _ = await saver.save(entry)
+
+        // then
+        #expect(saver.failureReason(for: entry.id) == .disconnected)
+    }
+}
+
+@MainActor
 struct CoreShareSaverDetailTests {
     private let item = #"{"number":30,"kind":"link","title":"제목","source":"example.com","status":"ready","tags":[],"savedAt":"2026-11-26T05:03:00Z"}"#
 

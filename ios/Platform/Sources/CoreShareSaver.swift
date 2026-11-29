@@ -19,6 +19,8 @@ public final class CoreShareSaver: ShareSaving {
     private let uploader: any ShareFileUploading
     /// 칸별로 서버가 돌려준 결과(#216 공유 시트가 보인다).
     private var details: [UUID: ShareSavedItem] = [:]
+    /// 칸별로 마지막에 실패한 이유(#269 알림).
+    private var failures: [UUID: SaveFailure] = [:]
 
     public init(
         transport: any HTTPTransport,
@@ -35,6 +37,10 @@ public final class CoreShareSaver: ShareSaving {
     /// 이 칸을 저장했을 때 서버가 돌려준 결과. 저장하지 못했으면 nil.
     public func detail(for id: UUID) -> ShareSavedItem? {
         details[id]
+    }
+
+    public func failureReason(for id: UUID) -> SaveFailure? {
+        failures[id]
     }
 
     public func save(_ entry: ShareQueueEntry) async -> ShareSaveResult {
@@ -60,7 +66,7 @@ public final class CoreShareSaver: ShareSaving {
         case .sessionExpired:
             return .sessionExpired
         case .failed(let failure):
-            return Self.result(of: failure)
+            return record(failure, for: entry)
         case .cancelled:
             return .retryLater
         }
@@ -80,10 +86,15 @@ public final class CoreShareSaver: ShareSaving {
         case .sessionExpired:
             return .sessionExpired
         case .failed(let failure):
-            return Self.result(of: failure)
+            return record(failure, for: entry)
         case .cancelled:
             return .retryLater
         }
+    }
+
+    private func record(_ failure: SaveFailure, for entry: ShareQueueEntry) -> ShareSaveResult {
+        failures[entry.id] = failure
+        return Self.result(of: failure)
     }
 
     /// 크기 초과·받지 않는 형식은 다시 보내도 안 되므로 거절로, 나머지는 다시 시도로 둔다.

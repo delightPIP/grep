@@ -38,9 +38,12 @@ final class TerminalFixture: TerminalDependency {
     var files: any FilePort { fakeFiles }
     var historyStore: any HistoryStore { fakeHistory }
     var sleeper: any Sleeper { fakeSleeper }
+    let fakeShareFailures: FakeShareFailureInbox
+    var shareFailures: any ShareFailureInbox { fakeShareFailures }
 
-    init(history: HistoryRecord? = nil) {
+    init(history: HistoryRecord? = nil, shareFailures: [ShareFailureNotice] = []) {
         fakeHistory = FakeHistoryStore(record: history)
+        fakeShareFailures = FakeShareFailureInbox(notices: shareFailures)
     }
 
     isolated deinit {

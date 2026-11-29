@@ -39,6 +39,7 @@ public final class ShareExtensionFlow {
     private let saver: any ShareSaving
     private let detail: @MainActor (UUID) -> ShareSavedItem?
     private let waitLimit: Duration
+    private let failureLog: FileShareFailureLog?
 
     /// - Parameter waitLimit: 시트가 결과를 기다리는 최대 시간. 백그라운드 전송은 연결이 없으면
     ///   실패하지 않고 기다리므로, 넘기면 남은 칸을 대기로 보이고 전송은 시스템에 맡긴다.
@@ -48,7 +49,8 @@ public final class ShareExtensionFlow {
         ownerSubject: String? = nil,
         saver: any ShareSaving,
         detail: @escaping @MainActor (UUID) -> ShareSavedItem?,
-        waitLimit: Duration = .seconds(5)
+        waitLimit: Duration = .seconds(5),
+        failureLog: FileShareFailureLog? = nil
     ) {
         self.queue = queue
         self.hasSession = hasSession
@@ -56,6 +58,7 @@ public final class ShareExtensionFlow {
         self.saver = saver
         self.detail = detail
         self.waitLimit = waitLimit
+        self.failureLog = failureLog
     }
 
     public func run(_ inputs: [ShareInput]) async -> ShareFlowOutcome {
@@ -72,7 +75,7 @@ public final class ShareExtensionFlow {
 
     /// 비우기가 끝나거나 `waitLimit`이 지나면 돌아온다. 비우기는 멈추지 않고 이어 간다.
     private func drainWithinLimit() async {
-        let drainer = ShareQueueDrainer(queue: queue, saver: saver)
+        let drainer = ShareQueueDrainer(queue: queue, saver: saver, failureLog: failureLog)
         let limit = waitLimit
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
             let gate = ResumeOnce(continuation)

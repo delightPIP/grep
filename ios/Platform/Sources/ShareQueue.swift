@@ -1,4 +1,5 @@
 import Foundation
+import GrepCore
 
 // 공유 확장 저장 대기열(#204, ADR-IOS-009 결정 3). 확장은 받은 자료를 넣기만 하고,
 // 앱(또는 확장의 백그라운드 전송)이 대기열을 비우며 core `ItemsAPI`로 저장한다.
@@ -129,6 +130,12 @@ public enum ShareSaveResult: Equatable, Sendable {
 @MainActor
 public protocol ShareSaving: AnyObject {
     func save(_ entry: ShareQueueEntry) async -> ShareSaveResult
+    /// 이 칸이 실패한 이유(#269 알림 문구). 모르면 nil. 이유 없는 거절(다른 계정 칸)은 알리지 않는다.
+    func failureReason(for id: UUID) -> SaveFailure?
+}
+
+public extension ShareSaving {
+    func failureReason(for id: UUID) -> SaveFailure? { nil }
 }
 
 public struct ShareDrainResult: Equatable, Sendable {
@@ -138,14 +145,27 @@ public struct ShareDrainResult: Equatable, Sendable {
 }
 
 /// 대기열을 앞에서부터 비운다. 세션이 끝나면 멈춘다.
+/// 거절되거나 다시 시도가 `maxAttempts`에 닿으면 끝내 실패로 보고 빼며, `failureLog`에 남긴다(#269).
 @MainActor
 public final class ShareQueueDrainer {
+    /// 다시 시도 상한(MOB-003 값: 개발자가 정함). 앱을 열 때마다 비우므로 다섯 번 열 동안 못 올리면 알린다.
+    public static let defaultMaxAttempts = 5
+
     private let queue: any ShareQueue
     private let saver: any ShareSaving
+    private let failureLog: FileShareFailureLog?
+    private let maxAttempts: Int
 
-    public init(queue: any ShareQueue, saver: any ShareSaving) {
+    public init(
+        queue: any ShareQueue,
+        saver: any ShareSaving,
+        failureLog: FileShareFailureLog? = nil,
+        maxAttempts: Int = ShareQueueDrainer.defaultMaxAttempts
+    ) {
         self.queue = queue
         self.saver = saver
+        self.failureLog = failureLog
+        self.maxAttempts = maxAttempts
     }
 
     @discardableResult
@@ -156,14 +176,36 @@ public final class ShareQueueDrainer {
             case .done:
                 try? queue.remove(id: entry.id)
                 done += 1
+            case .retryLater where entry.attempts + 1 >= maxAttempts:
+                giveUp(entry, reason: saver.failureReason(for: entry.id) ?? .disconnected)
             case .retryLater:
                 try? queue.recordFailure(id: entry.id)
             case .rejected:
-                try? queue.remove(id: entry.id)
+                giveUp(entry, reason: saver.failureReason(for: entry.id))
             case .sessionExpired:
                 return ShareDrainResult(doneCount: done, remainingCount: queue.pending().count, isSessionExpired: true)
             }
         }
         return ShareDrainResult(doneCount: done, remainingCount: queue.pending().count, isSessionExpired: false)
+    }
+
+    /// 끝내 실패한 칸을 빼고, 이유가 있으면 알림으로 남긴다.
+    private func giveUp(_ entry: ShareQueueEntry, reason: SaveFailure?) {
+        try? queue.remove(id: entry.id)
+        guard let reason else { return }
+        try? failureLog?.record([ShareFailureNotice(name: entry.payload.displayName, reason: reason)])
+    }
+}
+
+extension ShareQueueEntry.Payload {
+    private static let textPreviewLength = 24
+
+    /// 알림에 보일 이름. 링크는 주소, 글은 앞 24자, 파일은 파일 이름.
+    var displayName: String {
+        switch self {
+        case .link(let url): url
+        case .text(let text): String(text.prefix(Self.textPreviewLength))
+        case .file(let fileName, _, _): fileName
+        }
     }
 }

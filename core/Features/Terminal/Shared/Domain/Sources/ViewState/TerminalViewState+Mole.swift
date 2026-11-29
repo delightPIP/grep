@@ -24,7 +24,7 @@ extension TerminalViewState.Line {
              .signOutEverywhereConfirm, .bundleList, .bundleAdded, .bundleView, .bundleUnpicked,
              .bundleDeleteConfirm, .bundleDeleted, .folderHint, .itemDetail, .searchSaved, .savedSearchList,
              .savedSearchDeleteConfirm, .savedSearchDeleted, .connectionList, .disconnectConfirm,
-             .disconnected, .connectionEnded, .importPrompt, .importProgress, .importFinished, .importSuggest:
+             .disconnected, .connectionEnded, .shareFailed, .importPrompt, .importProgress, .importFinished, .importSuggest:
             nil
         }
     }

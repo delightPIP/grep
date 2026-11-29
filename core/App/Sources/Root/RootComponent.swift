@@ -21,6 +21,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
     let historyStore: any HistoryStore
     let sleeper: any Sleeper
     let deviceTime: DeviceTime
+    let shareFailures: any ShareFailureInbox
     let archiveRepository: any ArchiveRepository
     let settingsRepository: any SettingsRepository
 
@@ -32,6 +33,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
         historyStore = platform.historyStore
         sleeper = platform.sleeper
         deviceTime = platform.deviceTime
+        shareFailures = platform.shareFailures
         archiveRepository = ArchiveRepositoryImpl(
             authService: platform.authService, httpTransport: platform.httpTransport, deviceTime: platform.deviceTime
         )

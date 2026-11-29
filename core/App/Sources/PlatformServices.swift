@@ -18,6 +18,8 @@ public struct PlatformServices {
     public let sleeper: any Sleeper
     /// 보관함 날짜 묶음을 나눌 기기 시간대(ARC-007 값).
     public let deviceTime: DeviceTime
+    /// 공유로 끝내 저장하지 못한 것(MOB-003 규칙 6). 공유 시트가 없는 플랫폼은 비워 둔다.
+    public let shareFailures: any ShareFailureInbox
 
     public init(
         authService: any AuthService,
@@ -26,7 +28,8 @@ public struct PlatformServices {
         files: any FilePort,
         historyStore: any HistoryStore,
         sleeper: any Sleeper = TaskSleeper(),
-        deviceTime: DeviceTime = .system
+        deviceTime: DeviceTime = .system,
+        shareFailures: any ShareFailureInbox = EmptyShareFailureInbox()
     ) {
         self.authService = authService
         self.httpTransport = httpTransport
@@ -35,5 +38,6 @@ public struct PlatformServices {
         self.historyStore = historyStore
         self.sleeper = sleeper
         self.deviceTime = deviceTime
+        self.shareFailures = shareFailures
     }
 }

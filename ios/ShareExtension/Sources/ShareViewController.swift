@@ -40,7 +40,8 @@ final class ShareViewController: UIViewController {
             hasSession: { token != nil },
             ownerSubject: token.flatMap { AccessTokenSubject.read(from: $0) },
             saver: saver,
-            detail: saver.detail(for:)
+            detail: saver.detail(for:),
+            failureLog: FileShareFailureLog(directory: queue.directory)
         )
         show(ShareSheetState(await flow.run(inputs), inputs: inputs))
     }

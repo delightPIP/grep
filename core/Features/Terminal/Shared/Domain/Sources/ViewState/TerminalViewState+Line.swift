@@ -112,6 +112,8 @@ extension TerminalViewState {
         case connectionNotFound(number: Int)
         /// 그렙을 열 때 한 번(ACC-002 규칙 11) `! 연결 끊김: <AI 도구> (<이유>)`
         case connectionEnded(client: String, reason: ConnectionEndReason)
+        /// 앱을 열 때 한 번(MOB-003 규칙 6) `✗ 공유로 저장 못 함 N건`과 항목별 이름·이유
+        case shareFailed([ShareFailureNotice])
         // 계약 2 북마크 가져오기(commands 6절)
         case importPrompt
         case importProgress(done: Int, total: Int)

@@ -55,6 +55,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     let files: any FilePort
     let historyStore: any HistoryStore
     let sleeper: any Sleeper
+    let shareFailures: any ShareFailureInbox
     private weak var listener: (any TerminalListener)?
     private(set) var viewState = TerminalViewState()
     /// 마지막 목록(`최근`·찾기 결과)에 다음 쪽이 있을 때만 있다.
@@ -94,6 +95,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         files: any FilePort,
         historyStore: any HistoryStore,
         sleeper: any Sleeper,
+        shareFailures: any ShareFailureInbox = EmptyShareFailureInbox(),
         listener: any TerminalListener
     ) {
         self.authService = authService
@@ -103,6 +105,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         self.files = files
         self.historyStore = historyStore
         self.sleeper = sleeper
+        self.shareFailures = shareFailures
         self.listener = listener
         super.init(presenter: presenter)
     }
@@ -183,6 +186,13 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     func requestSignOutEverywhere() {
         forgetHistory()
         listener?.didRequestSignOutEverywhere()
+    }
+
+    /// 공유로 끝내 저장하지 못한 것을 한 줄로 알린다(MOB-003 규칙 6). 꺼낸 것은 다시 나오지 않는다.
+    func showShareFailures() {
+        let notices = shareFailures.take()
+        guard !notices.isEmpty else { return }
+        update(viewState.appending(lines: [.shareFailed(notices)]))
     }
 
     func showConnectionNotices(_ notices: [ConnectionNotice]) {

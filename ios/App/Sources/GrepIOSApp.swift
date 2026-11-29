@@ -162,7 +162,8 @@ final class AppLauncher {
             httpTransport: httpTransport,
             clipboard: PasteboardClipboardPort(),
             files: URLSessionFilePort(),
-            historyStore: UserDefaultsHistoryStore()
+            historyStore: UserDefaultsHistoryStore(),
+            shareFailures: AppLauncher.shareFailureLog() ?? EmptyShareFailureInbox()
         )
         let viewFactory = AppViewFactory(authService: authService, httpTransport: httpTransport)
         self.app = GrepApp(viewFactory: viewFactory, platform: platform)
@@ -194,7 +195,12 @@ final class AppLauncher {
             fileDirectory: queue.directory,
             uploader: transfer
         )
-        return ShareQueueDrainer(queue: queue, saver: saver)
+        return ShareQueueDrainer(queue: queue, saver: saver, failureLog: FileShareFailureLog(directory: queue.directory))
+    }
+
+    /// 공유로 끝내 저장하지 못한 기록(#269). 터미널이 열릴 때 꺼내 첫 줄에 알린다.
+    private static func shareFailureLog() -> FileShareFailureLog? {
+        FileShareQueue.appGroup().map { FileShareFailureLog(directory: $0.directory) }
     }
 
     func start() {

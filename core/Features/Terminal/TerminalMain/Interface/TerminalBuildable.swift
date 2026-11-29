@@ -19,6 +19,13 @@ public protocol TerminalDependency: Dependency {
     var historyStore: any HistoryStore { get }
     /// 처리 중 자료 폴링(ARC-005)과 다시 연결 확인(COM-010)의 주기를 기다린다.
     var sleeper: any Sleeper { get }
+    /// 공유로 끝내 저장하지 못한 것(MOB-003 규칙 6). 열 때 한 번 가져가 알린다.
+    var shareFailures: any ShareFailureInbox { get }
+}
+
+public extension TerminalDependency {
+    /// 공유 시트가 없는 플랫폼은 늘 비어 있다.
+    var shareFailures: any ShareFailureInbox { EmptyShareFailureInbox() }
 }
 
 

@@ -203,6 +203,7 @@ extension TerminalViewState.Line: ViewJSONConvertible {
         case .connectionNotFound(let number): .kind("connectionNotFound", ["number": .int(number)])
         case .connectionEnded(let client, let reason):
             .kind("connectionEnded", ["client": .string(client), "reason": .string(reason.rawValue)])
+        case .shareFailed(let notices): .kind("shareFailed", ["items": notices.viewJSON])
         case .importPrompt: .kind("importPrompt")
         case .importProgress(let done, let total): .kind("importProgress", ["done": .int(done), "total": .int(total)])
         case .importFinished(let saved, let skipped, let failed, let overLimit, let failedUrls):
@@ -409,6 +410,9 @@ extension TerminalViewState.Line: ViewJSONConvertible {
                 return nil
             }
             self = .connectionEnded(client: client, reason: reason)
+        case "shareFailed":
+            guard let notices = [ShareFailureNotice](viewJSON: j["items"]) else { return nil }
+            self = .shareFailed(notices)
         case "importPrompt": self = .importPrompt
         case "importProgress":
             guard let done = num("done"), let total = num("total") else { return nil }

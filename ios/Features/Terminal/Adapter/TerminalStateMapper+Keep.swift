@@ -43,7 +43,7 @@ extension TerminalStateMapper {
         return item.title
     }
 
-    private static func failureText(_ reason: SaveFailure) -> String {
+    static func failureText(_ reason: SaveFailure) -> String {
         switch reason {
         case .disconnected: "연결 끊김"
         case .timedOut: "응답 없음"

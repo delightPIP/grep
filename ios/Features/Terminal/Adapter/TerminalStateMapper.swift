@@ -175,6 +175,8 @@ public enum TerminalStateMapper {
             return mapGatherLine(line)
         case .connectionList, .disconnectConfirm, .disconnected, .connectionNotFound, .connectionEnded:
             return mapConnectionLine(line)
+        case .shareFailed(let notices):
+            return mapShareFailures(notices)
         case .itemDetail, .oneNumberOnly:
             return mapDetailLine(line, pickedNumbers: pickedNumbers)
         case .importPrompt, .importProgress, .importFinished, .importSuggest:
