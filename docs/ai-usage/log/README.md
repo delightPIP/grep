@@ -138,5 +138,7 @@
 | 136 | 2026-11-29 | [보관함 날짜 겹쳐 걸기와 시안 10 구조](136-archive-period-and-layout-10.md) |
 | 137 | 2026-11-29 | [두더지 카드 옆 배치와 정책 문구·안내 카드](137-mole-card-side-and-policy-copy.md) |
 | 138 | 2026-11-29 | [이미 저장한 링크 찾기와 맥 데스크톱 방향 검토](138-clipboard-saved-link-and-mac-direction.md) |
+| 139 | 2026-11-29 | [두더지 놓기 카드 문구와 창 깜빡임](139-mole-drop-cards-and-flicker.md) |
+| 140 | 2026-11-29 | [데스크톱 v0.2.0 릴리스와 이슈 정리](140-desktop-0-2-0-release-and-issues.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
