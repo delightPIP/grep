@@ -65,7 +65,7 @@ struct LoggedInArchiveLayoutTests {
         #expect(model.archivePresentation.headCount == nil)
     }
 
-    @Test func 날짜와조건이걸린채보관함으로돌아가면_날짜를먼저풀고전체로바꾸는지() {
+    @Test func 날짜와조건이걸려있을때_보관함으로돌아가면_날짜를먼저풀고전체로바꾸는지() {
         // given
         var sent: [ArchiveViewAction] = []
         let model = LoggedInTabsModel(onArchiveAction: { sent.append($0) }, onSignOut: {})

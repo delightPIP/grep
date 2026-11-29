@@ -265,7 +265,7 @@ struct LoggedInTabsModelTests {
         #expect(model.archivePresentation.pickedCount == 2)
     }
 
-    @Test func 이미고른자료를보관함에서다시누르면_빼기를부르고고르기는부르지않는지() {
+    @Test func 자료를이미골랐을때_보관함에서다시누르면_빼기를부르고고르기는부르지않는지() {
         // given
         var picked: [Int] = []
         var unpicked: [Int] = []

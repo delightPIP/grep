@@ -43,7 +43,7 @@ struct TerminalBurrowTests {
 
     // MARK: 동작 순서
 
-    @Test func 왼쪽에서찾기를틀면_오른쪽으로파고가서문서를들고나왔다가다시서는지() {
+    @Test func 두더지가왼쪽에있을때_찾기를틀면_오른쪽으로파고가서문서를들고나왔다가다시서는지() {
         // given
         let start = TerminalBurrowScene(x: TerminalBurrowScript.seekLeft)
 
@@ -59,7 +59,7 @@ struct TerminalBurrowTests {
         #expect(scenes.last?.mark == nil)
     }
 
-    @Test func 오른쪽에서찾기를틀면_왼쪽으로가는지() {
+    @Test func 두더지가오른쪽에있을때_찾기를틀면_왼쪽으로가는지() {
         // given
         let start = TerminalBurrowScene(x: TerminalBurrowScript.seekRight)
 
@@ -80,7 +80,7 @@ struct TerminalBurrowTests {
         #expect(scenes.last?.mark == nil)
     }
 
-    @Test func 틀림이잇달아오면_고개젓기차례번호가매번느는지() {
+    @Test func 틀림을한번틀었을때_한번더틀면_고개젓기차례번호가느는지() {
         // given
         let first = TerminalBurrowScript.scenes(for: .error, from: TerminalBurrowScene())
         let midway = try? #require(first.first { $0.shake })
@@ -115,7 +115,7 @@ struct TerminalBurrowTests {
         #expect(scenes.last?.doc == nil)
     }
 
-    @Test func 가운데에서끌어오기를틀면_자리를옮기지않고만세하는지() {
+    @Test func 두더지가가운데에있을때_끌어오기를틀면_자리를옮기지않고만세하는지() {
         // given
         let start = TerminalBurrowScene(x: TerminalBurrowScript.center)
 
@@ -128,7 +128,7 @@ struct TerminalBurrowTests {
         #expect(scenes.last?.cheer == true)
     }
 
-    @Test func 누르면_지금자리에서충분히떨어진곳에서나오는지() throws {
+    @Test func 두더지가가운데에있을때_누르면_지금자리에서충분히떨어진곳에서나오는지() throws {
         // given
         let start = TerminalBurrowScene(x: 0.5)
 

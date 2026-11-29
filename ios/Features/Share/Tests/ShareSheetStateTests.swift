@@ -76,7 +76,7 @@ struct ShareSheetStateTests {
         #expect(state.autoCloses)
     }
 
-    @Test func 여러건결과일때_저장된종류만세고이미저장됨과실패는따로세는지() {
+    @Test func 이미저장됨과실패가섞였을때_여러건결과를세면_저장된종류만세고이미저장됨과실패는따로세는지() {
         // given
         let results: [ShareManyResult] = [.saved(kind: "이미지"), .saved(kind: "이미지"), .saved(kind: "PDF"), .alreadySaved, .failed]
 

@@ -31,7 +31,7 @@ struct ShareQueueTests {
         #expect(pending.map(\.payload) == [first.payload, second.payload])
     }
 
-    @Test func 항목을빼면_남은것만읽히는지() throws {
+    @Test func 항목이둘있을때_하나를빼면_남은것만읽히는지() throws {
         // given
         let queue = FileShareQueue(directory: makeDirectory())
         let first = entry(.link(url: "https://example.com/a"))
@@ -46,7 +46,7 @@ struct ShareQueueTests {
         #expect(queue.pending().map(\.id) == [second.id])
     }
 
-    @Test func 실패를적으면_시도횟수가늘고키는그대로인지() throws {
+    @Test func 칸이있을때_실패를적으면_시도횟수가늘고키는그대로인지() throws {
         // given
         let queue = FileShareQueue(directory: makeDirectory())
         let item = entry(.link(url: "https://example.com/a"))
@@ -69,7 +69,7 @@ struct ShareQueueTests {
 
     // MARK: 비우기
 
-    @Test func 저장되거나이미있으면_빼고실패하면남겨다시시도하는지() async throws {
+    @Test func 저장됨과이미있음과실패가섞였을때_대기열을비우면_저장되거나이미있는것은빼고실패한것은남기는지() async throws {
         // given
         let queue = FileShareQueue(directory: makeDirectory())
         let saved = entry(.link(url: "https://example.com/saved"))
@@ -88,7 +88,7 @@ struct ShareQueueTests {
         #expect(saver.savedIDs == [saved.id, failing.id, duplicate.id])
     }
 
-    @Test func 세션이끝났으면_그자리에서멈추고뒤항목은건드리지않는지() async throws {
+    @Test func 세션이끝났을때_대기열을비우면_그자리에서멈추고뒤항목은건드리지않는지() async throws {
         // given
         let queue = FileShareQueue(directory: makeDirectory())
         let first = entry(.link(url: "https://example.com/1"))

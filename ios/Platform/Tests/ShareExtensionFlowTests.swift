@@ -11,7 +11,7 @@ struct ShareExtensionFlowTests {
         ShareExtensionFlow(queue: queue, hasSession: { hasSession }, saver: saver, detail: { saver.details[$0] })
     }
 
-    @Test func 로그인하지않았으면_대기열에넣지않고로그인필요인지() async {
+    @Test func 로그인하지않았을때_공유하면_대기열에넣지않고로그인필요인지() async {
         // given
         let saver = SaverStub(result: .done)
 
@@ -24,7 +24,7 @@ struct ShareExtensionFlowTests {
         #expect(saver.saved.isEmpty)
     }
 
-    @Test func 저장되면_서버가돌려준자료로끝나는지() async {
+    @Test func 서버가저장할때_공유하면_서버가돌려준자료로끝나는지() async {
         // given
         let saver = SaverStub(result: .done, detail: .saved(number: 7, title: "제목", source: "example.com"))
 
@@ -37,7 +37,7 @@ struct ShareExtensionFlowTests {
         #expect(queue.pending().isEmpty)
     }
 
-    @Test func 여러건중일부가거절됐을때_받은순서대로거절칸을비워끝나는지() async {
+    @Test func 여러건중일부가거절될때_공유하면_받은순서대로거절칸을비워끝나는지() async {
         // given
         let saver = LinkOnlySaverStub(detail: .saved(number: 9, title: "링크", source: nil))
         let flow = ShareExtensionFlow(queue: queue, hasSession: { true }, saver: saver, detail: { saver.details[$0] })
@@ -50,7 +50,7 @@ struct ShareExtensionFlowTests {
         #expect(queue.pending().isEmpty)
     }
 
-    @Test func 연결이없으면_대기열에남기고대기건수를알리는지() async {
+    @Test func 연결이없을때_공유하면_대기열에남기고대기건수를알리는지() async {
         // given
         let saver = SaverStub(result: .retryLater)
 
@@ -62,7 +62,7 @@ struct ShareExtensionFlowTests {
         #expect(queue.pending().count == 2)
     }
 
-    @Test func 거절되면_거절로끝나는지() async {
+    @Test func 서버가거절할때_공유하면_거절로끝나는지() async {
         // given
         let saver = SaverStub(result: .rejected)
 
@@ -73,7 +73,7 @@ struct ShareExtensionFlowTests {
         #expect(outcome == .rejected)
     }
 
-    @Test func 올리기가오래걸리면_기다리지않고대기건수로끝내는지() async {
+    @Test func 올리기가오래걸릴때_공유하면_기다리지않고대기건수로끝내는지() async {
         // given
         let saver = SaverStub(result: .done, delay: .seconds(10))
         let flow = ShareExtensionFlow(queue: queue, hasSession: { true }, saver: saver, detail: { saver.details[$0] }, waitLimit: .milliseconds(50))
@@ -85,7 +85,7 @@ struct ShareExtensionFlowTests {
         #expect(outcome == .queued(count: 1))
     }
 
-    @Test func 대기열에넣을때_공유한계정을함께적는지() async {
+    @Test func 연결이없을때_공유하면_대기열칸에공유한계정을적는지() async {
         // given
         let saver = SaverStub(result: .retryLater)
         let flow = ShareExtensionFlow(queue: queue, hasSession: { true }, ownerSubject: "user-a", saver: saver, detail: { saver.details[$0] })
@@ -97,7 +97,7 @@ struct ShareExtensionFlowTests {
         #expect(queue.pending().map(\.ownerSubject) == ["user-a"])
     }
 
-    @Test func 받은것이없으면_읽지못함인지() async {
+    @Test func 받은것이없을때_공유하면_읽지못함인지() async {
         // given
         let saver = SaverStub(result: .done)
 

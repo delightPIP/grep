@@ -10,7 +10,7 @@ struct TerminalLatestDetailTests {
         )
     }
 
-    @Test func 같은번호를여러번열었으면_마지막자세히보기를돌려주는지() {
+    @Test func 같은번호를여러번열었을때_그번호를찾으면_마지막자세히보기를돌려주는지() {
         // given
         let presentation = TerminalPresentation(blocks: [
             TerminalOutputBlock(id: 0, lines: [.itemDetail(detail(7, title: "처리 중"))]),

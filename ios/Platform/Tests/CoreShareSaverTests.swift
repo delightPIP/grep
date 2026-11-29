@@ -27,7 +27,7 @@ struct CoreShareSaverTests {
     }
 
     @Test(arguments: ["saved", "duplicate", "inTrash"])
-    func 서버가저장했거나이미있다고하면_대기열에서빼는지(result: String) async {
+    func 서버가저장했거나이미있다고답할때_저장하면_대기열에서빼는지(result: String) async {
         // given
         let transport = TransportStub(responses: [response(200, #"{"result":"\#(result)","item":\#(item)}"#)])
         let entry = ShareQueueEntry(payload: .link(url: "https://example.com/a"))
@@ -41,7 +41,7 @@ struct CoreShareSaverTests {
         #expect(transport.requests.first?.headers["Idempotency-Key"] == entry.idempotencyKey.uuidString.lowercased())
     }
 
-    @Test func 로그인이끝났으면_세션만료로멈추는지() async {
+    @Test func 서버가세션만료로답할때_저장하면_세션만료로멈추는지() async {
         // given
         let transport = TransportStub(responses: [response(401, #"{"code":"session_expired"}"#)])
 
@@ -52,7 +52,7 @@ struct CoreShareSaverTests {
         #expect(outcome == .sessionExpired)
     }
 
-    @Test func 토큰이없으면_요청없이세션만료인지() async {
+    @Test func 토큰이없을때_저장하면_요청없이세션만료인지() async {
         // given
         let transport = TransportStub(responses: [])
 
@@ -64,7 +64,7 @@ struct CoreShareSaverTests {
         #expect(transport.requests.isEmpty)
     }
 
-    @Test func 연결이끊기면_다시시도로남기는지() async {
+    @Test func 연결이끊겼을때_저장하면_다시시도로남기는지() async {
         // given
         let transport = TransportStub(responses: [], error: .unreachable)
 
@@ -75,7 +75,7 @@ struct CoreShareSaverTests {
         #expect(outcome == .retryLater)
     }
 
-    @Test func 파일이면_업로드자리를받아올린뒤그자리로저장하는지() async throws {
+    @Test func 파일을받았을때_저장하면_업로드자리를받아올린뒤그자리로저장하는지() async throws {
         // given
         let transport = TransportStub(responses: [
             response(200, #"{"uploadId":"up-1","uploadUrl":"https://upload.example/up-1"}"#),
@@ -95,7 +95,7 @@ struct CoreShareSaverTests {
         #expect(transport.requests.last?.body?.contains("up-1") == true)
     }
 
-    @Test func 파일올리기가실패하면_저장하지않고다시시도로남기는지() async {
+    @Test func 파일올리기가실패할때_저장하면_서버에저장하지않고다시시도로남기는지() async {
         // given
         let transport = TransportStub(responses: [
             response(200, #"{"uploadId":"up-1","uploadUrl":"https://upload.example/up-1"}"#),
@@ -114,7 +114,7 @@ struct CoreShareSaverTests {
 
 @MainActor
 struct CoreShareSaverOwnerTests {
-    @Test func 다른계정이넣은칸이면_보내지않고거절하는지() async {
+    @Test func 다른계정이넣은칸일때_저장하면_보내지않고거절하는지() async {
         // given
         let transport = TransportStub(responses: [])
         let saver = CoreShareSaver(transport: transport, accessToken: { fakeAccessToken(subject: "user-b") }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
@@ -131,7 +131,7 @@ struct CoreShareSaverOwnerTests {
 
 @MainActor
 struct CoreShareSaverFailureReasonTests {
-    @Test func 연결이끊기면_칸별로실패이유를기억하는지() async {
+    @Test func 연결이끊겼을때_저장하면_칸별로실패이유를기억하는지() async {
         // given
         let transport = TransportStub(responses: [], error: .unreachable)
         let saver = CoreShareSaver(transport: transport, accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
@@ -154,7 +154,7 @@ struct CoreShareSaverDetailTests {
         ("duplicate", ShareSavedItem.duplicate(number: 30)),
         ("inTrash", ShareSavedItem.inTrash(number: 30)),
     ])
-    func 저장한뒤_서버가돌려준결과를칸별로기억하는지(result: String, expected: ShareSavedItem) async {
+    func 서버가결과를돌려줄때_저장하면_그결과를칸별로기억하는지(result: String, expected: ShareSavedItem) async {
         // given
         let transport = TransportStub(responses: [HTTPResponse(status: 200, body: Array(#"{"result":"\#(result)","item":\#(item)}"#.utf8))])
         let saver = CoreShareSaver(transport: transport, accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())

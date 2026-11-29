@@ -24,7 +24,7 @@ struct LoggedInTabsComposerTests {
         #expect(model.settingsPresentation.accountLabel == "Google 계정")
     }
 
-    @Test func 모델이붙은뒤core가다시그리면_모델이바로바뀌는지() {
+    @Test func 모델이붙어있을때_core가다시그리면_모델이바로바뀌는지() {
         // given
         let composer = LoggedInTabsComposer()
         let archiveView = composer.makeArchiveView()
@@ -38,7 +38,7 @@ struct LoggedInTabsComposerTests {
         #expect(model.archivePresentation.items.map(\.number) == [3, 2])
     }
 
-    @Test func 탭에서동작을보내면_core뷰의리스너가받는지() {
+    @Test func core뷰가붙어있을때_탭에서동작을보내면_core뷰의리스너가받는지() {
         // given
         let composer = LoggedInTabsComposer()
         let archiveView = composer.makeArchiveView()
@@ -58,7 +58,7 @@ struct LoggedInTabsComposerTests {
         #expect(settingsListener.received == [.open])
     }
 
-    @Test func 다시로그인해새뷰가만들어지면_전세션상태를버리는지() {
+    @Test func 전세션상태가남아있을때_다시로그인해새뷰가만들어지면_그상태를버리는지() {
         // given
         let composer = LoggedInTabsComposer()
         composer.makeArchiveView().render(ArchiveState(items: [makeItem(number: 9)]))

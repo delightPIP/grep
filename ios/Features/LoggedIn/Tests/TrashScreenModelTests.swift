@@ -52,7 +52,7 @@ struct TrashScreenModelTests {
         #expect(!model.presentation.hasMore)
     }
 
-    @Test func 되살리기를누르면_그행을빼고되살림건수를알리는지() async {
+    @Test func 휴지통에자료가있을때_되살리기를누르면_그행을빼고되살림건수를알리는지() async {
         // given
         let client = StubTrashClient(
             pages: [.page(total: 2, entries: [entry(number: 29), entry(number: 21)], nextCursor: nil)],
@@ -71,7 +71,7 @@ struct TrashScreenModelTests {
         #expect(model.presentation.notice == TrashNotice(tone: .ok, boldPrefix: "되살림 1건"))
     }
 
-    @Test func 이미영구삭제된번호를되살리면_없는번호를알리고행을빼는지() async {
+    @Test func 번호가이미영구삭제됐을때_되살리면_없는번호를알리고행을빼는지() async {
         // given
         let client = StubTrashClient(
             pages: [.page(total: 1, entries: [entry(number: 21)], nextCursor: nil)],
@@ -89,7 +89,7 @@ struct TrashScreenModelTests {
         #expect(model.presentation.isEmpty)
     }
 
-    @Test func 되살리기가연결끊김으로실패하면_행을남기고실패이유를알리는지() async {
+    @Test func 연결이끊겼을때_되살리면_행을남기고실패이유를알리는지() async {
         // given
         let client = StubTrashClient(
             pages: [.page(total: 1, entries: [entry(number: 21)], nextCursor: nil)],
@@ -107,7 +107,7 @@ struct TrashScreenModelTests {
         #expect(!model.presentation.isBusy)
     }
 
-    @Test func 비우기를확인하면_목록을비우고영구삭제건수를알리는지() async {
+    @Test func 휴지통에자료가있을때_비우기를확인하면_목록을비우고영구삭제건수를알리는지() async {
         // given
         let client = StubTrashClient(
             pages: [.page(total: 3, entries: [entry(number: 3), entry(number: 2), entry(number: 1)], nextCursor: nil)],
@@ -128,7 +128,7 @@ struct TrashScreenModelTests {
         #expect(model.presentation.notice == TrashNotice(tone: .ok, boldPrefix: "비움", body: "  3건 영구 삭제"))
     }
 
-    @Test func 불러오기에서로그인이만료되면_만료를알리는지() async {
+    @Test func 로그인이만료됐을때_불러오면_만료를알리는지() async {
         // given
         let client = StubTrashClient(pages: [.sessionExpired])
         var expired = false
@@ -141,7 +141,7 @@ struct TrashScreenModelTests {
         #expect(expired)
     }
 
-    @Test func 불러오기가실패하면_실패이유를알리는지() async {
+    @Test func 서버가응답하지않을때_불러오면_실패이유를알리는지() async {
         // given
         let client = StubTrashClient(pages: [.failed(.timedOut)])
         let model = TrashScreenModel(client: client)

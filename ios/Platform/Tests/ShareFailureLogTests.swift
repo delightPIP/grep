@@ -24,7 +24,7 @@ struct ShareFailureLogTests {
         #expect(second.isEmpty)
     }
 
-    @Test func 서버가거절하면_대기열에서빼고이름과이유를쌓는지() async throws {
+    @Test func 서버가거절할때_대기열을비우면_대기열에서빼고이름과이유를쌓는지() async throws {
         // given
         let queue = queue
         try queue.enqueue(ShareQueueEntry(payload: .file(fileName: "a.zip", storedFileName: "x-a.zip", size: 1)))
@@ -39,7 +39,7 @@ struct ShareFailureLogTests {
         #expect(log.take() == [ShareFailureNotice(name: "a.zip", reason: .unsupportedFormat(fileExtension: "zip"))])
     }
 
-    @Test func 이유없이거절되면_알리지않고빼기만하는지() async throws {
+    @Test func 이유없이거절될때_대기열을비우면_알리지않고빼기만하는지() async throws {
         // given
         let queue = queue
         try queue.enqueue(ShareQueueEntry(payload: .link(url: "https://example.com/a")))
@@ -53,7 +53,7 @@ struct ShareFailureLogTests {
         #expect(log.take().isEmpty)
     }
 
-    @Test func 다시시도가상한에닿으면_대기열에서빼고실패로쌓는지() async throws {
+    @Test func 다시시도가상한에닿았을때_대기열을비우면_대기열에서빼고실패로쌓는지() async throws {
         // given
         let queue = queue
         try queue.enqueue(ShareQueueEntry(payload: .link(url: "https://example.com/a"), attempts: 2))
@@ -68,7 +68,7 @@ struct ShareFailureLogTests {
         #expect(log.take() == [ShareFailureNotice(name: "https://example.com/a", reason: .serverError)])
     }
 
-    @Test func 다시시도가상한전이면_남겨두고알리지않는지() async throws {
+    @Test func 다시시도가상한전일때_대기열을비우면_남겨두고알리지않는지() async throws {
         // given
         let queue = queue
         try queue.enqueue(ShareQueueEntry(payload: .text("짧은 메모"), attempts: 0))

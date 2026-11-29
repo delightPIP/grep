@@ -6,7 +6,7 @@ import Testing
 /// 보관함 탭에서 줄을 누르면 자세히 보기를 연다(#273, ARC-011 규칙 5·8·10·14).
 @MainActor
 struct LoggedInArchiveDetailTests {
-    @Test func 줄을누르면_보관함탭에머문채열기명령을보내고자세히보기를여는지() {
+    @Test func 명령을보낼수있을때_줄을누르면_보관함탭에머문채열기명령을보내고자세히보기를여는지() {
         // given
         var commands: [String] = []
         let model = LoggedInTabsModel(initialTab: .archive, onSignOut: {}, onRunCommand: { commands.append($0) })
@@ -20,7 +20,7 @@ struct LoggedInArchiveDetailTests {
         #expect(model.openedItemNumber == 7)
     }
 
-    @Test func 닫기를누르면_명령없이자세히보기만닫는지() {
+    @Test func 자세히보기가열려있을때_닫기를누르면_명령없이자세히보기만닫는지() {
         // given
         var commands: [String] = []
         let model = LoggedInTabsModel(initialTab: .archive, onSignOut: {}, onRunCommand: { commands.append($0) })
@@ -34,7 +34,7 @@ struct LoggedInArchiveDetailTests {
         #expect(model.openedItemNumber == nil)
     }
 
-    @Test func 자세히보기에서동작을누르면_닫고터미널탭에서그명령을실행하는지() {
+    @Test func 자세히보기가열려있을때_동작을누르면_닫고터미널탭에서그명령을실행하는지() {
         // given
         var commands: [String] = []
         let model = LoggedInTabsModel(initialTab: .archive, onSignOut: {}, onRunCommand: { commands.append($0) })
@@ -49,7 +49,7 @@ struct LoggedInArchiveDetailTests {
         #expect(model.selectedTab == .terminal)
     }
 
-    @Test func 명령을보낼수없으면_자세히보기를열지않는지() {
+    @Test func 명령을보낼수없을때_줄을누르면_자세히보기를열지않는지() {
         // given
         let model = LoggedInTabsModel(initialTab: .archive, onSignOut: {})
 
