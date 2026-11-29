@@ -1,7 +1,7 @@
 import FeatureLoggedInUI
 import SwiftUI
 
-/// 하단 탭 컨테이너에 터미널·보관함·설정 화면을 엮는 어댑터 뷰.
+/// 하단 탭(넓으면 레일·사이드바, COM-011) 컨테이너에 터미널·보관함·설정 화면을 엮는 어댑터 뷰.
 public struct LoggedInTabsView<TerminalContent: View>: View {
     @Bindable private var model: LoggedInTabsModel
     private let trashModel: TrashScreenModel?
@@ -27,15 +27,72 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
     }
 
     public var body: some View {
+        GeometryReader { geometry in
+            container(layout: LoggedInLayout.forWidth(geometry.size.width))
+        }
+    }
+
+    private func container(layout: LoggedInLayout) -> some View {
         LoggedInTabContainerView(
             selectedTab: $model.selectedTab,
+            layout: layout,
             hidesTabBar: hidesTabBar || isSettingsModalPresented || model.isPickingInArchive,
+            // 웹 사이드바처럼 보관함 구역 중 묶음만 보인다.
+            sidebarSections: model.archivePresentation.sections.filter { $0.id == "bundle" },
+            onSelectSection: { id in
+                model.selectedTab = .archive
+                model.selectArchiveSection(id)
+            },
             onReselectTab: { tab in
                 model.reselect(tab: tab)
             }
         ) {
             terminalContent()
         } archiveContent: {
+            archiveContent(layout: layout)
+        } settingsContent: {
+            settingsContent
+        }
+        .sheet(isPresented: Binding(
+            get: { layout != .sidebar && model.openedItemNumber != nil },
+            set: { if !$0 { model.closeItem() } }
+        )) {
+            // ARC-011 규칙 8: 좁은 화면은 새 화면으로 연다.
+            if let number = model.openedItemNumber, let itemDetailContent {
+                itemDetailContent(number)
+                    .presentationDetents([.large])
+            }
+        }
+        .onChange(of: model.settingsResetToRootTrigger) { _, _ in
+            // MOB-001 규칙 8: 설정 탭을 다시 누르면 설정 첫 화면으로 돌아간다.
+            isTrashOpen = false
+        }
+        .onChange(of: model.selectedTab, initial: true) { _, tab in
+            // 탭을 열 때마다 core에 알린다. 늦게 온 응답은 core가 버린다.
+            switch tab {
+            case .archive: model.openArchive()
+            case .settings: model.openSettings()
+            case .terminal: break
+            }
+        }
+    }
+
+    /// 넓은 화면(사이드바)은 목록 오른쪽 칸에 자세히 보기를 연다(ARC-011 규칙 8, COM-011 규칙 1).
+    @ViewBuilder
+    private func archiveContent(layout: LoggedInLayout) -> some View {
+        if layout == .sidebar, let number = model.openedItemNumber, let itemDetailContent {
+            HStack(spacing: 0) {
+                archiveList
+                Divider()
+                itemDetailContent(number)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            archiveList
+        }
+    }
+
+    private var archiveList: some View {
             ArchiveView(
                 presentation: model.archivePresentation,
                 scrollToTopTrigger: model.archiveScrollToTopTrigger,
@@ -74,31 +131,7 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onBundlePicked: model.canStageBundle ? { model.stageBundleForPicked() } : nil
             )
-        } settingsContent: {
-            settingsContent
-        }
-        .sheet(isPresented: Binding(
-            get: { model.openedItemNumber != nil },
-            set: { if !$0 { model.closeItem() } }
-        )) {
-            // ARC-011 규칙 8: 좁은 화면은 새 화면으로 연다.
-            if let number = model.openedItemNumber, let itemDetailContent {
-                itemDetailContent(number)
-                    .presentationDetents([.large])
-            }
-        }
-        .onChange(of: model.settingsResetToRootTrigger) { _, _ in
-            // MOB-001 규칙 8: 설정 탭을 다시 누르면 설정 첫 화면으로 돌아간다.
-            isTrashOpen = false
-        }
-        .onChange(of: model.selectedTab, initial: true) { _, tab in
-            // 탭을 열 때마다 core에 알린다. 늦게 온 응답은 core가 버린다.
-            switch tab {
-            case .archive: model.openArchive()
-            case .settings: model.openSettings()
-            case .terminal: break
-            }
-        }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder
