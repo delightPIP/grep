@@ -12,6 +12,7 @@ function fakeDesktop() {
     toggleQuick: vi.fn(),
     hideQuick: vi.fn(),
     ready: vi.fn(),
+    cardChanged: vi.fn(),
     listen: (event: string, handler: (payload: unknown) => void) => {
       handlers.set(event, handler);
       return () => handlers.delete(event);
@@ -319,5 +320,30 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
 
     // then
     expect(card()).toBe("· 두더지 숨김  1시간 뒤 다시 뜸  숨긴 동안에도 Ctrl+Shift+G로 빠른 창");
+  });
+
+  it("데스크톱앱에서_카드가뜨고닫히면_앱에알려창을넓히고줄이게하는지", () => {
+    // given: 평소 창은 두더지만큼이다. 카드가 뜰 때만 옆으로 넓힌다(DSK-001 값)
+    const desktop = fakeDesktop();
+    render(<MoleScreen desktop={desktop} />);
+
+    // when
+    fireEvent.mouseEnter(burrow());
+    fireEvent.mouseLeave(burrow());
+
+    // then
+    expect(desktop.cardChanged.mock.calls.map(([open]) => open)).toEqual([false, true, false]);
+  });
+
+  it("앱이카드를오른쪽에열었다고알리면_카드를두더지오른쪽에두는지", () => {
+    // given: 두더지가 화면 왼쪽 끝이면 왼쪽에 자리가 없다
+    const desktop = fakeDesktop();
+    const { container } = render(<MoleScreen desktop={desktop} />);
+
+    // when
+    act(() => desktop.send("mole-card-side", "right"));
+
+    // then
+    expect(container.querySelector(".gt-desktop-mole")?.getAttribute("data-card-side")).toBe("right");
   });
 });

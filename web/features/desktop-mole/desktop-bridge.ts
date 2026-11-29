@@ -12,7 +12,9 @@ export type DesktopBridge = {
   hideQuick(): void;
   /** 두더지 화면이 소식을 들을 준비가 됐다. 앱이 미뤄 둔 소식(첫 실행 카드)을 이때 보낸다. `mole-ready` 소식. */
   ready(): void;
-  /** 앱이 보내는 소식(`clipboard-link`, `shortcut-failed`, `autostart-enabled`, `mole-hiding`)을 듣는다. 듣기를 끝내는 함수를 준다. */
+  /** 카드가 떴다(true)·닫혔다(false). 앱이 창을 옆으로 넓히고 줄인다. `mole-card` 소식. */
+  cardChanged(open: boolean): void;
+  /** 앱이 보내는 소식(`clipboard-link`, `shortcut-failed`, `autostart-enabled`, `mole-hiding`, `mole-card-side`)을 듣는다. 듣기를 끝내는 함수를 준다. */
   listen(event: string, handler: (payload: unknown) => void): () => void;
 };
 
@@ -42,6 +44,9 @@ export function tauriDesktopBridge(): DesktopBridge | null {
     },
     ready: () => {
       void tauri.event.emit("mole-ready");
+    },
+    cardChanged: (open) => {
+      void tauri.event.emit("mole-card", open);
     },
     listen: (event, handler) => {
       let stopped = false;

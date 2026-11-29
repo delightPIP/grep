@@ -1,6 +1,6 @@
 // 데스크톱 상주 두더지 창의 화면(DSK-001·002, COM-003, #140). 데스크톱 앱이 이 페이지(`/mole.html`)를 작은 창에 띄운다.
 // 빠른 창과 같은 출처라 로그인 세션을 같이 쓴다. 두더지 그림·동작은 웹 `Burrow` 한 벌이다.
-// 소식은 두더지 위에 잠깐 뜨는 카드로 보인다(시안 D1·D3·D10·D11).
+// 소식은 두더지 옆(보통 왼쪽)에 잠깐 뜨는 카드로 보인다(시안 D1·D3·D10·D11).
 // 놓은 것은 [relay]로 빠른 창 코어에 넘겨 저장한다(drop-relay.ts). relay가 없으면(브라우저에서 연 경우) 받은 것만 보인다.
 // shortcut: 복사한 것 담기와 자료 수는 아직 없다. COM-003·DSK-001 규칙 9 구현 때 붙인다.
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
@@ -74,6 +74,9 @@ export function MoleScreen({
   const [action, setAction] = useState<MoleAction>("idle");
   const [actionKey, setActionKey] = useState(0);
   const [card, setCard] = useState<Card | null>(null);
+  /** 앱이 카드를 연 쪽. 두더지가 화면 왼쪽 끝이면 오른쪽에 연다(card.rs). */
+  const [cardSide, setCardSide] = useState<"left" | "right">("left");
+  const hasCard = card !== null;
   // 자식 요소를 지날 때도 dragenter·dragleave가 오므로 깊이로 진짜 들어오고 나감을 가린다.
   const depth = useRef(0);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -110,11 +113,17 @@ export function MoleScreen({
       desktop.listen("autostart-enabled", () => show(AUTOSTART_CARD)),
       // 앱이 카드를 보인 뒤 창을 숨긴다(lib.rs `hide_mole_for`).
       desktop.listen("mole-hiding", () => show(HIDING_CARD)),
+      desktop.listen("mole-card-side", (payload) => setCardSide(payload === "right" ? "right" : "left")),
     ];
     // 듣기를 건 뒤에 알려야 앱이 미뤄 둔 소식(첫 실행 카드)을 놓치지 않는다.
     desktop.ready();
     return () => stops.forEach((stop) => stop());
   }, [desktop]);
+
+  // 평소 창은 두더지만큼이다. 카드가 뜨고 닫힐 때 앱이 창을 옆으로 넓히고 줄인다(DSK-001 값).
+  useEffect(() => {
+    desktop?.cardChanged(hasCard);
+  }, [desktop, hasCard]);
 
   useEffect(() => {
     if (!control) return;
@@ -196,6 +205,7 @@ export function MoleScreen({
   return (
     <main
       className="gt-desktop-mole"
+      data-card-side={cardSide}
       onMouseDown={onMouseDown}
       onDragEnter={onDragEnter}
       onDragOver={(event) => event.preventDefault()}

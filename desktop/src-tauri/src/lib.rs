@@ -2,6 +2,7 @@
 //! 브라우저로 못 하는 것(상주 두더지·전역 단축키·트레이·클립보드 알림·전체 화면 감지·켤 때 시작)만 여기서 한다.
 //! shortcut: 실험용 뼈대다. 저장 연동과 정책 값은 실험 결과로 ADR·DSK 정책을 확정한 뒤 붙인다.
 
+mod card;
 mod clipboard;
 mod fullscreen;
 mod placement;
@@ -48,6 +49,7 @@ pub fn run() {
             let _ = mole.show();
             register_quick_shortcut(&handle);
             listen_open_quick(&handle);
+            card::listen(&handle, MOLE);
             build_tray(&handle, settings.clone())?;
             clipboard::watch(handle.clone(), settings);
             fullscreen::watch(handle.clone(), MOLE);
@@ -73,13 +75,13 @@ fn web_url() -> tauri::Url {
     raw.parse().unwrap_or_else(|_| WEB_URL.parse().expect("WEB_URL은 올바른 주소"))
 }
 
-/// 상주 두더지 창(DSK-001). 두더지(하늘 91px)·흙(11px) 위에 카드 자리(약 68px)를 둬 200×170으로 둔다. shortcut: 카드 자리는 비어 있어도 뒤 창의 클릭을 막는다. 카드가 뜰 때만 창을 키울지는 확정 때 정한다. 웹의 `/mole.html`을 띄워 두더지 그림·동작을 웹과 한 벌로 쓰고,
+/// 상주 두더지 창(DSK-001). 평소에는 두더지만큼(card::MOLE_SIZE), 카드가 뜨면 옆으로 넓힌다(card.rs). 웹의 `/mole.html`을 띄워 두더지 그림·동작을 웹과 한 벌로 쓰고,
 /// 빠른 창과 같은 출처라 로그인 세션도 같이 쓴다. 놓기는 웹 페이지가 브라우저 표준으로 받는다.
 fn build_mole(app: &AppHandle, web: &tauri::Url) -> tauri::Result<tauri::WebviewWindow> {
     let url = web.join("mole.html").expect("mole.html 주소");
     WebviewWindowBuilder::new(app, MOLE, WebviewUrl::External(url))
         .title("grep")
-        .inner_size(200.0, 170.0)
+        .inner_size(card::MOLE_SIZE.0, card::MOLE_SIZE.1)
         .resizable(false)
         .decorations(false)
         .transparent(true)
@@ -152,10 +154,10 @@ fn toggle_quick(app: &AppHandle) {
 /// 두더지를 숨긴 동안에도 두더지 창의 마지막 자리(기본 자리) 위에 뜬다(규칙 6).
 fn place_quick_above_mole(app: &AppHandle, quick: &tauri::WebviewWindow) {
     let Some(mole) = app.get_webview_window(MOLE) else { return };
-    let (Ok(mole_pos), Ok(mole_size), Ok(quick_size)) = (mole.outer_position(), mole.outer_size(), quick.outer_size()) else {
+    let (Ok(mole_pos), Some(mole_right), Ok(quick_size)) = (mole.outer_position(), card::mole_right(&mole), quick.outer_size()) else {
         return;
     };
-    let mut x = mole_pos.x + mole_size.width as i32 - quick_size.width as i32;
+    let mut x = mole_right - quick_size.width as i32;
     let mut y = mole_pos.y - quick_size.height as i32 - QUICK_GAP;
     if let Ok(Some(monitor)) = mole.current_monitor() {
         let area = monitor.work_area();
