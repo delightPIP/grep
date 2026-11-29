@@ -1,7 +1,7 @@
 # QA 검수 보고 3차: 플랫폼 PR 코드 대조 (2026-11-29)
 
 - 작성: PO 요청으로 AI(`po-workflow:qa-inspection`)가 작성. 개발자 확인 전
-- 대상 빌드: `main` 071a959. [2차 보고](https://github.com/delightPIP/grep/pull/265)가 범위에서 뺀 iOS·Android·데스크톱·서버 PR 29건(#235~#264)이 대상이다
+- 대상 빌드: `main` 071a959. [2차 보고](qa-2026-11-29-demo-readiness-2.md)가 범위에서 뺀 iOS·Android·데스크톱·서버 PR 29건(#235~#264)이 대상이다
 - 관문: 리허설(11/30)과 발표(12/1)는 **웹 데모**다. 이번에 본 플랫폼 화면은 데모 경로 밖이다. 그래서 이 보고의 결함은 데모를 막지 않는다. 대신 "전체 완성"([#147](https://github.com/delightPIP/grep/issues/147)) 기준으로 남은 일을 정리한다
 - 기준 문서: [정책](../policies/README.md), [명령어 설명서](commands.md), [모바일·데스크톱 디자인](design-mobile-desktop.md), [화면 체크리스트](screen-checklist.md), [STATE](STATE.md) 결정 기록(2026-11-26 줄)
 - 모드: 결과 요약(코드 대조). 판정은 통과 / 실패 / 차단 / 미실행 / 해당 없음 다섯 가지만 쓴다
