@@ -21,7 +21,7 @@ class ShareSheetTest {
         // given & when & then
         assertEquals("이미 저장됨 → 7번 (새로 만들지 않음)", shareLines(ShareRowState.Duplicate("a", 7)).single().text)
         assertEquals("휴지통에 있음 → 9번. 되살리기 9", shareLines(ShareRowState.InTrash("a", 9)).single().text)
-        assertEquals("로그인 안 됨 → 그렙 앱에서 로그인", shareLines(ShareRowState.NotSignedIn("a")).single().text)
+        assertEquals("저장 안 됨: 로그인 안 됨 → 그렙 앱에서 로그인", shareLines(ShareRowState.NotSignedIn("a")).single().text)
         assertEquals(
             "저장 안 됨: 20MB 넘음 (a.pdf · 24MB)  a.pdf",
             shareLines(ShareRowState.Failed("a.pdf", ShareFailure("tooLarge", "a.pdf", 25_165_824L))).single().text,

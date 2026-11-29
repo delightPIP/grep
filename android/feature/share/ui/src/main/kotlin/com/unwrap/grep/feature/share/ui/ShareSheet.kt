@@ -82,7 +82,7 @@ fun shareLines(row: ShareRowState): List<ShareLine> = when (row) {
     }
     is ShareRowState.Duplicate -> listOf(ShareLine(ShareTone.WARN, "이미 저장됨 → ${row.number}번 (새로 만들지 않음)"))
     is ShareRowState.InTrash -> listOf(ShareLine(ShareTone.WARN, "휴지통에 있음 → ${row.number}번. 되살리기 ${row.number}"))
-    is ShareRowState.NotSignedIn -> listOf(ShareLine(ShareTone.ERROR, "로그인 안 됨 → 그렙 앱에서 로그인"))
+    is ShareRowState.NotSignedIn -> listOf(ShareLine(ShareTone.ERROR, "저장 안 됨: 로그인 안 됨 → 그렙 앱에서 로그인"))
     is ShareRowState.Failed -> listOf(ShareLine(ShareTone.ERROR, "저장 안 됨: ${shareFailureText(row.failure)}  ${row.label}"))
 }
 
