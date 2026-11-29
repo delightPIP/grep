@@ -1,5 +1,6 @@
 package com.unwrap.grep.feature.share.adapter
 
+import com.unwrap.grep.feature.share.ui.ShareFailure
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -10,7 +11,7 @@ class ShareQueueTest {
         val offline = decodeShareSaveResult("""{"reason":"disconnected","result":"retry"}""")
 
         // when & then
-        assertEquals(ShareSaveResult.Retry("disconnected"), offline)
+        assertEquals(ShareSaveResult.Retry(ShareFailure("disconnected")), offline)
         assertEquals(ShareWorkDecision.RETRY, shareWorkDecision(offline, attempt = 0))
         assertEquals(ShareWorkDecision.RETRY, shareWorkDecision(offline, attempt = MAX_ATTEMPTS - 2))
         assertEquals(ShareWorkDecision.FAILURE, shareWorkDecision(offline, attempt = MAX_ATTEMPTS - 1))
@@ -43,7 +44,10 @@ class ShareQueueTest {
         val decisions = results.map { shareWorkDecision(it, attempt = 0) }
 
         // then
-        assertEquals(listOf(ShareSaveResult.NotSignedIn, ShareSaveResult.SessionExpired, ShareSaveResult.Failed("tooLarge")), results)
+        assertEquals(
+            listOf(ShareSaveResult.NotSignedIn, ShareSaveResult.SessionExpired, ShareSaveResult.Failed(ShareFailure("tooLarge"))),
+            results,
+        )
         assertEquals(List(3) { ShareWorkDecision.FAILURE }, decisions)
     }
 
@@ -53,7 +57,25 @@ class ShareQueueTest {
         val result = decodeShareSaveResult("깨진 값")
 
         // then
-        assertEquals(ShareSaveResult.Retry("serverError"), result)
+        assertEquals(ShareSaveResult.Retry(ShareFailure("serverError")), result)
         assertEquals(ShareWorkDecision.RETRY, shareWorkDecision(result, attempt = 0))
+    }
+
+    @Test
+    fun 넣은뒤계정이바뀌었을때_대기열걸음을정하면_멈추고실패알림도남기지않는지() {
+        // given & when & then
+        assertEquals(ShareWorkDecision.FAILURE, shareWorkDecision(ShareSaveResult.AccountChanged, attempt = 0))
+        assertEquals(null, shareFailureToRemember(ShareSaveResult.AccountChanged))
+    }
+
+    @Test
+    fun 크기넘음실패일때_결과를읽으면_파일이름과크기를함께들고알림으로남기는지() {
+        // given & when
+        val result = decodeShareSaveResult("""{"bytes":25165824,"fileName":"a.pdf","reason":"tooLarge","result":"failed"}""")
+
+        // then
+        val expected = ShareFailure("tooLarge", fileName = "a.pdf", bytes = 25_165_824L)
+        assertEquals(ShareSaveResult.Failed(expected), result)
+        assertEquals(expected, shareFailureToRemember(result))
     }
 }

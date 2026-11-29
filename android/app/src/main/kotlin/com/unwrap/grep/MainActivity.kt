@@ -5,7 +5,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.unwrap.grep.core.AuthConfig
+import com.unwrap.grep.core.AuthEvents
 import com.unwrap.grep.core.RibActivity
 import com.unwrap.grep.core.RibTreeStarter
 import com.unwrap.grep.core.SwiftBridge
@@ -13,8 +15,11 @@ import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsScreen
 import com.unwrap.grep.feature.loggedin.adapter.rememberSwiftLoggedInTabsModel
 import com.unwrap.grep.feature.loggedout.adapter.LOGGED_OUT_KIND
 import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
+import com.unwrap.grep.feature.share.adapter.ShareAccount
+import com.unwrap.grep.feature.share.adapter.ShareFailureStore
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfig
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfigStore
+import com.unwrap.grep.feature.share.adapter.shareFailureNotice
 import com.unwrap.grep.feature.terminal.adapter.TERMINAL_KIND
 import com.unwrap.grep.feature.terminal.adapter.TerminalCommandSender
 import com.unwrap.grep.feature.terminal.adapter.TerminalScreen
@@ -35,6 +40,7 @@ class MainActivity : RibActivity() {
             applicationContext,
             ShareRuntimeConfig(apiBaseUrl, authConfig.supabaseUrl, authConfig.supabaseAnonKey),
         )
+        AuthEvents.onSignedOut = { ShareAccount.clearShares(applicationContext) }
         SwiftBridge.installPlatformPorts(applicationContext, apiBaseUrl, authConfig)
         SwiftBridge.start(onRender)
     }
@@ -55,6 +61,9 @@ class MainActivity : RibActivity() {
 private fun LoggedInHostScreen(terminalScreenId: Long) {
     val commandSender = remember(terminalScreenId) { TerminalCommandSender() }
     val model = rememberSwiftLoggedInTabsModel(sendCommand = commandSender::send, stageCommand = commandSender::stage)
+    // MOB-003 규칙 6: 공유 시트가 닫힌 뒤 끝내 실패한 공유를 터미널 첫 줄에 한 번 알린다.
+    val context = LocalContext.current
+    val shareNotices = remember(terminalScreenId) { ShareFailureStore.take(context).map(::shareFailureNotice) }
     var terminalState by remember(terminalScreenId) { mutableStateOf(TerminalUiState()) }
 
     LoggedInTabsScreen(
@@ -69,6 +78,7 @@ private fun LoggedInHostScreen(terminalScreenId: Long) {
             onContextChanged = model::updateTerminalContext,
             commandSender = commandSender,
             onStateChanged = { terminalState = it },
+            notices = shareNotices,
         )
     }
 }

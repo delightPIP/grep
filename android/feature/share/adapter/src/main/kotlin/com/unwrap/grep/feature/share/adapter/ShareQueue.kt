@@ -32,10 +32,13 @@ data class ShareRuntimeConfig(
 object ShareQueue {
     const val TAG = "grep-share"
 
-    /** 대기열에 넣고 작업 id를 돌려준다. 받는 화면(#227)이 이 id로 결과를 지켜본다. */
-    fun enqueue(context: Context, item: ShareItem, config: ShareRuntimeConfig): UUID {
+    /**
+     * 대기열에 넣고 작업 id를 돌려준다. 받는 화면이 이 id로 결과를 지켜본다.
+     * `owner`는 넣는 순간 로그인한 계정(MOB-003 규칙 1: 로그인 전이면 넣지 않는다). 작업자는 실행할 때 같은 계정인지 본다.
+     */
+    fun enqueue(context: Context, item: ShareItem, config: ShareRuntimeConfig, owner: String): UUID {
         val request = OneTimeWorkRequestBuilder<ShareSaveWorker>()
-            .setInputData(inputData(item, config, idempotencyKey = UUID.randomUUID().toString()))
+            .setInputData(inputData(item, config, idempotencyKey = UUID.randomUUID().toString(), owner = owner))
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
             .addTag(TAG)
@@ -44,8 +47,13 @@ object ShareQueue {
         return request.id
     }
 
+    /** 이 기기의 공유 작업을 모두 취소한다(MOB-003 규칙 7). */
+    fun cancelAll(context: Context) {
+        WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
+    }
+
     /** 작업 입력. 멱등키는 넣을 때 한 번 만들고 다시 올릴 때도 같다. */
-    internal fun inputData(item: ShareItem, config: ShareRuntimeConfig, idempotencyKey: String): Data {
+    internal fun inputData(item: ShareItem, config: ShareRuntimeConfig, idempotencyKey: String, owner: String): Data {
         val (kind, value, name, size) = when (item) {
             is ShareItem.Link -> ShareInput("link", item.url, "", 0L)
             is ShareItem.Text -> ShareInput("text", item.text, "", 0L)
@@ -60,6 +68,8 @@ object ShareQueue {
             KEY_API_BASE_URL to config.apiBaseUrl,
             KEY_SUPABASE_URL to config.supabaseUrl,
             KEY_SUPABASE_ANON_KEY to config.supabaseAnonKey,
+            KEY_OWNER to owner,
+            KEY_LABEL to shareItemLabel(item),
         )
     }
 
@@ -74,4 +84,6 @@ object ShareQueue {
     internal const val KEY_API_BASE_URL = "apiBaseUrl"
     internal const val KEY_SUPABASE_URL = "supabaseUrl"
     internal const val KEY_SUPABASE_ANON_KEY = "supabaseAnonKey"
+    internal const val KEY_OWNER = "owner"
+    internal const val KEY_LABEL = "label"
 }

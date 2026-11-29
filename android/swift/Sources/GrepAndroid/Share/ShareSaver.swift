@@ -119,8 +119,8 @@ public enum ShareSaveEncoder {
         case .inTrash(let item): object = itemFields("inTrash", item)
         case .notSignedIn: object = ["result": "notSignedIn"]
         case .sessionExpired: object = ["result": "sessionExpired"]
-        case .retryable(let reason): object = ["result": "retry", "reason": name(of: reason)]
-        case .failed(let reason): object = ["result": "failed", "reason": name(of: reason)]
+        case .retryable(let reason): object = failureFields("retry", reason)
+        case .failed(let reason): object = failureFields("failed", reason)
         case .cancelled: object = ["result": "cancelled"]
         }
         guard let data = try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys]),
@@ -132,6 +132,21 @@ public enum ShareSaveEncoder {
 
     private static func itemFields(_ result: String, _ item: ItemSummary) -> [String: Any] {
         ["result": result, "number": item.number, "title": item.title, "kind": item.kind.rawValue, "status": item.status.rawValue]
+    }
+
+    /// 실패 이유와 COM-004 문구에 쓰는 값(`20MB 넘음 (<파일 이름> · <크기>)`, `받지 않는 형식 (.<확장자>)`).
+    private static func failureFields(_ result: String, _ reason: SaveFailure) -> [String: Any] {
+        var fields: [String: Any] = ["result": result, "reason": name(of: reason)]
+        switch reason {
+        case .tooLarge(let fileName, let bytes):
+            fields["fileName"] = fileName
+            fields["bytes"] = bytes
+        case .unsupportedFormat(let fileExtension):
+            fields["fileExtension"] = fileExtension
+        case .disconnected, .timedOut, .serverError:
+            break
+        }
+        return fields
     }
 
     private static func name(of reason: SaveFailure) -> String {

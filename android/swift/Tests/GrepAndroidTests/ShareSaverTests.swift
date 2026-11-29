@@ -96,6 +96,7 @@ struct ShareSaverTests {
         #expect(ShareSaver.outcome(of: SaveFailure.timedOut) == .retryable(.timedOut))
         #expect(ShareSaver.outcome(of: SaveFailure.serverError) == .retryable(.serverError))
         #expect(ShareSaver.outcome(of: SaveFailure.unsupportedFormat(fileExtension: "exe")) == .failed(.unsupportedFormat(fileExtension: "exe")))
-        #expect(ShareSaveEncoder.encode(.failed(.tooLarge(fileName: "a", bytes: 1))) == #"{"reason":"tooLarge","result":"failed"}"#)
+        #expect(ShareSaveEncoder.encode(.failed(.tooLarge(fileName: "a", bytes: 1))) == #"{"bytes":1,"fileName":"a","reason":"tooLarge","result":"failed"}"#)
+        #expect(ShareSaveEncoder.encode(.failed(.unsupportedFormat(fileExtension: "zip"))) == #"{"fileExtension":"zip","reason":"unsupportedFormat","result":"failed"}"#)
     }
 }

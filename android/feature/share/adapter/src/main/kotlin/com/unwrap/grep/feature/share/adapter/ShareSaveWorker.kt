@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.unwrap.grep.core.AuthConfig
 import com.unwrap.grep.core.SwiftBridge
+import com.unwrap.grep.feature.share.ui.ShareFailure
 import com.unwrap.grep.swiftbridge.ShareSaveCallback
 import com.unwrap.grep.swiftbridge.ShareSaveHandle
 import kotlinx.coroutines.Dispatchers
@@ -25,7 +26,17 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val input = inputData
         val kind = input.getString(ShareQueue.KEY_KIND) ?: return Result.failure()
         val value = input.getString(ShareQueue.KEY_VALUE) ?: return Result.failure()
-        val fileBytes = if (kind == "file") readCachedFile(value) ?: return finish(ShareSaveResult.Failed(MISSING_FILE), value) else null
+        val cachedPath = if (kind == "file") value else null
+        // MOB-003 규칙 7: 넣은 뒤 로그아웃했거나 다른 계정으로 바뀌었으면 지금 계정에 저장하지 않는다.
+        val owner = input.getString(ShareQueue.KEY_OWNER)
+        if (owner == null || ShareAccount.current(applicationContext) != owner) {
+            return finish(ShareSaveResult.AccountChanged, cachedPath)
+        }
+        val fileBytes = if (kind == "file") {
+            readCachedFile(value) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)), cachedPath)
+        } else {
+            null
+        }
         val fileID = if (kind == "file") "share-$id" else value
 
         val json = withContext(Dispatchers.Main) {
@@ -44,8 +55,8 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
                 if (fileBytes != null) SwiftBridge.releaseFile(fileID)
             }
         }
-        val result = json?.let(::decodeShareSaveResult) ?: ShareSaveResult.Retry("serverError")
-        return finish(result, if (kind == "file") value else null)
+        val result = json?.let(::decodeShareSaveResult) ?: ShareSaveResult.Retry(ShareFailure(SERVER_ERROR))
+        return finish(result, cachedPath)
     }
 
     private suspend fun save(kind: String, value: String, input: Data): String {
@@ -71,10 +82,19 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         }
     }
 
-    /** 결과를 대기열 걸음으로 바꾸고, 끝났으면(성공·실패) 캐시에 둔 파일을 지운다. */
+    /**
+     * 결과를 대기열 걸음으로 바꾸고, 끝났으면(성공·실패) 캐시에 둔 파일을 지운다.
+     * 끝내 실패하면 다음에 앱을 열 때 알리도록 남긴다(MOB-003 규칙 6).
+     */
     private fun finish(result: ShareSaveResult, cachedPath: String?): Result {
         val decision = shareWorkDecision(result, runAttemptCount)
         if (decision != ShareWorkDecision.RETRY) cachedPath?.let { File(it).delete() }
+        if (decision == ShareWorkDecision.FAILURE) {
+            shareFailureToRemember(result)?.let { failure ->
+                val label = inputData.getString(ShareQueue.KEY_LABEL).orEmpty()
+                ShareFailureStore.record(applicationContext, RememberedShareFailure(label, failure))
+            }
+        }
         val output = outputData(result)
         return when (decision) {
             ShareWorkDecision.SUCCESS -> Result.success(output)
@@ -99,12 +119,26 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
             )
             ShareSaveResult.NotSignedIn -> workDataOf(OUT_RESULT to "NOT_SIGNED_IN")
             ShareSaveResult.SessionExpired -> workDataOf(OUT_RESULT to "SESSION_EXPIRED")
-            is ShareSaveResult.Retry -> workDataOf(OUT_RESULT to "RETRY", OUT_REASON to result.reason)
-            is ShareSaveResult.Failed -> workDataOf(OUT_RESULT to "FAILED", OUT_REASON to result.reason)
+            ShareSaveResult.AccountChanged -> workDataOf(OUT_RESULT to "ACCOUNT_CHANGED")
+            is ShareSaveResult.Retry -> failureData("RETRY", result.failure)
+            is ShareSaveResult.Failed -> failureData("FAILED", result.failure)
             ShareSaveResult.Cancelled -> workDataOf(OUT_RESULT to "CANCELLED")
         }
 
+        private fun failureData(result: String, failure: ShareFailure): Data = Data.Builder()
+            .putString(OUT_RESULT, result)
+            .putString(OUT_REASON, failure.reason)
+            .apply {
+                failure.fileName?.let { putString(OUT_FILE_NAME, it) }
+                failure.bytes?.let { putLong(OUT_BYTES, it) }
+                failure.fileExtension?.let { putString(OUT_FILE_EXTENSION, it) }
+            }
+            .build()
+
         const val OUT_RESULT = "result"
+        const val OUT_FILE_NAME = "fileName"
+        const val OUT_BYTES = "bytes"
+        const val OUT_FILE_EXTENSION = "fileExtension"
         const val OUT_NUMBER = "number"
         const val OUT_TITLE = "title"
         const val OUT_ITEM_KIND = "itemKind"

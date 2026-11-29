@@ -44,6 +44,8 @@ fun TerminalView(
     onRequestSamples: () -> Unit = {},
     onReviseSubmit: (number: Int, title: String, summary: String) -> Unit = { _, _, _ -> },
     onReviseCancel: () -> Unit = {},
+    /** 출력 맨 위 `✗` 알림 줄(앱 밖에서 끝난 일, 예: 공유로 저장 실패). */
+    notices: List<String> = emptyList(),
 ) {
     val listState = rememberLazyListState()
     val focusRequester = remember { FocusRequester() }
@@ -124,6 +126,13 @@ fun TerminalView(
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 16.dp + BurrowHeight),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                if (notices.isNotEmpty()) {
+                    item(key = "terminal_notices") {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            notices.forEach { TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", it)) }
+                        }
+                    }
+                }
                 // COM-009 규칙 5: 출력 맨 위 터미널 머리. 0건 첫 화면은 core가 보낸 `welcome` 줄이 대신한다.
                 if (state.showsIntro) {
                     item(key = "terminal_intro") {

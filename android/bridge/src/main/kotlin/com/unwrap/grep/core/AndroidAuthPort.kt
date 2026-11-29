@@ -34,6 +34,15 @@ data class AuthConfig(
     }
 }
 
+/**
+ * 로그아웃을 앱의 다른 부분에 알린다. 공유 대기열이 이 기기의 공유를 지운다(MOB-003 규칙 7).
+ * `:bridge`는 공유 모듈을 모르므로 조립 쪽(`MainActivity`)이 넣는다.
+ */
+object AuthEvents {
+    @Volatile
+    var onSignedOut: (() -> Unit)? = null
+}
+
 /** 세션 저장소 추상화. 단위 테스트에서 SharedPreferences 없이 검증한다. */
 interface AuthSessionStorage {
     fun load(): StoredSession?
@@ -195,6 +204,7 @@ class AndroidAuthPort(
     override fun startSignOut(requestID: Long) {
         val existing = storage.load()
         storage.clear()
+        AuthEvents.onSignedOut?.invoke()
         if (existing == null || !config.isConfigured) {
             onSignOutComplete(requestID)
             return
