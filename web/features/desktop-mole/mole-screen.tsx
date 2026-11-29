@@ -16,8 +16,6 @@ import type { ControlMessage, QuickStatus } from "./quick-control";
 const DROP_CARD_MS = 3000;
 /** 카드가 뜨고 닫혀 앱이 창 크기를 바꾼 뒤, 웹 화면이 새 크기로 다시 그려질 때까지 마우스 들어옴·나감을 미루는 시간. */
 const RESIZE_SETTLE_MS = 300;
-/** 카드를 지운 화면이 그려진 뒤에 창을 줄이도록 기다리는 시간. 바로 줄이면 지우기 전 화면(카드)이 좁은 창에 잠깐 비친다. */
-const SHRINK_AFTER_PAINT_MS = 80;
 /** COM-003 `담기?` 8초. 오류 카드도 같은 시간 둔다. */
 const PROMPT_CARD_MS = 8000;
 
@@ -202,18 +200,9 @@ export function MoleScreen({
   const sentCard = useRef<boolean | null>(null);
   useEffect(() => {
     if (!desktop) return;
-    const send = () => {
-      desktop.cardChanged(hasCard);
-      if (sentCard.current !== null && sentCard.current !== hasCard) settleUntil.current = Date.now() + RESIZE_SETTLE_MS;
-      sentCard.current = hasCard;
-    };
-    // 넓힐 때는 바로, 줄일 때는 카드를 지운 화면이 그려진 뒤에. 그 사이 다시 뜨면 줄이지 않는다.
-    if (hasCard || sentCard.current === null) {
-      send();
-      return;
-    }
-    const timer = setTimeout(send, SHRINK_AFTER_PAINT_MS);
-    return () => clearTimeout(timer);
+    desktop.cardChanged(hasCard);
+    if (sentCard.current !== null && sentCard.current !== hasCard) settleUntil.current = Date.now() + RESIZE_SETTLE_MS;
+    sentCard.current = hasCard;
   }, [desktop, hasCard]);
 
   useEffect(() => {

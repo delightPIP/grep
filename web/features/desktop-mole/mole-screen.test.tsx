@@ -332,9 +332,7 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     // when
     fireEvent.mouseEnter(burrow());
     fireEvent.mouseLeave(burrow());
-    // 나감은 창이 다 그려질 때(0.3초)까지 미루고, 줄이기는 카드를 지운 화면이 그려진 뒤(0.08초)에 보낸다
     wait(300);
-    wait(80);
 
     // then
     expect(desktop.cardChanged.mock.calls.map(([open]) => open)).toEqual([false, true, false]);
