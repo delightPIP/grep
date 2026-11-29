@@ -15,9 +15,13 @@ const DROP_CARD_MS = 3000;
 const PROMPT_CARD_MS = 8000;
 
 /** [hover]는 마우스를 올렸을 때 뜬 카드다. 내릴 때 그 카드만 닫는다. */
-type Card = { tone: "info" | "ok" | "error"; title: string; detail?: string; action?: { label: string; run?: () => void }; hover?: true };
+type Card = { tone: "info" | "ok" | "error"; title: string; detail?: string | readonly string[]; action?: { label: string; run?: () => void }; hover?: true };
 
-const SHORTCUT_HINT = "Ctrl+Shift+G 빠른 창";
+/** DSK-001 사용자 문구: 마우스를 올림. 빠른 창이 자료 수를 알리기 전(로그인 전)에는 첫 줄을 뺀다. */
+const HOVER_HINT = ["누르기 열기 · Ctrl Shift G", "끌어다 놓기 저장"] as const;
+/** DSK-001 사용자 문구: 첫 실행(규칙 8), 1시간 숨김(규칙 11). */
+const AUTOSTART_CARD: Card = { tone: "info", title: "컴퓨터 켤 때 시작함", detail: "트레이 메뉴에서 끌 수 있다", action: { label: "닫기" } };
+const HIDING_CARD: Card = { tone: "info", title: "· 두더지 숨김  1시간 뒤 다시 뜸", detail: "  숨긴 동안에도 Ctrl+Shift+G로 빠른 창" };
 
 /** 끌어 오는 중에는 내용을 읽을 수 없고 형식(types)만 보인다(DSK-002 규칙 2). */
 function kindOf(types: readonly string[]): string {
@@ -102,7 +106,13 @@ export function MoleScreen({
       desktop.listen("shortcut-failed", (payload) =>
         show({ tone: "error", title: "✗ 단축키를 쓰지 못함", detail: String(payload) }, PROMPT_CARD_MS),
       ),
+      // 닫기를 누를 때까지 둔다. 앱이 처음 실행에서만 보낸다.
+      desktop.listen("autostart-enabled", () => show(AUTOSTART_CARD)),
+      // 앱이 카드를 보인 뒤 창을 숨긴다(lib.rs `hide_mole_for`).
+      desktop.listen("mole-hiding", () => show(HIDING_CARD)),
     ];
+    // 듣기를 건 뒤에 알려야 앱이 미뤄 둔 소식(첫 실행 카드)을 놓치지 않는다.
+    desktop.ready();
     return () => stops.forEach((stop) => stop());
   }, [desktop]);
 
@@ -125,13 +135,13 @@ export function MoleScreen({
     desktop.startDragging();
   }
 
-  /** 자료 수·고른 수·단축키 한 장(DSK-001 규칙 9). 빠른 창이 아직 알리지 않았으면(로그인 전) 단축키만. 다른 소식 카드가 떠 있으면 그대로 둔다. */
+  /** 자료 수·선택 수·단축키 한 장(DSK-001 규칙 9). 빠른 창이 아직 알리지 않았으면(로그인 전) 단축키만. 다른 소식 카드가 떠 있으면 그대로 둔다. */
   function onHover(entering: boolean) {
     if (entering && !card) {
       show(
         status
-          ? { tone: "info", title: `자료 ${status.itemCount}건 · 고른 것 ${status.selectionCount}`, detail: SHORTCUT_HINT, hover: true }
-          : { tone: "info", title: SHORTCUT_HINT, hover: true },
+          ? { tone: "info", title: `그렙  자료 ${status.itemCount} · 선택 ${status.selectionCount}`, detail: HOVER_HINT, hover: true }
+          : { tone: "info", title: HOVER_HINT[0], detail: HOVER_HINT[1], hover: true },
       );
     }
     if (!entering && card?.hover) show(null);
@@ -196,7 +206,9 @@ export function MoleScreen({
         {card && (
           <div className="gt-desktop-mole-card" data-tone={card.tone} role="status">
             <strong>{card.title}</strong>
-            {card.detail && <span>{card.detail}</span>}
+            {(typeof card.detail === "string" ? [card.detail] : (card.detail ?? [])).map((line) => (
+              <span key={line}>{line}</span>
+            ))}
             {card.action && (
               <button
                 type="button"

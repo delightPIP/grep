@@ -10,7 +10,9 @@ export type DesktopBridge = {
   toggleQuick(): void;
   /** 빠른 창을 닫는다(Esc, DSK-003 규칙 3). 앱에 `hide-quick` 소식을 보낸다. */
   hideQuick(): void;
-  /** 앱이 보내는 소식(`clipboard-changed`, `shortcut-failed`)을 듣는다. 듣기를 끝내는 함수를 준다. */
+  /** 두더지 화면이 소식을 들을 준비가 됐다. 앱이 미뤄 둔 소식(첫 실행 카드)을 이때 보낸다. `mole-ready` 소식. */
+  ready(): void;
+  /** 앱이 보내는 소식(`clipboard-link`, `shortcut-failed`, `autostart-enabled`, `mole-hiding`)을 듣는다. 듣기를 끝내는 함수를 준다. */
   listen(event: string, handler: (payload: unknown) => void): () => void;
 };
 
@@ -37,6 +39,9 @@ export function tauriDesktopBridge(): DesktopBridge | null {
     },
     hideQuick: () => {
       void tauri.event.emit("hide-quick");
+    },
+    ready: () => {
+      void tauri.event.emit("mole-ready");
     },
     listen: (event, handler) => {
       let stopped = false;

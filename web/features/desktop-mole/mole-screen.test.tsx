@@ -11,6 +11,7 @@ function fakeDesktop() {
     openQuick: vi.fn(),
     toggleQuick: vi.fn(),
     hideQuick: vi.fn(),
+    ready: vi.fn(),
     listen: (event: string, handler: (payload: unknown) => void) => {
       handlers.set(event, handler);
       return () => handlers.delete(event);
@@ -67,7 +68,7 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     fireEvent.mouseLeave(burrow());
 
     // then
-    expect(shown).toBe("Ctrl+Shift+G 빠른 창");
+    expect(shown).toBe("누르기 열기 · Ctrl Shift G끌어다 놓기 저장");
     expect(card()).toBeNull();
   });
 
@@ -186,7 +187,7 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     fireEvent.mouseEnter(burrow());
 
     // then
-    expect(card()).toBe("자료 34건 · 고른 것 2Ctrl+Shift+G 빠른 창");
+    expect(card()).toBe("그렙  자료 34 · 선택 2누르기 열기 · Ctrl Shift G끌어다 놓기 저장");
   });
 
   it("저장통로가있을때_파일두개를놓으면_저장중뒤저장됨카드를3초보이는지", async () => {
@@ -279,5 +280,44 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
 
     // then
     expect(card()).toBe("✗ 단축키를 쓰지 못함이미 쓰는 중");
+  });
+
+  it("데스크톱앱에서_두더지화면이뜨면_앱에준비됐다고알리는지", () => {
+    // given
+    const desktop = fakeDesktop();
+
+    // when
+    render(<MoleScreen desktop={desktop} />);
+
+    // then
+    expect(desktop.ready).toHaveBeenCalledTimes(1);
+  });
+
+  it("앱이처음실행에서켤때시작을켰다고알리면_닫기를누를때까지안내카드를두는지", () => {
+    // given: DSK-001 규칙 8. 설치 화면 체크가 없을 때 처음 실행 카드로 한 번 알린다
+    const desktop = fakeDesktop();
+    render(<MoleScreen desktop={desktop} />);
+
+    // when
+    act(() => desktop.send("autostart-enabled", null));
+    wait(60_000);
+    const shown = card();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+
+    // then
+    expect(shown).toBe("컴퓨터 켤 때 시작함트레이 메뉴에서 끌 수 있다닫기");
+    expect(card()).toBeNull();
+  });
+
+  it("앱이1시간숨긴다고알리면_숨김안내카드를보이는지", () => {
+    // given: DSK-001 규칙 11
+    const desktop = fakeDesktop();
+    render(<MoleScreen desktop={desktop} />);
+
+    // when
+    act(() => desktop.send("mole-hiding", null));
+
+    // then
+    expect(card()).toBe("· 두더지 숨김  1시간 뒤 다시 뜸  숨긴 동안에도 Ctrl+Shift+G로 빠른 창");
   });
 });

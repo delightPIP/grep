@@ -8,7 +8,7 @@ mod placement;
 mod settings;
 
 use settings::Settings;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
@@ -26,6 +26,8 @@ const WEB_URL: &str = "https://grep-l7kv.onrender.com/";
 const QUICK_SHORTCUT: &str = "CommandOrControl+Shift+G";
 /// DSK-001 `1시간 숨기기`.
 const HIDE_FOR: Duration = Duration::from_secs(60 * 60);
+/// `1시간 숨기기` 안내 카드를 보이는 시간. 두더지 카드(DSK-002 로그 카드)와 같은 3초.
+const HIDING_CARD_FOR: Duration = Duration::from_secs(3);
 /// 빠른 창과 두더지 창 사이 틈(물리 픽셀).
 const QUICK_GAP: i32 = 8;
 
@@ -37,7 +39,8 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle().clone();
             let settings = Arc::new(Settings::load(&handle));
-            enable_autostart_once(&handle, &settings);
+            let first_autostart = enable_autostart_once(&handle, &settings);
+            tell_mole_when_ready(&handle, first_autostart);
             let web = web_url();
             build_quick(&handle, &web)?;
             let mole = build_mole(&handle, &web)?;
@@ -166,19 +169,33 @@ fn place_quick_above_mole(app: &AppHandle, quick: &tauri::WebviewWindow) {
 
 /// 컴퓨터 켤 때 시작은 기본 켬이다(DSK-001 규칙 8). 처음 실행할 때 한 번 켜고, 그 뒤로는 사용자가 트레이에서 바꾼 대로 둔다.
 /// 이미 켜져 있으면 지금 실행 파일 경로로 다시 등록한다. 설치판으로 바꿔도 예전 경로가 남지 않게 한다.
-fn enable_autostart_once(app: &AppHandle, settings: &Settings) {
+/// 이번에 처음 켰으면 true. shortcut: 설치 화면 체크가 아직 없어 늘 첫 실행 카드로 알린다. 설치 프로그램에 체크가 생기면(#274) 그때는 알리지 않는다.
+fn enable_autostart_once(app: &AppHandle, settings: &Settings) -> bool {
     if settings.autostart_initialized.load(Ordering::SeqCst) {
         if app.autolaunch().is_enabled().unwrap_or(false) {
             let _ = app.autolaunch().enable();
         }
-        return;
+        return false;
     }
     if let Err(error) = app.autolaunch().enable() {
         eprintln!("컴퓨터 켤 때 시작을 켜지 못함: {error}");
-        return;
+        return false;
     }
     settings.autostart_initialized.store(true, Ordering::SeqCst);
     settings.save(app);
+    true
+}
+
+/// 두더지 화면이 듣기를 건 뒤(`mole-ready`) 미뤄 둔 소식을 보낸다. 창보다 앱 시작이 먼저라 바로 보내면 잃는다.
+/// 첫 실행에서 켤 때 시작을 켰으면 한 번 알린다(DSK-001 규칙 8). 화면을 다시 불러와도 또 알리지 않는다.
+fn tell_mole_when_ready(app: &AppHandle, first_autostart: bool) {
+    let pending = Arc::new(AtomicBool::new(first_autostart));
+    let handle = app.clone();
+    app.listen_any("mole-ready", move |_event| {
+        if pending.swap(false, Ordering::SeqCst) {
+            let _ = handle.emit_to(MOLE, "autostart-enabled", ());
+        }
+    });
 }
 
 /// 트레이: 빠른 창, 1시간 숨기기, 다시 보이기, 컴퓨터 켤 때 시작, 복사한 링크 알림, 종료(DSK-001 규칙 6~8, COM-003 규칙 1).
@@ -229,10 +246,13 @@ fn set_mole_visible(app: &AppHandle, visible: bool) {
     }
 }
 
+/// 두더지 자리에 안내 카드를 잠깐 보이고 숨긴다(DSK-001 규칙 11). [duration] 뒤 저절로 다시 뜬다(규칙 7).
 fn hide_mole_for(app: &AppHandle, duration: Duration) {
-    set_mole_visible(app, false);
+    let _ = app.emit_to(MOLE, "mole-hiding", ());
     let app = app.clone();
     std::thread::spawn(move || {
+        std::thread::sleep(HIDING_CARD_FOR);
+        set_mole_visible(&app, false);
         std::thread::sleep(duration);
         set_mole_visible(&app, true);
     });
