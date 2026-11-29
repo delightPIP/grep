@@ -12,13 +12,13 @@ struct TerminalImportMapperTests {
         TerminalStateMapper.map(TerminalViewState(lines: [line])).blocks.first?.lines ?? []
     }
 
-    @Test func 가져오기를쳤을때_매핑하면_한번상한을core값으로넣은안내인지() {
+    @Test func 앱에서가져오기를쳤을때_매핑하면_웹데스크톱안내한줄만있고칩은없는지() {
         // given / when
         let result = lines(.importPrompt)
 
         // then
         #expect(result == [
-            .status(tone: .info, boldPrefix: nil, body: "북마크 파일을 끌어다 놓기 (브라우저에서 내보낸 HTML, 한 번에 \(importMax)건)"),
+            .status(tone: .info, boldPrefix: nil, body: "가져오기는 웹·데스크톱에서 (북마크 파일을 끌어다 놓기)"),
         ])
     }
 

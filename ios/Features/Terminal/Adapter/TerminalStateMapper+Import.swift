@@ -3,14 +3,16 @@ import FeatureTerminalUI
 import Foundation
 import GrepCore
 
-// 가져오기 줄(commands 6절 가져오기, COM-004). 문구는 웹 `lines/import.tsx`·`output-line.tsx`와 같다.
+// 가져오기 줄(commands 6절 가져오기, COM-004). 진행·결과 문구는 웹 `lines/import.tsx`·`output-line.tsx`와 같고,
+// `가져오기`를 친 안내만 앱 문구(MOB-002 규칙 8)다.
 // 한 번 상한은 core `TerminalLimits.importMax`에서 받는다(#195).
 extension TerminalStateMapper {
     static func mapImportLine(_ line: TerminalViewState.Line) -> [TerminalOutputBlockLine] {
         let importMax = TerminalLimits.current.importMax
         switch line {
         case .importPrompt:
-            return [.status(tone: .info, boldPrefix: nil, body: "북마크 파일을 끌어다 놓기 (브라우저에서 내보낸 HTML, 한 번에 \(importMax)건)")]
+            // MOB-002 규칙 8: 앱에는 북마크 파일을 받을 길이 없어 안내 한 줄만 보이고 가져오기 칩은 두지 않는다.
+            return [.status(tone: .info, boldPrefix: nil, body: "가져오기는 웹·데스크톱에서 (북마크 파일을 끌어다 놓기)")]
         case .importProgress(let done, let total):
             return [
                 .status(tone: .info, boldPrefix: nil, body: "가져오는 중  \(done) / \(total)건"),
