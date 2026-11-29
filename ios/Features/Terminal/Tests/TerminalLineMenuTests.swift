@@ -16,21 +16,38 @@ struct TerminalLineMenuTests {
         )
     }
 
-    @Test func 고르지않은줄의메뉴는_열기고르기버리기차례로같은명령인지() {
+    @Test func 고른것이없을때_고르지않은줄의메뉴를만들면_열기고르기이것만넘기기버리기차례인지() {
         // given / when
-        let items = TerminalLineMenu.items(for: row(number: 131, isPicked: false))
+        let items = TerminalLineMenu.items(for: row(number: 131, isPicked: false), pickedNumbers: [])
 
         // then
         #expect(items == [
             TerminalLineMenuItem(label: "열기", command: "열기 131", isDestructive: false),
             TerminalLineMenuItem(label: "고르기", command: "고르기 131", isDestructive: false),
+            TerminalLineMenuItem(label: "이것만 넘기기", command: "넘기기", isDestructive: false, picksFirst: true),
             TerminalLineMenuItem(label: "버리기", command: "버리기 131", isDestructive: true),
         ])
     }
 
+    @Test func 이줄만골라져있을때_메뉴를만들면_고르지않고바로넘기는지() {
+        // given / when
+        let items = TerminalLineMenu.items(for: row(number: 131, isPicked: true), pickedNumbers: [131])
+
+        // then
+        #expect(items.contains(TerminalLineMenuItem(label: "이것만 넘기기", command: "넘기기", isDestructive: false)))
+    }
+
+    @Test func 다른자료가골라져있을때_메뉴를만들면_이것만넘기기를빼는지() {
+        // given / when
+        let items = TerminalLineMenu.items(for: row(number: 131, isPicked: false), pickedNumbers: [7])
+
+        // then
+        #expect(!items.contains { $0.label == "이것만 넘기기" })
+    }
+
     @Test func 고른줄의메뉴는_고르기대신빼기인지() {
         // given / when
-        let items = TerminalLineMenu.items(for: row(number: 131, isPicked: true))
+        let items = TerminalLineMenu.items(for: row(number: 131, isPicked: true), pickedNumbers: [131])
 
         // then
         #expect(items[1] == TerminalLineMenuItem(label: "빼기", command: "고르기 빼기 131", isDestructive: false))

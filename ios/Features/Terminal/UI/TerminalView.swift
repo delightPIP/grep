@@ -21,6 +21,7 @@ public struct TerminalView: View {
     /// 줄 메뉴를 연 목록 줄(#215).
     @State private var menuRow: TerminalItemRow?
     @State private var isBundleSheetShown = false
+    @State private var pickFollowUp: TerminalPickFollowUp?
     @FocusState private var isInputFocused: Bool
 
     public init(
@@ -80,8 +81,16 @@ public struct TerminalView: View {
         .background(palette.surface.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .sheet(item: $menuRow) { row in
-            TerminalLineMenuSheet(row: row, palette: palette, onSubmit: onSubmit) { menuRow = nil }
+            TerminalLineMenuSheet(
+                row: row,
+                pickedNumbers: Set(presentation.selection.map(\.number)),
+                palette: palette,
+                onSubmit: onSubmit,
+                onPickThen: { pickFollowUp = $0 },
+                onClose: { menuRow = nil }
+            )
         }
+        .onChange(of: presentation) { _, newValue in runPickFollowUp(newValue) }
         .sheet(isPresented: $isBundleSheetShown) {
             TerminalBundleNameSheet(count: presentation.selection.count, palette: palette, onSubmit: onSubmit) {
                 isBundleSheetShown = false
@@ -97,6 +106,19 @@ public struct TerminalView: View {
             // 시안 M2: 빈 입력창을 누르면 명령 격자를 연다. `찾기 _`처럼 명령을 넣으며 포커스를 받으면 열지 않는다.
             // 키보드를 내리면 접는다.
             showAllKeys = focused && presentation.input.isEmpty
+        }
+    }
+
+    private func runPickFollowUp(_ presentation: TerminalPresentation) {
+        guard let followUp = pickFollowUp else { return }
+        switch followUp.next(selection: presentation.selection, blocks: presentation.blocks) {
+        case .send(let command):
+            pickFollowUp = nil
+            onSubmit(command)
+        case .drop:
+            pickFollowUp = nil
+        case .wait:
+            break
         }
     }
 
