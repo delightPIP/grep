@@ -198,6 +198,9 @@ let shareExtensionTarget: Target = .target(
     deploymentTargets: deploymentTargets,
     infoPlist: .extendingDefault(with: [
         "CFBundleDisplayName": "그렙",
+        // #271 만료된 토큰을 확장에서 갱신한다(MOB-003 규칙 2). 값은 앱과 같은 Config/App.xcconfig에서 온다.
+        "SUPABASE_URL": "$(SUPABASE_URL)",
+        "SUPABASE_PUBLISHABLE_KEY": "$(SUPABASE_PUBLISHABLE_KEY)",
         "GrepKeychainAccessGroup": "$(AppIdentifierPrefix)com.unwrap.grep.shared",
         "NSExtension": .dictionary([
             "NSExtensionPointIdentifier": "com.apple.share-services",
@@ -218,7 +221,13 @@ let shareExtensionTarget: Target = .target(
         .target(name: "FeatureShareUI"),
         .target(name: "GrepPlatform"),
     ],
-    settings: swiftSettings
+    settings: .settings(
+        base: ["SWIFT_VERSION": "6.0"],
+        configurations: [
+            .debug(name: .debug, xcconfig: "Config/App.xcconfig"),
+            .release(name: .release, xcconfig: "Config/App.xcconfig"),
+        ]
+    )
 )
 
 let appDependencies: [TargetDependency] = features.map { .target(name: "Feature\($0)Adapter") } + [

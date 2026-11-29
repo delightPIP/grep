@@ -16,6 +16,15 @@ public final class WebAuthService: AuthService {
             self.publishableKey = publishableKey
             self.callbackScheme = callbackScheme
         }
+
+        /// Info.plist의 `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`(Config/App.xcconfig → Secrets.xcconfig).
+        /// 비밀값 없이 빌드해 비어 있으면 nil.
+        public init?(infoDictionary info: [String: Any]) {
+            guard let urlString = info["SUPABASE_URL"] as? String, !urlString.isEmpty,
+                  let url = URL(string: urlString), url.scheme != nil,
+                  let key = info["SUPABASE_PUBLISHABLE_KEY"] as? String, !key.isEmpty else { return nil }
+            self.init(supabaseURL: url, publishableKey: key)
+        }
     }
 
     private static let refreshLeeway: TimeInterval = 30

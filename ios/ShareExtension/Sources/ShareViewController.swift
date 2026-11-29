@@ -22,18 +22,19 @@ final class ShareViewController: UIViewController {
             return
         }
         let inputs = await ShareInputReader.read(extensionContext?.inputItems as? [NSExtensionItem] ?? [])
-        let session = KeychainSessionStore().load()
+        // MOB-003 규칙 2: 만료됐으면 갱신 토큰으로 새로 받는다. 갱신에 실패하면 로그인 안 됨으로 본다.
+        let token = await Self.accessToken()
         let transfer = BackgroundShareTransfer(
             baseURL: Self.baseURL,
             bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true)
         )
         let saver = CoreShareSaver(
             transport: transfer,
-            accessToken: { session.flatMap { $0.expiresAt > Date() ? $0.accessToken : nil } },
+            accessToken: { token },
             fileDirectory: queue.directory,
             uploader: transfer
         )
-        let flow = ShareExtensionFlow(queue: queue, hasSession: { session != nil }, saver: saver, detail: saver.detail(for:))
+        let flow = ShareExtensionFlow(queue: queue, hasSession: { token != nil }, saver: saver, detail: saver.detail(for:))
         show(ShareSheetState(await flow.run(inputs), inputs: inputs))
     }
 
@@ -55,6 +56,15 @@ final class ShareViewController: UIViewController {
 
     private func close() {
         extensionContext?.completeRequest(returningItems: nil)
+    }
+
+    /// 앱과 같은 Supabase 설정이 있으면 갱신까지 하고, 없으면(비밀값 없이 빌드) 저장된 토큰이 살아 있을 때만 쓴다.
+    private static func accessToken() async -> String? {
+        let store = KeychainSessionStore()
+        if let configuration = WebAuthService.Configuration(infoDictionary: Bundle.main.infoDictionary ?? [:]) {
+            return await WebAuthService(configuration: configuration, sessionStore: store).accessToken()
+        }
+        return store.load().flatMap { $0.expiresAt > Date() ? $0.accessToken : nil }
     }
 
     /// 앱과 같은 서버 주소(Info.plist `GREP_API_BASE_URL`, 없으면 로컬).
