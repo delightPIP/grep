@@ -259,3 +259,20 @@ fn hide_mole_for(app: &AppHandle, duration: Duration) {
         set_mole_visible(&app, true);
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 숨기기시간은_1시간인지() {
+        // given / when / then: DSK-001 값 숨기기 1시간
+        assert_eq!(HIDE_FOR, Duration::from_secs(60 * 60));
+    }
+
+    #[test]
+    fn 빠른창기본단축키는_Ctrl_Shift_G인지() {
+        // given / when / then: DSK-003 기본 단축키(맥은 Cmd)
+        assert_eq!(QUICK_SHORTCUT, "CommandOrControl+Shift+G");
+    }
+}

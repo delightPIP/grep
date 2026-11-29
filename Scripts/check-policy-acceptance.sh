@@ -59,25 +59,58 @@ def check_invariants(platform, module_name, combined_text, rules):
 #         ("경계값 설명", r"정규식_패턴"),
 #     ])
 
-# COM-003 데스크톱 복사한 링크 알림: 기본 꺼짐, 알림 8초.
-# 데스크톱 앱 테스트 폴더(가정: Apps/Desktop)가 생기면 검사한다.
-desktop_dir = os.path.join(root, "Apps", "Desktop")
-if os.path.isdir(desktop_dir):
-    test_files = [p for p in glob.glob(os.path.join(desktop_dir, "**", "*"), recursive=True)
-                  if os.path.isfile(p) and re.search(r"(test|spec)", os.path.basename(p), re.IGNORECASE)]
-    if test_files:
-        audited_platforms.append("Desktop")
-        desktop_tests = chr(10).join(open(p, encoding="utf-8", errors="ignore").read() for p in sorted(test_files))
-        check_invariants("Desktop", "COM-003 복사한 링크 알림", desktop_tests, [
-            ("COM-003 기본 꺼짐", r"[Cc]lipboard.{0,200}(false|off|disabled)"),
-            ("COM-003 알림 8초", r"(8\s*(초|s|seconds?)|8000\s*(ms)?)"),
-        ])
-        # DSK-001~003 데스크톱 두더지: 숨기기 1시간, 로그 카드 3초, 기본 단축키 Ctrl+Shift+G.
-        check_invariants("Desktop", "DSK 데스크톱 두더지", desktop_tests, [
-            ("DSK-001 숨기기 1시간", r"(1\s*(시간|h|hours?)|60\s*(분|min|minutes?)|3600(000)?)"),
-            ("DSK-002 로그 카드 3초", r"(3\s*(초|s|seconds?)|3000\s*(ms)?)"),
-            ("DSK-003 기본 단축키", r"Ctrl\s*\+\s*Shift\s*\+\s*G|CommandOrControl\+Shift\+G"),
-        ])
+def read_all(paths):
+    return chr(10).join(open(p, encoding="utf-8", errors="ignore").read() for p in sorted(paths))
+
+
+def rust_test_modules(paths):
+    """Rust는 테스트가 소스 안 `#[cfg(test)]` 모듈에 있다. 그 뒤만 읽는다."""
+    parts = []
+    for p in sorted(paths):
+        text = open(p, encoding="utf-8", errors="ignore").read()
+        index = text.find("#[cfg(test)]")
+        if index >= 0:
+            parts.append(text[index:])
+    return chr(10).join(parts)
+
+
+# 데스크톱(DSK-001~003, COM-003): 두더지 화면 웹 테스트 + Rust 테스트 모듈.
+mole_tests = glob.glob(os.path.join(root, "web", "features", "desktop-mole", "*.test.*"))
+rust_sources = glob.glob(os.path.join(root, "desktop", "src-tauri", "src", "*.rs"))
+if mole_tests or rust_sources:
+    audited_platforms.append("Desktop")
+    desktop_tests = read_all(mole_tests) + chr(10) + rust_test_modules(rust_sources)
+    check_invariants("Desktop", "COM-003 복사한 링크 알림", desktop_tests, [
+        ("COM-003 규칙 1 기본 꺼짐", r"clipboard_links.{0,300}(false|꺼)"),
+        ("COM-003 값 알림 8초", r"8초"),
+    ])
+    check_invariants("Desktop", "DSK 데스크톱 두더지", desktop_tests, [
+        ("DSK-001 값 숨기기 1시간", r"HIDE_FOR.{0,120}(60\s*\*\s*60|3600)"),
+        ("DSK-002 로그 카드 3초", r"3초"),
+        ("DSK-003 기본 단축키", r"QUICK_SHORTCUT.{0,120}CommandOrControl\+Shift\+G"),
+    ])
+
+# 웹 폭 나누기(COM-011 값): 600px 레일, 1008px 사이드바 경계.
+layout_test = os.path.join(root, "web", "features", "logged-in", "layout.test.tsx")
+if os.path.isfile(layout_test):
+    audited_platforms.append("Web")
+    check_invariants("Web", "COM-011 폭 경계", read_all([layout_test]), [
+        ("COM-011 599는 하단 탭", r"\[599,\s*\"tabs\"\]"),
+        ("COM-011 600은 레일", r"\[600,\s*\"rail\"\]"),
+        ("COM-011 1008은 사이드바", r"\[1008,\s*\"sidebar\"\]"),
+    ])
+
+# 서버(ARC-008 휴지통 30일, COM-004 파일 20MB).
+server_tests = glob.glob(os.path.join(root, "server", "src", "test", "kotlin", "**", "*.kt"), recursive=True)
+if server_tests:
+    audited_platforms.append("Server")
+    server_text = read_all(server_tests)
+    check_invariants("Server", "ARC-008 휴지통", server_text, [
+        ("ARC-008 30일 남음", r"daysLeft.{0,80}30"),
+    ])
+    check_invariants("Server", "COM-004 받는 파일", server_text, [
+        ("COM-004 20MB 넘음", r"20MB"),
+    ])
 
 if violations:
     for v in violations:
