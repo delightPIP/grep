@@ -1,6 +1,7 @@
 package com.unwrap.grep.feature.terminal.adapter
 
 import com.unwrap.grep.feature.terminal.ui.TerminalBlockUi
+import com.unwrap.grep.feature.terminal.ui.TerminalConfirmUi
 import com.unwrap.grep.feature.terminal.ui.TerminalChoiceUi
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi
 import com.unwrap.grep.feature.terminal.ui.TerminalFormat
@@ -71,6 +72,7 @@ internal fun decodeTerminalState(jsonString: String): TerminalUiState {
         },
         // 마지막 줄이 버리기 확인이면 core가 실행 낱말을 기다리는 중이다(COM-007).
         dropConfirmTotal = lastLine?.takeIf { it.optString("kind") == "dropConfirm" }?.optInt("total"),
+        pendingConfirm = lastLine?.let { pendingConfirm(it, pickedNumbers, limits) },
     )
 }
 
@@ -299,4 +301,20 @@ private fun decodeLineEntries(
         "reconnected" -> listOf(TerminalEntryUi.TextLine(TerminalTone.OK, "✓", "연결됨"))
         else -> decodeFeatureLine(line, pickedNumbers, limits) ?: emptyList()
     }
+}
+
+/** 넘기기 확인(낱말 버튼이 따로 있음)을 뺀 확인 질문 줄 종류. */
+private val ConfirmKinds = setOf(
+    "dropConfirm", "binEmptyConfirm", "signOutEverywhereConfirm", "bundleDeleteConfirm", "savedSearchDeleteConfirm", "disconnectConfirm",
+)
+
+/**
+ * 마지막 줄이 확인 질문이면 그 질문과 실행 낱말. 문구는 터미널 줄과 같은 것을 쓴다(`TerminalFeatureLineDecoder`의 `confirm`).
+ */
+private fun pendingConfirm(line: JSONObject, pickedNumbers: Set<Int>, limits: TerminalLimits): TerminalConfirmUi? {
+    if (line.optString("kind") !in ConfirmKinds) return null
+    val entries = decodeFeatureLine(line, pickedNumbers, limits) ?: return null
+    val question = entries.filterIsInstance<TerminalEntryUi.TextLine>().firstOrNull()?.emphasis ?: return null
+    val word = entries.filterIsInstance<TerminalEntryUi.ChipLine>().firstOrNull()?.chips?.firstOrNull()?.command ?: return null
+    return TerminalConfirmUi(question, word)
 }

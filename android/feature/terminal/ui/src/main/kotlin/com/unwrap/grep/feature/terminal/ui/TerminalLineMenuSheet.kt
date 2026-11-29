@@ -167,12 +167,15 @@ internal fun TerminalBundleNameSheet(onDismiss: () -> Unit, onSubmit: (String) -
     }
 }
 
-/** 시안 M9: 2건 이상 버리기 확인. 낱말 버튼은 `버리기`를 친 것과 같고 `취소`는 다른 입력과 같다(MOB-002 규칙 4). */
+/**
+ * 확인 질문 시트(시안 M9, MOB-002 규칙 4). 낱말 버튼은 실행 낱말을 친 것과 같고, `취소`는 다른 입력과 같다(`· 취소됨`).
+ * 시트를 끌어 닫거나 바깥을 눌러도 `취소`를 보낸다. core가 확인을 계속 기다리지 않게 한다(AOS-9).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun TerminalDropConfirmSheet(total: Int, onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
+internal fun TerminalConfirmSheet(confirm: TerminalConfirmUi, onSubmit: (String) -> Unit) {
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { onSubmit(CANCEL_WORD) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SurfaceRaisedColor,
     ) {
@@ -181,18 +184,19 @@ internal fun TerminalDropConfirmSheet(total: Int, onDismiss: () -> Unit, onSubmi
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .testTag("terminalDropConfirmSheet"),
+                .testTag("terminalConfirmSheet"),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            SheetTitle("버리기? ${total}건 (휴지통으로)")
-            Text("30일 안에 되살릴 수 있음", color = InkMutedColor, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
+            SheetTitle(confirm.question)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetButton("버리기", danger = true, modifier = Modifier.weight(1f), onClick = { onSubmit("버리기") })
-                SheetButton("취소", modifier = Modifier.weight(1f), onClick = { onSubmit("취소") })
+                SheetButton(confirm.word, danger = true, modifier = Modifier.weight(1f), onClick = { onSubmit(confirm.word) })
+                SheetButton(CANCEL_WORD, modifier = Modifier.weight(1f), onClick = { onSubmit(CANCEL_WORD) })
             }
         }
     }
 }
+
+private const val CANCEL_WORD = "취소"
 
 @Composable
 private fun SheetTitle(text: String) {

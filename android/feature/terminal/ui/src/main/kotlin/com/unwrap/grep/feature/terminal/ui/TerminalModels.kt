@@ -175,6 +175,12 @@ data class TerminalMoleCue(
     val seq: Int,
 )
 
+/** 확인 질문(COM-007). 낱말 버튼은 `word`를 친 것과 같고 `취소`는 다른 입력과 같다(MOB-002 규칙 4). */
+data class TerminalConfirmUi(
+    val question: String,
+    val word: String,
+)
+
 data class TerminalBlockUi(
     val id: String,
     val prompt: String?,
@@ -197,6 +203,8 @@ data class TerminalUiState(
     val revising: TerminalReviseUi? = null,
     /** core가 2건 이상 버리기 확인을 기다리면 그 건수(시안 M9 확인 시트). 아니면 null. */
     val dropConfirmTotal: Int? = null,
+    /** core가 확인 질문의 실행 낱말을 기다리면 그 질문(MOB-002 규칙 4 확인 시트). 아니면 null. */
+    val pendingConfirm: TerminalConfirmUi? = null,
 ) {
     /** 출력 맨 위에 터미널 머리를 둘지(COM-009 규칙 5, 웹 `TerminalIntro`). 0건 첫 화면(`welcome` 줄)일 때만 뺀다. */
     val showsIntro: Boolean

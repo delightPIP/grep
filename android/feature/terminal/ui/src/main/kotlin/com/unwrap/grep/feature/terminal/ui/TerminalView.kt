@@ -53,7 +53,7 @@ fun TerminalView(
     var menuItem by remember { mutableStateOf<TerminalItemRowUi?>(null) }
     var bundleItem by remember { mutableStateOf<TerminalItemRowUi?>(null) }
     var pickFollowUp by remember { mutableStateOf<PickFollowUp?>(null) }
-    var dismissedDropConfirmAt by remember { mutableStateOf(-1) }
+    var answeredConfirmAt by remember { mutableStateOf(-1) }
     val selectedNumbers = state.selection.map { it.number }.toSet()
     /** 고르지 않은 자료면 먼저 `고르기 <번호>`를 보내고, 선택에 들어온 뒤 `command`를 보낸다. */
     val runAfterPick: (TerminalItemRowUi, String) -> Unit = { item, command ->
@@ -217,13 +217,13 @@ fun TerminalView(
             },
         )
     }
-    val dropTotal = state.dropConfirmTotal
-    if (dropTotal != null && dismissedDropConfirmAt != state.blocks.size) {
-        TerminalDropConfirmSheet(
-            total = dropTotal,
-            onDismiss = { dismissedDropConfirmAt = state.blocks.size },
+    // 확인 질문은 낱말 버튼 + 취소 시트로 받는다(MOB-002 규칙 4). 답하면 새 블록이 생겨 시트가 닫힌다.
+    val confirm = state.pendingConfirm
+    if (confirm != null && answeredConfirmAt != state.blocks.size) {
+        TerminalConfirmSheet(
+            confirm = confirm,
             onSubmit = { word ->
-                dismissedDropConfirmAt = state.blocks.size
+                answeredConfirmAt = state.blocks.size
                 onSubmit(word)
             },
         )

@@ -11,7 +11,13 @@ import androidx.compose.runtime.Composable
 fun TerminalItemDetailPane(state: TerminalUiState, number: Int, onCommand: (String) -> Unit) {
     val detail = latestItemDetail(state, number)
     if (detail == null) {
-        TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "여는 중"))
+        // AOS-7: `열기 N`이 실패로 끝났으면 그 줄(`✗ 없는 번호` 등)을 보이고, 아직이면 `· 여는 중`.
+        val failure = openFailureLines(state, number)
+        if (failure.isEmpty()) {
+            TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "여는 중"))
+        } else {
+            failure.forEach { TerminalTextLine(it) }
+        }
         return
     }
     ItemDetailBlock(entry = detail, onChip = { onCommand(it.command) })
@@ -23,3 +29,10 @@ internal fun latestItemDetail(state: TerminalUiState, number: Int): TerminalEntr
         .flatMap { it.entries.asReversed().asSequence() }
         .filterIsInstance<TerminalEntryUi.ItemDetail>()
         .firstOrNull { it.number == number }
+
+/** 마지막 `열기 <번호>` 블록이 자세히 보기 없이 끝났으면 그 블록의 글 줄들(실패 문구). 아직 답이 없으면 빈 목록. */
+internal fun openFailureLines(state: TerminalUiState, number: Int): List<TerminalEntryUi.TextLine> {
+    val block = state.blocks.lastOrNull { it.prompt?.trim() == "열기 $number" } ?: return emptyList()
+    if (block.entries.any { it is TerminalEntryUi.ItemDetail }) return emptyList()
+    return block.entries.filterIsInstance<TerminalEntryUi.TextLine>()
+}

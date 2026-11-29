@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * 보관함 자세히 보기 칸(ARC-011 규칙 6·9·10, 웹 `DetailPane`). 휴대폰은 좁아서 웹의 좁은 화면처럼 칸이 목록을 대신하고,
- * `‹ 보관함`이나 뒤로 가기로 닫는다. 닫기는 화면에서만 닫고 명령은 남기지 않는다(규칙 14).
+ * `닫기`나 뒤로 가기로 닫는다. 닫기는 화면에서만 닫고 명령은 남기지 않는다(규칙 14).
  * 내용은 조립 쪽이 넣는다(터미널의 자세히 보기 그리기를 다시 쓴다). 처리가 끝나 다시 온 `itemDetail` 줄이 있으면 그 내용이 된다.
  */
 @Composable
@@ -44,7 +44,7 @@ internal fun ArchiveDetailPane(
                 .padding(end = 12.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
-            MonoText(text = "‹ 보관함", color = LoggedInPalette.Command, bold = true, size = 13)
+            MonoText(text = "닫기", color = LoggedInPalette.Command, bold = true, size = 13)
         }
         detailContent(number)
     }

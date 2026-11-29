@@ -25,10 +25,10 @@ internal fun SettingsSignOutEverywhereRow(onRun: (String) -> Unit) {
     )
 }
 
-/** `휴지통` 구역. 열면 터미널에 휴지통 목록이 뜬다. */
+/** `자료` 구역의 휴지통 행. 열면 터미널에 휴지통 목록이 뜬다. 구역 이름은 STATE 2026-11-26 결정대로 `자료`(Q-13). */
 @Composable
 internal fun SettingsTrashSection(onRun: (String) -> Unit) {
-    SectionHeader("휴지통")
+    SectionHeader("자료")
     GrepSettingRow(
         label = "휴지통",
         sub = "30일 뒤 영구 삭제",
