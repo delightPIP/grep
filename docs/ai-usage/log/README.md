@@ -145,6 +145,7 @@
 | 142 | 2026-11-29 | [두더지 판단을 core Desktop 피처로 옮기기](142-desktop-mole-logic-in-core.md) |
 | 143 | 2026-11-29 | [맥 데스크톱 앱을 Swift 네이티브로 만들기](143-mac-desktop-app.md) |
 | 144 | 2026-11-29 | [발표용 사업계획서(PSST)와 발표 덱](144-business-plan-and-deck.md) |
+| 145 | 2026-11-29 | [열린 PR PO 검토와 발표 덱 현황 맞추기](145-open-pr-po-review-and-deck-fix.md) |
 | 146 | 2026-11-30 | [개발이 정한 정책 13건의 PO 결정 반영(#331)](146-policy-331-po-decisions.md) |
 | 147 | 2026-11-30 | [발표 준비 인수인계 문서를 지금 상태로 고치기](147-presentation-handoff-refresh.md) |
 | 148 | 2026-11-30 | [맥 빠른 창 단축키 ⌃⇧G와 맥 카드 문구(#331 9·12번)](148-mac-shortcut-331.md) |

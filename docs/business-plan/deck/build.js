@@ -172,7 +172,7 @@ function card(slide, x, y, w, h, fill, name) {
 // 5. 해결 ----------------------------------------------------------------
 {
   const s = pres.addSlide({ masterName: "TERM" });
-  frame(s, 5, "해결", "담는 건 어느 기기에서나, 넘기는 건 세 마디로", "웹 화면 시안. 플랫폼: 웹, Android, iOS, Windows 데스크톱. 한 계정, 한 보관함");
+  frame(s, 5, "해결", "담는 건 어느 기기에서나, 넘기는 건 세 마디로", "웹 화면 시안. 플랫폼: 웹, Android, iOS, Windows·맥 데스크톱. 한 계정, 한 보관함");
   const steps = [
     ["담기", "휴대폰은 공유하기, 컴퓨터는 끌어다 놓기, 웹은 붙여 넣기"],
     ["찾기", "주제어 하나로. 캡처 속 글자도 찾는다"],
@@ -186,7 +186,7 @@ function card(slide, x, y, w, h, fill, name) {
     tb(s, st[0], { x: 1.5, y: y + 0.27, w: 1.15, h: 0.38, fontSize: 17, bold: true, color: K.command });
     tb(s, st[1], { x: 2.7, y: y + 0.16, w: 3.5, h: 0.62, fontSize: 13, color: K.ink, valign: "middle" });
   });
-  s.addImage({ path: path.join(SHOTS, "web-04-Handoff.png"), x: 6.65, y: 2.35, w: 5.85, h: 3.665, altText: "그렙 웹 화면: 고르기 131 97, 넘기기로 2건을 요약과 출처가 붙은 글로 복사한 화면", objectName: "shot-handoff" });
+  s.addImage({ path: path.join(SHOTS, "web-04-Handoff.png"), x: 6.65, y: 2.35, w: 5.85, h: 3.665, altText: "그렙 웹 화면: 고르기로 고른 2건을 넘기기로 2건을 요약과 출처가 붙은 글로 복사한 화면", objectName: "shot-handoff" });
   s.addNotes("그렙은 네 마디로 씁니다. 휴대폰에서는 공유하기로, 데스크톱에서는 끌어다 놓기로, 웹에서는 붙여 넣기로 같은 보관함에 담습니다. 분류는 묻지 않고 요약은 알아서 만듭니다. AI에게 시키기 직전에 찾기로 주제어 하나를 치고, 고르기로 번호를 고르고, 넘기기로 복사해 아무 AI 입력창에나 붙입니다.");
 }
 
@@ -279,8 +279,8 @@ function card(slide, x, y, w, h, fill, name) {
 // 9. 팀과 협업 ----------------------------------------------------------
 {
   const s = pres.addSlide({ masterName: "TERM" });
-  frame(s, 9, "팀", "두 사람과 AI, 문서로 주고받으며 6일", "2026-11-24 ~ 11-29, origin/main 기준. 커밋 135개 중 박기석 86, 김태인 49");
-  const st = [["135", "커밋"], ["124", "병합한 PR"], ["147", "이슈"], ["32", "서비스 정책"], ["24", "설계 결정(ADR)"], ["123", "AI 활용 기록"]];
+  frame(s, 9, "팀", "두 사람과 AI, 문서로 주고받으며 6일", "2026-11-24 ~ 11-29, origin/main 기준. 커밋 181개 중 박기석 131, 김태인 50");
+  const st = [["181", "커밋"], ["170", "병합한 PR"], ["162", "이슈"], ["32", "서비스 정책"], ["26", "설계 결정(ADR)"], ["137", "AI 활용 기록"]];
   st.forEach((v, i) => {
     const x = 0.85 + (i % 2) * 2.45, y = 2.35 + Math.floor(i / 2) * 1.4;
     card(s, x, y, 2.25, 1.22, K.raised, "count-" + i);
@@ -293,7 +293,7 @@ function card(slide, x, y, w, h, fill, name) {
   tb(s, "문제, 설문, 기획서, 정책, 데모 대본, QA, 발표", { x: 6.2, y: 2.92, w: 2.25, h: 1.2, fontSize: 12 });
   card(s, 9.9, 2.35, 2.6, 1.5, K.raised, "dev");
   tb(s, "박기석  개발", { x: 10.1, y: 2.5, w: 2.3, h: 0.35, fontSize: 15, bold: true, color: K.command });
-  tb(s, "서버, 웹, Android, iOS, Windows 데스크톱, 배포", { x: 10.1, y: 2.92, w: 2.25, h: 1.2, fontSize: 12 });
+  tb(s, "서버, 웹, Android, iOS, Windows·맥 데스크톱, 배포", { x: 10.1, y: 2.92, w: 2.25, h: 1.2, fontSize: 12 });
   tb(s, "⇄", { x: 8.6, y: 2.75, w: 1.3, h: 0.5, fontSize: 26, color: K.prompt, align: "center" });
   tb(s, "문서로", { x: 8.6, y: 3.3, w: 1.3, h: 0.3, fontSize: 11, color: K.muted, align: "center" });
   const docs = [["기획서 → 이슈", "PO가 쓴 작업 18개를 이슈로 쪼갬"], ["정책", "동작, 값, 문구의 유일한 근거"], ["ADR", "기술 결정은 개발자가, 기록으로"], ["결정 기록", "누가 정했나: PO, AI 제안 수용, 개발 안"]];
@@ -301,7 +301,7 @@ function card(slide, x, y, w, h, fill, name) {
     const y = 4.2 + i * 0.58;
     tb(s, [{ text: d[0] + "  ", options: { color: K.prompt, bold: true } }, { text: d[1], options: { color: K.ink } }], { x: 6.0, y, w: 6.5, h: 0.42, fontSize: 13 });
   });
-  s.addNotes("팀은 두 명입니다. 김태인이 문제와 정책, 데모 대본, QA를 맡고, 박기석이 서버와 네 플랫폼 앱을 만들었습니다. 저희는 말 대신 문서로 주고받았습니다. PO가 쓴 개발 전달 문서를 작업 18개로 쪼개 이슈로 넘기고, 기술 결정은 개발자가 ADR로, 서비스 동작은 정책으로 정했습니다. AI는 초안과 점검을 맡았고 결정은 사람이 했습니다. 디자이너 역할 에이전트와 다섯 번 피드백을 주고받기도 했습니다. 6일 동안 커밋 135개, PR 124개를 남겼습니다.");
+  s.addNotes("팀은 두 명입니다. 김태인이 문제와 정책, 데모 대본, QA를 맡고, 박기석이 서버와 다섯 플랫폼 앱을 만들었습니다. 저희는 말 대신 문서로 주고받았습니다. PO가 쓴 개발 전달 문서를 작업 18개로 쪼개 이슈로 넘기고, 기술 결정은 개발자가 ADR로, 서비스 동작은 정책으로 정했습니다. AI는 초안과 점검을 맡았고 결정은 사람이 했습니다. 디자이너 역할 에이전트와 다섯 번 피드백을 주고받기도 했습니다. 6일 동안 커밋 181개, PR 170개를 남겼습니다.");
 }
 
 // 10. 마무리 ------------------------------------------------------------
