@@ -28,6 +28,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     private let shortcut = GlobalShortcut()
     private let loginItem = MainAppLoginItem()
     private var hideTask: Task<Void, Never>?
+    private var clipboardWatcher: ClipboardLinkWatcher?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let controller = MoleController(handler: self)
@@ -62,6 +63,14 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         if Autostart.enableOnce(settings: settings, loginItem: loginItem) {
             controller.send(.autostartEnabled)
         }
+        let settings = settings
+        let watcher = ClipboardLinkWatcher(
+            pasteboard: SystemPasteboard(),
+            isOn: { settings.clipboardLinks },
+            onLink: { link in controller.send(.clipboardLink(link)) }
+        )
+        watcher.start()
+        clipboardWatcher = watcher
     }
 
     private func makeStatusMenu() -> StatusMenu {
