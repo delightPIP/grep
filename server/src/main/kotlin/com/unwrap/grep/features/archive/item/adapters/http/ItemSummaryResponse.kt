@@ -2,10 +2,11 @@ package com.unwrap.grep.features.archive.item.adapters.http
 
 import com.unwrap.grep.features.archive.search.domain.MatchedIn
 import com.unwrap.grep.features.archive.item.domain.StoredItem
+import java.net.URI
 import java.time.Instant
 
 /**
- * openapi `ItemSummary`. 필드 12개를 null이어도 모두 키로 넣는다(코어 ItemsAPI.swift가 이 모양으로 읽는다).
+ * openapi `ItemSummary`. 필드 13개를 null이어도 모두 키로 넣는다(코어 ItemsAPI.swift가 이 모양으로 읽는다).
  * 내부 id는 싣지 않고 번호로만 가리킨다(ARC-001).
  */
 data class ItemSummaryResponse(
@@ -21,10 +22,12 @@ data class ItemSummaryResponse(
 	val tags: List<String>,
 	val matchedIn: String?,
 	val savedAt: Instant,
+	/** 이미지 파일의 미리보기 서명 URL(10분, #305). 목록·찾기·묶음만 채우고 나머지는 null. */
+	val previewUrl: URI?,
 ) {
 	companion object {
 		/** 직접 고친 요약이 AI 요약보다 앞선다(ARC-004 규칙 5). 찾기가 아니면 matchedIn은 null. */
-		fun of(item: StoredItem, matchedIn: MatchedIn? = null) = ItemSummaryResponse(
+		fun of(item: StoredItem, matchedIn: MatchedIn? = null, previewUrl: URI? = null) = ItemSummaryResponse(
 			number = item.number,
 			kind = item.kind.value,
 			title = item.title,
@@ -41,6 +44,7 @@ data class ItemSummaryResponse(
 			tags = item.tags,
 			matchedIn = matchedIn?.value,
 			savedAt = item.savedAt,
+			previewUrl = previewUrl,
 		)
 	}
 }

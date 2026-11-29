@@ -4,7 +4,6 @@ import com.unwrap.grep.features.archive.api.ItemBody
 import com.unwrap.grep.shared.kernel.ApiErrorCode
 import com.unwrap.grep.shared.kernel.ApiProblem
 import java.net.URI
-import java.time.Duration
 import java.util.UUID
 
 /** 자세히 보기에 필요한 값. [body]는 글 자료면 text_body 전체, 아니면 처리 때 읽은 본문(V5). */
@@ -67,11 +66,5 @@ class ItemDetailService(
 			originalUrl = original,
 			previewUrl = original?.takeIf { source.fileFormat in IMAGE_FORMATS },
 		)
-	}
-
-	private companion object {
-		/** ARC-011 비고: 원본 서명 URL은 10분. */
-		val SIGNED_URL_LIFETIME: Duration = Duration.ofMinutes(10)
-		val IMAGE_FORMATS = setOf(FileFormat.PNG, FileFormat.JPEG, FileFormat.WEBP, FileFormat.HEIC)
 	}
 }

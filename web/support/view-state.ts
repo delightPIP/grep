@@ -75,6 +75,8 @@ export type ItemSummary = {
   matchedIn: "title" | "source" | "summary" | "body" | "imageText" | "tag" | null;
   /** RFC 3339. 한국 시간으로 바꾸는 것은 뷰가 한다(ARC-004 규칙 7) */
   savedAt: string;
+  /** 이미지 파일의 미리보기 서명 URL(10분, #305). 목록·찾기·묶음만 채운다. 이미지가 아니면 null */
+  previewUrl: string | null;
 };
 
 /** `kind`·`source`는 선택 칩의 종류 낱말(ARC-003 규칙 14). 고를 때 받은 ItemSummary에서 채운다. */

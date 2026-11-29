@@ -22,6 +22,8 @@ public struct ItemSummary: Equatable, Sendable, Codable {
     public let matchedIn: MatchLocation?
     /// 저장 시각. RFC 3339 문자열 그대로 둔다. 한국 시간으로 바꾸는 것은 뷰가 한다(ARC-004 규칙 7).
     public let savedAt: String
+    /// 이미지 파일의 미리보기 서명 URL(10분, #305). 목록·찾기·묶음 응답만 채운다. 이미지가 아니거나 예전 응답이면 nil.
+    public let previewUrl: String?
 
     public init(
         number: Int,
@@ -35,7 +37,8 @@ public struct ItemSummary: Equatable, Sendable, Codable {
         partialNote: String? = nil,
         tags: [String],
         matchedIn: MatchLocation? = nil,
-        savedAt: String
+        savedAt: String,
+        previewUrl: String? = nil
     ) {
         self.number = number
         self.kind = kind
@@ -49,6 +52,7 @@ public struct ItemSummary: Equatable, Sendable, Codable {
         self.tags = tags
         self.matchedIn = matchedIn
         self.savedAt = savedAt
+        self.previewUrl = previewUrl
     }
 }
 

@@ -5,6 +5,7 @@ import com.unwrap.grep.features.archive.api.ItemSavedTimes
 import com.unwrap.grep.features.archive.bundle.adapters.postgres.GROUP_FILTER_SQL
 import com.unwrap.grep.features.archive.bundle.domain.ItemFilter
 import com.unwrap.grep.features.archive.item.domain.FileFormat
+import com.unwrap.grep.features.archive.item.domain.IMAGE_FORMATS
 import com.unwrap.grep.features.archive.item.domain.ItemKind
 import com.unwrap.grep.features.archive.item.domain.ItemRepository
 import com.unwrap.grep.features.archive.item.domain.ItemStatus
@@ -24,8 +25,10 @@ import java.util.UUID
 
 internal const val SUMMARY_COLUMNS = """
 	number, kind, title, source, status, blocked_reason, list_summary, user_summary, partial_note, tags,
-	created_at, deleted_at
+	created_at, deleted_at, object_path, file_format
 """
+
+private val IMAGE_FORMAT_VALUES = IMAGE_FORMATS.map { it.value }.toSet()
 
 internal val ITEM_ROW = RowMapper { rs, _ ->
 	@Suppress("UNCHECKED_CAST")
@@ -43,6 +46,7 @@ internal val ITEM_ROW = RowMapper { rs, _ ->
 		tags = tags,
 		savedAt = rs.getObject("created_at", OffsetDateTime::class.java).toInstant(),
 		inTrash = rs.getObject("deleted_at") != null,
+		imagePath = rs.getString("object_path")?.takeIf { rs.getString("file_format") in IMAGE_FORMAT_VALUES },
 	)
 }
 

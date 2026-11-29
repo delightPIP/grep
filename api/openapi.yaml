@@ -921,7 +921,7 @@ components:
     ItemSummary:
       type: object
       description: 목록 한 줄에 필요한 값. 자료는 사용자별 번호로만 가리킨다(ARC-001)
-      required: [number, kind, title, source, status, blockedReason, listSummary, summarySource, partialNote, tags, matchedIn, savedAt]
+      required: [number, kind, title, source, status, blockedReason, listSummary, summarySource, partialNote, tags, matchedIn, savedAt, previewUrl]
       properties:
         number:
           type: integer
@@ -966,6 +966,10 @@ components:
         savedAt:
           type: string
           format: date-time
+        previewUrl:
+          type: [string, "null"]
+          format: uri
+          description: 이미지 파일(PNG·JPEG·WEBP·HEIC)의 미리보기 서명 URL(유효 10분, ARC-011 비고). 목록·찾기·묶음 응답만 채우고, 이미지가 아니거나 그 밖의 응답이면 null(#305)
     ItemStatus:
       type: string
       enum: [received, processing, ready, blocked, failed]

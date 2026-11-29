@@ -60,6 +60,7 @@ extension ItemSummary: ViewJSONConvertible {
             "tags": .strings(tags),
             "matchedIn": .optional(matchedIn?.rawValue),
             "savedAt": .string(savedAt),
+            "previewUrl": .optional(previewUrl),
         ])
     }
 
@@ -75,12 +76,14 @@ extension ItemSummary: ViewJSONConvertible {
               let partialNote = json.optionalString("partialNote"),
               let tags = json.strings("tags"),
               let matchedIn = json.optionalString("matchedIn"),
-              let savedAt = json["savedAt"]?.string else { return nil }
+              let savedAt = json["savedAt"]?.string,
+              let previewUrl = json.optionalString("previewUrl") else { return nil }
         self.init(
             number: number, kind: kind, title: title, source: source, status: status,
             blockedReason: blocked.flatMap(BlockedReason.init(viewName:)), listSummary: listSummary,
             summarySource: summarySource.flatMap(SummarySource.init(rawValue:)), partialNote: partialNote,
-            tags: tags, matchedIn: matchedIn.flatMap(MatchLocation.init(rawValue:)), savedAt: savedAt
+            tags: tags, matchedIn: matchedIn.flatMap(MatchLocation.init(rawValue:)), savedAt: savedAt,
+            previewUrl: previewUrl
         )
     }
 }

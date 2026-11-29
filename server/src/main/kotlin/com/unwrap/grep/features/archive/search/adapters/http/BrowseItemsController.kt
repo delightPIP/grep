@@ -3,6 +3,8 @@ package com.unwrap.grep.features.archive.search.adapters.http
 import com.unwrap.grep.features.archive.bundle.domain.GroupKind
 import com.unwrap.grep.features.archive.bundle.domain.ItemFilter
 import com.unwrap.grep.features.archive.item.adapters.http.ItemSummaryResponse
+import com.unwrap.grep.features.archive.item.domain.ItemPreviews
+import com.unwrap.grep.features.archive.item.domain.StoredItem
 import com.unwrap.grep.features.archive.search.domain.BrowseItemsService
 import com.unwrap.grep.features.archive.search.domain.SavedRange
 import com.unwrap.grep.features.archive.search.domain.SavedSearchService
@@ -38,7 +40,11 @@ data class ItemLookupResponse(val items: List<ItemSummaryResponse>, val missing:
  * 커서는 앞 쪽 마지막 자료 번호다. 클라이언트는 뜻을 모르는 문자열로만 다룬다.
  */
 @RestController
-class BrowseItemsController(private val browse: BrowseItemsService, private val savedSearches: SavedSearchService) {
+class BrowseItemsController(
+	private val browse: BrowseItemsService,
+	private val savedSearches: SavedSearchService,
+	private val previews: ItemPreviews,
+) {
 
 	@GetMapping("/items")
 	fun recent(
@@ -52,7 +58,7 @@ class BrowseItemsController(private val browse: BrowseItemsService, private val 
 		@RequestParam(required = false) tag: String?,
 	): ItemPageResponse {
 		val page = browse.recent(userId, beforeNumber(cursor), pageSizeOf(limit), savedRange(from, to), filterOf(kind, source, tag))
-		return ItemPageResponse(page.items.map { ItemSummaryResponse.of(it) }, page.total, page.nextBeforeNumber?.toString())
+		return ItemPageResponse(page.items.map { summary(it) }, page.total, page.nextBeforeNumber?.toString())
 	}
 
 	/** 검색어는 띄어쓰기로 낱말을 나눈다. 태그는 `#` 없이 받고 소문자로 맞춘다(ARC-002 규칙 5). */
@@ -71,11 +77,11 @@ class BrowseItemsController(private val browse: BrowseItemsService, private val 
 		if (words.isEmpty() && tags.isEmpty()) invalid("q or tag is required")
 		val page = browse.search(userId, SearchQuery(words, tags, savedRange(from, to)), beforeNumber(cursor), pageSizeOf(limit))
 		return SearchPageResponse(
-			items = page.hits.map { ItemSummaryResponse.of(it.item, it.matchedIn) },
+			items = page.hits.map { ItemSummaryResponse.of(it.item, it.matchedIn, previews.urlOf(it.item)) },
 			total = page.total,
 			nextCursor = page.nextBeforeNumber?.toString(),
 			isSavedSearch = savedSearches.isSaved(userId, words, tags),
-			related = page.related.map { ItemSummaryResponse.of(it) },
+			related = page.related.map { summary(it) },
 		)
 	}
 
@@ -88,8 +94,10 @@ class BrowseItemsController(private val browse: BrowseItemsService, private val 
 			?.map { positiveLong(it) ?: invalid("numbers must be positive integers") }
 			?: invalid("numbers is required")
 		val lookup = browse.lookup(userId, parsed)
-		return ItemLookupResponse(lookup.items.map { ItemSummaryResponse.of(it) }, lookup.missing)
+		return ItemLookupResponse(lookup.items.map { summary(it) }, lookup.missing)
 	}
+
+	private fun summary(item: StoredItem) = ItemSummaryResponse.of(item, previewUrl = previews.urlOf(item))
 
 	/** 자동 묶음 하나(ARC-007). 출처는 호스트 그대로, 태그는 `#` 없이 소문자로 맞춘다(ARC-002 규칙 5). */
 	private fun filterOf(kind: String?, source: String?, tag: String?) = ItemFilter(

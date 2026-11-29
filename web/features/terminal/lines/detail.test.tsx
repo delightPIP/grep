@@ -16,6 +16,7 @@ describe("LoggedInView", () => {
           status: "ready",
           summarySource: "ai",
           savedAt: "2026-11-26T05:03:00Z",
+          previewUrl: null,
           ...itemOverrides,
         }),
         handoffSummary: "결제위젯을 붙이는 순서를 정리한 문서.",

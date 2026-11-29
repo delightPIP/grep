@@ -99,6 +99,7 @@ describe("브리지 값을 뷰 상태로 바꾸기", () => {
       tags: [],
       matchedIn: null,
       savedAt: "2026-11-27T03:00:00Z",
+      previewUrl: null,
     };
     const bridged = terminal({ lines: [{ kind: "alreadySaved", item }] });
 

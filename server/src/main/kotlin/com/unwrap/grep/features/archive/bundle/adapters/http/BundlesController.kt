@@ -4,6 +4,7 @@ import com.unwrap.grep.features.archive.bundle.domain.BundleAddResult
 import com.unwrap.grep.features.archive.bundle.domain.BundleService
 import com.unwrap.grep.features.archive.bundle.domain.BundleSummary
 import com.unwrap.grep.features.archive.item.adapters.http.ItemSummaryResponse
+import com.unwrap.grep.features.archive.item.domain.ItemPreviews
 import com.unwrap.grep.features.archive.search.adapters.http.pageSizeOf
 import com.unwrap.grep.features.archive.trash.adapters.http.NumbersRequest
 import com.unwrap.grep.features.archive.trash.adapters.http.numbersOf
@@ -34,7 +35,7 @@ data class BundlePageResponse(val name: String, val total: Long, val items: List
  * 커서는 앞 쪽 마지막 자료 번호다. 클라이언트는 뜻을 모르는 문자열로만 다룬다.
  */
 @RestController
-class BundlesController(private val bundles: BundleService) {
+class BundlesController(private val bundles: BundleService, private val previews: ItemPreviews) {
 
 	@GetMapping("/bundles")
 	fun list(@RequestAttribute(CURRENT_USER_ID) userId: UUID) = BundleListResponse(bundles.list(userId))
@@ -48,7 +49,7 @@ class BundlesController(private val bundles: BundleService) {
 	): BundlePageResponse {
 		val before = cursor?.let { value -> value.toLongOrNull()?.takeIf { it >= 1 } ?: throw ApiProblem.invalidRequest("cursor is invalid") }
 		val page = bundles.view(userId, name, before, pageSizeOf(limit))
-		return BundlePageResponse(page.name, page.total, page.items.map { ItemSummaryResponse.of(it) }, page.nextBeforeNumber?.toString())
+		return BundlePageResponse(page.name, page.total, page.items.map { ItemSummaryResponse.of(it, previewUrl = previews.urlOf(it)) }, page.nextBeforeNumber?.toString())
 	}
 
 	@DeleteMapping("/bundles/{name}")

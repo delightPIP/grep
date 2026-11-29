@@ -18,7 +18,6 @@ class JdbcItemDetailRepository(private val jdbc: JdbcClient) : ItemDetailReposit
 		jdbc.sql(
 			"""
 			SELECT $SUMMARY_COLUMNS, url, handoff_summary, text_body, body_text, body_length, body_from_image,
-			       object_path, file_format,
 			       ARRAY(SELECT bu.name FROM bundle_items b JOIN bundles bu ON bu.id = b.bundle_id
 			             WHERE b.item_id = items.id ORDER BY lower(bu.name)) AS bundle_names
 			FROM items

@@ -31,6 +31,7 @@ export function item(number: number, overrides: Partial<ItemSummary> = {}): Item
     tags: [],
     matchedIn: null,
     savedAt: "2026-11-26T05:03:00Z",
+    previewUrl: null,
     ...overrides,
   };
 }

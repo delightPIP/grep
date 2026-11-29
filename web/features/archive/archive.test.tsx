@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TerminalLine } from "../../support/view-state";
-import { DEFAULT_WIDTH, setWidth, detail, ARCHIVE, renderView, navItem, current } from "../logged-in/screens-test-support";
+import { DEFAULT_WIDTH, setWidth, detail, ARCHIVE, renderView, navItem, current, item } from "../logged-in/screens-test-support";
 import type { LoggedInViewProps } from "../logged-in/view";
 
 afterEach(() => {
@@ -343,6 +343,35 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     // then
     expect(within(grid).getAllByRole("listitem")).toHaveLength(2);
     expect(onSubmit.mock.calls.map(([command]) => command)).toEqual(["열기 7", "고르기 6"]);
+  });
+
+  it("미리보기_주소가_있는_칸은_그림을_게으르게_불러오고_없는_칸은_자리표시인지", () => {
+    // given: 목록 응답의 previewUrl(#305)
+    const items = [item(7, { previewUrl: "https://storage.test/items/7.png?expires=600" }), item(6)];
+    openArchive({ archive: { ...ARCHIVE, filter: IMAGE, items } }, 1200);
+
+    // when
+    const grid = screen.getByRole("list", { name: "이미지 격자" });
+    const image = within(grid).getByRole("img", { name: "자료 7 미리보기" });
+
+    // then
+    expect(image.getAttribute("src")).toBe("https://storage.test/items/7.png?expires=600");
+    expect(image.getAttribute("loading")).toBe("lazy");
+    expect(within(grid).getAllByText("이미지")).toHaveLength(1);
+  });
+
+  it("미리보기_그림을_불러오지_못하면_자리표시로_바꾸는지", () => {
+    // given: 서명 URL이 만료됐거나 HEIC처럼 브라우저가 못 그리는 그림
+    const items = [item(7, { previewUrl: "https://storage.test/items/7.heic?expires=600" })];
+    openArchive({ archive: { ...ARCHIVE, filter: IMAGE, items } }, 1200);
+    const grid = screen.getByRole("list", { name: "이미지 격자" });
+
+    // when
+    fireEvent.error(within(grid).getByRole("img", { name: "자료 7 미리보기" }));
+
+    // then
+    expect(within(grid).queryByRole("img", { name: "자료 7 미리보기" })).toBeNull();
+    expect(within(grid).getByText("이미지")).toBeTruthy();
   });
 
   it("고른_칸의_체크를_풀면_고르기_빼기를_실행하는지", () => {

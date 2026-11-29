@@ -30,6 +30,8 @@ data class StoredItem(
 	val tags: List<String>,
 	val savedAt: Instant,
 	val inTrash: Boolean,
+	/** 이미지 파일(PNG·JPEG·WEBP·HEIC)의 원본 경로. 목록 미리보기 서명에 쓴다(#305). 이미지가 아니면 null. */
+	val imagePath: String? = null,
 )
 
 /** 새 자료 한 건. 번호는 저장 트랜잭션 안에서 붙인다(ARC-001 규칙 2). */

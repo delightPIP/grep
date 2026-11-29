@@ -98,7 +98,8 @@ extension ItemSummary {
         ItemSummary(
             number: number, kind: kind, title: title, source: source, status: status,
             blockedReason: blockedReason, listSummary: listSummary, summarySource: summarySource,
-            partialNote: partialNote, tags: tags, matchedIn: matchedIn ?? shown.matchedIn, savedAt: savedAt
+            partialNote: partialNote, tags: tags, matchedIn: matchedIn ?? shown.matchedIn, savedAt: savedAt,
+            previewUrl: previewUrl ?? shown.previewUrl
         )
     }
 }

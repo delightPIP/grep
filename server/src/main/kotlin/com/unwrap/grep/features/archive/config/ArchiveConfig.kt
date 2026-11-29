@@ -15,6 +15,7 @@ import com.unwrap.grep.features.archive.transfer.domain.ImportRepository
 import com.unwrap.grep.features.archive.transfer.domain.ImportRunner
 import com.unwrap.grep.features.archive.item.domain.ItemDetailRepository
 import com.unwrap.grep.features.archive.item.domain.ItemDetailService
+import com.unwrap.grep.features.archive.item.domain.ItemPreviews
 import com.unwrap.grep.features.archive.item.domain.ItemRepository
 import com.unwrap.grep.features.archive.item.domain.ItemRevisionRepository
 import com.unwrap.grep.features.archive.search.domain.ItemSearch
@@ -66,6 +67,9 @@ class ArchiveConfig {
 		nearest: NearestItems,
 		@Value("\${grep.semantic.max-distance}") maxDistance: Double,
 	) = RelatedSearch(embedder, nearest, maxDistance)
+
+	@Bean
+	fun itemPreviews(storage: ObjectStorage) = ItemPreviews(storage)
 
 	@Bean
 	fun itemDetailService(details: ItemDetailRepository, items: ItemRepository, storage: ObjectStorage) =
