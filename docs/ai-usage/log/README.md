@@ -142,5 +142,6 @@
 | 140 | 2026-11-29 | [데스크톱 v0.2.0 릴리스와 이슈 정리](140-desktop-0-2-0-release-and-issues.md) |
 | 141 | 2026-11-29 | [데스크톱 Rust 테스트와 정책 합격 기준 검사를 CI에](141-desktop-ci-and-policy-acceptance.md) |
 | 142 | 2026-11-29 | [두더지 판단을 core Desktop 피처로 옮기기](142-desktop-mole-logic-in-core.md) |
+| 143 | 2026-11-29 | [맥 데스크톱 앱을 Swift 네이티브로 만들기](143-mac-desktop-app.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
