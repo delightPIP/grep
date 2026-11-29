@@ -70,6 +70,8 @@ fun ArchiveView(
     onTogglePick: (Int) -> Unit = {},
     onMovePickedToTerminal: () -> Unit = {},
     onClearPicked: () -> Unit = {},
+    /** 선택 바 `묶음 _`. null이면 버튼을 두지 않는다. */
+    onStageBundle: (() -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     onSelectFilter: (ArchiveFilterValue) -> Unit = {},
     /** 날짜 칩. null이면 날짜만 푼다(ARC-007 규칙 12). */
@@ -118,6 +120,7 @@ fun ArchiveView(
                 summary = presentation.pickedSummary,
                 onMoveToTerminal = onMovePickedToTerminal,
                 onClear = onClearPicked,
+                onBundle = onStageBundle,
             )
         }
     }
@@ -220,11 +223,18 @@ private fun ArchiveList(
             }
             return@LazyColumn
         }
-        items(presentation.items, key = { it.number }) { row ->
-            ArchiveRow(row = row, onTogglePick = onTogglePick, onOpen = onOpenItem)
+        if (isArchiveImageGrid(presentation.sections.filter)) {
+            items(presentation.items.chunked(ARCHIVE_GRID_COLUMNS), key = { "grid_${it.first().number}" }) { cells ->
+                ArchiveImageGridRow(rows = cells, onTogglePick = onTogglePick, onOpen = onOpenItem)
+            }
+        } else {
+            items(presentation.items, key = { it.number }) { row ->
+                ArchiveRow(row = row, onTogglePick = onTogglePick, onOpen = onOpenItem)
+            }
         }
         item {
-            MonoText("· 왼쪽 칸: 고르기", LoggedInPalette.InkMuted, size = 12, modifier = Modifier.padding(top = 10.dp))
+            val hint = if (isArchiveImageGrid(presentation.sections.filter)) "· 오른쪽 위 칸: 고르기" else "· 왼쪽 칸: 고르기"
+            MonoText(hint, LoggedInPalette.InkMuted, size = 12, modifier = Modifier.padding(top = 10.dp))
         }
         presentation.errorMessage?.let { message ->
             item {

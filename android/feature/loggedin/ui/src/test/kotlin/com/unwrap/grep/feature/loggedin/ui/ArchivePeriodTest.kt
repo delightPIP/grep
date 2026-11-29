@@ -72,4 +72,12 @@ class ArchivePeriodTest {
         assertNull(knownArchiveCount(sections.copy(filter = ArchiveFilterValue.Auto("format", "image"), period = "오늘")))
         assertNull(knownArchiveCount(sections))
     }
+
+    @Test
+    fun 형식이미지일때만_격자로그리는지() {
+        // given & when & then
+        assertTrue(isArchiveImageGrid(ArchiveFilterValue.Auto("format", "image")))
+        assertFalse(isArchiveImageGrid(ArchiveFilterValue.Auto("format", "file")))
+        assertFalse(isArchiveImageGrid(ArchiveFilterValue.All))
+    }
 }

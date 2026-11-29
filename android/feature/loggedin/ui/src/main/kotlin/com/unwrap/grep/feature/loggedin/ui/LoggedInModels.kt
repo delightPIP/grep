@@ -11,6 +11,8 @@ data class ArchiveItemRow(
     val isPicked: Boolean = false,
     /** 고른 것 줄의 `<종류 낱말> <번호>`(ARC-003 규칙 14). */
     val pickTag: String = "$number",
+    /** 이미지 격자 칸 그림(목록 `previewUrl`, 서명 10분, #305). 이미지가 아니면 null. */
+    val previewUrl: String? = null,
 )
 
 /** 보관함 목록을 무엇으로 거르는지(core `ArchiveFilter`). 구역을 누르면 이 값으로 `select`를 보낸다. */

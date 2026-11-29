@@ -131,6 +131,7 @@ fun LoggedInTabsScreen(
                 onTogglePick = model::togglePick,
                 onMovePickedToTerminal = model::moveToTerminalForHandoff,
                 onClearPicked = model::clearPicked,
+                onStageBundle = model::stageBundleForPicked,
                 listState = archiveListState,
                 onSelectFilter = model::selectArchiveFilter,
                 onSelectPeriod = model::selectArchivePeriod,

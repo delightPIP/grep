@@ -81,6 +81,7 @@ internal fun decodeArchiveRow(item: JSONObject): ArchiveItemRow {
         summaryIsWarning = status == "blocked" || status == "failed",
         tags = if (tags == null) emptyList() else (0 until minOf(tags.length(), LIST_TAG_LIMIT)).map { tags.optString(it) },
         pickTag = archivePickTag(number, item.optString("kind"), source, rawTitle),
+        previewUrl = item.optNullableString("previewUrl")?.takeIf { it.isNotEmpty() },
     )
 }
 

@@ -3,6 +3,7 @@ package com.unwrap.grep.feature.loggedin.adapter
 import com.unwrap.grep.feature.loggedin.ui.ArchiveAutoGroupEntry
 import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchiveNamedCount
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -54,6 +55,21 @@ class TabStateDecoderTest {
         // then
         assertEquals("지난주", period)
         assertEquals(null, none)
+    }
+
+    @Test
+    fun 이미지자료일때_행을디코드하면_미리보기주소를읽고없으면null인지() {
+        // given
+        val image = JSONObject("""{"number":3,"kind":"image","title":"a.png","status":"ready","savedAt":"","previewUrl":"https://s/a.png?sig"}""")
+        val link = JSONObject("""{"number":4,"kind":"link","title":"a","status":"ready","savedAt":"","previewUrl":null}""")
+
+        // when
+        val imageRow = decodeArchiveRow(image)
+        val linkRow = decodeArchiveRow(link)
+
+        // then
+        assertEquals("https://s/a.png?sig", imageRow.previewUrl)
+        assertEquals(null, linkRow.previewUrl)
     }
 
     @Test

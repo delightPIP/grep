@@ -193,6 +193,8 @@ internal fun GrepPickBar(
     summary: String,
     onMoveToTerminal: () -> Unit,
     onClear: () -> Unit,
+    /** `묶음 _`(입력줄에 찍기). null이면 버튼을 두지 않는다. */
+    onBundle: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -218,6 +220,13 @@ internal fun GrepPickBar(
                     modifier = Modifier.weight(1f).testTag("pickBarHandoffButton"),
                     onClick = onMoveToTerminal,
                 )
+                if (onBundle != null) {
+                    GrepUiButton(
+                        label = "묶음 _",
+                        modifier = Modifier.testTag("pickBarBundleButton").semantics { contentDescription = "묶음에 넣기" },
+                        onClick = onBundle,
+                    )
+                }
                 GrepUiButton(
                     label = "해제",
                     modifier = Modifier.testTag("pickBarClearButton"),

@@ -180,6 +180,11 @@ class LoggedInTabsModel(
         selectedTab = LoggedInTab.TERMINAL
     }
 
+    /** 선택 바 `묶음 _`: 입력줄에 `묶음 `을 찍고 터미널로 옮긴다. 이름은 사용자가 이어 친다(웹 `SelectionBar`, iOS #313). */
+    fun stageBundleForPicked() {
+        stageInTerminal(BUNDLE_PREFILL)
+    }
+
     fun requestSignOut() {
         if (settingsPresentation.isSigningOut) return
         settingsPresentation = settingsPresentation.copy(isSigningOut = true)
@@ -220,6 +225,7 @@ class LoggedInTabsModel(
     companion object {
         const val SIGN_OUT_COMMAND = "로그아웃"
         const val CLEAR_PICKED_COMMAND = "고르기 비우기"
+        const val BUNDLE_PREFILL = "묶음 "
 
         /** shortcut: 웹·iOS 보관함 탭과 같은 문구. 정책 문구가 생기면 바꾼다. */
         const val LOAD_FAILED_MESSAGE = "불러오기 안 됨"

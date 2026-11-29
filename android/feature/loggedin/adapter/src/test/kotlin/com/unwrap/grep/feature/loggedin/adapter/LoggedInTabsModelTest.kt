@@ -320,4 +320,18 @@ class LoggedInTabsModelTest {
         assertTrue(commands.isEmpty())
         assertEquals(LoggedInTab.TERMINAL, model.selectedTab)
     }
+
+    @Test
+    fun 선택바의묶음을누를때_입력줄에묶음을찍고터미널탭으로옮기는지() {
+        // given
+        model.select(LoggedInTab.ARCHIVE)
+
+        // when
+        model.stageBundleForPicked()
+
+        // then
+        assertEquals(listOf("묶음 "), staged)
+        assertTrue(commands.isEmpty())
+        assertEquals(LoggedInTab.TERMINAL, model.selectedTab)
+    }
 }
