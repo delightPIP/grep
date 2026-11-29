@@ -3,7 +3,7 @@
 //! 카드가 닫히면 원래 크기·자리로 돌린다. 투명한 빈 자리가 뒤 창의 클릭을 막지 않게 하려는 것이다.
 
 use std::sync::atomic::{AtomicU8, Ordering};
-use tauri::{AppHandle, Emitter, Listener, LogicalSize, Manager, PhysicalPosition, WebviewWindow};
+use tauri::{AppHandle, Emitter, Listener, Manager, WebviewWindow};
 
 /// 두더지만 있을 때 창 크기(논리 픽셀). 땅굴(120×102)에 여백을 더했다.
 pub const MOLE_SIZE: (f64, f64) = (130.0, 110.0);
@@ -54,8 +54,7 @@ fn resize(mole: &WebviewWindow, open: bool) -> Option<&'static str> {
         }
         SIDE.store(CLOSED, Ordering::SeqCst);
         let x = if side == LEFT { position.x + width } else { position.x };
-        let _ = mole.set_size(LogicalSize::new(MOLE_SIZE.0, MOLE_SIZE.1));
-        let _ = mole.set_position(PhysicalPosition::new(x, position.y));
+        set_bounds(mole, x, position.y, MOLE_SIZE.0);
         return None;
     }
     if side != CLOSED {
@@ -64,9 +63,28 @@ fn resize(mole: &WebviewWindow, open: bool) -> Option<&'static str> {
     let left_edge = mole.current_monitor().ok().flatten().map(|m| m.work_area().position.x).unwrap_or(i32::MIN);
     let grows_left = position.x - width >= left_edge;
     SIDE.store(if grows_left { LEFT } else { RIGHT }, Ordering::SeqCst);
-    let _ = mole.set_size(LogicalSize::new(MOLE_SIZE.0 + CARD_WIDTH, MOLE_SIZE.1));
-    if grows_left {
-        let _ = mole.set_position(PhysicalPosition::new(position.x - width, position.y));
-    }
+    let x = if grows_left { position.x - width } else { position.x };
+    set_bounds(mole, x, position.y, MOLE_SIZE.0 + CARD_WIDTH);
     Some(if grows_left { "left" } else { "right" })
+}
+
+/// 창 자리와 너비(논리 픽셀)를 한 번에 바꾼다. 크기와 자리를 따로 바꾸면 그 사이 한 장면 두더지가 옆으로 밀려,
+/// 마우스가 두더지를 벗어난 것으로 잡히고 카드가 닫혔다 열리기를 되풀이했다.
+#[cfg(windows)]
+fn set_bounds(mole: &WebviewWindow, x: i32, y: i32, logical_width: f64) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER};
+    let scale = mole.scale_factor().unwrap_or(1.0);
+    let (Ok(hwnd), width, height) = (mole.hwnd(), (logical_width * scale).round() as i32, (MOLE_SIZE.1 * scale).round() as i32) else {
+        return;
+    };
+    // SAFETY: 이 앱이 만든 살아 있는 창의 핸들이고, 자리·크기만 바꾼다.
+    unsafe {
+        SetWindowPos(hwnd.0 as _, std::ptr::null_mut(), x, y, width, height, SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+}
+
+#[cfg(not(windows))]
+fn set_bounds(mole: &WebviewWindow, x: i32, y: i32, logical_width: f64) {
+    let _ = mole.set_size(tauri::LogicalSize::new(logical_width, MOLE_SIZE.1));
+    let _ = mole.set_position(tauri::PhysicalPosition::new(x, y));
 }
