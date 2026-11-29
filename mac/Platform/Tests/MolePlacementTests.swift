@@ -1,0 +1,97 @@
+import CoreGraphics
+import GrepMacPlatform
+import Testing
+
+struct MolePlacementTests {
+    private let screen = CGRect(x: 0, y: 0, width: 1440, height: 875)
+    private let size = CGSize(width: 350, height: 110)
+
+    @Test func 저장한자리가없을때_복원하면_주화면오른쪽아래인지() {
+        // given
+        let saved: CGPoint? = nil
+
+        // when
+        let origin = MolePlacement.restore(saved: saved, size: size, areas: [screen])
+
+        // then
+        #expect(origin == CGPoint(x: 1066, y: 24))
+    }
+
+    @Test func 저장한자리가어느화면에도없을때_복원하면_주화면오른쪽아래인지() {
+        // given
+        let saved = CGPoint(x: 5000, y: 5000)
+
+        // when
+        let origin = MolePlacement.restore(saved: saved, size: size, areas: [screen])
+
+        // then
+        #expect(origin == CGPoint(x: 1066, y: 24))
+    }
+
+    @Test func 저장한자리가화면안일때_복원하면_붙인자리인지() {
+        // given
+        let saved = CGPoint(x: 500, y: 400)
+
+        // when
+        let origin = MolePlacement.restore(saved: saved, size: size, areas: [screen])
+
+        // then
+        #expect(origin == CGPoint(x: 500, y: 400))
+    }
+
+    @Test func 가장자리에서48보다가까울때_붙이면_여백24로붙는지() {
+        // given
+        let origin = CGPoint(x: 60, y: 400)
+
+        // when
+        let snapped = MolePlacement.snap(origin, size: size, areas: [screen])
+
+        // then
+        #expect(snapped == CGPoint(x: 24, y: 400))
+    }
+
+    @Test func 화면밖으로나갔을때_붙이면_안으로당겨지는지() {
+        // given
+        let origin = CGPoint(x: -100, y: 2000)
+
+        // when
+        let snapped = MolePlacement.snap(origin, size: size, areas: [screen])
+
+        // then
+        #expect(snapped == CGPoint(x: 24, y: 875 - 110 - 24))
+    }
+
+    @Test func 둘째화면에있을때_붙이면_그화면안에서붙는지() {
+        // given
+        let second = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        let origin = CGPoint(x: 1440 + 30, y: 500)
+
+        // when
+        let snapped = MolePlacement.snap(origin, size: size, areas: [screen, second])
+
+        // then
+        #expect(snapped == CGPoint(x: 1440 + 24, y: 500))
+    }
+
+    @Test func 오른쪽공간이카드폭보다좁을때_카드쪽은왼쪽인지() {
+        // given
+        let mole = CGRect(x: 1300, y: 24, width: 130, height: 110)
+
+        // when
+        let side = MolePlacement.cardSide(moleFrame: mole, areas: [screen], cardWidth: 220)
+
+        // then
+        #expect(side == .left)
+    }
+
+    @Test func 오른쪽공간이넉넉할때_카드쪽은오른쪽인지() {
+        // given
+        let mole = CGRect(x: 400, y: 24, width: 130, height: 110)
+
+        // when
+        let side = MolePlacement.cardSide(moleFrame: mole, areas: [screen], cardWidth: 220)
+
+        // then
+        #expect(side == .right)
+    }
+}

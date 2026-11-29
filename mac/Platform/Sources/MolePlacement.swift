@@ -1,0 +1,59 @@
+import CoreGraphics
+
+/// 카드를 두더지 어느 쪽에 열지.
+public enum CardSide: Equatable, Sendable {
+    case left, right
+}
+
+/// 두더지 창 자리 계산(Windows `placement.rs`·`card.rs`와 같은 값). 좌표는 AppKit 기준(왼쪽 아래가 원점).
+/// [areas]는 화면마다의 작업 영역(`NSScreen.visibleFrame`)이고 첫 번째가 주 화면이다.
+public enum MolePlacement {
+    public static let edgeMargin: CGFloat = 24
+    public static let snapDistance: CGFloat = 48
+
+    /// 저장한 자리가 어느 화면 안이면 붙인 자리로, 없거나 화면 밖이면 주 화면 오른쪽 아래로 둔다.
+    public static func restore(saved: CGPoint?, size: CGSize, areas: [CGRect]) -> CGPoint {
+        guard let saved, areas.contains(where: { $0.contains(saved) }) else {
+            return defaultOrigin(size: size, areas: areas)
+        }
+        return snap(saved, size: size, areas: areas)
+    }
+
+    /// 화면 안으로 당기고, 가장자리에서 [snapDistance]보다 가까우면 여백 [edgeMargin]으로 붙인다.
+    public static func snap(_ origin: CGPoint, size: CGSize, areas: [CGRect]) -> CGPoint {
+        guard let area = areas.first(where: { $0.contains(origin) }) ?? areas.first else { return origin }
+        let bounds = innerBounds(of: area, size: size)
+        return CGPoint(
+            x: snapped(origin.x, low: bounds.minX, high: bounds.maxX),
+            y: snapped(origin.y, low: bounds.minY, high: bounds.maxY)
+        )
+    }
+
+    /// 두더지 오른쪽 작업 영역이 카드 폭보다 좁으면 왼쪽에 연다.
+    public static func cardSide(moleFrame: CGRect, areas: [CGRect], cardWidth: CGFloat) -> CardSide {
+        let center = CGPoint(x: moleFrame.midX, y: moleFrame.midY)
+        guard let area = areas.first(where: { $0.contains(center) }) ?? areas.first else { return .right }
+        return area.maxX - moleFrame.maxX < cardWidth ? .left : .right
+    }
+
+    private static func defaultOrigin(size: CGSize, areas: [CGRect]) -> CGPoint {
+        guard let primary = areas.first else { return .zero }
+        return CGPoint(x: primary.maxX - size.width - edgeMargin, y: primary.minY + edgeMargin)
+    }
+
+    /// 창 원점이 놓일 수 있는 범위. 창이 영역보다 크면 낮은 쪽에 맞춘다.
+    private static func innerBounds(of area: CGRect, size: CGSize) -> (minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat) {
+        let minX = area.minX + edgeMargin
+        let minY = area.minY + edgeMargin
+        let maxX = max(minX, area.maxX - size.width - edgeMargin)
+        let maxY = max(minY, area.maxY - size.height - edgeMargin)
+        return (minX, maxX, minY, maxY)
+    }
+
+    private static func snapped(_ value: CGFloat, low: CGFloat, high: CGFloat) -> CGFloat {
+        let clamped = min(max(value, low), high)
+        if clamped - low < snapDistance { return low }
+        if high - clamped < snapDistance { return high }
+        return clamped
+    }
+}
