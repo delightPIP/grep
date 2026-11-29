@@ -93,7 +93,7 @@ fun TerminalView(
         runCatching { context.startActivity(chooser) }
     }
 
-    LaunchedEffect(state.blocks.size, scrollToBottomTrigger) {
+    LaunchedEffect(state.blocks.size, scrollToBottomTrigger, state.revising?.number) {
         val lastIndex = listState.layoutInfo.totalItemsCount - 1
         if (state.blocks.isNotEmpty() && lastIndex >= 0) {
             listState.animateScrollToItem(lastIndex)

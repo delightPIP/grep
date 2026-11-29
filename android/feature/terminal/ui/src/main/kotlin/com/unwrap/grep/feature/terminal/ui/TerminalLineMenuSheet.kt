@@ -174,8 +174,16 @@ internal fun TerminalBundleNameSheet(onDismiss: () -> Unit, onSubmit: (String) -
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TerminalConfirmSheet(confirm: TerminalConfirmUi, onSubmit: (String) -> Unit) {
+    // 버튼으로 답해도 시트가 닫히며 onDismissRequest가 다시 불린다. 한 질문에 한 번만 보낸다(에뮬레이터 확인 #221).
+    var answered by remember(confirm) { mutableStateOf(false) }
+    val answer: (String) -> Unit = { word ->
+        if (!answered) {
+            answered = true
+            onSubmit(word)
+        }
+    }
     ModalBottomSheet(
-        onDismissRequest = { onSubmit(CANCEL_WORD) },
+        onDismissRequest = { answer(CANCEL_INPUT) },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SurfaceRaisedColor,
     ) {
@@ -189,14 +197,20 @@ internal fun TerminalConfirmSheet(confirm: TerminalConfirmUi, onSubmit: (String)
         ) {
             SheetTitle(confirm.question)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SheetButton(confirm.word, danger = true, modifier = Modifier.weight(1f), onClick = { onSubmit(confirm.word) })
-                SheetButton(CANCEL_WORD, modifier = Modifier.weight(1f), onClick = { onSubmit(CANCEL_WORD) })
+                SheetButton(confirm.word, danger = true, modifier = Modifier.weight(1f), onClick = { answer(confirm.word) })
+                SheetButton(CANCEL_WORD, modifier = Modifier.weight(1f), onClick = { answer(CANCEL_INPUT) })
             }
         }
     }
 }
 
 private const val CANCEL_WORD = "취소"
+
+/**
+ * `취소`와 시트 밖 누르기는 빈 입력과 같다(iOS `TerminalConfirmSheet`, COM-007 규칙 5·6).
+ * core는 확인 대기 중의 다른 입력을 `· 취소됨` 뒤 명령으로 다시 실행하므로, 낱말 `취소`를 보내면 `없는 명령: 취소`가 붙는다.
+ */
+private const val CANCEL_INPUT = ""
 
 @Composable
 private fun SheetTitle(text: String) {
