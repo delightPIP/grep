@@ -103,6 +103,8 @@ sealed interface TerminalEntryUi {
         val noBodyReason: String?,
         val originalUrl: String?,
         val actions: List<TerminalChipUi>,
+        /** 원본 미리보기(ARC-011 규칙 9). 링크·글이면 null. */
+        val preview: TerminalOriginalPreview? = null,
     ) : TerminalEntryUi
 
     data class TextLine(
@@ -277,4 +279,13 @@ object TerminalFormat {
         TerminalGuideRowUi("도움말", "guide", "명령 목록"),
         TerminalGuideRowUi("설명", "about", "명령 설명"),
     )
+}
+
+/** 자세히 보기 원본 미리보기(ARC-011 규칙 9, iOS `TerminalOriginalPreview`와 같다). 링크·글에는 두지 않는다. */
+sealed interface TerminalOriginalPreview {
+    /** 서버가 준 이미지 미리보기 서명 URL. */
+    data class Image(val url: String) : TerminalOriginalPreview
+
+    /** 서버에 PDF 첫 쪽 그림이 없어 원본 서명 URL을 받아 앱이 첫 쪽을 그린다. */
+    data class PdfFirstPage(val url: String) : TerminalOriginalPreview
 }

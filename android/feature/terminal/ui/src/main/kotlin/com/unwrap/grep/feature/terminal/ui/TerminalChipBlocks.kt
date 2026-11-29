@@ -153,6 +153,8 @@ internal fun ItemDetailBlock(entry: TerminalEntryUi.ItemDetail, onChip: (Termina
         } else if (entry.noBodyReason != null) {
             TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "본문 없음: ${entry.noBodyReason}"))
         }
+        // ARC-011 규칙 9: 이미지는 그림, PDF는 첫 쪽을 `원본 열기` 위에 그린다.
+        entry.preview?.let { TerminalOriginalPreviewView(it) }
         entry.originalUrl?.let { url ->
             DetailRow(TerminalDetailRowUi(label = "원본", value = "원본 열기", linkUrl = url), onChip)
         }

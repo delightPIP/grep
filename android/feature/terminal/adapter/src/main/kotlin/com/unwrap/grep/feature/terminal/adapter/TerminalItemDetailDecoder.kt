@@ -1,5 +1,6 @@
 package com.unwrap.grep.feature.terminal.adapter
 
+import com.unwrap.grep.feature.terminal.ui.TerminalOriginalPreview
 import com.unwrap.grep.feature.terminal.ui.TerminalChipUi
 import com.unwrap.grep.feature.terminal.ui.TerminalDetailRowUi
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi
@@ -77,6 +78,7 @@ internal fun decodeItemDetail(detail: JSONObject, pickedNumbers: Set<Int>): Term
         bodyExpandedInitially = kind == "text",
         noBodyReason = noBodyReason,
         originalUrl = detail.optNullableString("originalUrl"),
+        preview = originalPreview(previewUrl, item.optNullableString("source"), detail.optNullableString("originalUrl")),
         actions = listOf(
             chip("고르기 $number"),
             TerminalChipUi("묶음 <이름>", "묶음 "),
@@ -84,6 +86,13 @@ internal fun decodeItemDetail(detail: JSONObject, pickedNumbers: Set<Int>): Term
             chip("버리기 $number"),
         ),
     )
+}
+
+/** ARC-011 규칙 9: 이미지는 미리보기 그림, PDF는 원본 첫 쪽. 링크·글은 없다(iOS #299와 같은 판단). */
+internal fun originalPreview(previewUrl: String?, source: String?, originalUrl: String?): TerminalOriginalPreview? = when {
+    previewUrl != null -> TerminalOriginalPreview.Image(previewUrl)
+    source?.lowercase() == "pdf" && originalUrl != null -> TerminalOriginalPreview.PdfFirstPage(originalUrl)
+    else -> null
 }
 
 /** ARC-011 규칙 6-2 출처 글. 링크는 호스트, 아니면 `직접 넣음 · <형식>`. 이미지는 미리보기 URL이 있는 파일이다. */
