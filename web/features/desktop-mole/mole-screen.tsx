@@ -5,6 +5,8 @@
 // shortcut: 복사한 것 담기와 자료 수는 아직 없다. COM-003·DSK-001 규칙 9 구현 때 붙인다.
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { Burrow, type MoleAction } from "../../ui/burrow";
+import type { SaveFailure } from "../../support/view-state";
+import { megabytes } from "../terminal/format/size";
 import type { DesktopBridge } from "./desktop-bridge";
 import type { DropItem, DropResult } from "./drop-relay";
 import type { LinkLookup } from "./link-lookup";
@@ -16,21 +18,28 @@ const DROP_CARD_MS = 3000;
 const PROMPT_CARD_MS = 8000;
 
 /** [hover]는 마우스를 올렸을 때 뜬 카드다. 내릴 때 그 카드만 닫는다. */
-type Card = { tone: "info" | "ok" | "error"; title: string; detail?: string | readonly string[]; action?: { label: string; run?: () => void }; hover?: true };
+type CardAction = { label: string; run?: () => void };
+/** [press]가 있으면 카드 전체가 버튼이다(`→ 누르면 그렙 열기`). [sticky]면 저절로 닫지 않는다(DSK-002 규칙 8). */
+type Card = {
+  tone: "info" | "ok" | "error";
+  title: string;
+  detail?: string | readonly string[];
+  actions?: readonly CardAction[];
+  press?: () => void;
+  sticky?: true;
+  hover?: true;
+};
+const CLOSE: CardAction = { label: "닫기" };
 
 /** DSK-001 사용자 문구: 마우스를 올림. 빠른 창이 자료 수를 알리기 전(로그인 전)에는 첫 줄을 뺀다. */
 const HOVER_HINT = ["누르기 열기 · Ctrl Shift G", "끌어다 놓기 저장"] as const;
 /** DSK-001 사용자 문구: 첫 실행(규칙 8), 1시간 숨김(규칙 11). */
-const AUTOSTART_CARD: Card = { tone: "info", title: "컴퓨터 켤 때 시작함", detail: "트레이 메뉴에서 끌 수 있다", action: { label: "닫기" } };
+const AUTOSTART_CARD: Card = { tone: "info", title: "컴퓨터 켤 때 시작함", detail: "트레이 메뉴에서 끌 수 있다", actions: [CLOSE] };
+/** DSK-002 사용자 문구. 받는 형식 줄은 COM-004. */
+const DRAG_CARD: Card = { tone: "info", title: "놓으면 저장", detail: "링크 · 글 · 이미지 · PDF · md · docx" };
+/** COM-004 파일 크기 값. shortcut: 두더지는 코어 상태(`TerminalLimits`)를 받지 않아 정책 값을 둔다. 코어로 옮길 때(#147 35) 상태에서 받는다. */
+const UPLOAD_MAX_MB = 20;
 const HIDING_CARD: Card = { tone: "info", title: "· 두더지 숨김  1시간 뒤 다시 뜸", detail: "  숨긴 동안에도 Ctrl+Shift+G로 빠른 창" };
-
-/** 끌어 오는 중에는 내용을 읽을 수 없고 형식(types)만 보인다(DSK-002 규칙 2). */
-function kindOf(types: readonly string[]): string {
-  if (types.includes("Files")) return "파일";
-  if (types.includes("text/uri-list")) return "링크";
-  if (types.includes("text/plain")) return "글";
-  return "모르는 형식";
-}
 
 function dropCard(data: DataTransfer): Card {
   if (data.files.length > 0) {
@@ -49,17 +58,63 @@ function dropItem(data: DataTransfer): DropItem {
   return { kind: "text", text: link ? link.split("\n")[0] : data.getData("text/plain") };
 }
 
-/** ✗가 있으면 저절로 닫지 않는다(DSK-002 규칙 8). */
-function resultCard(result: Extract<DropResult, { kind: "done" }>): Card {
-  const extra = [
-    result.already > 0 ? `이미 저장됨 ${result.already}` : null,
-    result.inTrash > 0 ? `휴지통에 있음 ${result.inTrash}` : null,
-  ].filter(Boolean);
-  if (result.failed > 0) {
-    const detail = [result.saved > 0 ? `저장됨 ${result.saved}` : null, ...extra, "이유는 빠른 창에서"].filter(Boolean).join(" · ");
-    return { tone: "error", title: `✗ 저장 안 됨 ${result.failed}건`, detail, action: { label: "닫기" } };
+/** 실패 이유 낱말. 연결은 DSK-002 `연결 없음`, 나머지는 ARC-005·COM-004 낱말과 같다. */
+function failureWord(failure: SaveFailure): string {
+  switch (failure.kind) {
+    case "unsupportedFormat":
+      return `받지 않는 형식 (.${failure.fileExtension})`;
+    case "disconnected":
+      return "연결 없음";
+    case "timedOut":
+      return "응답 없음";
+    case "serverError":
+      return "서버 오류";
+    case "tooLarge":
+      return `${UPLOAD_MAX_MB}MB 넘음 (${failure.fileName} · ${megabytes(failure.bytes)})`;
   }
-  return { tone: "ok", title: `✓ 저장됨 ${result.saved}건`, detail: extra.length > 0 ? extra.join(" · ") : undefined };
+}
+
+const alreadyLine = (numbers: readonly number[]) =>
+  `! 이미 저장됨 → ${numbers.map((number) => `${number}번`).join(", ")} (새로 만들지 않음)`;
+const savedLine = (count: number) => `✓ 저장됨  ${count}건`;
+// shortcut: 휴지통에 있는 자료는 DSK-002에 문구가 없어 건수만 보인다. 정책에 생기면 바꾼다.
+const inTrashLine = (count: number) => `휴지통에 있음 ${count}건`;
+
+/** 놓기 결과 카드(DSK-002 사용자 문구). ✗가 있으면 닫기까지 남는다(규칙 8). */
+function resultCard(result: Extract<DropResult, { kind: "done" }>, openQuick: () => void): Card {
+  const already = result.already > 0 ? [alreadyLine(result.alreadyNumbers)] : [];
+  const inTrash = result.inTrash > 0 ? [inTrashLine(result.inTrash)] : [];
+  if (result.failed > 0) {
+    const stored = result.saved + result.already + result.inTrash;
+    if (stored === 0 && result.failures.every((failure) => failure.kind === "unsupportedFormat")) {
+      return { tone: "error", title: "받지 않는 형식" };
+    }
+    const words = [...new Set(result.failures.map(failureWord))].join(" · ");
+    const saved = result.saved > 0 ? [savedLine(result.saved)] : [];
+    return { tone: "error", title: `✗ 저장 안 됨: ${words}`, detail: [...saved, ...already, ...inTrash], actions: [CLOSE], sticky: true };
+  }
+  if (result.saved > 0) {
+    return {
+      tone: "ok",
+      title: savedLine(result.saved),
+      detail: ["  요약 생성 중", ...already, ...inTrash, "→ 누르면 그렙 열기 · 3초 뒤 닫힘"],
+      press: openQuick,
+    };
+  }
+  if (result.already > 0) return { tone: "info", title: alreadyLine(result.alreadyNumbers), detail: inTrash };
+  return { tone: "info", title: inTrashLine(result.inTrash) };
+}
+
+function CardText({ card }: { card: Card }) {
+  const lines = typeof card.detail === "string" ? [card.detail] : (card.detail ?? []);
+  return (
+    <>
+      <strong>{card.title}</strong>
+      {lines.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+    </>
+  );
 }
 
 export function MoleScreen({
@@ -109,7 +164,7 @@ export function MoleScreen({
         if (askedLinks.current.has(link)) return;
         askedLinks.current.add(link);
         const ask = () =>
-          show({ tone: "info", title: "복사한 링크 담기?", detail: link, action: { label: "담기", run: () => save({ kind: "text", text: link }) } }, PROMPT_CARD_MS);
+          show({ tone: "info", title: "복사한 링크 담기?", detail: link, actions: [{ label: "담기", run: () => save({ kind: "text", text: link }) }] }, PROMPT_CARD_MS);
         // 이미 저장한 링크면 묻지 않는다(규칙 5). 찾기가 없거나 확인을 못 하면 묻는다.
         if (!lookupLink) return ask();
         void lookupLink(link).then((found) => {
@@ -170,7 +225,7 @@ export function MoleScreen({
     event.preventDefault();
     depth.current += 1;
     if (depth.current > 1) return;
-    show({ tone: "info", title: `놓으면 저장: ${kindOf([...event.dataTransfer.types])}` });
+    show(DRAG_CARD);
     act("dragover");
   }
 
@@ -200,14 +255,16 @@ export function MoleScreen({
       if (result.kind === "unavailable") {
         show({
           tone: "error",
-          title: "✗ 저장 안 됨: 로그인 안 됨",
-          action: { label: "빠른 창 열기", run: () => desktop?.openQuick() },
+          title: "✗ 저장 안 됨: 로그인 필요",
+          detail: "  두더지를 눌러 로그인",
+          actions: [{ label: "로그인", run: () => desktop?.openQuick() }, CLOSE],
+          sticky: true,
         });
         act("error");
         return;
       }
-      const next = resultCard(result);
-      show(next, next.tone === "error" ? undefined : DROP_CARD_MS);
+      const next = resultCard(result, () => desktop?.openQuick());
+      show(next, next.sticky ? undefined : DROP_CARD_MS);
       if (next.tone === "error") act("error");
     });
   }
@@ -225,22 +282,38 @@ export function MoleScreen({
       <div className="gt-desktop-mole-card-slot">
         {card && (
           <div className="gt-desktop-mole-card" data-tone={card.tone} role="status">
-            <strong>{card.title}</strong>
-            {(typeof card.detail === "string" ? [card.detail] : (card.detail ?? [])).map((line) => (
-              <span key={line}>{line}</span>
-            ))}
-            {card.action && (
+            {card.press ? (
+              // 누르면 그렙 열기. 버튼이라 창 끌기를 시작하지 않는다(onMouseDown).
               <button
                 type="button"
-                className="gt-desktop-mole-card-action"
+                className="gt-desktop-mole-card-press"
                 onClick={() => {
-                  const run = card.action?.run;
+                  const press = card.press;
                   show(null);
-                  run?.();
+                  press?.();
                 }}
               >
-                {card.action.label}
+                <CardText card={card} />
               </button>
+            ) : (
+              <CardText card={card} />
+            )}
+            {card.actions && card.actions.length > 0 && (
+              <div className="gt-desktop-mole-card-actions">
+                {card.actions.map((cardAction) => (
+                  <button
+                    key={cardAction.label}
+                    type="button"
+                    className="gt-desktop-mole-card-action"
+                    onClick={() => {
+                      show(null);
+                      cardAction.run?.();
+                    }}
+                  >
+                    {cardAction.label}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
         )}

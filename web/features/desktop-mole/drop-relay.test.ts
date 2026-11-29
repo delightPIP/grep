@@ -52,7 +52,7 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
 
     // then
     expect(sink.files).toHaveBeenCalledWith([expect.any(File), expect.any(File)]);
-    await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0 });
+    await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0, alreadyNumbers: [1], failures: [] });
   });
 
   it("글을넘기면_붙여넣기로저장하고실패줄을세는지", async () => {
@@ -68,7 +68,7 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
 
     // then
     expect(sink.text).toHaveBeenCalledWith("https://example.com/a");
-    await expect(result).resolves.toEqual({ kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1 });
+    await expect(result).resolves.toEqual({ kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [{ kind: "unsupportedFormat", fileExtension: "exe" }] });
   });
 
   it("받는쪽이없을때_넘기면_기다리다가쓸수없음을돌려주는지", async () => {
@@ -96,6 +96,6 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
     vi.advanceTimersByTime(30000);
 
     // then
-    await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 1 });
+    await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [{ kind: "timedOut" }] });
   });
 });

@@ -84,7 +84,7 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     const cheered = cheering(container);
 
     // then
-    expect(whileOver).toBe("놓으면 저장: 파일");
+    expect(whileOver).toBe("놓으면 저장링크 · 글 · 이미지 · PDF · md · docx");
     expect(cheered).toBe(true);
   });
 
@@ -165,7 +165,7 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
   it("복사한링크카드에서담기를누르면_링크를저장하고결과카드를보이는지", async () => {
     // given: 담기를 누를 때만 저장한다(COM-003 규칙 8)
     const desktop = fakeDesktop();
-    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0 }));
+    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [] }));
     render(<MoleScreen desktop={desktop} relay={relay} />);
     act(() => desktop.send("clipboard-link", "https://example.com/b"));
 
@@ -175,7 +175,7 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
 
     // then
     expect(relay).toHaveBeenCalledWith({ kind: "text", text: "https://example.com/b" });
-    expect(card()).toBe("✓ 저장됨 1건");
+    expect(card()).toBe("✓ 저장됨  1건  요약 생성 중→ 누르면 그렙 열기 · 3초 뒤 닫힘");
   });
 
   it("빠른창이자료수를알려왔을때_마우스를올리면_자료수와고른수와단축키를보이는지", () => {
@@ -193,7 +193,7 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
 
   it("저장통로가있을때_파일두개를놓으면_저장중뒤저장됨카드를3초보이는지", async () => {
     // given: 빠른 창 코어가 두 건을 저장했다(DSK-002 규칙 3·7)
-    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0 }));
+    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0, alreadyNumbers: [6], failures: [] }));
     render(<MoleScreen relay={relay} />);
     fireEvent.dragEnter(burrow(), drag(["Files"]));
     const files = [new File(["a"], "a.pdf"), new File(["b"], "b.png")];
@@ -208,13 +208,13 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     // then
     expect(relay).toHaveBeenCalledWith({ kind: "files", files });
     expect(whileSaving).toBe("저장 중…");
-    expect(afterSave).toBe("✓ 저장됨 1건이미 저장됨 1");
+    expect(afterSave).toBe("✓ 저장됨  1건  요약 생성 중! 이미 저장됨 → 6번 (새로 만들지 않음)→ 누르면 그렙 열기 · 3초 뒤 닫힘");
     expect(card()).toBeNull();
   });
 
   it("저장통로가있을때_링크를놓으면_첫링크를글로넘기는지", async () => {
     // given
-    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0 }));
+    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [] }));
     render(<MoleScreen relay={relay} />);
 
     // when
@@ -227,7 +227,9 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
 
   it("저장에실패한것이있을때_놓으면_오류카드를누를때까지남기는지", async () => {
     // given: ✗ 줄이 있는 카드는 저절로 닫지 않는다(DSK-002 규칙 8)
-    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 1 }));
+    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({
+      kind: "done", saved: 1, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [{ kind: "unsupportedFormat", fileExtension: "exe" }],
+    }));
     render(<MoleScreen relay={relay} />);
 
     // when
@@ -238,11 +240,11 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
 
     // then
-    expect(stillShown).toBe("✗ 저장 안 됨 1건저장됨 1 · 이유는 빠른 창에서닫기");
+    expect(stillShown).toBe("✗ 저장 안 됨: 받지 않는 형식 (.exe)✓ 저장됨  1건닫기");
     expect(card()).toBeNull();
   });
 
-  it("빠른창이받지못할때_놓으면_로그인안됨카드와빠른창열기를보이는지", async () => {
+  it("빠른창이받지못할때_놓으면_로그인필요카드와로그인버튼으로빠른창을여는지", async () => {
     // given: 빠른 창이 로그인 전이라 받는 쪽이 없다(DSK-002 규칙 11)
     const desktop = fakeDesktop();
     const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => ({ kind: "unavailable" }));
@@ -252,10 +254,10 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     fireEvent.drop(burrow(), drag(["text/plain"], { "text/plain": "메모" }));
     await act(async () => {});
     const shown = card();
-    fireEvent.click(screen.getByRole("button", { name: "빠른 창 열기" }));
+    fireEvent.click(screen.getByRole("button", { name: "로그인" }));
 
     // then
-    expect(shown).toBe("✗ 저장 안 됨: 로그인 안 됨빠른 창 열기");
+    expect(shown).toBe("✗ 저장 안 됨: 로그인 필요  두더지를 눌러 로그인로그인닫기");
     expect(desktop.openQuick).toHaveBeenCalledTimes(1);
   });
 
@@ -373,5 +375,68 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     // then
     expect(first).toContain("https://example.com/new");
     expect(card()).toContain("https://example.com/unknown");
+  });
+
+  function relayWith(result: Partial<Extract<DropResult, { kind: "done" }>>) {
+    return vi.fn(async (_item: DropItem): Promise<DropResult> => ({
+      kind: "done", saved: 0, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [], ...result,
+    }));
+  }
+
+  it("놓은것이모두받지않는형식일때_놓으면_받지않는형식카드를3초보이는지", async () => {
+    // given: DSK-002 문구 `받지 않는 형식`(✗가 없어 저절로 닫힌다)
+    render(<MoleScreen relay={relayWith({ failed: 2, failures: [{ kind: "unsupportedFormat", fileExtension: "zip" }, { kind: "unsupportedFormat", fileExtension: "exe" }] })} />);
+
+    // when
+    fireEvent.drop(burrow(), drag(["Files"], {}, [new File(["a"], "a.zip"), new File(["b"], "b.exe")]));
+    await act(async () => {});
+    const shown = card();
+    wait(3000);
+
+    // then
+    expect(shown).toBe("받지 않는 형식");
+    expect(card()).toBeNull();
+  });
+
+  it("연결이없어실패했을때_놓으면_연결없음카드를닫기까지남기는지", async () => {
+    // given
+    render(<MoleScreen relay={relayWith({ failed: 1, failures: [{ kind: "disconnected" }] })} />);
+
+    // when
+    fireEvent.drop(burrow(), drag(["text/plain"], { "text/plain": "메모" }));
+    await act(async () => {});
+    wait(10000);
+
+    // then
+    expect(card()).toBe("✗ 저장 안 됨: 연결 없음닫기");
+  });
+
+  it("모두이미저장한자료일때_놓으면_이미저장됨과번호를보이는지", async () => {
+    // given: COM-001
+    render(<MoleScreen relay={relayWith({ already: 2, alreadyNumbers: [3, 5] })} />);
+
+    // when
+    fireEvent.drop(burrow(), drag(["Files"], {}, [new File(["a"], "a.pdf"), new File(["b"], "b.pdf")]));
+    await act(async () => {});
+
+    // then
+    expect(card()).toBe("! 이미 저장됨 → 3번, 5번 (새로 만들지 않음)");
+  });
+
+  it("저장됨카드를누르면_빠른창을열고창끌기는시작하지않는지", async () => {
+    // given: `→ 누르면 그렙 열기`
+    const desktop = fakeDesktop();
+    render(<MoleScreen desktop={desktop} relay={relayWith({ saved: 1 })} />);
+    fireEvent.drop(burrow(), drag(["text/plain"], { "text/plain": "메모" }));
+    await act(async () => {});
+    const pressable = screen.getByRole("button", { name: /저장됨/ });
+
+    // when
+    fireEvent.mouseDown(pressable, { button: 0 });
+    fireEvent.click(pressable);
+
+    // then
+    expect(desktop.openQuick).toHaveBeenCalledTimes(1);
+    expect(desktop.startDragging).not.toHaveBeenCalled();
   });
 });

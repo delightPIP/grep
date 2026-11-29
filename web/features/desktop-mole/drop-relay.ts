@@ -1,6 +1,6 @@
 // 두더지 창에 놓은 것을 빠른 창의 웹 앱(코어)에게 넘기고 저장 결과를 돌려받는다(DSK-002, ADR-0019).
 // 두 창은 같은 출처라 BroadcastChannel로 File을 그대로 넘긴다. 저장은 터미널에 끌어 놓을 때와 같은 코어 경로다.
-import type { TerminalLine } from "../../support/view-state";
+import type { SaveFailure, TerminalLine } from "../../support/view-state";
 
 export const DROP_CHANNEL = "grep-desktop-drop";
 /** 받는 쪽(로그인한 빠른 창)이 이 안에 받았다고 답하지 않으면 쓸 수 없다고 본다. */
@@ -9,8 +9,17 @@ const ACK_TIMEOUT_MS = 2500;
 const RESULT_TIMEOUT_MS = 30000;
 
 export type DropItem = { kind: "files"; files: File[] } | { kind: "text"; text: string };
+/** [alreadyNumbers]는 이미 저장된 자료 번호, [failures]는 실패한 것마다의 이유(DSK-002 카드 문구에 쓴다). */
 export type DropResult =
-  | { kind: "done"; saved: number; already: number; inTrash: number; failed: number }
+  | {
+      kind: "done";
+      saved: number;
+      already: number;
+      inTrash: number;
+      failed: number;
+      alreadyNumbers: number[];
+      failures: SaveFailure[];
+    }
   | { kind: "unavailable" };
 
 /** BroadcastChannel의 필요한 부분. 테스트는 짝 채널로 바꾼다. */
@@ -91,7 +100,10 @@ export class DropReceiver {
       timer: setTimeout(() => {
         const result = this.#count(pending);
         const counted = result.saved + result.already + result.inTrash + result.failed;
-        this.#reply(pending, { ...result, failed: result.failed + Math.max(0, expected - counted) });
+        // 결과 줄이 오지 않은 것은 응답 없음으로 센다.
+        const missing = Math.max(0, expected - counted);
+        const timedOut: SaveFailure[] = Array.from({ length: missing }, () => ({ kind: "timedOut" }));
+        this.#reply(pending, { ...result, failed: result.failed + missing, failures: [...result.failures, ...timedOut] });
       }, RESULT_TIMEOUT_MS),
     };
     this.#pending.push(pending);
@@ -102,7 +114,17 @@ export class DropReceiver {
   #count(pending: Pending): Extract<DropResult, { kind: "done" }> {
     const lines = this.#lines.slice(pending.from).filter((line) => RESULT_KINDS.has(line.kind));
     const count = (kind: string) => lines.filter((line) => line.kind === kind).length;
-    return { kind: "done", saved: count("saved"), already: count("alreadySaved"), inTrash: count("inTrash"), failed: count("saveFailed") };
+    const alreadyNumbers = lines.flatMap((line) => (line.kind === "alreadySaved" ? [line.item.number] : []));
+    const failures = lines.flatMap((line) => (line.kind === "saveFailed" ? [line.reason] : []));
+    return {
+      kind: "done",
+      saved: count("saved"),
+      already: count("alreadySaved"),
+      inTrash: count("inTrash"),
+      failed: count("saveFailed"),
+      alreadyNumbers,
+      failures,
+    };
   }
 
   #reply(pending: Pending, result: DropResult): void {
