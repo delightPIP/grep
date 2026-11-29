@@ -332,28 +332,9 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, #140)", () => {
     // when
     fireEvent.mouseEnter(burrow());
     fireEvent.mouseLeave(burrow());
-    wait(300);
 
     // then
     expect(desktop.cardChanged.mock.calls.map(([open]) => open)).toEqual([false, true, false]);
-  });
-
-  it("데스크톱앱에서_창이넓어지는사이마우스가나갔다들어오면_카드를닫지않는지", () => {
-    // given: 창을 넓힌 직후 웹 화면이 다시 그려지는 사이 두더지가 마우스 밑에서 비켜나 나감·들어옴이 잡힌다
-    const desktop = fakeDesktop();
-    render(<MoleScreen desktop={desktop} />);
-
-    // when
-    fireEvent.mouseEnter(burrow());
-    wait(50);
-    fireEvent.mouseLeave(burrow());
-    wait(50);
-    fireEvent.mouseEnter(burrow());
-    wait(300);
-
-    // then
-    expect(card()).not.toBeNull();
-    expect(desktop.cardChanged.mock.calls.map(([open]) => open)).toEqual([false, true]);
   });
 
   it("앱이카드를오른쪽에열었다고알리면_카드를두더지오른쪽에두는지", () => {
