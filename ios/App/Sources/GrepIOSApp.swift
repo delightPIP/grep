@@ -123,7 +123,15 @@ private struct LoggedInTabWrapper: View {
         LoggedInTabsView(
             model: model,
             trashModel: trashModel,
-            hidesTabBar: context.isKeyboardVisible.wrappedValue || !context.pickedNumbers.isEmpty
+            hidesTabBar: context.isKeyboardVisible.wrappedValue || !context.pickedNumbers.isEmpty,
+            // #273 보관함 줄을 누르면 터미널의 `열기` 결과를 새 화면으로 연다.
+            itemDetailContent: { [model, context] number in
+                context.itemDetailScreen(
+                    number: number,
+                    onCommand: { model.runFromItemDetail($0) },
+                    onClose: { model.closeItem() }
+                )
+            }
         ) {
             terminalView
         }

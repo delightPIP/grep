@@ -96,3 +96,15 @@ public struct TerminalRevisePresentation: Equatable, Sendable {
         self.summary = summary
     }
 }
+
+public extension TerminalPresentation {
+    /// 그 번호를 마지막으로 연 자세히 보기(#273). 보관함 자세히 보기 화면이 다시 그린다.
+    func latestItemDetail(number: Int) -> TerminalItemDetailPresentation? {
+        for block in blocks.reversed() {
+            for line in block.lines.reversed() {
+                if case .itemDetail(let detail) = line, detail.number == number { return detail }
+            }
+        }
+        return nil
+    }
+}

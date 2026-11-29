@@ -16,6 +16,8 @@ import Observation
 public final class LoggedInTabsModel {
     /// MOB-001 규칙 3: 앱을 열면 늘 터미널 탭에서 시작한다.
     public var selectedTab: LoggedInTab
+    /// 보관함에서 연 자세히 보기의 자료 번호(#273). 닫혀 있으면 nil.
+    public private(set) var openedItemNumber: Int?
     public private(set) var archivePresentation: ArchivePresentation
     public private(set) var settingsPresentation: SettingsPresentation
     public private(set) var terminalScrollToBottomTrigger = 0
@@ -151,6 +153,24 @@ public final class LoggedInTabsModel {
     /// `연결 주소` 보기. 터미널의 `연결` 안내를 띄운다.
     public func showConnectionAddress() {
         runInTerminal("연결")
+    }
+
+    /// 보관함 줄을 눌렀다(#273, ARC-011 규칙 5·8). 탭은 그대로 두고 `열기 <번호>`를 보내 기록에 남기고 새 화면으로 연다.
+    public func openItem(number: Int) {
+        guard let onRunCommand else { return }
+        onRunCommand("열기 \(number)")
+        openedItemNumber = number
+    }
+
+    /// `닫기`. 화면에서만 닫고 명령은 남기지 않는다(ARC-011 규칙 14).
+    public func closeItem() {
+        openedItemNumber = nil
+    }
+
+    /// 자세히 보기에서 누른 동작. 닫고 터미널 탭에서 같은 명령을 실행한다(ARC-011 규칙 10).
+    public func runFromItemDetail(_ command: String) {
+        openedItemNumber = nil
+        runInTerminal(command)
     }
 
     private func runInTerminal(_ command: String) {

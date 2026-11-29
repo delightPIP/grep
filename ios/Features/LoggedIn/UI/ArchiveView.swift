@@ -10,6 +10,7 @@ public struct ArchiveView: View {
     let onMovePickedToTerminal: (() -> Void)?
     let onClearPicked: (() -> Void)?
     let onSelectSection: ((String) -> Void)?
+    let onOpenItem: ((Int) -> Void)?
 
     public init(
         presentation: ArchivePresentation,
@@ -19,7 +20,8 @@ public struct ArchiveView: View {
         onTogglePick: ((Int) -> Void)? = nil,
         onMovePickedToTerminal: (() -> Void)? = nil,
         onClearPicked: (() -> Void)? = nil,
-        onSelectSection: ((String) -> Void)? = nil
+        onSelectSection: ((String) -> Void)? = nil,
+        onOpenItem: ((Int) -> Void)? = nil
     ) {
         self.presentation = presentation
         self.scrollToTopTrigger = scrollToTopTrigger
@@ -29,6 +31,7 @@ public struct ArchiveView: View {
         self.onMovePickedToTerminal = onMovePickedToTerminal
         self.onClearPicked = onClearPicked
         self.onSelectSection = onSelectSection
+        self.onOpenItem = onOpenItem
     }
 
     private let palette = LoggedInPalette.dark
@@ -322,6 +325,12 @@ public struct ArchiveView: View {
             .padding(.vertical, 6)
             .padding(.trailing, 8)
             .frame(minHeight: 56)
+            // ARC-011 규칙 5: 모바일 보관함은 줄을 누르면 열고, 왼쪽 선택 칸으로 고른다.
+            .contentShape(Rectangle())
+            .onTapGesture { onOpenItem?(item.number) }
+            .accessibilityAddTraits(onOpenItem == nil ? [] : .isButton)
+            .accessibilityHint(onOpenItem == nil ? "" : "자세히 보기")
+            .accessibilityIdentifier("archiveOpen_\(item.number)")
         }
         .background(item.isPicked ? palette.select : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 3))

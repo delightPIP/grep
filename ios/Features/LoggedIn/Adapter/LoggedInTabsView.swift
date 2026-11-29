@@ -7,6 +7,7 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
     private let trashModel: TrashScreenModel?
     private let hidesTabBar: Bool
     private let terminalContent: () -> TerminalContent
+    private let itemDetailContent: ((Int) -> AnyView)?
     @State private var isSettingsModalPresented = false
     @State private var isTrashOpen = false
 
@@ -15,12 +16,14 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
         model: LoggedInTabsModel,
         trashModel: TrashScreenModel? = nil,
         hidesTabBar: Bool = false,
+        itemDetailContent: ((Int) -> AnyView)? = nil,
         @ViewBuilder terminalContent: @escaping () -> TerminalContent
     ) {
         self.model = model
         self.trashModel = trashModel
         self.hidesTabBar = hidesTabBar
         self.terminalContent = terminalContent
+        self.itemDetailContent = itemDetailContent
     }
 
     public var body: some View {
@@ -53,10 +56,23 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onSelectSection: { id in
                     model.selectArchiveSection(id)
+                },
+                onOpenItem: itemDetailContent == nil ? nil : { number in
+                    model.openItem(number: number)
                 }
             )
         } settingsContent: {
             settingsContent
+        }
+        .sheet(isPresented: Binding(
+            get: { model.openedItemNumber != nil },
+            set: { if !$0 { model.closeItem() } }
+        )) {
+            // ARC-011 규칙 8: 좁은 화면은 새 화면으로 연다.
+            if let number = model.openedItemNumber, let itemDetailContent {
+                itemDetailContent(number)
+                    .presentationDetents([.large])
+            }
         }
         .onChange(of: model.settingsResetToRootTrigger) { _, _ in
             // MOB-001 규칙 8: 설정 탭을 다시 누르면 설정 첫 화면으로 돌아간다.

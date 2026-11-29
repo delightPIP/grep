@@ -14,19 +14,33 @@ public struct TerminalHostContext {
     public let itemCount: Int?
     public let pickedNumbers: Set<Int>
     public let sendCommand: @MainActor (String) -> Void
+    /// 그 번호를 마지막으로 연 자세히 보기(#273). 아직 응답 전이면 nil.
+    let itemDetail: @MainActor (Int) -> TerminalItemDetailPresentation?
 
     public init(
         isKeyboardVisible: Binding<Bool>,
         scrollToBottomTrigger: Binding<Int>,
         itemCount: Int?,
         pickedNumbers: Set<Int>,
-        sendCommand: @escaping @MainActor (String) -> Void
+        sendCommand: @escaping @MainActor (String) -> Void,
+        itemDetail: @escaping @MainActor (Int) -> TerminalItemDetailPresentation? = { _ in nil }
     ) {
         self.isKeyboardVisible = isKeyboardVisible
         self.scrollToBottomTrigger = scrollToBottomTrigger
         self.itemCount = itemCount
         self.pickedNumbers = pickedNumbers
         self.sendCommand = sendCommand
+        self.itemDetail = itemDetail
+    }
+
+    /// 보관함에서 연 자세히 보기 새 화면(#273). 터미널의 마지막 `열기` 결과를 그리고, 처리가 끝나 다시 오면 새로 그린다.
+    @MainActor
+    public func itemDetailScreen(
+        number: Int,
+        onCommand: @escaping (String) -> Void,
+        onClose: @escaping () -> Void
+    ) -> AnyView {
+        AnyView(TerminalItemDetailScreen(detail: itemDetail(number), onCommand: onCommand, onClose: onClose))
     }
 }
 
@@ -112,7 +126,8 @@ private struct TerminalContent: View {
                 pickedNumbers: model.pickedNumbers,
                 sendCommand: { command in
                     send(.submitted(command))
-                }
+                },
+                itemDetail: { [model] number in model.presentation.latestItemDetail(number: number) }
             )
             wrapContent(terminalView, context)
         } else {

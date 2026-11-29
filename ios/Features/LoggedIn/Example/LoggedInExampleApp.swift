@@ -55,7 +55,14 @@ struct LoggedInExampleApp: App {
                         LoggedInTabsView(
                             model: tabsModel,
                             trashModel: harness.trashModel,
-                            hidesTabBar: harness.isKeyboardVisible
+                            hidesTabBar: harness.isKeyboardVisible,
+                            itemDetailContent: { [harness] number in
+                                harness.terminalContext?.itemDetailScreen(
+                                    number: number,
+                                    onCommand: { tabsModel.runFromItemDetail($0) },
+                                    onClose: { tabsModel.closeItem() }
+                                ) ?? AnyView(EmptyView())
+                            }
                         ) {
                             RIBSlotView(slot: harness.terminalSlot)
                         }
@@ -83,6 +90,8 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
     var tabsModel: LoggedInTabsModel?
     var trashModel: TrashScreenModel?
     var isKeyboardVisible = false
+    /// #273 보관함 자세히 보기 확인용. 터미널 화면이 그려질 때 받는다.
+    @ObservationIgnored var terminalContext: TerminalHostContext?
     private(set) var lastEvent = "이벤트 없음"
 
     @ObservationIgnored let authService: any AuthService = FakeAuthService(token: fakeAccessToken(subject: "example-user"))
@@ -178,7 +187,8 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
         self.tabsModel = model
 
         let factory = TerminalScreenFactory { [weak self] terminalView, context in
-            AnyView(
+            self?.terminalContext = context
+            return AnyView(
                 terminalView
                     .onChange(of: context.isKeyboardVisible.wrappedValue) { _, visible in
                         self?.isKeyboardVisible = visible
