@@ -9,6 +9,10 @@ afterEach(() => {
   setWidth(DEFAULT_WIDTH);
 });
 
+const LINK = { kind: "auto", group: "format", value: "link" } as const;
+const IMAGE = { kind: "auto", group: "format", value: "image" } as const;
+const PICKED = [{ number: 7, title: "자료 7", kind: "file" as const, source: "png" }];
+
 describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
   function openArchive(state: Partial<LoggedInViewProps> = {}, width = 800) {
     setWidth(width);
@@ -46,18 +50,18 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(within(region).queryByRole("button", { name: /없는것/ })).toBeNull();
     expect(within(region).getByRole("button", { name: "직접 넣음 1건" })).toBeTruthy();
     expect(within(region).getByRole("button", { name: "#결제 2건" })).toBeTruthy();
-    expect(within(region).getByRole("button", { name: "오늘" })).toBeTruthy();
+    expect(within(region).getByRole("button", { name: "오늘 3건" })).toBeTruthy();
   });
 
-  it("날짜_구역을_보면_터미널_시점_낱말을_건수_없는_칩으로_차례로_보이는지", () => {
+  it("구역에_들어갔을때_날짜_더하기_줄을_보면_터미널_시점_낱말을_건수_없는_칩으로_차례로_보이는지", () => {
     // given: #278 날짜를 잘게. 낱말은 터미널 `찾기`·`최근`의 시점(F22)과 같다. 2026-11-29 기준이면 지지난 두 달은 9월·8월
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 10, 29, 12));
-    openArchive({ archive: { ...ARCHIVE, groups: [...ARCHIVE.groups, { group: "date", value: "week", count: 4 }] } });
+    openArchive({ archive: { ...ARCHIVE, filter: LINK } });
     vi.useRealTimers();
 
     // when
-    const dates = within(screen.getByRole("group", { name: "날짜" })).getAllByRole("button").map((button) => button.textContent);
+    const dates = within(screen.getByRole("group", { name: "날짜 더하기" })).getAllByRole("button").map((button) => button.textContent);
 
     // then
     expect(dates).toEqual(["오늘", "어제", "이번주", "지난주", "이번달", "지난달", "9월", "8월"]);
@@ -65,11 +69,11 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
 
   it("날짜를_눌렀을때_알림을_보면_그_날짜로_archivePeriod하고_걸린_날짜를_다시_누르면_푸는지", () => {
     // given
-    const { onArchivePeriod, rerender } = openArchive();
+    const { onArchivePeriod, rerender } = openArchive({ archive: { ...ARCHIVE, filter: LINK } });
 
     // when
     fireEvent.click(screen.getByRole("button", { name: "지난주" }));
-    rerender({ archive: { ...ARCHIVE, period: "지난주" } });
+    rerender({ archive: { ...ARCHIVE, filter: LINK, period: "지난주" } });
     fireEvent.click(screen.getByRole("button", { name: "지난주" }));
 
     // then
@@ -77,9 +81,9 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(onArchivePeriod).toHaveBeenNthCalledWith(2, null);
   });
 
-  it("형식과_날짜가_함께_걸렸을때_화면을_보면_목록_머리에_둘을_함께_보이고_둘_다_골라진_것으로_보이는지", () => {
+  it("형식과_날짜가_함께_걸렸을때_화면을_보면_목록_머리에_둘을_함께_보이고_날짜가_골라진_것으로_보이는지", () => {
     // given: #278 겹쳐 거르기
-    openArchive({ archive: { ...ARCHIVE, filter: { kind: "auto", group: "format", value: "link" }, period: "지난주" } }, 1200);
+    openArchive({ archive: { ...ARCHIVE, filter: LINK, period: "지난주" } }, 1200);
 
     // when
     const region = screen.getByRole("region", { name: "보관함" });
@@ -87,7 +91,6 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     // then
     expect(region.textContent).toContain("형식 · 링크 · 지난주");
     expect(screen.getByRole("button", { name: "지난주" }).getAttribute("aria-current")).toBe("true");
-    expect(screen.getByRole("button", { name: "링크 5건" }).getAttribute("aria-current")).toBe("true");
   });
 
   it("구역을_눌렀을때_알림을_보면_그_필터로_archiveSelect하는지", () => {
@@ -258,5 +261,144 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(screen.getByText(/불러오기 안 됨/)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^자료 \d$/ })).toHaveLength(2);
     expect(onArchiveMore).toHaveBeenCalledTimes(1);
+  });
+
+  it("첫_화면을_보면_머리에_자료_건수와_찾기_칸이_있고_구역_아래_전체_목록이_있는지", () => {
+    // given: 시안 10. 자료 건수는 형식 묶음 건수의 합이다(자료마다 형식은 하나, ARC-007 값)
+    openArchive();
+
+    // when
+    const region = screen.getByRole("region", { name: "보관함" });
+
+    // then
+    expect(within(region).getByText("자료 5")).toBeTruthy();
+    expect(within(region).getByRole("textbox", { name: "보관함에서 찾기" })).toBeTruthy();
+    expect(within(region).queryByRole("button", { name: "‹ 보관함" })).toBeNull();
+    expect(within(region).getAllByRole("button", { name: /^자료 \d$/ })).toHaveLength(2);
+  });
+
+  it("찾기_칸에_낱말을_치고_엔터를_누르면_그_낱말로_archiveSelect하고_빈칸이면_알리지_않는지", () => {
+    // given
+    const { onArchiveSelect } = openArchive();
+    const box = screen.getByRole("textbox", { name: "보관함에서 찾기" });
+
+    // when
+    fireEvent.keyDown(box, { key: "Enter" });
+    fireEvent.change(box, { target: { value: " #결제 " } });
+    fireEvent.keyDown(box, { key: "Enter" });
+
+    // then
+    expect(onArchiveSelect).toHaveBeenCalledTimes(1);
+    expect(onArchiveSelect).toHaveBeenCalledWith({ kind: "savedSearch", query: "#결제" });
+  });
+
+  it("구역에_들어갔을때_화면을_보면_머리가_보관함으로_돌아가기와_조건_건수이고_첫_화면_구역은_없는지", () => {
+    // given
+    openArchive({ archive: { ...ARCHIVE, filter: LINK } }, 1200);
+
+    // when
+    const region = screen.getByRole("region", { name: "보관함" });
+
+    // then
+    expect(within(region).getByRole("button", { name: "‹ 보관함" })).toBeTruthy();
+    expect(within(region).getByText("5건")).toBeTruthy();
+    expect(within(region).queryByRole("group", { name: "형식" })).toBeNull();
+  });
+
+  it("날짜가_걸린_채_보관함으로_돌아가기를_누르면_날짜를_풀고_전체로_archiveSelect하는지", () => {
+    // given
+    const { onArchivePeriod, onArchiveSelect } = openArchive({ archive: { ...ARCHIVE, filter: LINK, period: "지난주" } });
+
+    // when
+    fireEvent.click(screen.getByRole("button", { name: "‹ 보관함" }));
+
+    // then
+    expect(onArchivePeriod).toHaveBeenCalledWith(null);
+    expect(onArchiveSelect).toHaveBeenCalledWith({ kind: "all" });
+  });
+
+  it("묶음이나_저장한_찾기에_들어갔을때_화면을_보면_날짜_더하기_줄이_없는지", () => {
+    // given: 날짜는 형식·출처·태그와만 겹쳐 걸린다(#278)
+    const { rerender } = openArchive({ archive: { ...ARCHIVE, filter: { kind: "bundle", name: "결제" } } });
+
+    // then
+    expect(screen.queryByRole("group", { name: "날짜 더하기" })).toBeNull();
+
+    // when
+    rerender({ archive: { ...ARCHIVE, filter: { kind: "savedSearch", query: "토스" } } });
+
+    // then
+    expect(screen.queryByRole("group", { name: "날짜 더하기" })).toBeNull();
+  });
+
+  it("이미지_형식에_들어갔을때_화면을_보면_격자로_보이고_칸을_누르면_열기_체크하면_고르기를_실행하는지", () => {
+    // given
+    const { onSubmit } = openArchive({ archive: { ...ARCHIVE, filter: IMAGE } }, 1200);
+
+    // when
+    const grid = screen.getByRole("list", { name: "이미지 격자" });
+    fireEvent.click(within(grid).getByRole("button", { name: "자료 7" }));
+    fireEvent.click(within(grid).getByRole("checkbox", { name: "고르기 6" }));
+
+    // then
+    expect(within(grid).getAllByRole("listitem")).toHaveLength(2);
+    expect(onSubmit.mock.calls.map(([command]) => command)).toEqual(["열기 7", "고르기 6"]);
+  });
+
+  it("고른_칸의_체크를_풀면_고르기_빼기를_실행하는지", () => {
+    // given
+    const { onSubmit } = openArchive({ archive: { ...ARCHIVE, filter: IMAGE }, selection: PICKED });
+
+    // when
+    fireEvent.click(screen.getByRole("checkbox", { name: "고르기 7" }));
+
+    // then
+    expect(onSubmit).toHaveBeenCalledWith("고르기 빼기 7");
+  });
+
+  it("고른_자료가_있을때_선택_바를_보면_건수와_낱말이_있고_넘기기는_터미널에서_실행하는지", () => {
+    // given
+    const { onSubmit } = openArchive({ selection: PICKED });
+
+    // when
+    const bar = screen.getByRole("region", { name: "선택 바" });
+    const text = bar.textContent;
+    fireEvent.click(within(bar).getByRole("button", { name: "넘기기" }));
+
+    // then
+    expect(text).toContain("선택 1");
+    expect(text).toContain("PNG 7");
+    expect(onSubmit).toHaveBeenCalledWith("넘기기");
+    expect(current()).toContain("터미널");
+  });
+
+  it("선택_바에서_모두_해제는_고르기_비우기를_실행하고_묶음은_터미널_입력줄에_찍는지", () => {
+    // given
+    const { onSubmit, onInputChange } = openArchive({ selection: PICKED });
+
+    // when
+    fireEvent.click(within(screen.getByRole("region", { name: "선택 바" })).getByRole("button", { name: "모두 해제" }));
+
+    // then
+    expect(onSubmit).toHaveBeenCalledWith("고르기 비우기");
+
+    // when
+    fireEvent.click(within(screen.getByRole("region", { name: "선택 바" })).getByRole("button", { name: "묶음 _" }));
+
+    // then
+    expect(onInputChange).toHaveBeenLastCalledWith("묶음 ");
+    expect(current()).toContain("터미널");
+  });
+
+  it("첫_화면에서_휴지통을_누르면_터미널에서_휴지통을_실행하는지", () => {
+    // given
+    const { onSubmit } = openArchive();
+
+    // when
+    fireEvent.click(screen.getByRole("button", { name: "휴지통" }));
+
+    // then
+    expect(onSubmit).toHaveBeenCalledWith("휴지통");
+    expect(current()).toContain("터미널");
   });
 });

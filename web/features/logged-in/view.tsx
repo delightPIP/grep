@@ -2,7 +2,8 @@
 // 순수 뷰: 받은 상태만 그린다. 탭·폭·자세히 보기 칸은 뷰 상태이고, 세 화면은 늘 붙여 둬 폭·탭이 바뀌어도 상태가 남는다.
 import { useState } from "react";
 import type { TerminalLine } from "../../support/view-state";
-import { ArchiveScreen, ArchiveSections } from "../archive/archive";
+import { ArchiveScreen } from "../archive/archive";
+import { ArchiveSidebar } from "../archive/archive-sections";
 import type { ArchiveFilter, LoggedInState } from "../../support/view-state";
 import { useLayout, type Tab } from "./layout";
 import { Nav } from "./nav";
@@ -113,7 +114,7 @@ export function LoggedInView(props: LoggedInViewProps) {
       layout={layout}
       current={tab}
       onSelect={select}
-      archiveSections={<ArchiveSections archive={archive} onSelect={selectFilter} onPeriod={selectPeriod} />}
+      archiveSections={<ArchiveSidebar archive={archive} onSelect={selectFilter} />}
     />
   );
 
@@ -138,6 +139,7 @@ export function LoggedInView(props: LoggedInViewProps) {
               selection={selection}
               onRun={run}
               onInsert={insertInTerminal}
+              onRunInTerminal={runInTerminal}
               onSelect={selectFilter}
               onPeriod={selectPeriod}
               onMore={() => onArchiveMore?.()}

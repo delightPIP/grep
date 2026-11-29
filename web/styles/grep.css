@@ -219,10 +219,31 @@ html, body, #root, #app { height: 100%; }
 .gt-period-chip { min-height: 28px; padding: 0 var(--space-2); font: inherit; font-size: 13px; color: var(--ink); background: none; border: 1px solid var(--line); border-radius: var(--radius-sm); cursor: pointer; }
 .gt-period-chip[aria-current="true"] { background: var(--chip); color: var(--command); border-color: var(--command); }
 .gt-period-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-/* 좁은 폭: 구역은 목록 위에 줄지어 */
-.gt-archive-list > .gt-sections { margin: 0 0 var(--space-4); }
-.gt-archive-list > .gt-sections .gt-section-list { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-.gt-archive-list > .gt-sections .gt-section-entry { width: auto; background: var(--chip); }
+/* 보관함 첫 화면 구역(시안 10): 구역마다 버튼 칩이 가로로 감긴다. 사이드바는 묶음만 세로 목록 */
+.gt-archive-list > .gt-archive-home { margin: 0 0 var(--space-4); }
+.gt-archive-home .gt-section-list { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.gt-archive-home .gt-section-entry { width: auto; background: var(--chip); }
+.gt-archive-bin { margin-top: var(--space-4); }
+/* 보관함 머리: 첫 화면은 이름·자료 건수·찾기 칸, 들어간 화면은 `‹ 보관함 / 조건 N건` */
+.gt-archive-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-2); }
+.gt-archive-head .gt-back, .gt-archive-head .gt-archive-title { margin: 0; }
+.gt-archive-count, .gt-archive-sep { color: var(--ink-muted); }
+.gt-archive-search { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 220px; min-width: 0; margin-left: auto; color: var(--ink-muted); }
+.gt-archive-search input { flex: 1; min-width: 0; min-height: 32px; padding: 0 var(--space-2); font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.gt-archive-search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.gt-archive-list > .gt-period-chips { padding: 0 0 var(--space-3); align-items: center; }
+/* 이미지 격자(시안 10). 미리보기 주소가 목록에 없어 칸은 자리표시다 */
+.gt-image-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+.gt-image-cell { position: relative; display: flex; flex-direction: column; gap: var(--space-1); }
+.gt-image-thumb { aspect-ratio: 4 / 3; display: grid; place-items: center; font-size: 12px; color: var(--ink-muted); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.gt-image-cell[aria-current="true"] .gt-image-thumb { border-color: var(--command); }
+.gt-image-check { position: absolute; top: var(--space-1); right: var(--space-1); width: 18px; height: 18px; margin: 0; accent-color: var(--command); cursor: pointer; }
+.gt-image-title { padding: 0; font: inherit; font-size: 13px; text-align: left; color: var(--ink); background: none; border: 0; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gt-image-title:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gt-image-number { color: var(--command); }
+/* 선택 바: 고른 자료가 있으면 목록 아래에 붙는다 */
+.gt-selection-bar { position: sticky; bottom: calc(-1 * var(--space-4)); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); margin: var(--space-4) calc(-1 * var(--space-4)) calc(-1 * var(--space-4)); padding: var(--space-3) var(--space-4); background: var(--surface); border-top: 1px solid var(--line); }
+.gt-selection-words { flex: 1; min-width: 0; color: var(--command); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* 보관함 화면. 넓으면 목록 오른쪽에 자세히 보기 칸(ARC-011 규칙 8) */
 .gt-archive { flex: 1; min-height: 0; display: flex; gap: var(--space-4); }

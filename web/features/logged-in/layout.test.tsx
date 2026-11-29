@@ -105,7 +105,7 @@ describe("폭별 배치(COM-011)", () => {
     expect(nav()).toBeNull();
   });
 
-  it("넓은_폭일때_사이드바를_보면_배지_없이_보관함_구역이_있는지", () => {
+  it("넓은_폭일때_사이드바를_보면_배지_없이_보관함_아래_묶음만_있는지", () => {
     // given
     setWidth(1200);
 
@@ -114,6 +114,7 @@ describe("폭별 배치(COM-011)", () => {
 
     // then
     expect(within(nav()!).getByRole("group", { name: "묶음" })).toBeTruthy();
+    expect(within(nav()!).queryByRole("group", { name: "형식" })).toBeNull();
     expect(navItem("터미널").textContent).toBe(">_터미널");
   });
 });
