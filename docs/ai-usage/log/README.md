@@ -158,5 +158,6 @@
 | 157 | 2026-11-30 | [그렙 사용법 영상](157-howto-video.md) |
 | 158 | 2026-11-30 | [발표 덱과 발표 대본(7분 + 질문 3분)](158-presentation-deck-script.md) |
 | 159 | 2026-11-30 | [발표 덱 PPTX·PDF 파일](159-presentation-pptx-pdf.md) |
+| 160 | 2026-11-30 | [PO 답 대기 이슈 정리와 발표 팀 이야기 초안](160-po-issue-cleanup-and-team-story.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
