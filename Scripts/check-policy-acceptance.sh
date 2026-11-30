@@ -92,6 +92,7 @@ if mole_tests or rust_sources:
         ("DSK-003 기본 단축키", r"QUICK_SHORTCUT.{0,120}CommandOrControl\+Shift\+G"),
         ("DSK-003 맥 기본 단축키 ⌃⇧G", r"kVK_ANSI_G.{0,80}controlKey\s*\|\s*shiftKey"),
         ("DSK-001 맥 문구 메뉴 막대", r"메뉴 막대에서 끌 수 있다"),
+        ("DSK-003 규칙 4 등록 실패 카드 문구", r"✗ 단축키를 쓰지 못함"),
     ])
 
 # 웹 폭 나누기(COM-011 값): 600px 레일, 1008px 사이드바 경계.
