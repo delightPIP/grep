@@ -11,8 +11,8 @@ let bundlePrefix = "com.unwrap.grep.mac"
 /// ios/Project.swift `apiBaseURL`과 같은 서버.
 let apiBaseURL = "https://grep-l7kv.onrender.com"
 /// 앱 버전. 릴리스 태그 `mac-v<버전>`과 같아야 한다(mac-dmg 워크플로가 확인한다). 올릴 때마다 빌드 번호도 1 올린다.
-let appVersion = "0.1.1"
-let buildNumber = "2"
+let appVersion = "0.1.2"
+let buildNumber = "3"
 
 func ios(_ target: String) -> TargetDependency { .project(target: target, path: "../ios") }
 
