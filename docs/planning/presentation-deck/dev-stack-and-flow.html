@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>그렙 기술 스택과 개발 흐름</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 발표 덱과 같은 터미널 화면, 엔지니어가 설명하는 말투
+   IDEA: 그렙 터미널에 "스택"을 친 결과 화면
+   PICTURE: 클라이언트 → 공유 코어 → 서버 → Supabase 층 그림, CI·배포 흐름 그림
+   COLOUR and TYPE: 덱 색(검정 바탕, 초록 코어, 파랑 클라이언트, 노랑 외부·배포), Noto Sans KR + JetBrains Mono
+   LAYOUT: 결론 제목, 그림 둘, 근거 파일 표 */
+:root{color-scheme:dark;--bg:#0B0D10;--bg2:#14171C;--raised:#1C2027;--line:#2E343D;--ink:#E7E9EC;--muted:#99A2AD;--green:#7FE0A3;--blue:#86C8FF;--amber:#F2C86B}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1320px;margin:0 auto}
+.prompt{font:500 15px 'JetBrains Mono',monospace;color:var(--green);margin:0 0 10px}
+.prompt b{color:var(--blue);font-weight:500}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.1;margin:0 0 12px;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;margin:0 0 6px}
+.lead{color:var(--muted);margin:0;max-width:70ch}
+nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:18px}
+nav a{color:var(--blue);text-decoration:none;font-size:15px}nav a:hover{text-decoration:underline}
+figure{margin:0;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:clamp(12px,2vw,24px)}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:var(--muted);font-size:15px;margin-top:14px;max-width:80ch}
+section+section{border-top:1px solid var(--line)}
+.sub{color:var(--muted);margin:0 0 18px;font-size:15px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+td:first-child{white-space:nowrap;font-weight:700}
+code{font:500 13.5px 'JetBrains Mono',monospace;color:var(--green);overflow-wrap:anywhere}
+.note{color:var(--muted);font-size:14px;margin-top:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--muted);font-weight:400}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band">
+<p class="prompt">그렙 ~ $ <b>스택</b></p>
+<h1>판단은 Swift 코어 하나에, 플랫폼 다섯은 화면만 그린다</h1>
+<p class="lead">2026-11-30 저장소 main(8ca1a5d)의 빌드 파일, API 계약, DB 마이그레이션, CI·배포 설정을 읽고 그렸다. 그림의 이름과 버전은 모두 아래 표의 파일에 있다.</p>
+<nav><a href="#arch">구조와 기술 스택</a><a href="#flow">개발 흐름</a><a href="#files">근거 파일</a></nav>
+</header>
+
+<section class="band" id="arch">
+<h2>구조와 기술 스택</h2>
+<p class="sub">클라이언트 → 공유 코어 → 서버 → Supabase. Windows만 코어를 따로 붙이지 않고 배포된 웹을 띄운다.</p>
+<figure>
+<svg viewBox="0 0 1200 800" role="img" aria-label="웹, Windows, 맥, iOS, Android가 Swift 공유 코어 하나를 쓰고, 코어가 OpenAPI 계약으로 Kotlin Spring 서버를 부르며, 서버는 Supabase와 Gemini를 쓴다" font-family="'Noto Sans KR',sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#99A2AD"/></marker>
+<marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7FE0A3"/></marker>
+</defs>
+<g font-size="13" fill="#E7E9EC">
+<!-- 클라이언트 -->
+<g stroke="#86C8FF" stroke-width="1.5" fill="#1C2027">
+<rect x="20" y="20" width="212" height="96" rx="12"/><rect x="257" y="20" width="212" height="96" rx="12" stroke-dasharray="6 4"/><rect x="494" y="20" width="212" height="96" rx="12"/><rect x="731" y="20" width="212" height="96" rx="12"/><rect x="968" y="20" width="212" height="96" rx="12"/>
+</g>
+<g font-weight="700" font-size="16" fill="#86C8FF"><text x="36" y="50">웹</text><text x="273" y="50">Windows</text><text x="510" y="50">맥</text><text x="747" y="50">iOS</text><text x="984" y="50">Android</text></g>
+<text x="36" y="76">React 19 · Vite 8</text><text x="36" y="98" fill="#99A2AD">web/ · 터미널 화면</text>
+<text x="273" y="76">Tauri 2 · Rust 셸</text><text x="273" y="98" fill="#99A2AD">← 배포된 웹을 띄움</text>
+<text x="510" y="76">SwiftUI · Tuist</text><text x="510" y="98" fill="#99A2AD">mac/ · 빠른 창 · 두더지</text>
+<text x="747" y="76">SwiftUI · Tuist</text><text x="747" y="98" fill="#99A2AD">ios/ · 공유 확장</text>
+<text x="984" y="76">Jetpack Compose</text><text x="984" y="98" fill="#99A2AD">android/ · 공유 받기</text>
+<line x1="257" y1="68" x2="236" y2="68" stroke="#99A2AD" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+<!-- 코어로 가는 다리 -->
+<g stroke="#7FE0A3" stroke-width="1.5"><line x1="126" y1="116" x2="126" y2="228" marker-end="url(#ag)"/><line x1="600" y1="116" x2="600" y2="228" marker-end="url(#ag)"/><line x1="837" y1="116" x2="837" y2="228" marker-end="url(#ag)"/><line x1="1074" y1="116" x2="1074" y2="228" marker-end="url(#ag)"/></g>
+<g font-size="12.5"><text x="134" y="164">Wasm로 빌드</text><text x="134" y="182" fill="#99A2AD">JavaScriptKit · BridgeJS</text>
+<text x="608" y="164">같은 Swift</text><text x="608" y="182" fill="#99A2AD">직접 호출</text>
+<text x="845" y="164">같은 Swift</text><text x="845" y="182" fill="#99A2AD">직접 호출</text>
+<text x="1066" y="164" text-anchor="end">JNI · swift-java</text><text x="1066" y="182" text-anchor="end" fill="#99A2AD">.so 네이티브 라이브러리</text>
+<text x="363" y="164" text-anchor="middle" fill="#99A2AD">코어는 웹 안에서 돈다</text></g>
+<!-- 공유 코어 -->
+<rect x="20" y="232" width="1160" height="190" rx="14" fill="#13221A" stroke="#7FE0A3" stroke-width="2"/>
+<text x="36" y="260" font-size="17" font-weight="700" fill="#7FE0A3">Swift 6 공유 코어 · core/</text>
+<text x="1164" y="260" text-anchor="end" fill="#99A2AD">RIBs: carti-RIBs-Swift 0.1.0</text>
+<g fill="#1C2027" stroke="#2E343D"><rect x="36" y="276" width="440" height="130" rx="10"/><rect x="492" y="276" width="440" height="130" rx="10"/><rect x="948" y="276" width="216" height="130" rx="10"/></g>
+<g font-weight="700" fill="#7FE0A3" font-family="'JetBrains Mono',monospace" font-size="13.5"><text x="52" y="302">core/Core</text><text x="508" y="302">core/Features</text><text x="964" y="302">core/App</text></g>
+<text x="52" y="330"><tspan font-weight="700">GrepDomain</tspan> 규칙 · ViewJSON 화면 계약</text>
+<text x="52" y="356"><tspan font-weight="700">GrepCore</tspan> 플랫폼 포트(HTTP·로그인·파일…)</text>
+<text x="52" y="382"><tspan font-weight="700">GrepData</tspan> 서버 API 클라이언트</text>
+<text x="652" y="302" fill="#99A2AD">피처마다 RIB 하나</text>
+<g fill="#0B0D10" stroke="#2E343D"><rect x="508" y="318" width="132" height="32" rx="8"/><rect x="648" y="318" width="132" height="32" rx="8"/><rect x="788" y="318" width="132" height="32" rx="8"/><rect x="508" y="358" width="132" height="32" rx="8"/><rect x="648" y="358" width="132" height="32" rx="8"/><rect x="788" y="358" width="132" height="32" rx="8"/></g>
+<g text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="12.5"><text x="574" y="339">LoggedOut</text><text x="714" y="339">Terminal</text><text x="854" y="339">Archive</text><text x="574" y="379">Settings</text><text x="714" y="379">LoggedIn</text><text x="854" y="379">Desktop</text></g>
+<text x="964" y="330">조립</text><text x="964" y="356" fill="#99A2AD">구현체를 넣어</text><text x="964" y="382" fill="#99A2AD">Root RIB을 만든다</text>
+<!-- 코어 → 서버, 로그인 -->
+<line x1="600" y1="422" x2="600" y2="496" stroke="#99A2AD" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="608" y="446">HTTPS · OpenAPI 계약</text><text x="608" y="464" fill="#99A2AD" font-size="12.5">api/openapi.yaml · 경로 26개</text>
+<line x1="1130" y1="422" x2="1130" y2="692" stroke="#99A2AD" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="1122" y="446" text-anchor="end">로그인</text>
+<!-- Render로 묶인 서버 -->
+<rect x="10" y="472" width="740" height="166" rx="16" fill="none" stroke="#F2C86B" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="24" y="491" font-size="12.5" fill="#F2C86B">Render · Docker 이미지 하나 = Wasm → Vite 웹 빌드 + 서버 jar</text>
+<rect x="20" y="500" width="720" height="128" rx="12" fill="#1C2027" stroke="#E7E9EC" stroke-opacity=".5"/>
+<text x="36" y="526" font-size="16" font-weight="700">server/ · Kotlin 2.4 · Spring Boot 4.2 · Java 21</text>
+<g fill="#0B0D10" stroke="#2E343D"><rect x="36" y="542" width="150" height="72" rx="8"/><rect x="196" y="542" width="160" height="72" rx="8"/><rect x="366" y="542" width="220" height="72" rx="8"/><rect x="596" y="542" width="130" height="72" rx="8"/></g>
+<g font-family="'JetBrains Mono',monospace" font-weight="700" font-size="13"><text x="48" y="566">account</text><text x="208" y="566">archive</text><text x="378" y="566">processing</text><text x="608" y="566">mcp</text></g>
+<g font-size="12.5" fill="#99A2AD"><text x="48" y="590">계정 · 기기</text><text x="208" y="590">담기 · 찾기 · 묶음</text><text x="378" y="590">링크 · PDF 읽기 · 요약</text><text x="378" y="606">@Scheduled 작업 큐</text><text x="608" y="590">/mcp</text><text x="608" y="606">AI 도구 연결</text></g>
+<!-- Gemini -->
+<rect x="800" y="500" width="280" height="96" rx="12" fill="#1C2027" stroke="#F2C86B" stroke-width="1.5"/>
+<text x="816" y="528" font-size="16" font-weight="700" fill="#F2C86B">Gemini API</text>
+<text x="816" y="554">gemini-3.5-flash 요약</text><text x="816" y="578">gemini-embedding-001 임베딩</text>
+<line x1="740" y1="560" x2="796" y2="560" stroke="#99A2AD" stroke-width="1.5" marker-end="url(#a)"/>
+<!-- Supabase -->
+<rect x="20" y="660" width="1160" height="124" rx="14" fill="#14171C" stroke="#2E343D"/>
+<text x="36" y="684" font-size="16" font-weight="700">Supabase</text>
+<g fill="#1C2027" stroke="#2E343D"><rect x="36" y="696" width="508" height="76" rx="10"/><rect x="560" y="696" width="304" height="76" rx="10"/><rect x="880" y="696" width="284" height="76" rx="10"/></g>
+<g font-weight="700"><text x="52" y="722">PostgreSQL</text><text x="576" y="722">Storage</text><text x="896" y="722">Auth</text></g>
+<g fill="#99A2AD" font-size="12.5"><text x="52" y="746">PGroonga 한국어 검색 · pgvector 임베딩</text><text x="52" y="764">Flyway 마이그레이션 9개(db/migrations)</text><text x="576" y="746">S3 호환 · 파일 원본</text><text x="576" y="764">AWS SDK로 서명 URL</text><text x="896" y="746">앱이 로그인한다</text><text x="896" y="764">서버는 JWT만 검증</text></g>
+<line x1="290" y1="628" x2="290" y2="692" stroke="#99A2AD" stroke-width="1.5" marker-end="url(#a)"/><text x="298" y="664" font-size="12.5">JDBC</text>
+<line x1="700" y1="628" x2="700" y2="692" stroke="#99A2AD" stroke-width="1.5" marker-end="url(#a)"/><text x="708" y="664" font-size="12.5">S3 API</text>
+</g>
+</svg>
+<figcaption>코어 RIB은 화면 계약만 안다. 상태는 <code>render(state)</code>로 내보내고 조작은 <code>handle(action)</code>으로 받는다. 웹과 Android는 언어 경계를 넘기 때문에 <code>ViewJSON</code> 한 벌로 주고받는다. 플랫폼은 HTTP 요청을 직접 만들지 않고, 화면 문구의 정책 숫자도 다시 적지 않는다(<code>docs/architecture.md</code> 3절, CI 검사).</figcaption>
+</figure>
+</section>
+
+<section class="band" id="flow">
+<h2>개발 흐름</h2>
+<p class="sub">문서가 먼저고, PR은 바뀐 영역만 검사받고, main에 들어가면 서버와 웹은 저절로 배포된다. 데스크톱 앱은 태그를 달 때 릴리스된다.</p>
+<figure>
+<svg viewBox="0 0 1200 520" role="img" aria-label="정책과 ADR 문서에서 시작해 이슈, 브랜치, 테스트, PR, CI를 거쳐 main에 머지되고 Render와 GitHub 릴리스로 배포된다. CI의 문서·구조 검사가 어긋난 PR을 막는다" font-family="'Noto Sans KR',sans-serif">
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#99A2AD"/></marker></defs>
+<g font-size="13" fill="#E7E9EC">
+<g fill="#1C2027" stroke="#2E343D"><rect x="23" y="20" width="146" height="84" rx="10" stroke="#7FE0A3" stroke-width="1.5"/><rect x="191" y="20" width="146" height="84" rx="10"/><rect x="359" y="20" width="146" height="84" rx="10"/><rect x="527" y="20" width="146" height="84" rx="10"/><rect x="695" y="20" width="146" height="84" rx="10"/><rect x="863" y="20" width="146" height="84" rx="10"/><rect x="1031" y="20" width="146" height="84" rx="10" stroke="#F2C86B" stroke-width="1.5"/></g>
+<g font-weight="700" font-size="15"><text x="37" y="52" fill="#7FE0A3">문서 먼저</text><text x="205" y="52">이슈</text><text x="373" y="52">브랜치 · 구현</text><text x="541" y="52">테스트</text><text x="709" y="52">PR</text><text x="877" y="52">CI 통과</text><text x="1045" y="52" fill="#F2C86B">main · 배포</text></g>
+<g font-size="12.5" fill="#99A2AD"><text x="37" y="76">정책 32 · ADR 27</text><text x="37" y="94">없으면 묻고 승인 뒤</text><text x="205" y="76">작업 단위로 쪼갬</text><text x="205" y="94">착수 라벨</text><text x="373" y="76">origin/main에서</text><text x="373" y="94">분기 · 리베이스</text><text x="541" y="76">given / when /</text><text x="541" y="94">then 이름</text><text x="709" y="76">AI 활용 기록을</text><text x="709" y="94">함께 올림</text><text x="877" y="76">바뀐 영역의</text><text x="877" y="94">잡만 돈다</text><text x="1045" y="76">머지되면</text><text x="1045" y="94">자동 배포</text></g>
+<g stroke="#99A2AD" stroke-width="1.5" marker-end="url(#b)"><line x1="169" y1="62" x2="187" y2="62"/><line x1="337" y1="62" x2="355" y2="62"/><line x1="505" y1="62" x2="523" y2="62"/><line x1="673" y1="62" x2="691" y2="62"/><line x1="841" y1="62" x2="859" y2="62"/><line x1="1009" y1="62" x2="1027" y2="62"/></g>
+<!-- CI 펼침 -->
+<line x1="936" y1="104" x2="936" y2="146" stroke="#99A2AD" stroke-width="1.5" marker-end="url(#b)"/>
+<rect x="23" y="150" width="977" height="350" rx="14" fill="#14171C" stroke="#2E343D"/>
+<text x="39" y="178" font-size="15" font-weight="700">CI · .github/workflows/ci.yml</text>
+<text x="984" y="178" text-anchor="end" fill="#99A2AD">changes 잡(dorny/paths-filter)이 바뀐 영역을 골라 아래 잡만 돌린다</text>
+<g fill="#1C2027" stroke="#2E343D"><rect x="39" y="196" width="306" height="88" rx="10"/><rect x="358" y="196" width="306" height="88" rx="10"/><rect x="677" y="196" width="307" height="88" rx="10"/><rect x="39" y="296" width="306" height="88" rx="10"/><rect x="358" y="296" width="306" height="88" rx="10"/><rect x="677" y="296" width="307" height="88" rx="10"/><rect x="39" y="396" width="306" height="88" rx="10"/><rect x="358" y="396" width="306" height="88" rx="10" stroke="#7FE0A3"/><rect x="677" y="396" width="307" height="88" rx="10" stroke="#7FE0A3"/></g>
+<g font-family="'JetBrains Mono',monospace" font-weight="700" font-size="13.5"><text x="55" y="224">server</text><text x="374" y="224">core</text><text x="693" y="224">web</text><text x="55" y="324">ios · mac</text><text x="374" y="324">android</text><text x="693" y="324">desktop</text><text x="55" y="424">changes</text><text x="374" y="424" fill="#7FE0A3">docs</text><text x="693" y="424" fill="#7FE0A3">architecture</text></g>
+<g font-size="12.5" fill="#99A2AD">
+<text x="55" y="248">ubuntu · gradlew test</text><text x="55" y="268">Testcontainers Postgres</text>
+<text x="374" y="248">swift test</text><text x="374" y="268">Core · Features · App 패키지</text>
+<text x="693" y="248">Swift Wasm 빌드</text><text x="693" y="268">npm test · Vite 빌드</text>
+<text x="55" y="348">macos-15 · Tuist</text><text x="55" y="368">테스트와 앱 빌드</text>
+<text x="374" y="348">NDK + Swift SDK</text><text x="374" y="368">호스트 테스트 · 디버그 APK</text>
+<text x="693" y="348">cargo test</text><text x="693" y="368">Tauri 셸(Rust)</text>
+<text x="55" y="448">바뀐 경로를 보고</text><text x="55" y="468">돌릴 잡을 정한다</text>
+<text x="374" y="448">check-docs.sh</text><text x="374" y="468">check-policy-acceptance.sh</text>
+<text x="693" y="448">check-architecture.sh</text><text x="693" y="468">800줄 · RIB 파일 · HTTP 직접 금지</text></g>
+<!-- 배포 -->
+<line x1="1104" y1="104" x2="1104" y2="146" stroke="#F2C86B" stroke-width="1.5" marker-end="url(#b)"/>
+<g fill="#1C2027" stroke="#F2C86B" stroke-opacity=".7"><rect x="1016" y="150" width="166" height="110" rx="10"/><rect x="1016" y="270" width="166" height="110" rx="10"/><rect x="1016" y="390" width="166" height="110" rx="10"/></g>
+<g font-weight="700" fill="#F2C86B"><text x="1030" y="176">Render</text><text x="1030" y="296">Windows .exe</text><text x="1030" y="416">맥 Grep.dmg</text></g>
+<g font-size="12.5" fill="#99A2AD"><text x="1030" y="200">main 커밋마다</text><text x="1030" y="220">server·core·web·db</text><text x="1030" y="240">경로가 바뀔 때</text><text x="1030" y="320">태그 desktop-v*</text><text x="1030" y="340">NSIS 설치 파일</text><text x="1030" y="360">GitHub 릴리스</text><text x="1030" y="440">태그 mac-v*</text><text x="1030" y="460">macos-15에서 빌드</text><text x="1030" y="480">GitHub 릴리스</text></g>
+</g>
+</svg>
+<figcaption>초록 칸이 문서와 이어진 검사다. <code>docs</code> 잡은 링크·목록 표·정책 번호와 정책 합격 기준을, <code>architecture</code> 잡은 구조 규칙을 본다. 어긋나면 PR이 통과하지 못하므로 문서가 코드보다 먼저 맞아야 한다. 작업마다 남긴 AI 활용 기록은 <code>docs/ai-usage/log</code>에 157건 있다.</figcaption>
+</figure>
+</section>
+
+<section class="band" id="files">
+<h2>근거 파일</h2>
+<p class="sub">그림의 이름과 버전을 가져온 곳.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>영역</th><th>쓰는 것</th><th>파일</th></tr></thead>
+<tbody>
+<tr><td>공유 코어</td><td>Swift 6, carti-RIBs-Swift 0.1.0, 패키지 Core · Features(6) · App</td><td><code>core/Core/Package.swift</code></td></tr>
+<tr><td>웹</td><td>React 19.3, Vite 8.3, Swift Wasm SDK 6.4.2, JavaScriptKit</td><td><code>web/package.json</code> <code>web/Package.swift</code> <code>server/Dockerfile</code></td></tr>
+<tr><td>Windows</td><td>Tauri 2.13(트레이, 전역 단축키, 자동 실행, 클립보드, 단일 실행)</td><td><code>desktop/src-tauri/Cargo.toml</code></td></tr>
+<tr><td>iOS · 맥</td><td>SwiftUI, Tuist 프로젝트</td><td><code>ios/Project.swift</code> <code>mac/Project.swift</code></td></tr>
+<tr><td>Android</td><td>Jetpack Compose, compileSdk 37, swift-java(JNI)</td><td><code>android/app/build.gradle.kts</code> <code>android/swift/Package.swift</code></td></tr>
+<tr><td>서버</td><td>Kotlin 2.4.21, Spring Boot 4.2.0, Java 21, Flyway, PDFBox 3.0.8, jsoup, AWS SDK S3</td><td><code>server/build.gradle.kts</code></td></tr>
+<tr><td>API 계약</td><td>OpenAPI, 경로 26개</td><td><code>api/openapi.yaml</code></td></tr>
+<tr><td>데이터</td><td>Supabase Postgres + PGroonga + pgvector, Auth, Storage(S3 호환)</td><td><code>db/migrations</code> <code>render.yaml</code></td></tr>
+<tr><td>AI</td><td>Gemini gemini-3.5-flash(요약), gemini-embedding-001(임베딩)</td><td><code>server/src/main/resources/application.properties</code></td></tr>
+<tr><td>배포</td><td>Render(Docker, 무료, 싱가포르), GitHub 릴리스</td><td><code>render.yaml</code> <code>.github/workflows/</code></td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">숫자는 2026-11-30 main 기준이다. 정책은 정책 파일 수, ADR은 <code>docs/adr</code> 아래 ADR 파일 수(루트·backend·web·ios·android), AI 활용 기록은 로그 파일 수다.</p>
+</section>
+</body>
+</html>

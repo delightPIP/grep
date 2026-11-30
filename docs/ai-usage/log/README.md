@@ -162,5 +162,6 @@
 | 159 | 2026-11-30 | [발표 덱 PPTX·PDF 파일](159-presentation-pptx-pdf.md) |
 | 160 | 2026-11-30 | [PO 답 대기 이슈 정리와 발표 팀 이야기 초안](160-po-issue-cleanup-and-team-story.md) |
 | 161 | 2026-11-30 | [두더지 슬랙 이모티콘](161-slack-mole-emoji.md) |
+| 162 | 2026-11-30 | [발표 팀 장을 PO·개발 두 관점으로](162-presentation-team-slide-both-views.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
