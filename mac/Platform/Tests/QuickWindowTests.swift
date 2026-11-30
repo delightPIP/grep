@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import CoreGraphics
 import GrepMacPlatform
@@ -31,5 +32,21 @@ struct QuickWindowTests {
 
         // then
         #expect(!closes)
+    }
+
+    @Test func 빠른창이열려있을때_앱모양을보면_Dock에아이콘이있는지() {
+        // given / when: Windows 빠른 창이 작업 표시줄에 뜨는 것과 같다(DSK-003 규칙 9)
+        let policy = QuickWindow.activationPolicy(isOpen: true)
+
+        // then
+        #expect(policy == .regular)
+    }
+
+    @Test func 빠른창이닫혀있을때_앱모양을보면_메뉴막대에만있는지() {
+        // given / when: 평소에는 메뉴 막대 앱이다(ADR-0021)
+        let policy = QuickWindow.activationPolicy(isOpen: false)
+
+        // then
+        #expect(policy == .accessory)
     }
 }

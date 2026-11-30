@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import CoreGraphics
 
@@ -9,5 +10,11 @@ public enum QuickWindow {
     /// 이 키를 누르면 빠른 창을 닫는가(규칙 3). 한글 조합 중의 Esc는 조합 취소라 넘긴다.
     public static func closes(keyCode: UInt16, isComposing: Bool) -> Bool {
         keyCode == UInt16(kVK_Escape) && !isComposing
+    }
+
+    /// 빠른 창이 열려 있는 동안만 Dock과 ⌘Tab에 아이콘을 보인다(DSK-003 규칙 9, ADR-0022).
+    /// Windows 빠른 창이 열려 있을 때만 작업 표시줄에 뜨는 것과 같다. 평소에는 메뉴 막대 앱이다.
+    public static func activationPolicy(isOpen: Bool) -> NSApplication.ActivationPolicy {
+        isOpen ? .regular : .accessory
     }
 }

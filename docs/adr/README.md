@@ -56,3 +56,4 @@
 | [ADR-0019](ADR-0019-desktop-shell-loads-deployed-web.md) | 데스크톱 앱은 배포 웹 주소를 창에 띄우고, 두더지 창은 웹의 mole.html, 네이티브는 OS 기능만 맡는다 | 일부 대체됨 (맥 → ADR-0021) | 2026-11-28 |
 | [ADR-0020](ADR-0020-desktop-mole-logic-in-core.md) | 두더지 판단은 core Desktop 피처가 맡고, 두더지 화면은 통로로 소식을 보내고 받은 카드를 그린다 | 채택 | 2026-11-29 |
 | [ADR-0021](ADR-0021-mac-app-swift-native.md) | 맥 데스크톱 앱은 Swift 네이티브로 만들고, 빠른 창은 iOS SwiftUI 화면을 macOS로 함께 빌드해 쓴다 | 채택 | 2026-11-29 |
+| [ADR-0022](ADR-0022-mac-dock-icon-while-quick-open.md) | 맥 앱은 빠른 창이 열려 있는 동안만 Dock에 아이콘을 보인다 | 채택 | 2026-11-30 |

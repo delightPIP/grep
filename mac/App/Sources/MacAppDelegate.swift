@@ -100,13 +100,25 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: Self.hideFor)
             guard !Task.isCancelled else { return }
             self?.mole?.setHidden(false, reason: Self.hideReason)
+            self?.hideTask = nil
         }
     }
 
     private func showMoleAgain() {
+        // 안내 카드가 떠 있는 중(규칙 11)이면 카드도 거둔다.
+        if hideTask != nil { controller?.dismissCard() }
         hideTask?.cancel()
         hideTask = nil
         mole?.setHidden(false, reason: Self.hideReason)
+    }
+
+    /// 켜진 채로 다시 실행했을 때(DSK-001 규칙 13): Dock 아이콘, Finder·Launchpad·Spotlight로 다시 열기.
+    /// 숨긴 두더지를 다시 보이고 빠른 창을 연다. 열려 있으면 닫지 않고 앞으로 가져온다.
+    /// 전체 화면 때문에 숨은 두더지는 그 이유가 남아 숨은 채다(규칙 3).
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showMoleAgain()
+        showQuick()
+        return false
     }
 
     /// 실패하면 실제 상태를 돌려줘 메뉴 체크를 되돌린다.
@@ -130,14 +142,21 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             )
             quickWindow.setFrameOrigin(origin)
         }
+        NSApp.setActivationPolicy(QuickWindow.activationPolicy(isOpen: true))
         NSApp.activate()
         quickWindow.makeKeyAndOrderFront(nil)
+    }
+
+    /// 빠른 창 닫기는 숨기기다. 치던 글자는 남고, Dock 아이콘은 사라진다.
+    func hideQuick() {
+        quickWindow?.orderOut(nil)
+        NSApp.setActivationPolicy(QuickWindow.activationPolicy(isOpen: false))
     }
 
     func toggleQuick() {
         guard let quickWindow else { return }
         if quickWindow.isVisible {
-            quickWindow.orderOut(nil)
+            hideQuick()
         } else {
             showQuick()
         }
@@ -150,7 +169,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             guard let self, let quickWindow, event.window === quickWindow else { return event }
             let composing = (quickWindow.firstResponder as? NSTextInputClient)?.hasMarkedText() ?? false
             guard QuickWindow.closes(keyCode: event.keyCode, isComposing: composing) else { return event }
-            quickWindow.orderOut(nil)
+            hideQuick()
             return nil
         }
     }
@@ -167,6 +186,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         window.minSize = Self.quickMinSize
         // 닫기는 숨기기다. 앱은 메뉴 막대에 남는다.
         window.isReleasedWhenClosed = false
+        window.delegate = self
         let hosting = NSHostingView(
             rootView: RIBSlotView(slot: launcher.host.slot).frame(maxWidth: .infinity, maxHeight: .infinity)
         )
@@ -187,4 +207,13 @@ extension MacAppDelegate: MoleEffectHandler {
     }
 
     func openQuick() { showQuick() }
+}
+
+extension MacAppDelegate: NSWindowDelegate {
+    /// 빠른 창 닫기 단추도 숨기기로 처리해 Dock 아이콘을 함께 거둔다.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard sender === quickWindow else { return true }
+        hideQuick()
+        return false
+    }
 }
