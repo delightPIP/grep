@@ -1,6 +1,7 @@
 그렙(GREP) 발표 대본 — 2026-12-01
 팀 Unwrap · 발표 7분(사용법 영상 0:48 + 홍보 영상 1:35 포함) + 질문 3분
 덱: https://claude.ai/artifact/GtgpN5HDpMkfLL1t1r2zg3
+파일: presentation-deck/grep-presentation-2026-12-01.pptx (영상 두 개 포함), 같은 이름의 .pdf (영상 자리는 첫 장면 그림)
 
 말하는 빠르기: 1초에 4~5글자. 시간이 밀리면 [줄일 때] 표시한 문장을 뺀다.
 [ ]는 동작, 따옴표 없는 줄은 말하는 문장이다.
