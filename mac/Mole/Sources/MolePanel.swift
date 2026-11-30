@@ -125,9 +125,8 @@ public final class MolePanel {
 
     private func updateSide() {
         scene.side = MolePlacement.cardSide(
-            moleFrame: moleRect(in: CGRect(origin: panel.frame.origin, size: MoleLayout.windowSize)),
-            areas: Self.workAreas(),
-            cardWidth: MoleLayout.cardWidth
+            windowFrame: CGRect(origin: panel.frame.origin, size: MoleLayout.windowSize),
+            areas: Self.workAreas()
         )
     }
 

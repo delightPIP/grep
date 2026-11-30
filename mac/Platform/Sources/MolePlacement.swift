@@ -10,6 +10,8 @@ public enum CardSide: Equatable, Sendable {
 public enum MolePlacement {
     public static let edgeMargin: CGFloat = 24
     public static let snapDistance: CGFloat = 48
+    /// 이만큼 안이면 창이 화면 왼쪽 가장자리에 붙은 것으로 본다(가장자리 여백 24보다 조금 넉넉히, Windows `LEFT_EDGE_SLACK`).
+    public static let leftEdgeSlack: CGFloat = 32
 
     /// 저장한 자리의 창이 어느 화면과 겹치면 붙인 자리로, 없거나 모든 화면 밖이면 주 화면 오른쪽 아래로 둔다.
     public static func restore(saved: CGPoint?, size: CGSize, areas: [CGRect]) -> CGPoint {
@@ -29,11 +31,11 @@ public enum MolePlacement {
         )
     }
 
-    /// 두더지 오른쪽 작업 영역이 카드 폭보다 좁으면 왼쪽에 연다.
-    public static func cardSide(moleFrame: CGRect, areas: [CGRect], cardWidth: CGFloat) -> CardSide {
-        let center = CGPoint(x: moleFrame.midX, y: moleFrame.midY)
-        guard let area = areas.first(where: { $0.contains(center) }) ?? areas.first else { return .right }
-        return area.maxX - moleFrame.maxX < cardWidth ? .left : .right
+    /// 카드는 두더지 왼쪽에 연다. 창이 화면 왼쪽 가장자리에 붙었을 때만 오른쪽이다(DSK-001, Windows `card.rs`).
+    /// 창 자리만 보고 정해서, 지금 카드가 어느 쪽인지에 따라 답이 바뀌지 않는다.
+    public static func cardSide(windowFrame: CGRect, areas: [CGRect]) -> CardSide {
+        guard let area = area(for: windowFrame, in: areas) else { return .left }
+        return windowFrame.minX - area.minX <= leftEdgeSlack ? .right : .left
     }
 
     /// 빠른 창을 두더지 바로 위, 오른쪽 끝을 맞춰 띄운다(DSK-003 규칙 2, Windows `place_quick_above_mole`).
