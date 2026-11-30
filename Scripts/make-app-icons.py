@@ -1,4 +1,4 @@
-"""윈도우(desktop/)·맥(mac/) 앱 아이콘을 땅굴 두더지 픽셀 그림으로 만든다.
+"""윈도우(desktop/)·맥(mac/)·iOS(ios/)·안드로이드(android/) 앱 아이콘을 땅굴 두더지 픽셀 그림으로 만든다.
 
 두더지 그림과 색은 web/ui/burrow.tsx(MOLE_PALETTE, FRAMES.up)에서 그대로 옮겼다.
 16x16 격자를 정수 배로만 키워 작은 크기(트레이 16px)에서도 픽셀이 흐려지지 않게 한다.
@@ -51,14 +51,88 @@ def grid() -> list[str]:
     return ["".join(row) for row in rows]
 
 
-def render(size: int) -> Image.Image:
-    cells = grid()
-    base = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+def paint(cells: list[str], cell: int) -> Image.Image:
+    """글자 격자를 한 칸에 `cell`px로 그린다. `.`은 투명."""
+    base = Image.new("RGBA", (len(cells[0]), len(cells)), (0, 0, 0, 0))
     for y, row in enumerate(cells):
         for x, ch in enumerate(row):
             if ch != ".":
                 base.putpixel((x, y), Image.new("RGB", (1, 1), PALETTE[ch]).getpixel((0, 0)) + (255,))
-    return base.resize((size, size), Image.NEAREST)
+    return base.resize((base.width * cell, base.height * cell), Image.NEAREST)
+
+
+def render(size: int) -> Image.Image:
+    return paint(grid(), size // 16)
+
+
+# 모바일(iOS·안드로이드)은 OS가 모양을 깎으므로 바탕을 가장자리까지 채운 27x27 격자를 쓴다.
+# 안드로이드 적응형 아이콘 108dp를 한 칸 4dp로 나눈 크기라 밀도마다 정수 배가 된다.
+FULL = 27
+FULL_GROUND_FROM = 18
+FULL_MOLE_TOP = 7   # 두더지 4~14행을 7~17행에 둔다(몸 아래는 땅에 묻힌다)
+FULL_MOLE_LEFT = 5  # 16칸 두더지를 가운데 쯤에
+
+
+def full_background() -> list[str]:
+    ground = ["R" * FULL] + [("rrrRrrrr" * 4)[:FULL]] + ["r" * FULL] * (FULL - FULL_GROUND_FROM - 2)
+    return ["B" * FULL] * FULL_GROUND_FROM + ground
+
+
+def full_mole() -> list[str]:
+    rows = [["."] * FULL for _ in range(FULL)]
+    for source in range(4, 15):
+        for x, ch in enumerate(MOLE_UP[source]):
+            if ch != ".":
+                rows[FULL_MOLE_TOP + source - 4][FULL_MOLE_LEFT + x] = ch
+    return ["".join(row) for row in rows]
+
+
+def full_composite() -> list[str]:
+    return [
+        "".join(m if m != "." else b for b, m in zip(back, front))
+        for back, front in zip(full_background(), full_mole())
+    ]
+
+
+def write_ios(folder: Path) -> None:
+    """iOS는 1024 한 장(투명 없이)만 넣으면 Xcode가 크기별로 만든다."""
+    folder.mkdir(parents=True, exist_ok=True)
+    # 안드로이드 런처가 보여 주는 가운데 72dp(18칸)와 같은 부분만 쓴다.
+    visible = [row[4:22] for row in full_composite()[4:22]]
+    big = paint(visible, 57)  # 1026px
+    big.crop((1, 1, 1025, 1025)).convert("RGB").save(folder / "icon-1024.png")
+    contents = {
+        "images": [{"filename": "icon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+        "info": {"author": "xcode", "version": 1},
+    }
+    (folder / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n", encoding="utf-8")
+    catalog = folder.parent / "Contents.json"
+    catalog.write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n", encoding="utf-8")
+
+
+# 안드로이드 밀도별 108dp 크기의 한 칸 px.
+ANDROID_DENSITIES = {"mdpi": 4, "hdpi": 6, "xhdpi": 8, "xxhdpi": 12, "xxxhdpi": 16}
+
+ADAPTIVE_ICON = """<?xml version="1.0" encoding="utf-8"?>
+<!-- 두더지 앱 아이콘. 그림은 `python Scripts/make-app-icons.py`로 만든다. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>
+"""
+
+
+def write_android(res: Path) -> None:
+    """minSdk 28이라 적응형 아이콘만 둔다. 바탕(하늘·땅)과 앞면(두더지)을 나눠 OS 모양에 맞게 깎이게 한다."""
+    for density, cell in ANDROID_DENSITIES.items():
+        folder = res / f"mipmap-{density}"
+        folder.mkdir(parents=True, exist_ok=True)
+        paint(full_background(), cell).save(folder / "ic_launcher_background.png")
+        paint(full_mole(), cell).save(folder / "ic_launcher_foreground.png")
+    anydpi = res / "mipmap-anydpi-v26"
+    anydpi.mkdir(parents=True, exist_ok=True)
+    for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        (anydpi / name).write_text(ADAPTIVE_ICON, encoding="utf-8")
 
 
 def render_padded(size: int) -> Image.Image:
@@ -93,6 +167,8 @@ def main() -> None:
     root = Path(__file__).resolve().parent.parent
     write_desktop(root / "desktop" / "src-tauri" / "icons")
     write_mac(root / "mac" / "App" / "Resources" / "Assets.xcassets" / "AppIcon.appiconset")
+    write_ios(root / "ios" / "App" / "Resources" / "Assets.xcassets" / "AppIcon.appiconset")
+    write_android(root / "android" / "app" / "src" / "main" / "res")
 
 
 def write_desktop(here: Path) -> None:

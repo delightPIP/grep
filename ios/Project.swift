@@ -277,11 +277,13 @@ let appTarget: Target = .target(
     deploymentTargets: deploymentTargets,
     infoPlist: appInfoPlist,
     sources: ["App/Sources/**"],
+    // 앱 아이콘(두더지). 그림은 `python Scripts/make-app-icons.py`로 만든다.
+    resources: ["App/Resources/**"],
     // #204 ADR-IOS-009: 공유 확장과 대기열(앱 그룹)·로그인(키체인)을 함께 쓴다.
     entitlements: sharedEntitlements,
     dependencies: appDependencies,
     settings: .settings(
-        base: ["SWIFT_VERSION": "6.0"],
+        base: ["SWIFT_VERSION": "6.0", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon"],
         configurations: [
             .debug(name: .debug, xcconfig: "Config/App.xcconfig"),
             .release(name: .release, xcconfig: "Config/App.xcconfig"),
