@@ -88,34 +88,122 @@
 
 > (PO의 말로 한두 문장)
 
-## 2. 개발 파트 (기석 님께 받을 것)
+## 2. 개발 파트 (기석 님 작성)
 
-AI가 저장소에서 찾은 단서를 붙였다. 고르고 고치는 것은 개발자다.
+클라이언트 쪽만 다룬다. 서버는 OpenAPI 계약으로만 이어진다([ADR-0001](../adr/ADR-0001-api-contract-first.md)).
 
-| 항목 | 받을 것 | 저장소에서 찾은 단서 (개발자 확인 전) |
+### 2-1. 여러 플랫폼을 하나로 묶은 방법: Swift 공유 코어
+
+- 판단은 `core/`의 Swift 패키지 하나에 두고, 플랫폼은 화면만 그린다. RIBs는 직접 만든 carti-RIBs-Swift를 쓴다.
+  - 코어가 맡는 것: 명령 해석·실행, 화면 상태, 서버 통신, 정책 숫자(`TerminalLimits`), 두더지 판단([ADR-0020](../adr/ADR-0020-desktop-mole-logic-in-core.md))
+  - 플랫폼이 맡는 것: 화면 그리기, 플랫폼 기능 포트(HTTP 전송·로그인·클립보드·파일·기록 저장)
+- 패키지 구성([ADR-0018](../adr/ADR-0018-core-packages-per-feature.md)):
+
+| 패키지 | 담는 것 |
+|---|---|
+| `core/Core` | 도메인 규칙, 플랫폼 포트, 서버 API 클라이언트, 화면 계약 `ViewJSON` |
+| `core/Features/<피처>` | 로그인 전·터미널·보관함·설정·로그인 후·데스크톱. 피처마다 RIB 하나 |
+| `core/App` | 조립. 구현체를 넣어 Root RIB을 만든다 |
+
+- 연결 방식은 모든 플랫폼이 같다.
+  1. 코어 RIB은 뷰 계약만 안다. 상태는 `render(state)`로 내보내고, 사용자 조작은 `handle(action)`으로 받는다.
+  2. 플랫폼은 피처마다 뷰 팩토리를 구현해, 이 계약을 지키는 화면 객체를 코어에 넘긴다.
+  3. 화면 객체가 상태를 플랫폼 뷰에 건넨다. 언어 경계를 넘는 웹·Android는 `ViewJSON` 한 벌로 건넨다.
+
+| | 웹 (+ Windows) | iOS · 맥 | Android |
+|---|---|---|---|
+| 코어 실행 | WebAssembly(브라우저 안) | 네이티브(같은 Swift) | `.so` 네이티브 라이브러리 |
+| 경계 | JavaScriptKit·BridgeJS | 없음(직접 호출) | JNI(swift-java) |
+| 상태 전달 | `ViewJSON` → JS 객체 | 타입 있는 Swift 상태 | `ViewJSON` → Kotlin 디코더 |
+| 그리는 쪽 | React | SwiftUI | Compose |
+
+- Windows는 Tauri 창이 배포 웹을 띄우고, Rust는 OS 기능(항상 위 창, 단축키, 트레이)만 맡는다([ADR-0019](../adr/ADR-0019-desktop-shell-loads-deployed-web.md)). 맥은 Swift 네이티브다([ADR-0021](../adr/ADR-0021-mac-app-swift-native.md)).
+- 규칙: 플랫폼은 HTTP 요청을 직접 만들지 않고, 화면 문구의 정책 숫자도 다시 적지 않는다. CI가 검사한다([아키텍처 규칙](../architecture.md)).
+
+### 2-2. 개발 이슈 두 가지
+
+**① 웹 Wasm 크기** ([#342](https://github.com/delightPIP/grep/pull/342), [AI 활용 기록 150](../ai-usage/log/150-web-wasm-release-build.md))
+
+- 문제: 웹이 내려받는 `GrepWeb.wasm`이 28.3MB(gzip 8.1MB)였다.
+- 원인: 섹션을 나눠 보니 디버그 정보·이름이 42%였다. 그렙 자체 코드는 2~3MB이고, 나머지는 Swift 런타임·표준 라이브러리·Foundation이었다. 배포 빌드가 debug였다.
+- 시행착오: release로만 바꾸면 23.5MB였다. 빌드 도구가 `wasm-opt`가 없으면 디버그 정보를 빼지 않았는데, 경고가 눈에 띄지 않았다.
+- 해결: 배포 이미지에 binaryen(`wasm-opt`)을 깔고 release로 빌드했다.
+
+| | 크기 | gzip | 내려받기 (3회) |
+|---|---|---|---|
+| 전 | 28.3MB | 8.1MB | 2.7~2.9초 |
+| 후 | 9.3MB | 3.3MB | 1.2~1.5초 |
+
+- 비용: Render 배포 시간이 4~5분에서 약 11분으로 늘었다.
+
+**② 코어 패키지 리팩터링** ([#195](https://github.com/delightPIP/grep/pull/195), [ADR-0017](../adr/ADR-0017-core-archive-settings-features-data-module.md)·[0018](../adr/ADR-0018-core-packages-per-feature.md))
+
+- 문제:
+  - 터미널 Interactor 하나(838줄)에 명령 16가지가 확장으로 붙어 있었다.
+  - 보관함 조회를 core·iOS·Android가 각자 만들었다.
+  - 화면 줄 계약을 5~6곳에 손으로 옮겨 적었다.
+- 바꾼 것:
+  - core를 `Core`·`Features/*`·`App` 패키지로 나눴다.
+  - 터미널 명령을 5개 모듈로 나눴다. Interactor는 521줄로 줄었다.
+  - 보관함·설정을 별도 피처로 뗐다.
+  - 화면 계약을 `ViewJSON` 한 벌(줄 종류 64가지)로 모으고, 웹 손 인코더와 Android DTO를 지웠다.
+  - 정책 숫자를 `TerminalLimits`로 옮겼다.
+- 규모: 파일 465개, +17,992 / −14,230줄. 동작은 바꾸지 않았다.
+- 버린 대안:
+  - core를 Tuist로 옮기기: Apple 플랫폼만 빌드되어 웹·Android에서 쓸 수 없다.
+  - 패키지 하나에 타깃만 쪼개기: 피처 하나만 따로 빌드·테스트할 수 없다.
+- 후속: 머지 1시간 뒤 구조 규칙 문서와 CI 구조 검사를 넣어, 같은 일이 다시 생기지 않게 막았다([#200](https://github.com/delightPIP/grep/pull/200)).
+
+### 2-3. 쓴 개발 스킬
+
+직접 만든 marketplace(carti-marketplace)의 플러그인을 썼다. 아래 숫자는 AI 활용 기록 144건에 적힌 횟수다.
+
+| 스킬 | 기록 | 용도 |
 |---|---|---|
-| 여러 플랫폼·운영체제를 어떻게 통합했나 | 구조 그림 한 장과 두세 줄 설명 | 판단은 Swift 공유 코어 하나에 두고 웹(React 뷰)·iOS·Android·Windows(Tauri)·맥(Swift 네이티브)이 그 위에 얹힘([ADR-WEB-007](../adr/web/ADR-WEB-007-react-views-swift-core-tauri.md), [ADR-0018](../adr/ADR-0018-core-packages-per-feature.md), [ADR-0020](../adr/ADR-0020-desktop-mole-logic-in-core.md), [ADR-0021](../adr/ADR-0021-mac-app-swift-native.md)). 앞뒤는 OpenAPI 계약으로만 연결([ADR-0001](../adr/ADR-0001-api-contract-first.md)) |
-| 개발 이슈 | 기억에 남는 문제 2~3개(무엇이 막혔고, 어떻게 풀었나) | 후보: 데스크톱 두더지 창 깜빡임(DSK-001 값 이력), 맥 클립보드 알림이 없어 1초 확인(COM-003 규칙 9), 무료 서버 잠듦([ADR-0016](../adr/ADR-0016-server-serves-web-keep-awake.md)), 플랫폼마다 따로 생긴 로직을 core로 올리기([#336](https://github.com/delightPIP/grep/issues/336)) |
-| 개발 스킬 세팅 | 쓴 스킬·훅·검사 스크립트 목록과 한 줄 이유 | [개발 팀 설정](../dev-team-config.md), `Scripts/check-docs.sh`·`check-architecture.sh`·`check-policy-acceptance.sh`, 푸시 전 리베이스 규칙(AGENTS.md), 테스트 이름 형식(given/when/then) |
-| 개발 기획 정리 | 기획서를 받아 작업으로 나눈 방법 | 실행 계획 이슈(W1 서버·W2 뷰·M 코어, 모듈 하나에 이슈 하나, [#124](https://github.com/delightPIP/grep/issues/124) 머리말), ADR로 남긴 결정 |
-| 개발용 MD 일부 | 보여도 되는 것만(영업 비밀 빼고) | 후보: ADR 한 장, [아키텍처 규칙](../architecture.md) 일부, AI 활용 기록 한 건 |
-| 회고 한마디 | 개발자의 말로 | — |
+| `docs:policy-manager` | 31 | 정책 조회·추가·수정, 정책과 코드 대조 |
+| `docs:ai-usage` | 31 | AI 활용 기록 작성 |
+| `core-dev:commit-rules` | 25 | 커밋 형식, 최신화·리베이스 훅 |
+| `core-dev:handoff` | 9 | 세션 사이 인수인계 |
+| `docs:adr-manager` | 7 | 설계 결정 기록·대체 |
+| `core-dev:flow`, `core-dev:to-issues` | 3, 2 | 작업 크기 판별, 모듈 단위 이슈 분할 |
+| `docs:bootstrap` | 1 | 첫날 문서 구조 생성 |
 
-### 2-1. 기석 님께 보낼 요청 초안 (PO가 직접 보낸다)
+### 2-4. marketplace로 한 일: 구현 전 문서 구조, 정책 기반 작업, 검사 스크립트
 
-> 기석 님, 발표 덱 팀 장에 개발 이야기를 넣고 싶어요. 아래 여섯 가지를 짧게라도 받을 수 있을까요? 편한 모양(글, 그림, 캡처)이면 다 좋아요.
->
-> 1. 여러 플랫폼·OS를 어떻게 하나로 묶었는지 (구조 그림 한 장 + 두세 줄)
-> 2. 기억에 남는 개발 이슈 2~3개 (무엇이 막혔고 어떻게 풀었는지)
-> 3. 개발 스킬·검사 세팅 (무엇을 썼고 왜)
-> 4. 기획서를 받아 작업으로 나눈 방법
-> 5. 개발용 MD 일부 (보여도 괜찮은 것만, 영업 비밀은 빼고요!)
-> 6. 회고 한마디
->
-> 저장소에서 찾은 단서를 `docs/planning/presentation-team-story.md` 2절에 적어 뒀어요. 맞는 것만 골라 고쳐 주셔도 돼요. 고마워요! 🙏
+- **구현 전 문서 구조**: 첫날(11/24) 코드보다 먼저 `/docs:bootstrap`을 돌렸다(`6d80c48`).
+  - 정책(`docs/policies/`)·설계 결정(`docs/adr/`)·AI 활용 기록(`docs/ai-usage/`) 세 폴더
+  - 각 폴더의 틀(`docs/templates/`)
+  - 검사 스크립트 3개
+  - 에이전트 지침(`AGENTS.md`)
+  - 지금 규모: 정책 32, ADR 26, AI 활용 기록 144
+- **정책 기반 작업**:
+  - 서비스 동작·값·문구의 근거는 정책 문서다. 정책과 다르게 구현하지 않고, 없거나 모호하면 `open-questions.md`에 적고 묻는다.
+  - 정책은 값·범위·예외·위반 시 동작·엣지 케이스 등 8가지를 확인해 초안을 쓰고, 승인받은 뒤 구현한다.
+  - 정책마다 구현 위치를 적어 코드와 이었다([#201](https://github.com/delightPIP/grep/pull/201)).
+  - 개발이 먼저 정한 값은 PO 확인을 받아 확정했다(13건, [#331](https://github.com/delightPIP/grep/issues/331)).
+- **검사 스크립트**:
+
+| 스크립트 | 하는 일 | 언제 |
+|---|---|---|
+| `check-docs.sh` | 링크, 목록 표와 실제 파일, 정책·ADR 번호 참조 | 문서를 고칠 때마다, CI |
+| `check-architecture.sh` | 800줄 초과, RIB 역할 파일 분리, 플랫폼의 직접 HTTP 요청 금지 | CI ([#200](https://github.com/delightPIP/grep/pull/200)에서 추가) |
+| `check-policy-acceptance.sh` | 테스트가 정책 경계값·문구를 검사하는지 대조 | CI (틀만 있고 규칙은 아직 비어 있음) |
+| `check-stage-sensors.sh` | 미결 표기, 상위 요구사항 추적, 근거 출처 | 작업 단계 게이트 |
+
+### 2-5. 개발용 MD (보일 후보)
+
+| 후보 | 왜 |
+|---|---|
+| [AGENTS.md](../../AGENTS.md) (34줄) | 에이전트가 매 턴 읽는 규칙을 짧게 두고 나머지는 링크로 넘긴 모양 |
+| [아키텍처 규칙](../architecture.md) | 2-1 구조와 2-2 리팩터링 뒤 규칙을 한 장으로 보여 줌 |
+
+### 2-6. 회고 한마디 (기석 님이 직접 씀)
+
+> (기석 님의 말로 한두 문장)
 
 ## 3. 변경 기록
 
 | 날짜 | 내용 |
 |---|---|
 | 2026-11-30 | 처음 작성(PO 파트 초안, 개발 파트 요청 항목과 단서, 개발자 요청 초안) |
+| 2026-11-30 | 2절 개발 파트를 개발자가 정한 항목으로 채움(공유 코어 연결, 개발 이슈 두 가지, 스킬, marketplace 활용, 개발용 MD) |
