@@ -93,6 +93,11 @@ if mole_tests or rust_sources:
         ("DSK-003 맥 기본 단축키 ⌃⇧G", r"kVK_ANSI_G.{0,80}controlKey\s*\|\s*shiftKey"),
         ("DSK-001 맥 문구 메뉴 막대", r"메뉴 막대에서 끌 수 있다"),
         ("DSK-003 규칙 4 등록 실패 카드 문구", r"✗ 단축키를 쓰지 못함"),
+        ("DSK-001 규칙 13 전체 화면이면 두더지는 숨은 채", r"전체화면앱이앞에있을때_다시실행하면.{0,400}!should_show\(.{0,40}?,\s*true\)"),
+    ])
+    # DSK-001 규칙 13: 두 번째 실행은 첫 앱에 넘기고 끝난다. 창 동작은 테스트 모듈로 못 보여 소스에 플러그인 등록이 있는지 본다.
+    check_invariants("Desktop", "DSK 데스크톱 두더지", read_all(rust_sources), [
+        ("DSK-001 규칙 13 단일 실행", r"tauri_plugin_single_instance::init"),
     ])
 
 # 웹 폭 나누기(COM-011 값): 600px 레일, 1008px 사이드바 경계.

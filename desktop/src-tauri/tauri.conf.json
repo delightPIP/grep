@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "grep",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "identifier": "app.unwrap.grep",
   "build": {
     "frontendDist": "../src"

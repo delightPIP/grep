@@ -3,31 +3,33 @@
 //! shortcut: 실험이라 2초마다 묻는다. 확정하면 앱바(ABN_FULLSCREENAPP) 알림으로 바꿀지 본다.
 
 use std::time::Duration;
+use crate::hiding::Hiding;
 use tauri::{AppHandle, Manager};
 
 const POLL: Duration = Duration::from_secs(2);
 
 pub fn watch(app: AppHandle, mole_label: &'static str) {
     std::thread::spawn(move || {
-        let mut hidden_by_us = false;
         loop {
             std::thread::sleep(POLL);
             let Some(mole) = app.get_webview_window(mole_label) else { continue };
-            let busy = fullscreen_in_front();
-            if busy && !hidden_by_us && mole.is_visible().unwrap_or(false) {
+            let busy = in_front();
+            let visible = mole.is_visible().unwrap_or(false);
+            if busy && visible {
                 let _ = mole.hide();
-                hidden_by_us = true;
-            } else if !busy && hidden_by_us {
-                // 사용자가 숨긴 두더지(1시간 숨기기)는 우리가 다시 띄우지 않는다.
-                let _ = mole.show();
-                hidden_by_us = false;
+            } else if !busy && !visible {
+                // 사용자가 숨긴 두더지(1시간 숨기기)는 띄우지 않는다. 전체 화면 중 다시 실행으로 숨김을 풀었으면 지금 띄운다(규칙 13).
+                let user_hidden = app.try_state::<Hiding>().is_some_and(|hiding| hiding.is_hidden());
+                if crate::hiding::should_show(user_hidden, busy) {
+                    let _ = mole.show();
+                }
             }
         }
     });
 }
 
 #[cfg(windows)]
-fn fullscreen_in_front() -> bool {
+pub fn in_front() -> bool {
     use windows_sys::Win32::UI::Shell::{
         SHQueryUserNotificationState, QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN,
     };
@@ -38,6 +40,6 @@ fn fullscreen_in_front() -> bool {
 }
 
 #[cfg(not(windows))]
-fn fullscreen_in_front() -> bool {
+pub fn in_front() -> bool {
     false
 }
