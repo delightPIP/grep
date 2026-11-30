@@ -74,9 +74,10 @@ def rust_test_modules(paths):
     return chr(10).join(parts)
 
 
-# 데스크톱(DSK-001~003, COM-003): 두더지 판단 core 테스트(ADR-0020) + 두더지 화면 웹 테스트 + Rust 테스트 모듈.
+# 데스크톱(DSK-001~003, COM-003): 두더지 판단 core 테스트(ADR-0020) + 두더지 화면 웹 테스트 + Rust 테스트 모듈 + 맥 플랫폼 테스트.
 mole_tests = glob.glob(os.path.join(root, "web", "features", "desktop-mole", "*.test.*")) + glob.glob(
-    os.path.join(root, "core", "Features", "Desktop", "**", "Tests", "*.swift"), recursive=True)
+    os.path.join(root, "core", "Features", "Desktop", "**", "Tests", "*.swift"), recursive=True) + glob.glob(
+    os.path.join(root, "mac", "Platform", "Tests", "*.swift"))
 rust_sources = glob.glob(os.path.join(root, "desktop", "src-tauri", "src", "*.rs"))
 if mole_tests or rust_sources:
     audited_platforms.append("Desktop")
@@ -89,6 +90,8 @@ if mole_tests or rust_sources:
         ("DSK-001 값 숨기기 1시간", r"HIDE_FOR.{0,120}(60\s*\*\s*60|3600)"),
         ("DSK-002 로그 카드 3초", r"3초"),
         ("DSK-003 기본 단축키", r"QUICK_SHORTCUT.{0,120}CommandOrControl\+Shift\+G"),
+        ("DSK-003 맥 기본 단축키 ⌃⇧G", r"kVK_ANSI_G.{0,80}controlKey\s*\|\s*shiftKey"),
+        ("DSK-001 맥 문구 메뉴 막대", r"메뉴 막대에서 끌 수 있다"),
     ])
 
 # 웹 폭 나누기(COM-011 값): 600px 레일, 1008px 사이드바 경계.

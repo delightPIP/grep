@@ -10,11 +10,11 @@ public struct HotKey: Equatable, Sendable {
         self.modifiers = modifiers
     }
 
-    /// 빠른 창 열고 닫기. #317 PO 확인 전: Windows 값(DSK-003)을 그대로 쓴다. 맥에서는 Finder `폴더로 이동`과 겹친다.
-    public static let quickDefault = HotKey(keyCode: UInt32(kVK_ANSI_G), modifiers: UInt32(cmdKey | shiftKey))
+    /// 빠른 창 열고 닫기(DSK-003 맥 기본 단축키, #331 9번). `⌘⇧G`는 Finder·Safari·Xcode와 겹쳐 쓰지 않는다.
+    public static let quickDefault = HotKey(keyCode: UInt32(kVK_ANSI_G), modifiers: UInt32(controlKey | shiftKey))
 
-    /// 카드에 보일 이름.
-    var label: String { self == .quickDefault ? "⌘⇧G" : "단축키" }
+    /// 카드에 보일 이름. 두더지 카드 문구(`MoleCopy`)와 같은 표기다.
+    var label: String { self == .quickDefault ? "⌃⇧G" : "단축키" }
 }
 
 @MainActor

@@ -31,7 +31,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     private var clipboardWatcher: ClipboardLinkWatcher?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let controller = MoleController(handler: self)
+        let controller = MoleController(logic: MoleLogic(platform: .mac), handler: self)
         self.controller = controller
         let launcher = MacAppLauncher(onStatus: { itemCount, selectionCount in
             controller.send(.statusChanged(MoleStatus(itemCount: itemCount, selectionCount: selectionCount)))

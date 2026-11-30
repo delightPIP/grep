@@ -27,7 +27,7 @@ struct GlobalShortcutTests {
         let reason = shortcut.start(.quickDefault) {}
 
         // then
-        #expect(reason == "다른 앱이 ⌘⇧G를 쓰는 중")
+        #expect(reason == "다른 앱이 ⌃⇧G를 쓰는 중")
     }
 
     @Test func 단축키등록이성공하면_누를때빠른창을여닫는지() {
@@ -46,8 +46,8 @@ struct GlobalShortcutTests {
         #expect(pressed == 1)
     }
 
-    @Test func 기본단축키는_Cmd_Shift_G인지() {
-        // given / when / then: #317 PO 확인 전 임시값(DSK-003 Windows 값)
-        #expect(HotKey.quickDefault == HotKey(keyCode: UInt32(kVK_ANSI_G), modifiers: UInt32(cmdKey | shiftKey)))
+    @Test func 맥기본단축키일때_값을보면_Control_Shift_G인지() {
+        // given / when / then: DSK-003 맥 기본 단축키(#331 9번). ⌘⇧G는 Finder·Safari·Xcode와 겹쳐 쓰지 않는다
+        #expect(HotKey.quickDefault == HotKey(keyCode: UInt32(kVK_ANSI_G), modifiers: UInt32(controlKey | shiftKey)))
     }
 }

@@ -25,16 +25,17 @@ GitHub Actions `mac-dmg` 워크플로가 `.dmg`를 만든다. `mac-v<버전>` �
 
 ## 첫 실행 경고
 
-Apple 개발자 등록 없이 ad-hoc 서명만 해서 처음 열 때 "확인되지 않은 개발자" 경고가 뜬다(#317 PO 확인 전, COM-005).
+Apple 개발자 등록 없이 ad-hoc 서명만 해서 처음 열 때 "확인되지 않은 개발자" 경고가 뜬다(COM-005 규칙 7, #331 11번).
 
 1. `그렙.app`을 응용 프로그램 폴더로 옮긴다.
 2. Finder에서 앱을 Control-클릭하고 `열기`를 누른 뒤, 경고 창에서 다시 `열기`를 누른다.
 3. 그래도 열리지 않으면 시스템 설정 → 개인정보 보호 및 보안에서 `그래도 열기`를 누른다.
 
-## PO 확인 전 임시값(#317)
+## 맥에서 정한 값(#331 PO 결정)
 
-| 항목 | 지금 값 | 코드 |
-| :--- | :--- | :--- |
-| 빠른 창 단축키 | `⌘⇧G` (Finder `폴더로 이동`과 겹침) | `HotKey.quickDefault` |
-| 복사한 링크 알림 | 메뉴에서 켜면 1초마다 `changeCount`를 본다(COM-003 규칙 9와 부딪힘). 기본 꺼짐 | `ClipboardLinkWatcher.interval` |
-| 서명 | ad-hoc 서명 | `Config/App.xcconfig`, `.github/workflows/mac-dmg.yml` |
+| 항목 | 값 | 근거 | 코드 |
+| :--- | :--- | :--- | :--- |
+| 빠른 창 단축키 | `⌃⇧G` (`⌘⇧G`는 Finder `폴더로 이동`, Safari·Xcode `이전 찾기`와 겹쳐 쓰지 않음) | DSK-003 값 | `HotKey.quickDefault` |
+| 두더지 카드 문구 | `트레이` 대신 `메뉴 막대`, 단축키는 `⌃⇧G` | DSK-001 맥 문구 | `MoleLogic(platform: .mac)` |
+| 복사한 링크 알림 | 메뉴에서 켰을 때만 1초마다 `changeCount`를 본다. 기본 꺼짐 | COM-003 규칙 9 예외 | `ClipboardLinkWatcher.interval` |
+| 서명 | ad-hoc 서명 | COM-005 규칙 7 | `Config/App.xcconfig`, `.github/workflows/mac-dmg.yml` |

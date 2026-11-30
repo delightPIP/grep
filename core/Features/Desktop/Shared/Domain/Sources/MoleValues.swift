@@ -1,5 +1,11 @@
 import GrepDomain
 
+/// 두더지가 뜬 데스크톱. 카드 문구만 다르다(DSK-001 맥 문구).
+public enum MolePlatform: Equatable, Sendable {
+    case windows
+    case mac
+}
+
 /// 빠른 창이 알려 주는 자료 수·선택 수(DSK-001 규칙 9). 로그인 전이면 없다.
 public struct MoleStatus: Equatable, Sendable {
     public let itemCount: Int

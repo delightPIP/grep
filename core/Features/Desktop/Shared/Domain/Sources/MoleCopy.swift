@@ -6,12 +6,22 @@ enum MoleCopy {
     static let saving = "저장 중…"
     static let drag = ["놓으면 저장", "링크 · 글 · 이미지 · PDF · md · docx"]
     static let loginNeeded = ["✗ 저장 안 됨: 로그인 필요", "  두더지를 눌러 로그인"]
-    static let autostart = ["컴퓨터 켤 때 시작함", "트레이 메뉴에서 끌 수 있다"]
-    static let hiding = ["· 두더지 숨김  1시간 뒤 다시 뜸", "  숨긴 동안에도 Ctrl+Shift+G로 빠른 창"]
+
+    /// 맥 문구는 DSK-001 맥 줄, 단축키는 DSK-003 맥 기본 단축키(#331 9·12번).
+    static func autostart(_ platform: MolePlatform) -> [String] {
+        let place = platform == .mac ? "메뉴 막대에서" : "트레이 메뉴에서"
+        return ["컴퓨터 켤 때 시작함", "\(place) 끌 수 있다"]
+    }
+
+    static func hiding(_ platform: MolePlatform) -> [String] {
+        let shortcut = platform == .mac ? "⌃⇧G" : "Ctrl+Shift+G"
+        return ["· 두더지 숨김  1시간 뒤 다시 뜸", "  숨긴 동안에도 \(shortcut)로 빠른 창"]
+    }
 
     /// 마우스 올림. 빠른 창이 자료 수를 알리기 전(로그인 전)에는 첫 줄을 뺀다.
-    static func hover(_ status: MoleStatus?) -> [String] {
-        let hint = ["누르기 열기 · Ctrl Shift G", "끌어다 놓기 저장"]
+    static func hover(_ status: MoleStatus?, _ platform: MolePlatform) -> [String] {
+        let shortcut = platform == .mac ? "⌃⇧G" : "Ctrl Shift G"
+        let hint = ["누르기 열기 · \(shortcut)", "끌어다 놓기 저장"]
         guard let status else { return hint }
         return ["그렙  자료 \(status.itemCount) · 선택 \(status.selectionCount)"] + hint
     }

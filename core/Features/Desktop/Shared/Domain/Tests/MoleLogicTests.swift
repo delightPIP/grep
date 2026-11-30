@@ -224,4 +224,20 @@ struct MoleLogicTests {
         #expect(lines(state.card) == ["✗ 단축키를 쓰지 못함", "이미 쓰는 중"])
         #expect(state.card?.closeAfterMs == 8000)
     }
+
+    @Test func 맥두더지일때_마우스올림과숨김과켤때시작카드가뜨면_맥단축키와메뉴막대로쓰는지() {
+        // given: DSK-001 맥 문구, DSK-003 맥 기본 단축키(#331 9·12번)
+        let mac = MoleLogic(platform: .mac)
+        let status = MoleStatus(itemCount: 34, selectionCount: 2)
+
+        // when
+        let (hover, _) = mac.reduce(MoleState(status: status), .hoverChanged(true))
+        let (hiding, _) = mac.reduce(MoleState(), .hiding)
+        let (autostart, _) = mac.reduce(MoleState(), .autostartEnabled)
+
+        // then
+        #expect(lines(hover.card) == ["그렙  자료 34 · 선택 2", "누르기 열기 · ⌃⇧G", "끌어다 놓기 저장"])
+        #expect(lines(hiding.card) == ["· 두더지 숨김  1시간 뒤 다시 뜸", "  숨긴 동안에도 ⌃⇧G로 빠른 창"])
+        #expect(lines(autostart.card) == ["컴퓨터 켤 때 시작함", "메뉴 막대에서 끌 수 있다"])
+    }
 }

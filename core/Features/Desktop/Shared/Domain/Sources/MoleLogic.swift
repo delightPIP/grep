@@ -9,9 +9,12 @@ public struct MoleLogic: Sendable {
 
     /// COM-004 파일 크기 상한. 문구 `20MB 넘음`에 쓴다.
     private let uploadMaxMegabytes: Int
+    /// 카드 문구의 단축키·메뉴 이름을 고른다.
+    private let platform: MolePlatform
 
-    public init(uploadMaxMegabytes: Int = 20) {
+    public init(uploadMaxMegabytes: Int = 20, platform: MolePlatform = .windows) {
         self.uploadMaxMegabytes = uploadMaxMegabytes
+        self.platform = platform
     }
 
     public func reduce(_ state: MoleState, _ event: MoleEvent) -> (MoleState, [MoleEffect]) {
@@ -19,7 +22,7 @@ public struct MoleLogic: Sendable {
         switch event {
         case .hoverChanged(let entering):
             if entering, state.card == nil {
-                show(&next, kind: .hover, tone: .info, lines: MoleCopy.hover(state.status))
+                show(&next, kind: .hover, tone: .info, lines: MoleCopy.hover(state.status, platform))
             } else if !entering, state.card?.kind == .hover {
                 next.card = nil
             }
@@ -50,9 +53,9 @@ public struct MoleLogic: Sendable {
                 buttons: [MoleCardButton(label: "담기", action: .saveLink(link))], closeAfterMs: Self.promptCardMs
             )
         case .autostartEnabled:
-            show(&next, kind: .notice, tone: .info, lines: MoleCopy.autostart, buttons: [MoleCopy.close])
+            show(&next, kind: .notice, tone: .info, lines: MoleCopy.autostart(platform), buttons: [MoleCopy.close])
         case .hiding:
-            show(&next, kind: .notice, tone: .info, lines: MoleCopy.hiding)
+            show(&next, kind: .notice, tone: .info, lines: MoleCopy.hiding(platform))
         case .shortcutFailed(let reason):
             show(&next, kind: .notice, tone: .error, lines: ["✗ 단축키를 쓰지 못함", reason], closeAfterMs: Self.promptCardMs)
         case .cardExpired(let id):
