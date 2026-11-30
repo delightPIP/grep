@@ -150,5 +150,6 @@
 | 149 | 2026-11-30 | [앱 아이콘을 모두 두더지로(윈도우·맥·iOS·안드로이드·메뉴 막대)](149-desktop-mole-icon.md) |
 | 150 | 2026-11-30 | [웹 Wasm을 release와 wasm-opt로 빌드해 크기 줄이기](150-web-wasm-release-build.md) |
 | 151 | 2026-11-30 | [데스크톱 단축키 바꾸기를 두지 않음(DSK-003 규칙 4·5)](151-dsk-003-shortcut-change.md) |
+| 152 | 2026-11-30 | [PO 답 대기 이슈 정리와 발표 팀 이야기 초안](152-po-issue-cleanup-and-team-story.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
