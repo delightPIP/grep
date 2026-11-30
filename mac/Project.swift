@@ -93,6 +93,8 @@ let appTarget: Target = .target(
         "GREP_API_BASE_URL": .string(apiBaseURL),
     ]),
     sources: ["App/Sources/**"],
+    // 앱 아이콘(두더지). 그림은 `python Scripts/make-app-icons.py`로 만든다.
+    resources: ["App/Resources/**"],
     dependencies: [
         .target(name: "GrepMacPlatform"),
         .target(name: "FeatureMacMole"),
@@ -112,7 +114,7 @@ let appTarget: Target = .target(
         .package(product: "FeatureTerminalInterface"),
     ],
     settings: .settings(
-        base: ["SWIFT_VERSION": "6.0"],
+        base: ["SWIFT_VERSION": "6.0", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon"],
         configurations: [
             .debug(name: .debug, xcconfig: "Config/App.xcconfig"),
             .release(name: .release, xcconfig: "Config/App.xcconfig"),

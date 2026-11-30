@@ -1,9 +1,10 @@
-"""데스크톱 앱 아이콘을 땅굴 두더지 픽셀 그림으로 만든다.
+"""윈도우(desktop/)·맥(mac/) 앱 아이콘을 땅굴 두더지 픽셀 그림으로 만든다.
 
 두더지 그림과 색은 web/ui/burrow.tsx(MOLE_PALETTE, FRAMES.up)에서 그대로 옮겼다.
 16x16 격자를 정수 배로만 키워 작은 크기(트레이 16px)에서도 픽셀이 흐려지지 않게 한다.
-실행: python desktop/src-tauri/icons/make-icons.py  (Pillow 필요)
+실행: python Scripts/make-app-icons.py  (Pillow 필요)
 """
+import json
 from pathlib import Path
 
 from PIL import Image
@@ -60,8 +61,41 @@ def render(size: int) -> Image.Image:
     return base.resize((size, size), Image.NEAREST)
 
 
+def render_padded(size: int) -> Image.Image:
+    """맥 아이콘 격자처럼 둘레에 여백을 둔다(1024에서 그림 832). 64px 미만은 여백 없이 꽉 채운다."""
+    if size < 64:
+        return render(size)
+    inner = int(size * 0.8125) // 16 * 16
+    canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    offset = (size - inner) // 2
+    canvas.paste(render(inner), (offset, offset))
+    return canvas
+
+
+# 맥 AppIcon: (논리 크기, 배율).
+MAC_ICONS = [(16, 1), (16, 2), (32, 1), (32, 2), (128, 1), (128, 2), (256, 1), (256, 2), (512, 1), (512, 2)]
+
+
+def write_mac(folder: Path) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    images = []
+    for point, scale in MAC_ICONS:
+        name = f"icon_{point}x{point}{'@2x' if scale == 2 else ''}.png"
+        render_padded(point * scale).save(folder / name)
+        images.append({"filename": name, "idiom": "mac", "scale": f"{scale}x", "size": f"{point}x{point}"})
+    contents = {"images": images, "info": {"author": "xcode", "version": 1}}
+    (folder / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n", encoding="utf-8")
+    catalog = folder.parent / "Contents.json"
+    catalog.write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> None:
-    here = Path(__file__).parent
+    root = Path(__file__).resolve().parent.parent
+    write_desktop(root / "desktop" / "src-tauri" / "icons")
+    write_mac(root / "mac" / "App" / "Resources" / "Assets.xcassets" / "AppIcon.appiconset")
+
+
+def write_desktop(here: Path) -> None:
     render(32).save(here / "32x32.png")
     render(128).save(here / "128x128.png")
     render(256).save(here / "128x128@2x.png")
@@ -73,7 +107,7 @@ def main() -> None:
         sizes=[(s, s) for s in sizes],
         append_images=[render(s) for s in sizes[:-1]],
     )
-    # 맥은 Swift 네이티브 앱(mac/)을 쓰지만 tauri 번들 설정이 같이 읽으므로 맞춰 둔다.
+    # 맥 배포는 Swift 앱(mac/)이지만 tauri 번들 폴더에 icns가 있어 같이 맞춰 둔다.
     render(512).save(here / "icon.icns")
 
 
