@@ -51,6 +51,14 @@ jobs:
           tuist generate --no-open
           xcodebuild -workspace GrepMac.xcworkspace -scheme GrepMac -destination 'platform=macOS' \
             -configuration Release -derivedDataPath build CODE_SIGN_IDENTITY=- build -quiet
+      - name: 앱 버전과 태그 맞는지 보기
+        if: startsWith(github.ref, 'refs/tags/mac-v')
+        run: |
+          app_version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' build/Build/Products/Release/GrepMac.app/Contents/Info.plist)
+          if [ "$app_version" != "${GITHUB_REF_NAME#mac-v}" ]; then
+            echo "앱 버전($app_version)이 태그($GITHUB_REF_NAME)와 다르다. mac/Project.swift appVersion을 맞춘다" >&2
+            exit 1
+          fi
       - name: 디스크 이미지 만들기
         run: |
           mkdir -p dist/stage

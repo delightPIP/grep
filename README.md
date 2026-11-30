@@ -43,7 +43,7 @@
 | 웹 | https://grep-l7kv.onrender.com (무료 서버라 잠들어 있으면 첫 화면이 30초~1분 늦다) |
 | 데스크톱(Windows) | [desktop-v0.2.1 릴리스](https://github.com/delightPIP/grep/releases/tag/desktop-v0.2.1)의 설치 파일. 서명이 없어 경고가 뜨면 `추가 정보` → `실행`([desktop/README.md](desktop/README.md)) |
 | Android(개발판) | [android-v0.1.0 릴리스](https://github.com/delightPIP/grep/releases/tag/android-v0.1.0)의 APK |
-| 데스크톱(맥) | [mac-v0.1.0 릴리스](https://github.com/delightPIP/grep/releases/tag/mac-v0.1.0)의 `Grep.dmg`. 서명이 없어 처음 열 때 Control-클릭 → `열기`([mac/README.md](mac/README.md)) |
+| 데스크톱(맥) | [mac-v0.1.1 릴리스](https://github.com/delightPIP/grep/releases/tag/mac-v0.1.1)의 `Grep.dmg`. 서명이 없어 처음 열 때 Control-클릭 → `열기`([mac/README.md](mac/README.md)) |
 | iOS | 직접 빌드([ios/README.md](ios/README.md)) |
 
 ## 데모 범위 (2026-12-01)

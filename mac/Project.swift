@@ -10,6 +10,9 @@ let swiftSettings: Settings = .settings(base: ["SWIFT_VERSION": "6.0"])
 let bundlePrefix = "com.unwrap.grep.mac"
 /// ios/Project.swift `apiBaseURL`과 같은 서버.
 let apiBaseURL = "https://grep-l7kv.onrender.com"
+/// 앱 버전. 릴리스 태그 `mac-v<버전>`과 같아야 한다(mac-dmg 워크플로가 확인한다). 올릴 때마다 빌드 번호도 1 올린다.
+let appVersion = "0.1.1"
+let buildNumber = "2"
 
 func ios(_ target: String) -> TargetDependency { .project(target: target, path: "../ios") }
 
@@ -86,6 +89,8 @@ let appTarget: Target = .target(
     deploymentTargets: deploymentTargets,
     infoPlist: .extendingDefault(with: [
         "CFBundleDisplayName": "그렙",
+        "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+        "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
         // 메뉴 막대 앱: 독 아이콘과 앱 메뉴를 띄우지 않는다.
         "LSUIElement": true,
         "SUPABASE_URL": "$(SUPABASE_URL)",
@@ -114,7 +119,12 @@ let appTarget: Target = .target(
         .package(product: "FeatureTerminalInterface"),
     ],
     settings: .settings(
-        base: ["SWIFT_VERSION": "6.0", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon"],
+        base: [
+            "SWIFT_VERSION": "6.0",
+            "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+            "MARKETING_VERSION": .string(appVersion),
+            "CURRENT_PROJECT_VERSION": .string(buildNumber),
+        ],
         configurations: [
             .debug(name: .debug, xcconfig: "Config/App.xcconfig"),
             .release(name: .release, xcconfig: "Config/App.xcconfig"),
