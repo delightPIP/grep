@@ -35,7 +35,10 @@ public final class StatusMenu: NSObject {
         self.actions = actions
         super.init()
         if let button = item.button {
-            button.image = NSImage(systemSymbolName: "tray.and.arrow.down", accessibilityDescription: "그렙")
+            // 두더지 실루엣(앱 에셋 `MenuBarIcon`, `Scripts/make-app-icons.py`가 만든다). 에셋이 없는 테스트 실행에서는 시스템 기호로.
+            let mole = NSImage(named: "MenuBarIcon")
+            mole?.accessibilityDescription = "그렙"
+            button.image = mole ?? NSImage(systemSymbolName: "tray.and.arrow.down", accessibilityDescription: "그렙")
             button.image?.isTemplate = true
             button.toolTip = "grep"
         }

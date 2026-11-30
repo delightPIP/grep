@@ -163,10 +163,50 @@ def write_mac(folder: Path) -> None:
     catalog.write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n", encoding="utf-8")
 
 
+# 맥 메뉴 막대 아이콘. macOS가 메뉴 막대 색으로 칠하는 단색(템플릿) 그림이라 모양만 남긴다.
+# `#`은 칠하는 칸, `.`은 빈칸. 눈·코는 뚫고, 손은 몸과 한 칸 띄우고, 아래 한 줄은 땅.
+MENU_BAR = [
+    ".....######.....",
+    "....########....",
+    "...##########...",
+    "...##.####.##...",
+    "..#####..#####..",
+    "..############..",
+    ".##.########.##.",
+    ".##.########.##.",
+    "..############..",
+    "..############..",
+    "................",
+    "################",
+]
+
+
+def write_menu_bar(folder: Path) -> None:
+    """1pt 한 칸으로 1x·2x를 만든다(16x12pt). 템플릿으로 표시해 밝은·어두운 메뉴 막대 모두에 맞는다."""
+    folder.mkdir(parents=True, exist_ok=True)
+    shape = [row.replace("#", "o") for row in MENU_BAR]
+    images = []
+    for scale in (1, 2):
+        name = f"menubar{'@2x' if scale == 2 else ''}.png"
+        image = paint(shape, scale)
+        # 템플릿은 색을 버리고 투명도만 쓰므로 검정으로 칠한다.
+        black = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        black.paste((0, 0, 0, 255), mask=image.getchannel("A"))
+        black.save(folder / name)
+        images.append({"filename": name, "idiom": "mac", "scale": f"{scale}x"})
+    contents = {
+        "images": images,
+        "info": {"author": "xcode", "version": 1},
+        "properties": {"template-rendering-intent": "template"},
+    }
+    (folder / "Contents.json").write_text(json.dumps(contents, indent=2) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     root = Path(__file__).resolve().parent.parent
     write_desktop(root / "desktop" / "src-tauri" / "icons")
     write_mac(root / "mac" / "App" / "Resources" / "Assets.xcassets" / "AppIcon.appiconset")
+    write_menu_bar(root / "mac" / "App" / "Resources" / "Assets.xcassets" / "MenuBarIcon.imageset")
     write_ios(root / "ios" / "App" / "Resources" / "Assets.xcassets" / "AppIcon.appiconset")
     write_android(root / "android" / "app" / "src" / "main" / "res")
 
