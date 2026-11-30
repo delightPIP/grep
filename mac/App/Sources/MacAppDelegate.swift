@@ -8,8 +8,8 @@ import SwiftUI
 /// 맥 앱 조립 지점(Composition Root). 빠른 창·두더지 창·메뉴 막대·OS 감시를 만들고 잇는다.
 @MainActor
 final class MacAppDelegate: NSObject, NSApplicationDelegate {
-    /// 빠른 창 처음 크기. COM-011 폭 600 미만이라 iOS 배치를 그대로 쓴다.
-    static let quickSize = NSSize(width: 440, height: 640)
+    /// 빠른 창 처음 크기(DSK-003 값 420×548, Windows와 같다). COM-011 폭 600 미만이라 iOS 배치를 그대로 쓴다.
+    static let quickSize = NSSize(width: QuickWindow.size.width, height: QuickWindow.size.height)
     static let quickMinSize = NSSize(width: 360, height: 480)
     /// 빠른 창과 두더지 사이 틈(Windows `QUICK_GAP`).
     static let quickGap: CGFloat = 8
@@ -38,6 +38,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         })
         self.launcher = launcher
         quickWindow = makeQuickWindow(launcher: launcher)
+        listenQuickEscape()
         launcher.start()
 
         let authService = launcher.authService
@@ -139,6 +140,18 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             quickWindow.orderOut(nil)
         } else {
             showQuick()
+        }
+    }
+
+    /// 빠른 창에서 `Esc`를 누르면 닫는다(DSK-003 규칙 3). 숨기기만 해서 치던 글자는 남는다.
+    /// 글칸이 먼저 `Esc`를 받으면 자동 완성으로 쓰여 닫히지 않아, 창으로 가기 전에 본다.
+    private func listenQuickEscape() {
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let quickWindow, event.window === quickWindow else { return event }
+            let composing = (quickWindow.firstResponder as? NSTextInputClient)?.hasMarkedText() ?? false
+            guard QuickWindow.closes(keyCode: event.keyCode, isComposing: composing) else { return event }
+            quickWindow.orderOut(nil)
+            return nil
         }
     }
 

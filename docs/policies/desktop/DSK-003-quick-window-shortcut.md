@@ -48,7 +48,7 @@
 - 2026-11-25 PO 결정(단축키 충돌 시 알리고 설정에서 바꾸게). 2026-11-30 PO 결정으로 바꾸기를 두지 않음(규칙 4·5)
 - 디자인: [그렙 웹 화면 시안](https://claude.ai/artifact/J6XT7UcSDvuPC2quoSsaRm) 데스크톱 두더지 페이지 D4·D5, [화면 시안 정리](../../planning/design-mobile-desktop.md)
 - ADR-WEB-007(전역 단축키는 Tauri 플러그인)
-- 구현: `desktop/src-tauri/src/lib.rs`(전역 단축키, 빠른 창 자리), Esc 알림 `web/features/desktop-mole/quick-control.ts`(ADR-0019, #140)
+- 구현: `desktop/src-tauri/src/lib.rs`(전역 단축키, 빠른 창 자리), Esc 알림 `web/features/desktop-mole/quick-control.ts`(ADR-0019, #140). 맥: `mac/Platform/Sources/QuickWindow.swift`(크기, Esc 판단), `mac/App/Sources/MacAppDelegate.swift`(Esc 닫기, 빠른 창 자리), `mac/Platform/Sources/GlobalShortcut.swift`(ADR-0021)
 
 ## 검증 방법
 
