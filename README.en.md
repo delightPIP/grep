@@ -41,9 +41,10 @@ Full reference (Korean): [commands](docs/planning/commands.md)
 | Device | How |
 |---|---|
 | Web | https://grep-l7kv.onrender.com (free server; the first page can take 30 s to 1 min when it has been asleep) |
-| Desktop (Windows) | Installer from [desktop-v0.2.0](https://github.com/delightPIP/grep/releases/tag/desktop-v0.2.0). It is unsigned: if Windows warns, choose `More info` → `Run anyway` |
+| Desktop (Windows) | Installer from [desktop-v0.2.1](https://github.com/delightPIP/grep/releases/tag/desktop-v0.2.1). It is unsigned: if Windows warns, choose `More info` → `Run anyway` |
 | Android (dev build) | APK from [android-v0.1.0](https://github.com/delightPIP/grep/releases/tag/android-v0.1.0) |
-| macOS, iOS | Build from source ([mac/README.md](mac/README.md), [ios/README.md](ios/README.md), Korean) |
+| Desktop (macOS) | `Grep.dmg` from [mac-v0.1.0](https://github.com/delightPIP/grep/releases/tag/mac-v0.1.0). It is unsigned: on first launch, Control-click the app → `Open` ([mac/README.md](mac/README.md), Korean) |
+| iOS | Build from source ([ios/README.md](ios/README.md), Korean) |
 
 ## Demo scope (2026-12-01)
 
