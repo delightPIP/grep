@@ -5,9 +5,11 @@
 mod card;
 mod clipboard;
 mod fullscreen;
+mod hiding;
 mod placement;
 mod settings;
 
+use hiding::Hiding;
 use settings::Settings;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -34,10 +36,13 @@ const QUICK_GAP: i32 = 8;
 
 pub fn run() {
     tauri::Builder::default()
+        // 맨 먼저 등록한다. 두 번째 실행은 setup 전에 첫 앱에 알리고 끝나, 두더지·트레이·단축키를 또 만들지 않는다(DSK-001 규칙 13, #350).
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| reopen(app)))
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, None))
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
+            app.manage(Hiding::default());
             let handle = app.handle().clone();
             let settings = Arc::new(Settings::load(&handle));
             let first_autostart = enable_autostart_once(&handle, &settings);
@@ -141,6 +146,24 @@ fn show_quick(app: &AppHandle) {
     let _ = quick.set_focus();
 }
 
+/// 이미 켜져 있는데 다시 실행됐을 때(DSK-001 규칙 13). 숨긴 두더지를 다시 보이고 빠른 창을 연다.
+/// 아이콘을 연달아 눌러도 빠른 창이 닫히지 않게 토글이 아니라 열기만 한다.
+fn reopen(app: &AppHandle) {
+    unhide_mole(app);
+    show_quick(app);
+}
+
+/// `1시간 숨기기`를 풀고(돌던 타이머도 무효) 두더지를 보인다. 전체 화면 앱이 앞에 있으면 숨은 채로 두고,
+/// 전체 화면이 끝날 때 감시(fullscreen.rs)가 띄운다(규칙 3 우선).
+fn unhide_mole(app: &AppHandle) {
+    if let Some(hiding) = app.try_state::<Hiding>() {
+        hiding.release();
+    }
+    if hiding::should_show(false, fullscreen::in_front()) {
+        set_mole_visible(app, true);
+    }
+}
+
 fn toggle_quick(app: &AppHandle) {
     let Some(quick) = app.get_webview_window(QUICK) else { return };
     if quick.is_visible().unwrap_or(false) {
@@ -218,7 +241,7 @@ fn build_tray(app: &AppHandle, settings: Arc<Settings>) -> tauri::Result<()> {
     tray.on_menu_event(move |app, event| match event.id.as_ref() {
         "open" => toggle_quick(app),
         "hide" => hide_mole_for(app, HIDE_FOR),
-        "show" => set_mole_visible(app, true),
+        "show" => unhide_mole(app),
         "autostart" => set_autostart(app, &autostart),
         "links" => {
             settings.clipboard_links.store(links.is_checked().unwrap_or(false), Ordering::SeqCst);
@@ -249,14 +272,20 @@ fn set_mole_visible(app: &AppHandle, visible: bool) {
 }
 
 /// 두더지 자리에 안내 카드를 잠깐 보이고 숨긴다(DSK-001 규칙 11). [duration] 뒤 저절로 다시 뜬다(규칙 7).
+/// 그 사이 숨김을 풀면(다시 보이기·다시 실행) 숨기지도, 일찍 띄우지도 않는다(hiding.rs).
 fn hide_mole_for(app: &AppHandle, duration: Duration) {
+    let Some(ticket) = app.try_state::<Hiding>().map(|hiding| hiding.start()) else { return };
     let _ = app.emit_to(MOLE, "mole-hiding", ());
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(HIDING_CARD_FOR);
-        set_mole_visible(&app, false);
+        if app.state::<Hiding>().is_hidden() {
+            set_mole_visible(&app, false);
+        }
         std::thread::sleep(duration);
-        set_mole_visible(&app, true);
+        if app.state::<Hiding>().expire(ticket) && hiding::should_show(false, fullscreen::in_front()) {
+            set_mole_visible(&app, true);
+        }
     });
 }
 
