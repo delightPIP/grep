@@ -7,12 +7,12 @@
 FROM swift:6.4.2 AS wasm
 # swift 6.4.2는 설치를 마친 뒤 내려갈 때 가끔 죽는다(URLSession 정리 중). 종료 코드 대신 설치 목록으로 확인한다.
 RUN (swift sdk install     https://download.swift.org/swift-6.4.2-release/wasm-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_wasm.artifactbundle.tar.gz     --checksum 83baca83553f8c443cda7b84800912e6e709c3acd2e7ebf277794ca5836c0da5 || true)     && swift sdk list | grep -q swift-6.4.2-RELEASE_wasm
-# BridgeJS 코드 생성 플러그인이 node를 부른다.
-RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends nodejs > /dev/null && rm -rf /var/lib/apt/lists/*
+# BridgeJS 코드 생성 플러그인이 node를 부른다. binaryen(wasm-opt)이 있어야 release 빌드가 디버그 정보를 빼고 최적화한다.
+RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends nodejs binaryen > /dev/null && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY core core
 COPY web web
-RUN cd web && swift package --swift-sdk swift-6.4.2-RELEASE_wasm js
+RUN cd web && swift package --swift-sdk swift-6.4.2-RELEASE_wasm js -c release
 
 FROM node:22-bookworm-slim AS web
 WORKDIR /src/web
