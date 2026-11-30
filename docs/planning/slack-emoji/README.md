@@ -1,6 +1,6 @@
 # 두더지 슬랙 이모티콘
 
-팀 슬랙에서 쓰는 그렙 두더지 이모티콘이다. 그림과 색은 웹 땅굴 화면(`web/ui/burrow.tsx`)의 두더지를 그대로 썼다. 어두운 테마에서도 보이게 둘레에 하얀 테두리를 둘렀다.
+팀 슬랙에서 쓰는 그렙 두더지 이모티콘이다. 그림과 색은 웹 땅굴 화면(`web/ui/burrow.tsx`)의 두더지를 그대로 썼고, 표정은 얼굴 칸(눈·눈썹·볼)만 바꿔 그렸다. 두더지 검은 윤곽선이 있어 따로 테두리는 두르지 않았다.
 
 ![이모티콘 한눈에 보기(위: 밝은 바탕, 아래: 어두운 바탕)](_preview.png)
 
@@ -14,11 +14,24 @@
 | `grep-hmm.png` | 물음표 | 음?, 질문 |
 | `grep-sleep.png` | 눈 감고 zz | 졸림, 퇴근 |
 | `grep-hide.png` | 흙더미만 남음 | 잠수, 자리 비움 |
+| `grep-smile.png` | 눈웃음 | 좋아, 고마워 |
+| `grep-love.png` | 눈웃음 + 볼 빨개짐 + 하트 | 사랑해, 최고 |
+| `grep-wink.png` | 윙크 + 반짝 | 찡긋, 맡겨 줘 |
+| `grep-cool.png` | 선글라스 | 멋짐, 여유 |
+| `grep-party.png` | 만세 + 꽃가루 | 축하, 배포 성공 |
+| `grep-omg.png` | 눈 크게 + 입 벌림 | 헉, 놀람 |
+| `grep-sweat.png` | 걱정 눈썹 + 식은땀 | 당황, 머쓱 |
+| `grep-sad.png` | 처진 눈 + 비구름 | 시무룩 |
+| `grep-cry.png` | 감은 눈 + 눈물 | 슬픔, 감동 |
+| `grep-angry.png` | 치켜뜬 눈썹 + 화남 표시 | 화남, 버그 |
+| `grep-dizzy.png` | X 눈 + 빙글빙글 별 | 멘붕, 어지러움 |
 | `grep-peek.gif` | 쏙 나왔다 눈 깜빡이고 다시 숨음(움직임) | 슬쩍 보기 |
 | `grep-blink.gif` | 눈 깜빡깜빡(움직임) | 듣고 있어요 |
 | `grep-hooray.gif` | 만세 반복(움직임) | 축하 |
+| `grep-sob.gif` | 눈물이 줄줄(움직임) | 엉엉 |
+| `grep-angry-shake.gif` | 화남 표시 깜빡(움직임) | 부글부글 |
 
-모두 128×128px 투명 PNG·GIF이고, 슬랙 제한(128KB)보다 훨씬 작다(파일당 6KB 이하).
+모두 128×128px 투명 PNG·GIF이고, 슬랙 제한(128KB)보다 훨씬 작다(파일당 10KB 이하).
 
 ## 슬랙에 올리기
 
@@ -36,4 +49,4 @@
 python Scripts/make-slack-emoji.py
 ```
 
-Pillow가 필요하다. 그림을 바꾸려면 스크립트의 `FRAMES`, `MARKS`와 장면 목록(`still`, `animated` 호출)을 고친다.
+Pillow가 필요하다. 그림을 바꾸려면 스크립트의 `FRAMES`(동작), `FACES`(표정), `MARKS`(감정 표시)와 장면 목록(`still`, `animated` 호출)을 고친다.
