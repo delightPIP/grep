@@ -206,7 +206,7 @@ crew = [("PO", BLUE, "태인", "김태인", "문제를 좁히고, 서비스 동�
         ("마스코트", GREEN, None, "그렙 두더지", "자료를 담아 두었다가, 고르면 AI에 건네준다")]
 add(f'''
 {head("팀", "PO, 개발자, Claude, 그리고 그렙")}
-<div class="row4">{"".join(
+<div class="row4 team">{"".join(
     f'<div class="card {"ai" if i is None else ""}">'
     + (f'<div class="avatar" style="background:{c};font-size:{24 if len(i) > 1 else 34}px">{i}</div>' if i else
        m("grep-yay.png", style="display:block;margin:0 auto 10px;width:110px"))
@@ -382,6 +382,7 @@ h2{font-weight:700;line-height:1.3;margin-bottom:22px;letter-spacing:-.01em}
 .row3,.row4,.row5{display:grid;gap:12px}.row3{grid-template-columns:repeat(3,1fr)}.row4{grid-template-columns:repeat(4,1fr)}
 .row5{grid-template-columns:repeat(5,1fr);gap:10px}
 .row3 .card{height:236px}.row4 .card{height:240px}
+.row4.team .card{height:280px}
 .b13{font-size:13px;line-height:1.55}.b16{font-size:16px;font-weight:700;line-height:1.4;margin-bottom:14px}
 .b18{font-size:18px;font-weight:700;margin:10px 0 6px}.b20{font-size:20px;font-weight:700;margin:10px 0 6px}
 .row3 .b13{margin-bottom:8px}
