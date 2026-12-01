@@ -1,11 +1,11 @@
-"""발표 덱을 파일 하나짜리 HTML로 만든다. 영상 두 개, 두더지 그림, 화면 캡처를 모두 파일 안에 넣는다.
+"""발표 덱을 HTML 폴더 하나로 만든다. 폴더째 옮기면 영상까지 바로 재생된다.
 
-출력: 같은 폴더의 grep-presentation-2026-12-01.html (인터넷·글꼴 설치 없이 Chrome·Edge에서 연다)
+출력: 같은 폴더의 grep-presentation-2026-12-01/ (발표.html, videos/영상 두 개, images/그림, 사용법.txt)
+      인터넷·글꼴 설치 없이 발표.html을 Chrome·Edge로 연다
 재료: docs/planning/promo-video/*.mp4, Scripts/make-slack-emoji.py(두더지), 같은 폴더 PPTX 안의 화면 캡처
 내용은 update_deck_mole.py로 고친 PPTX 16장과 같다.
 실행: python docs/planning/presentation-deck/build_html_deck.py  (Pillow 필요)
 """
-import base64
 import json
 import subprocess
 import sys
@@ -15,30 +15,32 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-OUT = HERE / "grep-presentation-2026-12-01.html"
+import shutil
+
+DIR = HERE / "grep-presentation-2026-12-01"
+shutil.rmtree(DIR, ignore_errors=True)
+(DIR / "videos").mkdir(parents=True)
+(DIR / "images").mkdir()
+OUT = DIR / "발표.html"
 TMP = Path(tempfile.mkdtemp(prefix="grep-html-"))
 
 subprocess.run([sys.executable, str(ROOT / "Scripts/make-slack-emoji.py"), str(TMP)], check=True,
                stdout=subprocess.DEVNULL)
 
 
-def data(path, mime):
-    return f"data:{mime};base64," + base64.b64encode(Path(path).read_bytes()).decode()
-
-
 def mole(name):
-    return data(TMP / name, "image/gif" if name.endswith(".gif") else "image/png")
+    if not (DIR / "images" / name).exists():
+        shutil.copy(TMP / name, DIR / "images" / name)
+    return f"images/{name}"
 
 
 with zipfile.ZipFile(HERE / "grep-presentation-2026-12-01.pptx") as z:
-    shot = "data:image/png;base64," + base64.b64encode(z.read("ppt/media/image-4-1.png")).decode()
-    poster_howto = "data:image/png;base64," + base64.b64encode(z.read("ppt/media/image-5-1.png")).decode()
-    poster_promo = "data:image/png;base64," + base64.b64encode(z.read("ppt/media/image-6-1.png")).decode()
-
-VIDEOS = {
-    "promo": base64.b64encode((ROOT / "docs/planning/promo-video/grep-promo.mp4").read_bytes()).decode(),
-    "howto": base64.b64encode((ROOT / "docs/planning/promo-video/grep-howto.mp4").read_bytes()).decode(),
-}
+    for src, dst in [("image-4-1.png", "web-screen.png"), ("image-5-1.png", "howto-poster.png"),
+                     ("image-6-1.png", "promo-poster.png")]:
+        (DIR / "images" / dst).write_bytes(z.read(f"ppt/media/{src}"))
+shot, poster_howto, poster_promo = "images/web-screen.png", "images/howto-poster.png", "images/promo-poster.png"
+for name in ("grep-promo.mp4", "grep-howto.mp4"):
+    shutil.copy(ROOT / "docs/planning/promo-video" / name, DIR / "videos" / name)
 
 
 def m(name, cls="", style=""):
@@ -168,7 +170,7 @@ add(f'''
 [다음 장: 홍보 영상]""")
 
 # 6 홍보 영상
-add(f'<video data-video="promo" poster="{poster_promo}" playsinline muted preload="auto"></video>',
+add(f'<video src="videos/grep-promo.mp4" poster="{poster_promo}" playsinline muted preload="auto"></video>',
     """[홍보 영상 ── 2:47~4:24, 영상 1:35]
 넘기면 바로 재생된다. 자막이 있으니 말은 얹지 않아도 된다. 끝나면 마지막 장면에서 멈추니 바로 다음 장으로.""",
     cls="video", kind="video")
@@ -192,7 +194,7 @@ add(f'''
 사용법 영상으로 보여 드리겠습니다.""")
 
 # 8 사용법 영상
-add(f'<video data-video="howto" poster="{poster_howto}" playsinline muted preload="auto"></video>',
+add(f'<video src="videos/grep-howto.mp4" poster="{poster_howto}" playsinline muted preload="auto"></video>',
     """[사용법 영상 ── 4:54~5:44, 영상 0:48]
 넘기면 바로 재생된다. 영상 아래 설명 줄이 있으니 말은 얹지 않아도 된다. 끝나면 바로 다음 장으로.""",
     cls="video", kind="video")
@@ -432,13 +434,7 @@ h2{font-weight:700;line-height:1.3;margin-bottom:22px;letter-spacing:-.01em}
 
 JS = r"""
 const slides=[...document.querySelectorAll('.slide')];
-const notes=NOTES; const videos=VIDEOS; const urls={};
-for(const [k,b64] of Object.entries(videos)){
-  const bin=atob(b64); const buf=new Uint8Array(bin.length);
-  for(let i=0;i<bin.length;i++) buf[i]=bin.charCodeAt(i);
-  urls[k]=URL.createObjectURL(new Blob([buf],{type:'video/mp4'}));
-}
-document.querySelectorAll('video[data-video]').forEach(v=>{v.src=urls[v.dataset.video]; v.loop=false;});
+const notes=NOTES;
 let cur=0;
 function fit(){const s=Math.min(innerWidth/960,innerHeight/540);
   document.getElementById('deck').style.transform=`translate(-50%,-50%) scale(${s})`;}
@@ -447,7 +443,7 @@ function show(n){
   slides[cur].classList.remove('on');
   const old=slides[cur].querySelector('video'); if(old){old.pause(); old.currentTime=0;}
   cur=n; const s=slides[cur]; s.classList.add('on');
-  s.querySelectorAll('img[src^="data:image/gif"]').forEach(g=>{const src=g.src; g.src=''; g.src=src;});
+  s.querySelectorAll('img[src$=".gif"]').forEach(g=>{const src=g.src; g.src=''; g.src=src;});
   const v=s.querySelector('video'); if(v){v.currentTime=0; v.play().catch(()=>{});}
   document.getElementById('notes').textContent=`${cur+1} / ${slides.length}\n`+notes[cur];
   history.replaceState(null,'','#'+(cur+1));
@@ -478,9 +474,25 @@ page = f"""<!DOCTYPE html>
 <div id="notes"></div>
 <div id="hint">→ / 클릭: 다음 · ← 이전 · F 전체 화면 · N 발표자 메모 · V 영상 멈춤</div>
 <script>const NOTES={json.dumps([n for _, n in slides], ensure_ascii=False)};
-const VIDEOS={json.dumps(VIDEOS)};
 {JS}</script>
 </body></html>
 """
 OUT.write_text(page, encoding="utf-8")
-print(f"saved {OUT} ({len(slides)} slides, {OUT.stat().st_size / 1e6:.1f} MB)")
+(DIR / "사용법.txt").write_text("""그렙 발표 — 팀 Unwrap · 2026-12-01
+
+1. 이 폴더를 통째로 옮긴다(videos, images 폴더가 발표.html 옆에 있어야 영상과 그림이 나온다).
+2. 발표.html을 Chrome이나 Edge로 연다. 인터넷 연결과 글꼴 설치는 필요 없다.
+3. F 키로 전체 화면.
+
+키
+  → / 스페이스 / PageDown / 화면 클릭   다음 장 (발표용 리모컨도 된다)
+  ← / PageUp / 화면 왼쪽 클릭          이전 장
+  F                                     전체 화면 켜기·끄기
+  N                                     발표자 메모 열기·닫기
+  V                                     영상 멈춤·재생
+  Home / End                            처음 / 마지막 장
+
+영상(6장 홍보, 8장 사용법)은 넘기면 바로 재생되고, 다른 장으로 가면 멈춘다.
+""", encoding="utf-8")
+size = sum(f.stat().st_size for f in DIR.rglob("*") if f.is_file())
+print(f"saved {DIR} ({len(slides)} slides, {size / 1e6:.1f} MB)")
