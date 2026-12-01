@@ -102,4 +102,25 @@ class S3ObjectStorageTest {
 		assertTrue(url.query.contains("X-Amz-Signature="))
 		assertTrue(url.query.contains("X-Amz-Expires=900"))
 	}
+
+	@Test
+	fun `응답형식을줬을때_서명GET주소를만들면_response_content_type이서명에들어가는지`() {
+		// given
+		val storage = S3ObjectStorage(
+			endpoint = "https://project.supabase.co/storage/v1/s3",
+			region = "",
+			accessKeyId = "test-access-key",
+			secretAccessKey = "test-secret",
+			bucket = "items",
+		)
+
+		// when
+		val typed = storage.presignGet("user-1/upload-1", Duration.ofMinutes(10), "text/plain; charset=utf-8")
+		val plain = storage.presignGet("user-1/upload-1", Duration.ofMinutes(10))
+
+		// then
+		assertTrue(typed.rawQuery.contains("response-content-type=text%2Fplain%3B%20charset%3Dutf-8"))
+		assertTrue(typed.rawQuery.contains("X-Amz-Signature="))
+		assertTrue(!plain.rawQuery.contains("response-content-type"))
+	}
 }

@@ -17,7 +17,7 @@ class StorageWarmupTest {
 			return URI("https://storage.test/$objectPath")
 		}
 
-		override fun presignGet(objectPath: String, expiresIn: Duration): URI = error("쓰지 않음")
+		override fun presignGet(objectPath: String, expiresIn: Duration, responseContentType: String?): URI = error("쓰지 않음")
 
 		override fun put(objectPath: String, bytes: ByteArray, contentType: String) = error("쓰지 않음")
 

@@ -3,6 +3,7 @@ package com.unwrap.grep.features.archive.item.adapters.http
 import com.unwrap.grep.features.archive.testing.ArchiveApiTestSupport
 import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.hamcrest.Matchers.startsWith
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.get
@@ -130,6 +131,38 @@ class ItemDetailApiTest : ArchiveApiTestSupport() {
 			jsonPath("$.originalUrl") { value(startsWith("https://storage.test/items/")) }
 			jsonPath("$.originalUrl") { value(containsString("expires=600")) }
 			jsonPath("$.previewUrl") { value(containsString("expires=600")) }
+		}
+	}
+
+	@Test
+	fun `한글txt나md파일일때_열면_원본서명URL이utf8글자형식으로응답하게하는지`() {
+		// given: 브라우저가 문자셋 없이 올려 저장소에 text/plain만 남은 파일(#359)
+		val token = newUser()
+		listOf("메모.txt", "노트.md").forEach { name ->
+			val uploadId = upload(token, name, "그렙 한글 테스트 $name".toByteArray())
+			saveItem(token, """{"kind":"file","uploadId":"$uploadId"}""").andExpect { status { isCreated() } }
+		}
+
+		// when / then
+		(1L..2L).forEach { number ->
+			detail(token, number).andExpect {
+				status { isOk() }
+				jsonPath("$.originalUrl") { value(containsString("type=text/plain;%20charset=utf-8")) }
+			}
+		}
+	}
+
+	@Test
+	fun `이미지파일일때_열면_원본서명URL이저장된형식을그대로쓰는지`() {
+		// given
+		val token = newUser()
+		val uploadId = upload(token, "poster.png", PNG)
+		saveItem(token, """{"kind":"file","uploadId":"$uploadId"}""").andExpect { status { isCreated() } }
+
+		// when / then
+		detail(token, 1).andExpect {
+			status { isOk() }
+			jsonPath("$.originalUrl") { value(not(containsString("type="))) }
 		}
 	}
 

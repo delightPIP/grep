@@ -64,10 +64,14 @@ class S3ObjectStorage(
 		return presigner.presignPutObject(request).url().toURI()
 	}
 
-	override fun presignGet(objectPath: String, expiresIn: Duration): URI {
+	override fun presignGet(objectPath: String, expiresIn: Duration, responseContentType: String?): URI {
 		val request = GetObjectPresignRequest.builder()
 			.signatureDuration(expiresIn)
-			.getObjectRequest { it.bucket(bucket).key(objectPath) }
+			.getObjectRequest { get ->
+				get.bucket(bucket).key(objectPath)
+				// Supabase S3도 `response-content-type`을 따른다(#359에서 실제 저장소로 확인).
+				responseContentType?.let { get.responseContentType(it) }
+			}
 			.build()
 		return presigner.presignGetObject(request).url().toURI()
 	}

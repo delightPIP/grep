@@ -53,7 +53,7 @@ class ItemDetailService(
 		val source = details.findActiveDetail(userId, number)
 			?: throw ApiProblem(ApiErrorCode.NOT_FOUND, numbers = listOf(number))
 		items.raiseProcessingPriority(userId, listOf(number))
-		val original = source.objectPath?.let { storage.presignGet(it, SIGNED_URL_LIFETIME) }
+		val original = source.objectPath?.let { storage.presignGet(it, SIGNED_URL_LIFETIME, originalViewType(source.fileFormat)) }
 		return ItemDetail(
 			item = source.item,
 			url = source.url?.let { LinkNormalizer.withoutTracking(it) },
@@ -67,4 +67,14 @@ class ItemDetailService(
 			previewUrl = original?.takeIf { source.fileFormat in IMAGE_FORMATS },
 		)
 	}
+}
+
+/**
+ * `원본 열기`에서 브라우저가 쓸 응답 형식. 웹은 글자 파일을 문자셋 없이 `text/plain`으로 올려서
+ * 브라우저가 한글을 UTF-8이 아닌 인코딩으로 읽는다(#359). 서버는 UTF-8 글자 파일만 받으므로(COM-004 규칙 2) utf-8로 고정한다.
+ * md도 `text/markdown`이면 브라우저가 내려받기만 할 수 있어 `text/plain`으로 보인다. 나머지는 저장된 형식을 그대로 쓴다.
+ */
+internal fun originalViewType(format: FileFormat?): String? = when (format) {
+	FileFormat.TXT, FileFormat.MD -> "text/plain; charset=utf-8"
+	else -> null
 }
