@@ -2,7 +2,7 @@
 
 출력: 같은 폴더의 grep-presentation-2026-12-01/ (발표.html, videos/영상 두 개, images/그림, 사용법.txt)
       인터넷·글꼴 설치 없이 발표.html을 Chrome·Edge로 연다
-재료: docs/planning/promo-video/*.mp4, Scripts/make-slack-emoji.py(두더지), 같은 폴더 PPTX 안의 화면 캡처
+재료: docs/planning/promo-video/*.mp4(add_video_sfx.py로 효과음을 입힌다), Scripts/make-slack-emoji.py(두더지), 같은 폴더 PPTX 안의 화면 캡처
 내용은 update_deck_mole.py로 고친 PPTX 16장과 같다.
 실행: python docs/planning/presentation-deck/build_html_deck.py  (Pillow 필요)
 """
@@ -39,8 +39,8 @@ with zipfile.ZipFile(HERE / "grep-presentation-2026-12-01.pptx") as z:
                      ("image-6-1.png", "promo-poster.png")]:
         (DIR / "images" / dst).write_bytes(z.read(f"ppt/media/{src}"))
 shot, poster_howto, poster_promo = "images/web-screen.png", "images/howto-poster.png", "images/promo-poster.png"
-for name in ("grep-promo.mp4", "grep-howto.mp4"):
-    shutil.copy(ROOT / "docs/planning/promo-video" / name, DIR / "videos" / name)
+# 원본 영상에 효과음을 입혀 videos/에 바로 쓴다
+subprocess.run([sys.executable, str(HERE / "add_video_sfx.py"), str(DIR / "videos")], check=True)
 
 
 def m(name, cls="", style=""):
@@ -170,7 +170,7 @@ add(f'''
 [다음 장: 홍보 영상]""")
 
 # 6 홍보 영상
-add(f'<video src="videos/grep-promo.mp4" poster="{poster_promo}" playsinline muted preload="auto"></video>',
+add(f'<video src="videos/grep-promo.mp4" poster="{poster_promo}" playsinline preload="auto"></video>',
     """[홍보 영상 ── 2:47~4:24, 영상 1:35]
 넘기면 바로 재생된다. 자막이 있으니 말은 얹지 않아도 된다. 끝나면 마지막 장면에서 멈추니 바로 다음 장으로.""",
     cls="video", kind="video")
@@ -194,7 +194,7 @@ add(f'''
 사용법 영상으로 보여 드리겠습니다.""")
 
 # 8 사용법 영상
-add(f'<video src="videos/grep-howto.mp4" poster="{poster_howto}" playsinline muted preload="auto"></video>',
+add(f'<video src="videos/grep-howto.mp4" poster="{poster_howto}" playsinline preload="auto"></video>',
     """[사용법 영상 ── 4:54~5:44, 영상 0:48]
 넘기면 바로 재생된다. 영상 아래 설명 줄이 있으니 말은 얹지 않아도 된다. 끝나면 바로 다음 장으로.""",
     cls="video", kind="video")
@@ -446,7 +446,7 @@ function show(n){
   const old=slides[cur].querySelector('video'); if(old){old.pause(); old.currentTime=0;}
   cur=n; const s=slides[cur]; s.classList.add('on');
   s.querySelectorAll('img[src$=".gif"]').forEach(g=>{const src=g.src; g.src=''; g.src=src;});
-  const v=s.querySelector('video'); if(v){v.currentTime=0; v.play().catch(()=>{});}
+  const v=s.querySelector('video'); if(v){v.currentTime=0; v.muted=false; v.play().catch(()=>{v.muted=true; v.play().catch(()=>{});});}
   document.getElementById('notes').textContent=`${cur+1} / ${slides.length}\n`+notes[cur];
   history.replaceState(null,'','#'+(cur+1));
 }
@@ -495,6 +495,8 @@ OUT.write_text(page, encoding="utf-8")
   Home / End                            처음 / 마지막 장
 
 영상(6장 홍보, 8장 사용법)은 넘기면 바로 재생되고, 다른 장으로 가면 멈춘다.
+영상에는 효과음이 있다. 발표 전에 PC 소리가 스피커로 나가는지 확인한다.
+파일을 연 뒤 키나 클릭을 한 번도 하지 않고 영상 장을 띄우면 브라우저가 소리를 막아 소리 없이 재생된다.
 """, encoding="utf-8")
 size = sum(f.stat().st_size for f in DIR.rglob("*") if f.is_file())
 print(f"saved {DIR} ({len(slides)} slides, {size / 1e6:.1f} MB)")
