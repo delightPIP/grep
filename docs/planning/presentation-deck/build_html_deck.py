@@ -242,7 +242,7 @@ add(f'''
 add(f'''
 <p class="prompt" style="margin-top:100px;color:#0B3D24"><span>그렙 ~ $ </span>넘기기</p>
 <h1 class="end">AI가 무엇을 읽을지,<br>내가 고른다.</h1>
-<p class="endline">써 보기 <b class="mono">grep-l7kv.onrender.com</b></p>
+<p class="endline url">써 보기 <b class="mono">grep-l7kv.onrender.com</b></p>
 <p class="endline">출시한다면 먼저 볼 것: 한 주에 넘기기를 한 날이 하루 이상인 사용자 수</p>
 {m("grep-hooray.gif", style="position:absolute;left:650px;top:150px;width:240px")}
 <div class="foot"><span></span><span class="mono" style="color:#0B3D24">11 / 11</span></div>
@@ -407,6 +407,7 @@ h2{font-weight:700;line-height:1.3;margin-bottom:22px;letter-spacing:-.01em}
 .coreline{margin-top:14px;width:740px;background:#1C2027;border:1px solid #2E343D;border-radius:6px;padding:7px 16px;font-size:13px}
 .end{font-size:48px;font-weight:800;line-height:1.3;margin:8px 0 18px;color:#0B0D10}
 .endline{font-size:14px;margin-top:6px;color:#0B0D10}
+.endline.url{font-size:20px;margin:0 0 10px}.endline.url b{font-size:30px;margin-left:6px}
 .qa{display:grid;grid-template-columns:590px 1fr;gap:36px}
 .q{display:flex;align-items:center;gap:14px;height:66px;margin-bottom:12px;background:#1C2027;border:1px solid #2E343D;
   border-radius:10px;padding:0 18px;font-size:16px;font-weight:700}.q .chip{width:48px;text-align:center}
