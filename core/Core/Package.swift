@@ -8,6 +8,8 @@ import PackageDescription
 //   GrepCoreTesting  계약의 가짜 구현과 테스트 도구(Testing/)
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
+/// 셸 기능 표시(`ShellProvided`)와 오류 규칙(`ShellCallError`). 포트를 채널로 부르는 플랫폼(웹·Android)이 쓴다(ADR-0024).
+let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "carti-RIBs-Swift")
 
 let package = Package(
     name: "GrepCore",
@@ -19,7 +21,7 @@ let package = Package(
     targets: [
         .target(name: "GrepDomain", path: "Domain/Sources"),
         .testTarget(name: "GrepDomainTests", dependencies: ["GrepDomain"], path: "Domain/Tests"),
-        .target(name: "GrepCore", dependencies: [ribs, "GrepDomain"], path: "Ports/Sources"),
+        .target(name: "GrepCore", dependencies: [ribs, ribsChannel, "GrepDomain"], path: "Ports/Sources"),
         .testTarget(name: "GrepCoreTests", dependencies: ["GrepCore"], path: "Tests"),
         .target(name: "GrepData", dependencies: ["GrepCore"], path: "Data/Sources"),
         .target(name: "GrepCoreTesting", dependencies: [ribs, "GrepCore"], path: "Testing"),

@@ -28,7 +28,7 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 restoreInput(typed)
@@ -74,7 +74,7 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 restoreInput(typed)

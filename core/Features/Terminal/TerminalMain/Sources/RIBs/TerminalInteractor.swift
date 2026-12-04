@@ -82,6 +82,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     var isHistoryLoaded = false
     /// 마지막으로 남긴 줄과 그 JSON.
     var encodedLines: (lines: [TerminalViewState.Line], json: String)?
+    /// 마지막으로 보낸 기록 쓰기(남기기·지우기). 다음 쓰기는 이것이 끝난 뒤에 보낸다.
+    var historyWrite: Task<Void, Never>?
     private var isPolling = false
     private var isCheckingHealth = false
     /// 폴링에서 없는 번호(휴지통·삭제)로 온 자료. 더 묻지 않는다.
@@ -158,7 +160,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 expire(restoring: typed)
@@ -326,7 +328,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         startTask { [weak self] in
             guard let self else { return }
             defer { if loadingPage == page { loadingPage = nil } }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 expire()
@@ -465,7 +467,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
 
     /// 계속 폴링해도 되면 true. 만료·취소·인증 거절이면 false.
     private func refreshStatuses(of numbers: [Int]) async -> Bool {
-        let token = await authService.accessToken()
+        let token = try? await authService.accessToken()
         guard !Task.isCancelled else { return false }
         guard let token else {
             expire()

@@ -23,14 +23,14 @@ extension TerminalSaveCommands {
             do {
                 html = try await files.readText(file.id)
             } catch {
-                dropped.forEach { files.release($0.id) }
+                dropped.forEach { files.releaseLater($0.id) }
                 showImportFailure(.serverError)
                 return
             }
             // 글을 읽었으면 파일은 더 쓰지 않는다. 진행을 묻는 동안 잡고 있지 않는다.
-            dropped.forEach { files.release($0.id) }
+            dropped.forEach { files.releaseLater($0.id) }
             guard !Task.isCancelled else { return }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 expire()
@@ -122,7 +122,7 @@ extension TerminalSaveCommands {
     public func forgetSuggestedImport() {
         guard let file = suggestedImport else { return }
         suggestedImport = nil
-        files.release(file.id)
+        files.releaseLater(file.id)
     }
 
     private func showImportFailure(_ reason: CommandFailure) {

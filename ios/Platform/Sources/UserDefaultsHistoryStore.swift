@@ -20,19 +20,19 @@ public final class UserDefaultsHistoryStore: HistoryStore {
         self.key = key
     }
 
-    public func load() -> HistoryRecord? {
+    public func load() async throws(HistoryStoreError) -> HistoryRecord? {
         guard let data = defaults.data(forKey: key) else { return nil }
         guard let stored = try? JSONDecoder().decode(StoredRecord.self, from: data) else { return nil }
         return HistoryRecord(subject: stored.subject, payload: stored.payload)
     }
 
-    public func save(_ record: HistoryRecord) {
+    public func save(_ record: HistoryRecord) async throws(HistoryStoreError) {
         let stored = StoredRecord(subject: record.subject, payload: record.payload)
         guard let data = try? JSONEncoder().encode(stored) else { return }
         defaults.set(data, forKey: key)
     }
 
-    public func clear() {
+    public func clear() async throws(HistoryStoreError) {
         defaults.removeObject(forKey: key)
     }
 }

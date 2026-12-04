@@ -70,10 +70,16 @@ extension TerminalHandoffCommands {
     ) async {
         switch outcome {
         case .composed(let result):
-            let copied = await clipboard.copy(result.text)
+            let isCopied: Bool
+            do throws(ClipboardError) {
+                try await clipboard.copy(result.text)
+                isCopied = true
+            } catch {
+                isCopied = false
+            }
             guard !Task.isCancelled else { return }
-            switch copied {
-            case .copied:
+            switch isCopied {
+            case true:
                 let next = clearsSelection ? viewState.with(selection: []) : viewState
                 update(next.appending(lines: [.handedOff(result: result)]))
                 let copiedNumbers = result.items.map(\.number)
@@ -88,7 +94,7 @@ extension TerminalHandoffCommands {
                     )
                 }
             // 넘길 글을 펼쳐 직접 복사하게 한다(COM-008 규칙 6).
-            case .denied:
+            case false:
                 update(viewState.appending(lines: [.handoffFailed(reason: .clipboardDenied, preview: result.text)]))
             }
         case .notFound(let missing):

@@ -1,13 +1,10 @@
-// 계약(#31 0단계). core/Core/Sources/AuthService.swift를 JS 쪽에서 구현할 모양이다.
-// C 갈래가 supabase-js로 구현하고(ADR-BCK-006 결정 2·7: 로그인에만 쓰고 이 모듈 하나에 모은다),
-// B 갈래가 BridgeJS로 Swift AuthService에 잇는다.
+// 로그인 모듈의 JS 계약. supabase-js로 구현하고(ADR-BCK-006 결정 2·7: 로그인에만 쓰고 이 모듈 하나에 모은다),
+// 코어 `AuthService`(core/Core/Ports/Sources/AuthService.swift)에는 `auth-shell.ts`가 앱 채널 처리로 잇는다(ADR-0024).
+// 두더지 링크 확인(`features/desktop-mole/link-lookup.ts`)도 이 계약으로 토큰을 받는다.
 
-import type { AuthProvider, SignInFailureReason } from "../support/view-state";
+import type { AuthProvider, SignInResult } from "../support/view-state";
 
-export type SignInResult =
-  | { kind: "success" }
-  | { kind: "cancelled" }
-  | { kind: "failed"; reason: SignInFailureReason };
+export type { SignInResult };
 
 export interface AuthService {
   /** 외부 로그인 창을 열고 끝날 때까지 기다린다. */

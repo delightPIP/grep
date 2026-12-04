@@ -6,7 +6,7 @@ import GrepCore
 public final class UnconfiguredAuthService: AuthService {
     public init() {}
 
-    public func signIn(_ provider: AuthProvider) async -> SignInResult { .failed(.denied) }
-    public func signOut() async {}
-    public func accessToken() async -> String? { nil }
+    public func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult { .failed(reason: .denied) }
+    public func signOut() async throws(AuthServiceError) {}
+    public func accessToken() async throws(AuthServiceError) -> String? { nil }
 }

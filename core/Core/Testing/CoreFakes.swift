@@ -35,7 +35,7 @@ public final class FakeAuthService: AuthService {
         self.token = token
     }
 
-    public func signIn(_ provider: AuthProvider) async -> SignInResult {
+    public func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult {
         signInRequests.append(provider)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { pending = $0 }
@@ -52,12 +52,12 @@ public final class FakeAuthService: AuthService {
         continuation.resume(returning: result)
     }
 
-    public func signOut() async {
+    public func signOut() async throws(AuthServiceError) {
         signOutCount += 1
         token = nil
     }
 
-    public func accessToken() async -> String? { token }
+    public func accessToken() async throws(AuthServiceError) -> String? { token }
 }
 
 /// 응답 시점과 내용을 테스트가 정하는 전송 계층. 기다리는 요청이 여럿이면 먼저 온 요청부터 응답한다.
@@ -117,13 +117,14 @@ public typealias StubRouter<View> = ViewableRouter<Interactor, View>
 @MainActor
 public final class FakeClipboard: ClipboardPort {
     public private(set) var copied: [String] = []
-    public var result: ClipboardResult = .copied
+    /// 있으면 이 오류로 넣지 못한다.
+    public var failure: ClipboardError?
 
     public init() {}
 
-    public func copy(_ text: String) async -> ClipboardResult {
+    public func copy(_ text: String) async throws(ClipboardError) {
         copied.append(text)
-        return result
+        if let failure { throw failure }
     }
 }
 
@@ -148,7 +149,7 @@ public final class FakeFilePort: FilePort {
         if let failure { throw failure }
     }
 
-    public func release(_ fileID: String) { released.append(fileID) }
+    public func release(_ fileID: String) async throws(FileUploadError) { released.append(fileID) }
 }
 
 /// 메모리에만 남기는 기록 저장소.
@@ -160,11 +161,11 @@ public final class FakeHistoryStore: HistoryStore {
         self.record = record
     }
 
-    public func load() -> HistoryRecord? { record }
+    public func load() async throws(HistoryStoreError) -> HistoryRecord? { record }
 
-    public func save(_ record: HistoryRecord) { self.record = record }
+    public func save(_ record: HistoryRecord) async throws(HistoryStoreError) { self.record = record }
 
-    public func clear() { record = nil }
+    public func clear() async throws(HistoryStoreError) { record = nil }
 }
 
 /// 테스트가 시간을 앞당기는 `Sleeper`. `advance(by:)`로 지난 만큼만 깨운다.

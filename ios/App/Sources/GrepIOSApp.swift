@@ -202,7 +202,7 @@ final class AppLauncher {
         let transfer = BackgroundShareTransfer(baseURL: baseURL, bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true))
         let saver = CoreShareSaver(
             transport: transfer,
-            accessToken: { await authService.accessToken() },
+            accessToken: { try? await authService.accessToken() },
             fileDirectory: queue.directory,
             uploader: transfer
         )

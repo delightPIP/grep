@@ -76,7 +76,7 @@ public final class HTTPTrashClient: TrashClient {
     }
 
     public func loadPage(limit: Int, cursor: String?) async -> TrashPageOutcome {
-        guard let token = await authService.accessToken() else { return .sessionExpired }
+        guard let token = try? await authService.accessToken() else { return .sessionExpired }
         switch await TrashAPI.list(limit: limit, cursor: cursor, transport: httpTransport, accessToken: token) {
         case .page(let total, let items, let nextCursor):
             let entries = items.map { TrashListEntry(item: $0.item, daysLeft: $0.daysLeft) }
@@ -88,7 +88,7 @@ public final class HTTPTrashClient: TrashClient {
     }
 
     public func restore(numbers: [Int]) async -> TrashRestoreOutcome {
-        guard let token = await authService.accessToken() else { return .sessionExpired }
+        guard let token = try? await authService.accessToken() else { return .sessionExpired }
         switch await TrashAPI.restore(numbers: numbers, transport: httpTransport, accessToken: token) {
         case .moved(let items): return .restored(numbers: items.map(\.number))
         case .notFound(let missing): return .notFound(numbers: missing)
@@ -99,7 +99,7 @@ public final class HTTPTrashClient: TrashClient {
     }
 
     public func empty() async -> TrashEmptyOutcome {
-        guard let token = await authService.accessToken() else { return .sessionExpired }
+        guard let token = try? await authService.accessToken() else { return .sessionExpired }
         switch await TrashAPI.empty(transport: httpTransport, accessToken: token) {
         case .emptied(let count): return .emptied(count: count)
         case .sessionExpired: return .sessionExpired

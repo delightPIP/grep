@@ -45,7 +45,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
         retryableSave = nil
         startTask { [weak self] in
             guard let self else { return }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 restoreInput(typed)
@@ -99,8 +99,8 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
         startTask { [weak self] in
             guard let self else { return }
             var remaining = dropped[...]
-            defer { remaining.forEach { self.files.release($0.id) } }
-            let token = await authService.accessToken()
+            defer { remaining.forEach { self.files.releaseLater($0.id) } }
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 expire()
@@ -110,7 +110,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 let outcome = await saveFile(file, accessToken: token)
                 // 북마크 파일이면 `가져오기`에 쓰려고 놓지 않는다(#172).
                 let suggestsImport = !Task.isCancelled && Self.suggestsImport(outcome)
-                if !suggestsImport { files.release(file.id) }
+                if !suggestsImport { files.releaseLater(file.id) }
                 guard !Task.isCancelled else { return }
                 switch outcome {
                 case .failed(let reason) where suggestsImport:

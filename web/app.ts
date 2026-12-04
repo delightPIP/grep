@@ -1,13 +1,15 @@
-// 앱 진입점. 피처 뷰를 앱 채널에 등록하고, 로그인 모듈·브라우저 포트·서버 주소를 넘긴다. 조립은 Swift `GrepAppRoot`가 한다.
+// 앱 진입점. 피처 뷰와 브라우저 포트 처리(로그인·HTTP·클립보드·파일·기록)를 앱 채널에 등록한다. 조립은 Swift `GrepAppRoot`가 한다.
 import { terminalView } from "./features/logged-in/adapter";
 import { loggedOutView } from "./features/logged-out/adapter";
 import { broadcastRelayChannel } from "./features/desktop-mole/drop-relay";
 import { broadcastControlChannel, listenQuickEscape } from "./features/desktop-mole/quick-control";
 import { broadcastMoleChannel, MoleBrainHost } from "./features/desktop-mole/mole-brain";
+import { authServiceShell } from "./auth/auth-shell";
 import { createBrowserAuthService } from "./auth/supabase-auth";
 import { startWithChannel } from "./support/app-channel";
 import { browserClipboard } from "./support/browser-clipboard";
 import { BrowserFilePort } from "./support/browser-file-port";
+import { fetchHTTPTransport } from "./support/fetch-transport";
 import { localHistoryStore } from "./support/local-history-store";
 import { applyStoredTheme } from "./support/theme-store";
 
@@ -35,14 +37,14 @@ await startWithChannel(
   },
   (exports, host) => {
     moleBrain = new MoleBrainHost(broadcastMoleChannel(), (event) => exports.moleHandle(event));
-    exports.startGrepApp(
-      host,
-      createBrowserAuthService(),
-      browserClipboard,
-      files,
-      localHistoryStore,
-      // 비어 있으면 같은 출처로 부른다(서버가 웹을 함께 내보낼 때, ADR-0016).
-      import.meta.env.VITE_API_BASE_URL ?? "",
-    );
+    exports.startGrepApp(host);
+  },
+  {
+    AuthService: authServiceShell(createBrowserAuthService()),
+    // 비어 있으면 같은 출처로 부른다(서버가 웹을 함께 내보낼 때, ADR-0016).
+    HTTPTransport: fetchHTTPTransport(import.meta.env.VITE_API_BASE_URL ?? ""),
+    ClipboardPort: browserClipboard,
+    FilePort: files,
+    HistoryStore: localHistoryStore,
   },
 );

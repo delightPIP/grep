@@ -54,7 +54,7 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         isSigningOut = true
         startTask { [weak self] in
             guard let self else { return }
-            await authService.signOut()
+            try? await authService.signOut()
             guard !Task.isCancelled else { return }
             listener?.didSignOut()
         }
@@ -66,11 +66,11 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         startTask { [weak self] in
             guard let self else { return }
             // 토큰이 있으면 AI 도구 연결부터 끊는다. 끊지 못해도 이 기기는 로그아웃한다(ACC-002 규칙 4·5).
-            if let token = await authService.accessToken() {
+            if let token = try? await authService.accessToken() {
                 await ConnectionNoticesAPI.revokeAll(transport: httpTransport, accessToken: token)
             }
             guard !Task.isCancelled else { return }
-            await authService.signOutEverywhere()
+            try? await authService.signOutEverywhere()
             guard !Task.isCancelled else { return }
             listener?.didSignOutEverywhere()
         }
@@ -108,7 +108,7 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
     private func loadMe() {
         startTask { [weak self] in
             guard let self else { return }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             // 비활성화로 취소됐으면 뷰가 이미 떨어졌다. 늦게 온 답을 그리지 않는다.
             guard !Task.isCancelled else { return }
             guard let token else {

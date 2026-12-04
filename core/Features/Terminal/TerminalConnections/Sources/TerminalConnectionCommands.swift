@@ -101,7 +101,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
         let confirmIndex = viewState.lines.count - 1
         startTask { [weak self] in
             guard let self else { return }
-            guard let token = await authService.accessToken(), !Task.isCancelled else { return }
+            guard let token = try? await authService.accessToken(), !Task.isCancelled else { return }
             let outcome = await ConnectionsAPI.list(transport: httpTransport, accessToken: token)
             guard !Task.isCancelled, case .success(let list) = outcome,
                   viewState.lines.indices.contains(confirmIndex),

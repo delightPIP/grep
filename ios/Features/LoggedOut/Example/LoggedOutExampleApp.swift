@@ -89,11 +89,11 @@ final class LoggedOutExampleHarness: LoggedOutListener, LoggedOutDependency {
         case .cancelled:
             notice = nil; nextResult = .cancelled
         case .disconnected:
-            notice = nil; nextResult = .failed(.disconnected)
+            notice = nil; nextResult = .failed(reason: .disconnected)
         case .timedOut:
-            notice = nil; nextResult = .failed(.timedOut)
+            notice = nil; nextResult = .failed(reason: .timedOut)
         case .denied:
-            notice = nil; nextResult = .failed(.denied)
+            notice = nil; nextResult = .failed(reason: .denied)
         }
 
         exampleAuth.nextResult = nextResult
@@ -124,7 +124,7 @@ private final class ExampleAuthService: AuthService {
     var nextResult: SignInResult = .success
     private var token: String?
 
-    func signIn(_ provider: AuthProvider) async -> SignInResult {
+    func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult {
         try? await Task.sleep(for: .milliseconds(400))
         if nextResult == .success {
             token = fakeAccessToken(subject: "example-\(provider.rawValue)")
@@ -132,11 +132,11 @@ private final class ExampleAuthService: AuthService {
         return nextResult
     }
 
-    func signOut() async {
+    func signOut() async throws(AuthServiceError) {
         token = nil
     }
 
-    func accessToken() async -> String? {
+    func accessToken() async throws(AuthServiceError) -> String? {
         token
     }
 }

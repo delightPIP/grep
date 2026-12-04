@@ -49,7 +49,7 @@ public final class ArchiveRepositoryImpl: ArchiveRepository {
     private func withToken<Value>(
         _ request: @MainActor (_ accessToken: String) async -> FetchOutcome<Value>
     ) async -> FetchOutcome<Value> {
-        guard let token = await authService.accessToken() else { return .sessionExpired }
+        guard let token = try? await authService.accessToken() else { return .sessionExpired }
         return await request(token)
     }
 }

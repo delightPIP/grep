@@ -14,7 +14,7 @@ extension TerminalSaveCommands {
         startTask { [weak self] in
             guard let self else { return }
             defer { isSavingSamples = false }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 expire()

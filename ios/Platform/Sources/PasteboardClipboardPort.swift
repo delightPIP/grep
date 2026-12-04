@@ -8,28 +8,29 @@ import AppKit
 /// `UIPasteboard`(맥은 `NSPasteboard`)로 구현한 클립보드 포트(COM-008).
 @MainActor
 public final class PasteboardClipboardPort: ClipboardPort {
-    private let write: @MainActor (String) -> ClipboardResult
+    /// 넣었으면 true.
+    private let write: @MainActor (String) -> Bool
 
     public init() {
         self.write = { text in
             #if canImport(UIKit)
             UIPasteboard.general.string = text
-            return .copied
+            return true
             #elseif canImport(AppKit)
             NSPasteboard.general.clearContents()
-            return NSPasteboard.general.setString(text, forType: .string) ? .copied : .denied
+            return NSPasteboard.general.setString(text, forType: .string)
             #else
-            return .denied
+            return false
             #endif
         }
     }
 
     /// 테스트용 주입 생성자.
-    public init(write: @escaping @MainActor (String) -> ClipboardResult) {
+    public init(write: @escaping @MainActor (String) -> Bool) {
         self.write = write
     }
 
-    public func copy(_ text: String) async -> ClipboardResult {
-        write(text)
+    public func copy(_ text: String) async throws(ClipboardError) {
+        guard write(text) else { throw .denied }
     }
 }

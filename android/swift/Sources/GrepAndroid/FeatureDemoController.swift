@@ -108,11 +108,11 @@ public final class FeatureDemoController: RibController {
         case .initial, .expired, .signedOut:
             .success
         case .failDisconnected:
-            .failed(.disconnected)
+            .failed(reason: .disconnected)
         case .failTimedOut:
-            .failed(.timedOut)
+            .failed(reason: .timedOut)
         case .failDenied:
-            .failed(.denied)
+            .failed(reason: .denied)
         case .cancelled:
             .cancelled
         }

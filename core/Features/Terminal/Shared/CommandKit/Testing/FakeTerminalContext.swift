@@ -37,7 +37,7 @@ public final class FakeTerminalContext: TerminalContext {
     public func run(typed: String, _ request: @escaping @MainActor (_ accessToken: String) async -> Void) {
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         Task { @MainActor in
-            guard let token = await self.auth.accessToken() else {
+            guard let token = try? await self.auth.accessToken() else {
                 self.expire(restoring: typed)
                 return
             }

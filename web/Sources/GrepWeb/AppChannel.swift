@@ -1,3 +1,5 @@
+import GrepAppRoot
+import GrepCore
 import JavaScriptKit
 import RIBsChannel
 
@@ -22,6 +24,21 @@ enum AppChannel {
         let channel = Channel(host: BridgedChannelHost(bridge: bridge))
         self.channel = channel
         return channel
+    }
+
+    /// 플랫폼 포트를 채널 프록시로 만든다. 셸(JS)이 생성 인터페이스로 처리한다(ADR-0024).
+    static func platform(on channel: Channel, deviceTime: DeviceTime) -> PlatformServices {
+        let call: @MainActor (String, String, JSONValue) async -> ShellCallResult = { port, method, args in
+            await channel.call(port: port, method: method, args: args)
+        }
+        return PlatformServices(
+            authService: AuthServiceChannelProxy(call: call),
+            httpTransport: HTTPTransportChannelProxy(call: call),
+            clipboard: ClipboardPortChannelProxy(call: call),
+            files: FilePortChannelProxy(call: call),
+            historyStore: HistoryStoreChannelProxy(call: call),
+            deviceTime: deviceTime
+        )
     }
 
     static func receive(_ message: String) {

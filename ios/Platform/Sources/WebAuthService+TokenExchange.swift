@@ -20,10 +20,10 @@ extension WebAuthService {
             url: configuration.supabaseURL.appending(path: "auth/v1/token"),
             resolvingAgainstBaseURL: false
         ) else {
-            return .failed(.denied)
+            return .failed(reason: .denied)
         }
         components.queryItems = [URLQueryItem(name: "grant_type", value: "pkce")]
-        guard let url = components.url else { return .failed(.denied) }
+        guard let url = components.url else { return .failed(reason: .denied) }
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -36,7 +36,7 @@ extension WebAuthService {
         do {
             let (data, response) = try await urlSession.data(for: request)
             guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                return .failed(.denied)
+                return .failed(reason: .denied)
             }
             let decoded = try JSONDecoder().decode(TokenResponse.self, from: data)
             let expiresIn = decoded.expiresIn ?? 3600
@@ -48,9 +48,9 @@ extension WebAuthService {
             sessionStore.save(session)
             return .success
         } catch let urlError as URLError {
-            return .failed(Self.failureReason(for: urlError))
+            return .failed(reason: Self.failureReason(for: urlError))
         } catch {
-            return .failed(.denied)
+            return .failed(reason: .denied)
         }
     }
 

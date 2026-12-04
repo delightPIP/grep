@@ -41,7 +41,7 @@ describe("브라우저 파일 포트", () => {
     const result = await port.upload(held.id, UPLOAD_URL);
 
     // then
-    expect(result).toEqual({ kind: "uploaded" });
+    expect(result).toEqual({ kind: "success" });
     expect(fetchMock).toHaveBeenCalledWith(UPLOAD_URL, expect.objectContaining({ method: "PUT", body: file }));
   });
 
@@ -55,7 +55,7 @@ describe("브라우저 파일 포트", () => {
     const result = await port.upload(held.id, UPLOAD_URL);
 
     // then
-    expect(result).toEqual({ kind: "failed", error: "rejected" });
+    expect(result).toEqual({ kind: "failure", error: { kind: "rejected" } });
   });
 
   it("서버에닿지못할때_올리면_unreachable로끝나는지", async () => {
@@ -70,7 +70,7 @@ describe("브라우저 파일 포트", () => {
     const result = await port.upload(held.id, UPLOAD_URL);
 
     // then
-    expect(result).toEqual({ kind: "failed", error: "unreachable" });
+    expect(result).toEqual({ kind: "failure", error: { kind: "unreachable" } });
   });
 
   it("시간제한을넘겼을때_올리면_timedOut으로끝나는지", async () => {
@@ -85,7 +85,7 @@ describe("브라우저 파일 포트", () => {
     const result = await port.upload(held.id, UPLOAD_URL);
 
     // then
-    expect(result).toEqual({ kind: "failed", error: "timedOut" });
+    expect(result).toEqual({ kind: "failure", error: { kind: "timedOut" } });
   });
 
   it("쥔적없는이름표일때_올리면_요청없이missingFile로끝나는지", async () => {
@@ -97,7 +97,7 @@ describe("브라우저 파일 포트", () => {
     const result = await port.upload("없는-이름표", UPLOAD_URL);
 
     // then
-    expect(result).toEqual({ kind: "failed", error: "missingFile" });
+    expect(result).toEqual({ kind: "failure", error: { kind: "missingFile" } });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -106,13 +106,13 @@ describe("브라우저 파일 포트", () => {
     stubFetch(async () => new Response(null, { status: 200 }));
     const port = new BrowserFilePort();
     const [held] = port.hold([pdf()]);
-    port.release(held.id);
+    await port.release(held.id);
 
     // when
     const result = await port.upload(held.id, UPLOAD_URL);
 
     // then
-    expect(result).toEqual({ kind: "failed", error: "missingFile" });
+    expect(result).toEqual({ kind: "failure", error: { kind: "missingFile" } });
   });
 
   it("쥔HTML파일이있을때_글로읽으면_파일내용을돌려주는지", async () => {
@@ -124,19 +124,19 @@ describe("브라우저 파일 포트", () => {
     const result = await port.readText(held.id);
 
     // then
-    expect(result).toEqual({ kind: "read", text: "<DL></DL>" });
+    expect(result).toEqual({ kind: "success", value: "<DL></DL>" });
   });
 
   it("놓은파일일때_글로읽으면_파일없음으로답하는지", async () => {
     // given
     const port = new BrowserFilePort();
     const [held] = port.hold([pdf()]);
-    port.release(held.id);
+    await port.release(held.id);
 
     // when
     const result = await port.readText(held.id);
 
     // then
-    expect(result).toEqual({ kind: "failed", error: "missingFile" });
+    expect(result).toEqual({ kind: "failure", error: { kind: "missingFile" } });
   });
 });

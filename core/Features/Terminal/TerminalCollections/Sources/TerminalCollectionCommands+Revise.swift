@@ -60,7 +60,7 @@ extension TerminalCollectionCommands {
         update(viewState.with(revising: nil))
         startTask { [weak self] in
             guard let self else { return }
-            let token = await authService.accessToken()
+            let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 expire(restoring: retry)

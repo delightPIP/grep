@@ -57,7 +57,7 @@ public final class URLSessionFilePort: FilePort {
         guard (200..<300).contains(http.statusCode) else { throw .rejected }
     }
 
-    public func release(_ fileID: String) {
+    public func release(_ fileID: String) async throws(FileUploadError) {
         stagedFiles.removeValue(forKey: fileID)
     }
 }

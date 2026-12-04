@@ -123,7 +123,7 @@ final class LoggedOutTests {
         await tap(.google)
 
         // when
-        auth.respond(.failed(reason))
+        auth.respond(.failed(reason: reason))
         await runCurrent()
 
         // then
@@ -135,7 +135,7 @@ final class LoggedOutTests {
         // given
         attach()
         await tap(.google)
-        auth.respond(.failed(.timedOut))
+        auth.respond(.failed(reason: .timedOut))
         await runCurrent()
 
         // when

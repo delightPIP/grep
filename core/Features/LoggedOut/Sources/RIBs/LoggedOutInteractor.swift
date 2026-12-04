@@ -41,7 +41,8 @@ final class LoggedOutInteractor: PresentableInteractor<any LoggedOutPresentable>
         update(LoggedOutViewState(isSigningIn: true))
         startTask { [weak self] in
             guard let self else { return }
-            let result = await authService.signIn(provider)
+            // 로그인 모듈을 부르지 못하면 연결이 끊긴 것으로 알린다.
+            let result = (try? await authService.signIn(provider)) ?? .failed(reason: .disconnected)
             // 비활성화로 취소됐다. 뷰는 이미 떨어졌다.
             guard !Task.isCancelled else { return }
             switch result {

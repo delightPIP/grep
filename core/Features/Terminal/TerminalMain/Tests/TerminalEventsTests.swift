@@ -28,7 +28,7 @@ struct TerminalEventsTests {
     @Test func 클립보드복사가거부됐을때_넘기기를하면_이벤트를보내지않는지() async {
         // given
         let fixture = TerminalFixture()
-        fixture.fakeClipboard.result = .denied
+        fixture.fakeClipboard.failure = .denied
         await fixture.attach(itemCount: 5)
         await fixture.pick([30])
 

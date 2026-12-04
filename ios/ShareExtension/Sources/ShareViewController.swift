@@ -70,7 +70,7 @@ final class ShareViewController: UIViewController {
     private static func accessToken() async -> String? {
         let store = KeychainSessionStore()
         if let configuration = WebAuthService.Configuration(infoDictionary: Bundle.main.infoDictionary ?? [:]) {
-            return await WebAuthService(configuration: configuration, sessionStore: store).accessToken()
+            return try? await WebAuthService(configuration: configuration, sessionStore: store).accessToken()
         }
         return store.load().flatMap { $0.expiresAt > Date() ? $0.accessToken : nil }
     }

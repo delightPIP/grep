@@ -5,54 +5,54 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
 
 describe("localStorage 기록 저장소", () => {
-  it("기록을남겼을때_다시읽으면_같은계정과본문을돌려주는지", () => {
+  it("기록을남겼을때_다시읽으면_같은계정과본문을돌려주는지", async () => {
     // given
-    localHistoryStore.save({ subject: "user-a", payload: '{"version":1}' });
+    await localHistoryStore.save({ subject: "user-a", payload: '{"version":1}' });
 
     // when
-    const record = localHistoryStore.load();
+    const result = await localHistoryStore.load();
 
     // then
-    expect(record).toEqual({ subject: "user-a", payload: '{"version":1}' });
+    expect(result).toEqual({ kind: "success", value: { subject: "user-a", payload: '{"version":1}' } });
   });
 
-  it("남긴기록이없을때_읽으면_null인지", () => {
+  it("남긴기록이없을때_읽으면_null인지", async () => {
     // given: 빈 저장소
 
     // when
-    const record = localHistoryStore.load();
+    const result = await localHistoryStore.load();
 
     // then
-    expect(record).toBeNull();
+    expect(result).toEqual({ kind: "success", value: null });
   });
 
-  it("기록을남겼을때_지우면_읽을것이없는지", () => {
+  it("기록을남겼을때_지우면_읽을것이없는지", async () => {
     // given
-    localHistoryStore.save({ subject: "user-a", payload: "{}" });
+    await localHistoryStore.save({ subject: "user-a", payload: "{}" });
 
     // when
-    localHistoryStore.clear();
+    await localHistoryStore.clear();
 
     // then
-    expect(localHistoryStore.load()).toBeNull();
+    expect(await localHistoryStore.load()).toEqual({ kind: "success", value: null });
     expect(localStorage.getItem(HISTORY_KEY)).toBeNull();
   });
 
   it.each(["{broken", '"글"', '{"subject":"user-a"}', '{"subject":1,"payload":"{}"}'])(
     "모양이다른값이들어있을때_읽으면_null인지: %s",
-    (stored) => {
+    async (stored) => {
       // given
       localStorage.setItem(HISTORY_KEY, stored);
 
       // when
-      const record = localHistoryStore.load();
+      const result = await localHistoryStore.load();
 
       // then
-      expect(record).toBeNull();
+      expect(result).toEqual({ kind: "success", value: null });
     },
   );
 
-  it("저장소가꽉찼을때_기록을남기면_던지지않고경고만남기는지", () => {
+  it("저장소가꽉찼을때_기록을남기면_던지지않고경고와unavailable로답하는지", async () => {
     // given
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("full", "QuotaExceededError");
@@ -60,14 +60,14 @@ describe("localStorage 기록 저장소", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     // when
-    const save = () => localHistoryStore.save({ subject: "user-a", payload: "{}" });
+    const result = await localHistoryStore.save({ subject: "user-a", payload: "{}" });
 
     // then
-    expect(save).not.toThrow();
+    expect(result).toEqual({ kind: "failure", error: { kind: "unavailable" } });
     expect(warn).toHaveBeenCalledOnce();
   });
 
-  it("저장소를읽을수없을때_읽으면_던지지않고null인지", () => {
+  it("저장소를읽을수없을때_읽으면_던지지않고null인지", async () => {
     // given
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new DOMException("blocked", "SecurityError");
@@ -75,9 +75,9 @@ describe("localStorage 기록 저장소", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
 
     // when
-    const record = localHistoryStore.load();
+    const result = await localHistoryStore.load();
 
     // then
-    expect(record).toBeNull();
+    expect(result).toEqual({ kind: "success", value: null });
   });
 });

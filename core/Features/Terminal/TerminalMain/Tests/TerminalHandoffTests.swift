@@ -141,7 +141,7 @@ struct TerminalHandoffTests {
         // given
         await fixture.attach()
         await fixture.pick([30, 25])
-        fixture.fakeClipboard.result = .denied
+        fixture.fakeClipboard.failure = .denied
         await fixture.submit("넘기기")
         let result = Fixture.handoff([30, 25])
 

@@ -50,7 +50,7 @@ public final class WebAuthService: AuthService {
         self.now = now
     }
 
-    public func signIn(_ provider: AuthProvider) async -> SignInResult {
+    public func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult {
         // ACC-001 규칙 9: 로그인 창이 열려 있으면 하나 더 띄우지 않고 진행 중인 결과를 기다린다.
         if let existing = inFlightSignIn {
             return await existing.value
@@ -65,13 +65,13 @@ public final class WebAuthService: AuthService {
         return await task.value
     }
 
-    public func signOut() async {
+    public func signOut() async throws(AuthServiceError) {
         sessionStore.clear()
     }
 
     /// ACC-002 규칙 4·5: 서버의 모든 갱신 토큰을 끊고 이 기기는 바로 로그아웃한다(웹 `signOut({ scope: "global" })`과 같음).
     /// 서버에 닿지 못해도 이 기기 세션은 지운다. 다른 기기는 접근 토큰이 만료될 때(최대 1시간) 로그아웃된다.
-    public func signOutEverywhere() async {
+    public func signOutEverywhere() async throws(AuthServiceError) {
         defer { sessionStore.clear() }
         guard let session = sessionStore.load(),
               var components = URLComponents(
@@ -91,7 +91,7 @@ public final class WebAuthService: AuthService {
         _ = try? await urlSession.data(for: request)
     }
 
-    public func accessToken() async -> String? {
+    public func accessToken() async throws(AuthServiceError) -> String? {
         guard let session = sessionStore.load() else { return nil }
         if session.expiresAt > now().addingTimeInterval(Self.refreshLeeway) {
             return session.accessToken
@@ -107,7 +107,7 @@ public final class WebAuthService: AuthService {
         let verifier = AuthPKCE.generateCodeVerifier()
         let challenge = AuthPKCE.codeChallenge(for: verifier)
         guard let authorizeURL = buildAuthorizeURL(provider: provider, challenge: challenge) else {
-            return .failed(.denied)
+            return .failed(reason: .denied)
         }
 
         let callbackURL: URL
@@ -119,9 +119,9 @@ public final class WebAuthService: AuthService {
         } catch let authError as ASWebAuthenticationSessionError where authError.code == .canceledLogin {
             return .cancelled
         } catch let urlError as URLError {
-            return .failed(Self.failureReason(for: urlError))
+            return .failed(reason: Self.failureReason(for: urlError))
         } catch {
-            return .failed(.denied)
+            return .failed(reason: .denied)
         }
 
         let params = Self.parseCallbackParams(from: callbackURL)
@@ -130,10 +130,10 @@ public final class WebAuthService: AuthService {
             return .cancelled
         }
         if params["error"] != nil {
-            return .failed(.denied)
+            return .failed(reason: .denied)
         }
         guard let code = params["code"], !code.isEmpty else {
-            return .failed(.denied)
+            return .failed(reason: .denied)
         }
 
         return await exchangeCodeForSession(code: code, verifier: verifier)

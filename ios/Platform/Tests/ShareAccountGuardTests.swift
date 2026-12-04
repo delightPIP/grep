@@ -35,7 +35,7 @@ struct ShareAccountGuardTests {
         let guarded = ShareAccountGuard(wrapping: auth, queue: queue)
 
         // when
-        await guarded.signOut()
+        try await guarded.signOut()
 
         // then
         #expect(queue.pending().isEmpty)
@@ -48,7 +48,7 @@ struct ShareAccountGuardTests {
         let guarded = ShareAccountGuard(wrapping: AuthStub(token: nil), queue: queue)
 
         // when
-        await guarded.signOutEverywhere()
+        try await guarded.signOutEverywhere()
 
         // then
         #expect(queue.pending().isEmpty)
@@ -63,7 +63,7 @@ struct ShareAccountGuardTests {
         let guarded = ShareAccountGuard(wrapping: AuthStub(token: fakeAccessToken(subject: "user-b")), queue: queue)
 
         // when
-        let result = await guarded.signIn(.google)
+        let result = try await guarded.signIn(.google)
 
         // then
         #expect(result == .success)
@@ -76,7 +76,7 @@ struct ShareAccountGuardTests {
         let guarded = ShareAccountGuard(wrapping: AuthStub(token: fakeAccessToken(subject: "user-b"), signInResult: .cancelled), queue: queue)
 
         // when
-        _ = await guarded.signIn(.google)
+        _ = try await guarded.signIn(.google)
 
         // then
         #expect(queue.pending().count == 1)
@@ -94,7 +94,7 @@ private final class AuthStub: AuthService {
         self.signInResult = signInResult
     }
 
-    func signIn(_ provider: AuthProvider) async -> SignInResult { signInResult }
-    func signOut() async { signOutCount += 1 }
-    func accessToken() async -> String? { token }
+    func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult { signInResult }
+    func signOut() async throws(AuthServiceError) { signOutCount += 1 }
+    func accessToken() async throws(AuthServiceError) -> String? { token }
 }

@@ -257,6 +257,40 @@ export type DroppedFile = {
   size: number;
 };
 
+export type SignInResult =
+  | { kind: "success" }
+  | { kind: "cancelled" }
+  | { kind: "failed"; reason: SignInFailureReason };
+
+export type AuthServiceError = "cancelled" | "unreachable";
+
+export type ClipboardError = "cancelled" | "denied";
+
+export type FileUploadError = "cancelled" | "unreachable" | "timedOut" | "rejected" | "missingFile";
+
+export type HTTPRequestMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+
+export type HTTPRequest = {
+  method: HTTPRequestMethod;
+  path: string;
+  headers: Record<string, string>;
+  body: string | null;
+};
+
+export type HTTPResponse = {
+  status: number;
+  body: number[];
+};
+
+export type HTTPTransportError = "cancelled" | "unreachable" | "timedOut";
+
+export type HistoryRecord = {
+  subject: string;
+  payload: string;
+};
+
+export type HistoryStoreError = "cancelled" | "unavailable";
+
 export type ArchiveViewState = {
   archive: ArchiveState | null;
 };
@@ -310,11 +344,117 @@ export type ShellResult<T, E> =
   | { kind: "failure"; error: E }
   | { kind: "transport"; message: string };
 
+export type AuthServiceErrorFailure =
+  | { kind: "cancelled" }
+  | { kind: "unreachable" };
+
+export type ClipboardErrorFailure =
+  | { kind: "cancelled" }
+  | { kind: "denied" };
+
+export type FileUploadErrorFailure =
+  | { kind: "cancelled" }
+  | { kind: "unreachable" }
+  | { kind: "timedOut" }
+  | { kind: "rejected" }
+  | { kind: "missingFile" };
+
+export type HTTPTransportErrorFailure =
+  | { kind: "cancelled" }
+  | { kind: "unreachable" }
+  | { kind: "timedOut" };
+
+export type HistoryStoreErrorFailure =
+  | { kind: "cancelled" }
+  | { kind: "unavailable" };
+
+export interface AuthServiceShell {
+  signIn(provider: AuthProvider): Promise<ShellResult<SignInResult, AuthServiceErrorFailure>>;
+  signOut(): Promise<ShellResult<void, AuthServiceErrorFailure>>;
+  signOutEverywhere(): Promise<ShellResult<void, AuthServiceErrorFailure>>;
+  accessToken(): Promise<ShellResult<string | null, AuthServiceErrorFailure>>;
+}
+
+export interface ClipboardPortShell {
+  copy(text: string): Promise<ShellResult<void, ClipboardErrorFailure>>;
+}
+
+export interface FilePortShell {
+  upload(fileID: string, uploadURL: string): Promise<ShellResult<void, FileUploadErrorFailure>>;
+  release(fileID: string): Promise<ShellResult<void, FileUploadErrorFailure>>;
+  readText(fileID: string): Promise<ShellResult<string, FileUploadErrorFailure>>;
+}
+
+export interface HTTPTransportShell {
+  send(request: HTTPRequest): Promise<ShellResult<HTTPResponse, HTTPTransportErrorFailure>>;
+}
+
+export interface HistoryStoreShell {
+  load(): Promise<ShellResult<HistoryRecord | null, HistoryStoreErrorFailure>>;
+  save(record: HistoryRecord): Promise<ShellResult<void, HistoryStoreErrorFailure>>;
+  clear(): Promise<ShellResult<void, HistoryStoreErrorFailure>>;
+}
+
 /** 셸이 구현한 셸 기능. 빠진 셸 기능의 요청에는 `transport`로 답한다. */
-export type ChannelShell = Record<string, never>;
+export type ChannelShell = {
+  AuthService?: AuthServiceShell;
+  ClipboardPort?: ClipboardPortShell;
+  FilePort?: FilePortShell;
+  HTTPTransport?: HTTPTransportShell;
+  HistoryStore?: HistoryStoreShell;
+};
 
 /** `request` 하나를 셸 기능 메서드에 넘긴다. 처리할 곳이 없으면 undefined다. */
 function callShell(shell: ChannelShell, port: string, method: string, args: Record<string, any>): Promise<ShellResult<unknown, unknown>> | undefined {
+  switch (port) {
+    case "AuthService": {
+      const handler = shell.AuthService;
+      if (!handler) return undefined;
+      switch (method) {
+        case "signIn": return handler.signIn(args.provider) as Promise<ShellResult<unknown, unknown>>;
+        case "signOut": return handler.signOut() as Promise<ShellResult<unknown, unknown>>;
+        case "signOutEverywhere": return handler.signOutEverywhere() as Promise<ShellResult<unknown, unknown>>;
+        case "accessToken": return handler.accessToken() as Promise<ShellResult<unknown, unknown>>;
+      }
+      return undefined;
+    }
+    case "ClipboardPort": {
+      const handler = shell.ClipboardPort;
+      if (!handler) return undefined;
+      switch (method) {
+        case "copy": return handler.copy(args.text) as Promise<ShellResult<unknown, unknown>>;
+      }
+      return undefined;
+    }
+    case "FilePort": {
+      const handler = shell.FilePort;
+      if (!handler) return undefined;
+      switch (method) {
+        case "upload": return handler.upload(args.fileID, args.uploadURL) as Promise<ShellResult<unknown, unknown>>;
+        case "release": return handler.release(args.fileID) as Promise<ShellResult<unknown, unknown>>;
+        case "readText": return handler.readText(args.fileID) as Promise<ShellResult<unknown, unknown>>;
+      }
+      return undefined;
+    }
+    case "HTTPTransport": {
+      const handler = shell.HTTPTransport;
+      if (!handler) return undefined;
+      switch (method) {
+        case "send": return handler.send(args.request) as Promise<ShellResult<unknown, unknown>>;
+      }
+      return undefined;
+    }
+    case "HistoryStore": {
+      const handler = shell.HistoryStore;
+      if (!handler) return undefined;
+      switch (method) {
+        case "load": return handler.load() as Promise<ShellResult<unknown, unknown>>;
+        case "save": return handler.save(args.record) as Promise<ShellResult<unknown, unknown>>;
+        case "clear": return handler.clear() as Promise<ShellResult<unknown, unknown>>;
+      }
+      return undefined;
+    }
+  }
   return undefined;
 }
 

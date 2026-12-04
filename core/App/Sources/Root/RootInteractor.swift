@@ -31,7 +31,7 @@ final class RootInteractor: Interactor, LoggedOutListener, LoggedInListener {
     override func didBecomeActive() {
         startTask { [weak self] in
             guard let self else { return }
-            let hasSession = await authService.accessToken() != nil
+            let hasSession = (try? await authService.accessToken()) != nil
             guard !Task.isCancelled else { return }
             if hasSession {
                 router?.routeToLoggedIn(pendingInput: nil)
@@ -68,7 +68,7 @@ final class RootInteractor: Interactor, LoggedOutListener, LoggedInListener {
         router?.routeAwayFromLoggedIn()
         startTask { [weak self] in
             guard let self else { return }
-            await authService.signOut()
+            try? await authService.signOut()
             guard !Task.isCancelled else { return }
             router?.routeToLoggedOut(notice: .expired)
         }

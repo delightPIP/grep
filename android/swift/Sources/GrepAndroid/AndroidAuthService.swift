@@ -52,7 +52,7 @@ public final class AndroidAuthService: AuthService {
         case "cancelled":
             .cancelled
         default:
-            .failed(Self.failureReason(from: reason))
+            .failed(reason: Self.failureReason(from: reason))
         }
         pendingSignIn.removeValue(forKey: requestID)?.resume(returning: result)
     }

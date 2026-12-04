@@ -14,12 +14,12 @@ public final class SettingsRepositoryImpl: SettingsRepository {
     }
 
     public func account() async -> FetchOutcome<SettingsAccount> {
-        guard let token = await authService.accessToken() else { return .sessionExpired }
+        guard let token = try? await authService.accessToken() else { return .sessionExpired }
         return await SettingsAPI.account(transport: httpTransport, accessToken: token)
     }
 
     public func connections() async -> FetchOutcome<[ConnectionEntry]> {
-        guard let token = await authService.accessToken() else { return .sessionExpired }
+        guard let token = try? await authService.accessToken() else { return .sessionExpired }
         return await ConnectionsAPI.list(transport: httpTransport, accessToken: token).fetchOutcome.map(\.connections)
     }
 }

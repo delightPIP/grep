@@ -44,7 +44,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         let authService = launcher.authService
         let dropSaver = MacDropSaver(
             transport: launcher.httpTransport,
-            accessToken: { await authService.accessToken() },
+            accessToken: { try? await authService.accessToken() },
             uploader: URLSessionFileUploader()
         )
         self.dropSaver = dropSaver

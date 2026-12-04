@@ -33,36 +33,41 @@ private final class StubWebSessionRunner: AuthWebSessionRunner {
 struct PlatformPortsTests {
     // MARK: - PasteboardClipboardPort
 
-    @Test func 클립보드쓰기가성공할때_복사하면_copied를돌려주고글을전달하는지() async {
+    @Test func 클립보드쓰기가성공할때_복사하면_던지지않고글을전달하는지() async throws {
         // given
         var written: [String] = []
         let port = PasteboardClipboardPort { text in
             written.append(text)
-            return .copied
+            return true
         }
 
         // when
-        let result = await port.copy("넘길 글")
+        try await port.copy("넘길 글")
 
         // then
-        #expect(result == .copied)
         #expect(written == ["넘길 글"])
     }
 
-    @Test func 클립보드가거부될때_복사하면_denied를돌려주는지() async {
+    @Test func 클립보드가거부될때_복사하면_denied를던지는지() async {
         // given
-        let port = PasteboardClipboardPort { _ in .denied }
+        let port = PasteboardClipboardPort { _ in false }
 
         // when
-        let result = await port.copy("넘길 글")
+        let error: ClipboardError?
+        do throws(ClipboardError) {
+            try await port.copy("넘길 글")
+            error = nil
+        } catch let thrown {
+            error = thrown
+        }
 
         // then
-        #expect(result == .denied)
+        #expect(error == .denied)
     }
 
     // MARK: - UserDefaultsHistoryStore
 
-    @Test func 기록을저장했을때_다시읽으면_같은계정과본문을돌려주는지() {
+    @Test func 기록을저장했을때_다시읽으면_같은계정과본문을돌려주는지() async throws {
         // given
         let suiteName = "com.unwrap.grep.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
@@ -71,26 +76,26 @@ struct PlatformPortsTests {
         let record = HistoryRecord(subject: "user-1", payload: #"{"lines":[]}"#)
 
         // when
-        store.save(record)
-        let loaded = store.load()
+        try await store.save(record)
+        let loaded = try await store.load()
 
         // then
         #expect(loaded == record)
     }
 
-    @Test func 기록이있을때_지우기를호출하면_nil을돌려주는지() {
+    @Test func 기록이있을때_지우기를호출하면_nil을돌려주는지() async throws {
         // given
         let suiteName = "com.unwrap.grep.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suiteName)!
         defer { defaults.removePersistentDomain(forName: suiteName) }
         let store = UserDefaultsHistoryStore(defaults: defaults, key: "history")
-        store.save(HistoryRecord(subject: "user-1", payload: "{}"))
+        try await store.save(HistoryRecord(subject: "user-1", payload: "{}"))
 
         // when
-        store.clear()
+        try await store.clear()
 
         // then
-        #expect(store.load() == nil)
+        #expect(try await store.load() == nil)
     }
 
     // MARK: - URLSessionFilePort
@@ -116,7 +121,7 @@ struct PlatformPortsTests {
         StubURLProtocol.reset()
         let port = URLSessionFilePort(session: StubURLProtocol.makeSession())
         let fileID = port.stage(Data([1, 2, 3]), id: "file-2")
-        port.release(fileID)
+        try? await port.release(fileID)
 
         // when
         let error: FileUploadError?
@@ -152,7 +157,7 @@ struct PlatformPortsTests {
 
     // MARK: - WebAuthService
 
-    @Test func 사용자가로그인창을닫았을때_signIn을호출하면_cancelled를돌려주는지() async {
+    @Test func 사용자가로그인창을닫았을때_signIn을호출하면_cancelled를돌려주는지() async throws {
         // given
         StubURLProtocol.reset()
         let webSession = StubWebSessionRunner()
@@ -165,7 +170,7 @@ struct PlatformPortsTests {
         )
 
         // when
-        let result = await service.signIn(.google)
+        let result = try await service.signIn(.google)
 
         // then
         #expect(result == .cancelled)
@@ -175,7 +180,7 @@ struct PlatformPortsTests {
         #expect(authorizeURL.contains("code_challenge_method=S256"))
     }
 
-    @Test func 동의화면에서거부했을때_콜백이돌아오면_cancelled를돌려주는지() async {
+    @Test func 동의화면에서거부했을때_콜백이돌아오면_cancelled를돌려주는지() async throws {
         // given
         StubURLProtocol.reset()
         let webSession = StubWebSessionRunner()
@@ -188,13 +193,13 @@ struct PlatformPortsTests {
         )
 
         // when
-        let result = await service.signIn(.github)
+        let result = try await service.signIn(.github)
 
         // then
         #expect(result == .cancelled)
     }
 
-    @Test func 인가코드가돌아왔을때_토큰교환에성공하면_세션을저장하고success를돌려주는지() async {
+    @Test func 인가코드가돌아왔을때_토큰교환에성공하면_세션을저장하고success를돌려주는지() async throws {
         // given
         StubURLProtocol.reset(
             reply: .response(
@@ -213,8 +218,8 @@ struct PlatformPortsTests {
         )
 
         // when
-        let result = await service.signIn(.google)
-        let token = await service.accessToken()
+        let result = try await service.signIn(.google)
+        let token = try await service.accessToken()
 
         // then
         #expect(result == .success)
@@ -222,7 +227,7 @@ struct PlatformPortsTests {
         #expect(store.session?.refreshToken == "ref-456")
     }
 
-    @Test func 접근토큰이만료됐을때_갱신토큰이거부되면_세션을지우고nil을돌려주는지() async {
+    @Test func 접근토큰이만료됐을때_갱신토큰이거부되면_세션을지우고nil을돌려주는지() async throws {
         // given
         StubURLProtocol.reset(reply: .response(status: 400, body: Data()))
         let now = Date(timeIntervalSince1970: 2000)
@@ -242,7 +247,7 @@ struct PlatformPortsTests {
         )
 
         // when
-        let token = await service.accessToken()
+        let token = try await service.accessToken()
 
         // then
         #expect(token == nil)
@@ -263,7 +268,7 @@ struct PlatformPortsTests {
         )
 
         // when
-        await service.signOutEverywhere()
+        try await service.signOutEverywhere()
 
         // then
         let sent = try #require(StubURLProtocol.requests.first)
@@ -274,7 +279,7 @@ struct PlatformPortsTests {
         #expect(store.session == nil)
     }
 
-    @Test func 서버에닿지못할때_signOutEverywhere를호출하면_이기기세션은지우는지() async {
+    @Test func 서버에닿지못할때_signOutEverywhere를호출하면_이기기세션은지우는지() async throws {
         // given
         StubURLProtocol.reset(reply: .failure(.notConnectedToInternet))
         let store = InMemorySessionStore(
@@ -288,7 +293,7 @@ struct PlatformPortsTests {
         )
 
         // when
-        await service.signOutEverywhere()
+        try await service.signOutEverywhere()
 
         // then
         #expect(store.session == nil)

@@ -40,7 +40,7 @@ public final class ShareSaver {
 
     /// `idempotencyKey`는 대기열에 넣을 때 한 번 만든 값이다. 다시 올려도 같은 키라 서버가 두 번 저장하지 않는다.
     public func save(_ request: ShareSaveRequest, idempotencyKey: UUID) async -> ShareSaveOutcome {
-        guard let token = await authService.accessToken() else { return .notSignedIn }
+        guard let token = try? await authService.accessToken() else { return .notSignedIn }
         let save: ItemsAPI.SaveRequest
         switch request {
         case .link(let url):

@@ -14,27 +14,27 @@ public final class ShareAccountGuard: AuthService {
         self.queue = queue
     }
 
-    public func signIn(_ provider: AuthProvider) async -> SignInResult {
-        let result = await wrapped.signIn(provider)
+    public func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult {
+        let result = try await wrapped.signIn(provider)
         guard result == .success else { return result }
-        let subject = await wrapped.accessToken().flatMap(AccessTokenSubject.read(from:))
+        let subject = (try? await wrapped.accessToken()).flatMap(AccessTokenSubject.read(from:))
         for entry in queue.pending() where entry.ownerSubject == nil || entry.ownerSubject != subject {
             try? queue.remove(id: entry.id)
         }
         return result
     }
 
-    public func signOut() async {
-        await wrapped.signOut()
+    public func signOut() async throws(AuthServiceError) {
+        try await wrapped.signOut()
         try? queue.removeAll()
     }
 
-    public func signOutEverywhere() async {
-        await wrapped.signOutEverywhere()
+    public func signOutEverywhere() async throws(AuthServiceError) {
+        try await wrapped.signOutEverywhere()
         try? queue.removeAll()
     }
 
-    public func accessToken() async -> String? {
-        await wrapped.accessToken()
+    public func accessToken() async throws(AuthServiceError) -> String? {
+        try await wrapped.accessToken()
     }
 }
