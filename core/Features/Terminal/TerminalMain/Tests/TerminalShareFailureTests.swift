@@ -36,6 +36,17 @@ struct TerminalShareFailureTests {
         #expect(!fixture.state.lines.contains { if case .shareFailed = $0 { true } else { false } })
     }
 
+    @Test func 공유실패함을읽지못할때_터미널을열면_공유실패줄을더하지않는지() async {
+        // given
+        let fixture = TerminalFixture(shareFailureInbox: UnavailableShareFailureInbox())
+
+        // when
+        await fixture.attach()
+
+        // then
+        #expect(!fixture.state.lines.contains { if case .shareFailed = $0 { true } else { false } })
+    }
+
     @Test func 공유실패줄을_화면JSON으로옮겼다되돌려도같은지() {
         // given
         let line = TerminalViewState.Line.shareFailed(items: [
@@ -47,5 +58,13 @@ struct TerminalShareFailureTests {
 
         // then
         #expect(decoded == line)
+    }
+}
+
+/// 셸이 공유 실패함을 읽지 못한다(Android Kotlin 셸 오류 등).
+@MainActor
+private final class UnavailableShareFailureInbox: ShareFailureInbox {
+    func take() async throws(ShareFailureInboxError) -> [ShareFailureNotice] {
+        throw .unavailable
     }
 }

@@ -6,20 +6,18 @@ import androidx.work.Data
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.unwrap.grep.core.AuthConfig
+import com.unwrap.grep.core.ShareSaveRequest
 import com.unwrap.grep.core.SwiftBridge
 import com.unwrap.grep.feature.share.ui.ShareFailure
-import com.unwrap.grep.swiftbridge.ShareSaveCallback
-import com.unwrap.grep.swiftbridge.ShareSaveHandle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import org.swift.swiftkit.core.SwiftArena
 import java.io.File
 import kotlin.coroutines.resume
 
 /**
  * 대기열 한 건을 올린다. Swift 런타임과 플랫폼 포트(HTTP·인증·파일)를 앱과 같은 설정·토큰 저장소로 설치하고,
- * Swift `ShareSaveHandle`에 저장을 맡긴다. Swift 핸들은 메인 스레드에서 부른다.
+ * 화면 없는 채널 세션(`SwiftBridge.saveShared`)으로 Swift `ShareSaver`에 저장을 맡긴다. 메인 스레드에서 부른다.
  */
 class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -59,26 +57,25 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         return finish(result, cachedPath)
     }
 
-    private suspend fun save(kind: String, value: String, input: Data): String {
-        val arena = SwiftArena.ofConfined()
-        try {
-            val handle = ShareSaveHandle.init(arena)
-            return suspendCancellableCoroutine { continuation ->
-                handle.save(
-                    kind,
-                    value,
-                    input.getString(ShareQueue.KEY_FILE_NAME).orEmpty(),
-                    input.getLong(ShareQueue.KEY_FILE_SIZE, 0L),
-                    input.getString(ShareQueue.KEY_IDEMPOTENCY).orEmpty(),
-                    object : ShareSaveCallback {
-                        override fun complete(resultJson: String) {
-                            if (continuation.isActive) continuation.resume(resultJson)
-                        }
-                    },
-                )
+    /** 포트가 없으면 null(다시 시도한다). */
+    private suspend fun save(kind: String, value: String, input: Data): String? {
+        val request = ShareSaveRequest(
+            kind = kind,
+            value = value,
+            fileName = input.getString(ShareQueue.KEY_FILE_NAME).orEmpty(),
+            fileSize = input.getLong(ShareQueue.KEY_FILE_SIZE, 0L),
+            idempotencyKey = input.getString(ShareQueue.KEY_IDEMPOTENCY).orEmpty(),
+        )
+        return suspendCancellableCoroutine { continuation ->
+            val close = SwiftBridge.saveShared(request) { resultJson ->
+                if (continuation.isActive) continuation.resume(resultJson)
             }
-        } finally {
-            arena.close()
+            if (close == null) {
+                continuation.resume(null)
+            } else {
+                // 취소는 아무 스레드에서나 올 수 있다. 세션은 메인 스레드에서 닫는다.
+                continuation.invokeOnCancellation { android.os.Handler(android.os.Looper.getMainLooper()).post(close) }
+            }
         }
     }
 

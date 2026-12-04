@@ -59,4 +59,5 @@
 | [ADR-0022](ADR-0022-mac-dock-icon-while-quick-open.md) | 맥 앱은 빠른 창이 열려 있는 동안만 Dock에 아이콘을 보인다 | 채택 | 2026-11-30 |
 | [ADR-0023](ADR-0023-app-channel-bridge-gen-contracts.md) | 웹은 carti-RIBs-Swift 앱 채널로 화면을 잇고, core 화면 계약은 bridge-gen 규칙에 맞춘다 | 일부 대체됨 (포트 → ADR-0024) | 2026-12-04 |
 | [ADR-0024](ADR-0024-ports-shell-provided.md) | core 플랫폼 포트는 앱 채널 ShellProvided 규칙에 맞추고, 웹은 포트를 TS 셸로 구현한다 | 채택 | 2026-12-04 |
-| [ADR-0025](ADR-0025-android-app-channel-screens.md) | Android 화면은 앱 채널로 잇고, Kotlin 디코더는 생성 모델의 JSON을 읽는다 | 채택 | 2026-12-04 |
+| [ADR-0025](ADR-0025-android-app-channel-screens.md) | Android 화면은 앱 채널로 잇고, Kotlin 디코더는 생성 모델의 JSON을 읽는다 | 일부 대체됨 (포트 → ADR-0026) | 2026-12-04 |
+| [ADR-0026](ADR-0026-android-ports-shell.md) | Android 플랫폼 포트는 Kotlin 셸로 구현하고, 공유 저장은 화면 없는 채널 세션으로 하며, swift-java를 뺀다 | 채택 | 2026-12-04 |

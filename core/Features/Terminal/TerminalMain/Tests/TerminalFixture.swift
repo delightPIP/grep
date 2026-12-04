@@ -39,11 +39,18 @@ final class TerminalFixture: TerminalDependency {
     var historyStore: any HistoryStore { fakeHistory }
     var sleeper: any Sleeper { fakeSleeper }
     let fakeShareFailures: FakeShareFailureInbox
-    var shareFailures: any ShareFailureInbox { fakeShareFailures }
+    /// 주면 `fakeShareFailures` 대신 쓴다(읽기 실패 등).
+    private let shareFailureInbox: (any ShareFailureInbox)?
+    var shareFailures: any ShareFailureInbox { shareFailureInbox ?? fakeShareFailures }
 
-    init(history: HistoryRecord? = nil, shareFailures: [ShareFailureNotice] = []) {
+    init(
+        history: HistoryRecord? = nil,
+        shareFailures: [ShareFailureNotice] = [],
+        shareFailureInbox: (any ShareFailureInbox)? = nil
+    ) {
         fakeHistory = FakeHistoryStore(record: history)
         fakeShareFailures = FakeShareFailureInbox(notices: shareFailures)
+        self.shareFailureInbox = shareFailureInbox
     }
 
     isolated deinit {

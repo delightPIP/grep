@@ -26,7 +26,7 @@ core·플랫폼 코드를 어디에 두고 무엇을 무엇에 기대게 하는�
 1. RIB 역할마다 파일 하나다(`XBuilder`·`XInteractor`·`XRouter`).
 2. Interactor는 Repository와 `TerminalContext`만 알고, API 클라이언트(`…API`)를 직접 부르지 않는다.
    - 현재 예외: `LoggedInInteractor.swift`, `TerminalInteractor.swift`, `TerminalInteractor+History.swift`. 손댈 때 Repository로 옮긴다.
-3. 플랫폼(iOS·Android·웹)은 HTTP 요청을 직접 만들지 않고 core 클라이언트를 쓴다. 플랫폼은 `HTTPTransport` 포트만 구현한다. 웹은 포트를 앱 채널의 TS 셸로 구현한다(ADR-0024).
+3. 플랫폼(iOS·Android·웹)은 HTTP 요청을 직접 만들지 않고 core 클라이언트를 쓴다. 플랫폼은 `HTTPTransport` 포트만 구현한다. 웹과 Android는 포트를 앱 채널의 셸(TS·Kotlin)로 구현한다(ADR-0024, ADR-0026).
 4. 화면 계약은 core `Interface`의 Swift 타입 한 벌이다. 웹과 Android는 bridge-gen이 만든 코덱과 TS·Kotlin 타입(`Scripts/bridge-gen.sh`)으로 앱 채널에서 받는다(ADR-0023, ADR-0025). 화면 문구에 들어가는 정책 숫자는 core `TerminalLimits`에서 받는다. 플랫폼에 다시 적지 않는다.
 5. 새 기능은 기존 Interactor에 확장으로 덧붙이지 않고, 해당 피처나 새 모듈에 둔다.
 6. 소스 파일은 800줄을 넘기지 않는다(테스트·생성 파일 제외).

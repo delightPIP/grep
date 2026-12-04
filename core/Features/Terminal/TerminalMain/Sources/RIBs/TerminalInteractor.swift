@@ -191,9 +191,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     }
 
     /// 공유로 끝내 저장하지 못한 것을 한 줄로 알린다(MOB-003 규칙 6). 꺼낸 것은 다시 나오지 않는다.
-    func showShareFailures() {
-        let notices = shareFailures.take()
-        guard !notices.isEmpty else { return }
+    /// 꺼내지 못하면 알리지 않고 계속한다.
+    func showShareFailures() async {
+        guard let notices = try? await shareFailures.take(), !Task.isCancelled, !notices.isEmpty else { return }
         update(viewState.appending(lines: [.shareFailed(items: notices)]))
     }
 

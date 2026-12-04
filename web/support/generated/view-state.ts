@@ -291,6 +291,8 @@ export type HistoryRecord = {
 
 export type HistoryStoreError = "cancelled" | "unavailable";
 
+export type ShareFailureInboxError = "cancelled" | "unavailable";
+
 export type ArchiveViewState = {
   archive: ArchiveState | null;
 };
@@ -368,6 +370,10 @@ export type HistoryStoreErrorFailure =
   | { kind: "cancelled" }
   | { kind: "unavailable" };
 
+export type ShareFailureInboxErrorFailure =
+  | { kind: "cancelled" }
+  | { kind: "unavailable" };
+
 export interface AuthServiceShell {
   signIn(provider: AuthProvider): Promise<ShellResult<SignInResult, AuthServiceErrorFailure>>;
   signOut(): Promise<ShellResult<void, AuthServiceErrorFailure>>;
@@ -395,6 +401,10 @@ export interface HistoryStoreShell {
   clear(): Promise<ShellResult<void, HistoryStoreErrorFailure>>;
 }
 
+export interface ShareFailureInboxShell {
+  take(): Promise<ShellResult<ShareFailureNotice[], ShareFailureInboxErrorFailure>>;
+}
+
 /** 셸이 구현한 셸 기능. 빠진 셸 기능의 요청에는 `transport`로 답한다. */
 export type ChannelShell = {
   AuthService?: AuthServiceShell;
@@ -402,6 +412,7 @@ export type ChannelShell = {
   FilePort?: FilePortShell;
   HTTPTransport?: HTTPTransportShell;
   HistoryStore?: HistoryStoreShell;
+  ShareFailureInbox?: ShareFailureInboxShell;
 };
 
 /** `request` 하나를 셸 기능 메서드에 넘긴다. 처리할 곳이 없으면 undefined다. */
@@ -451,6 +462,14 @@ function callShell(shell: ChannelShell, port: string, method: string, args: Reco
         case "load": return handler.load() as Promise<ShellResult<unknown, unknown>>;
         case "save": return handler.save(args.record) as Promise<ShellResult<unknown, unknown>>;
         case "clear": return handler.clear() as Promise<ShellResult<unknown, unknown>>;
+      }
+      return undefined;
+    }
+    case "ShareFailureInbox": {
+      const handler = shell.ShareFailureInbox;
+      if (!handler) return undefined;
+      switch (method) {
+        case "take": return handler.take() as Promise<ShellResult<unknown, unknown>>;
       }
       return undefined;
     }

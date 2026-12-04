@@ -1595,6 +1595,17 @@ enum class HistoryStoreError(val rawValue: String) {
     }
 }
 
+enum class ShareFailureInboxError(val rawValue: String) {
+    Cancelled("cancelled"),
+    Unavailable("unavailable");
+
+    companion object {
+        fun fromJsonValue(raw: String): ShareFailureInboxError =
+            entries.firstOrNull { it.rawValue == raw }
+                ?: error("Unknown ShareFailureInboxError: $raw")
+    }
+}
+
 data class ArchiveViewState(
     val archive: ArchiveState?
 ) {
@@ -1889,6 +1900,10 @@ interface HistoryStoreShell {
     fun clear(reply: (ShellResult<Unit, HistoryStoreError>) -> Unit)
 }
 
+interface ShareFailureInboxShell {
+    fun take(reply: (ShellResult<List<ShareFailureNotice>, ShareFailureInboxError>) -> Unit)
+}
+
 /** 셸이 구현한 셸 기능. 빠진 셸 기능의 요청에는 `transport`로 답한다. */
 class ChannelShell(
     val authService: AuthServiceShell? = null,
@@ -1896,6 +1911,7 @@ class ChannelShell(
     val filePort: FilePortShell? = null,
     val httpTransport: HTTPTransportShell? = null,
     val historyStore: HistoryStoreShell? = null,
+    val shareFailureInbox: ShareFailureInboxShell? = null,
 )
 
 /**
@@ -2051,6 +2067,13 @@ class ChannelStore(
                     else -> return false
                 }
             }
+            "ShareFailureInbox" -> {
+                val handler = shell.shareFailureInbox ?: return false
+                when (method) {
+                    "take" -> handler.take { reply(shellResultJson(it, { v -> JSONArray().apply { v.forEach { x1 -> put(x1.toJson()) } } }, { e -> shellErrorJson(e) })) }
+                    else -> return false
+                }
+            }
             else -> return false
         }
         return true
@@ -2083,6 +2106,11 @@ class ChannelStore(
     private fun shellErrorJson(error: HistoryStoreError): JSONObject = when (error) {
         HistoryStoreError.Cancelled -> JSONObject().put("kind", "cancelled")
         HistoryStoreError.Unavailable -> JSONObject().put("kind", "unavailable")
+    }
+
+    private fun shellErrorJson(error: ShareFailureInboxError): JSONObject = when (error) {
+        ShareFailureInboxError.Cancelled -> JSONObject().put("kind", "cancelled")
+        ShareFailureInboxError.Unavailable -> JSONObject().put("kind", "unavailable")
     }
 
     /** 처리가 `reply`를 두 번 불러도 응답은 한 번만 보낸다. */

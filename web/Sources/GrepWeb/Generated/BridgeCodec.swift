@@ -1638,6 +1638,22 @@ private func decodeHistoryStoreError(_ json: JSONValue) throws -> HistoryStoreEr
     }
 }
 
+private func encodeShareFailureInboxError(_ value: ShareFailureInboxError) -> JSONValue {
+    switch value {
+    case .cancelled: return .string("cancelled")
+    case .unavailable: return .string("unavailable")
+    }
+}
+
+private func decodeShareFailureInboxError(_ json: JSONValue) throws -> ShareFailureInboxError {
+    let raw = try json.bridgeString()
+    switch raw {
+    case "cancelled": return .cancelled
+    case "unavailable": return .unavailable
+    default: throw BridgeJSONError.unknownCase(raw)
+    }
+}
+
 func encodeArchiveViewState(_ value: ArchiveViewState) -> JSONValue {
     .object([
         "archive": (value.archive).map { item in encodeArchiveState(item) } ?? .null,
@@ -1989,6 +2005,16 @@ private func decodeShellFailureHistoryStoreError(_ json: JSONValue) throws -> Hi
     }
 }
 
+private func decodeShellFailureShareFailureInboxError(_ json: JSONValue) throws -> ShareFailureInboxError {
+    let map = try json.bridgeObject("ShareFailureInboxError")
+    let kind = try bridgeField(map, "kind").bridgeString()
+    switch kind {
+    case "cancelled": return .cancelled
+    case "unavailable": return .unavailable
+    default: throw BridgeJSONError.unknownCase(kind)
+    }
+}
+
 /// `AuthService`을 채널의 `request`·`response`로 부른다. `call`에는 보통 `channel.call`을 넘긴다.
 @MainActor
 final class AuthServiceChannelProxy: AuthService {
@@ -2121,6 +2147,26 @@ final class HistoryStoreChannelProxy: HistoryStore {
     func clear() async throws(HistoryStoreError) {
         let result = await call("HistoryStore", "clear", .object([:]))
         _ = try bridgeShellValue(result, decodeError: decodeShellFailureHistoryStoreError)
+    }
+}
+
+/// `ShareFailureInbox`을 채널의 `request`·`response`로 부른다. `call`에는 보통 `channel.call`을 넘긴다.
+@MainActor
+final class ShareFailureInboxChannelProxy: ShareFailureInbox {
+    private let call: @MainActor (_ port: String, _ method: String, _ args: JSONValue) async -> ShellCallResult
+
+    init(call: @escaping @MainActor (_ port: String, _ method: String, _ args: JSONValue) async -> ShellCallResult) {
+        self.call = call
+    }
+
+    func take() async throws(ShareFailureInboxError) -> [ShareFailureNotice] {
+        let result = await call("ShareFailureInbox", "take", .object([:]))
+        let value = try bridgeShellValue(result, decodeError: decodeShellFailureShareFailureInboxError)
+        do {
+            return try value.bridgeArray().map { item in try decodeShareFailureNotice(item) }
+        } catch {
+            throw .transport("undecodable shell result: \(error)")
+        }
     }
 }
 
