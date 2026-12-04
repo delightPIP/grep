@@ -25,6 +25,7 @@ let package = Package(
         .testTarget(name: "GrepCoreTests", dependencies: ["GrepCore"], path: "Tests"),
         .target(name: "GrepData", dependencies: ["GrepCore"], path: "Data/Sources"),
         .target(name: "GrepCoreTesting", dependencies: [ribs, "GrepCore"], path: "Testing"),
+        .testTarget(name: "GrepDataTests", dependencies: ["GrepData", "GrepCore", "GrepCoreTesting"], path: "Data/Tests"),
     ],
     swiftLanguageModes: [.v6]
 )
