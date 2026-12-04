@@ -168,5 +168,6 @@
 | 165 | 2026-12-04 | [carti-RIBs-Swift 0.3.0으로 올리기(#364 1단계)](165-ribs-0-3-0-version-bump.md) |
 | 166 | 2026-12-04 | [웹을 앱 채널로 옮기고 core 화면 계약을 bridge-gen 규칙에 맞추기(#364 2단계)](166-web-app-channel-bridge-gen.md) |
 | 167 | 2026-12-04 | [core 포트를 ShellProvided에 맞추고 웹 포트를 앱 채널 TS 셸로 옮기기(#364)](167-ports-shell-provided.md) |
+| 168 | 2026-12-04 | [Android 화면을 앱 채널로 옮기기(#364 4-1)](168-android-app-channel-screens.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

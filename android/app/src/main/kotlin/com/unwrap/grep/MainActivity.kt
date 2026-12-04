@@ -11,20 +11,22 @@ import com.unwrap.grep.core.RibActivity
 import com.unwrap.grep.core.RibTreeStarter
 import com.unwrap.grep.core.SwiftBridge
 import com.unwrap.grep.feature.loggedin.adapter.LoggedInTabsScreen
-import com.unwrap.grep.feature.loggedin.adapter.rememberSwiftLoggedInTabsModel
-import com.unwrap.grep.feature.loggedout.adapter.LOGGED_OUT_KIND
+import com.unwrap.grep.feature.loggedin.adapter.rememberChannelLoggedInTabsModel
 import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
 import com.unwrap.grep.feature.share.adapter.ShareAccount
 import com.unwrap.grep.feature.share.adapter.ShareFailureStore
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfig
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfigStore
 import com.unwrap.grep.feature.share.adapter.takeAsViewJson
-import com.unwrap.grep.feature.terminal.adapter.TERMINAL_KIND
 import com.unwrap.grep.feature.terminal.adapter.TerminalCommandSender
 import com.unwrap.grep.feature.terminal.adapter.TerminalScreen
 import com.unwrap.grep.feature.terminal.ui.TerminalItemDetailPane
 import com.unwrap.grep.feature.terminal.ui.TerminalUiState
-import org.json.JSONObject
+import com.unwrap.grep.generated.ArchiveChannelScreen
+import com.unwrap.grep.generated.ChannelScreen
+import com.unwrap.grep.generated.LoggedOutChannelScreen
+import com.unwrap.grep.generated.SettingsChannelScreen
+import com.unwrap.grep.generated.TerminalChannelScreen
 
 /** 실행 인텐트 값, 없으면 빌드 값. 둘 다 비면 null. */
 private fun android.app.Activity.launchConfig(extra: String, built: String): String? =
@@ -52,22 +54,26 @@ class MainActivity : RibActivity() {
     }
 
     @Composable
-    override fun FeatureNode(node: JSONObject) {
-        val id = node.getLong("id")
-        when (node.getString("kind")) {
-            LOGGED_OUT_KIND -> LoggedOutScreen(id)
-            TERMINAL_KIND -> LoggedInHostScreen(id)
-            else -> error("Unknown screen kind: ${node.getString("kind")}")
+    override fun FeatureScreen(screen: ChannelScreen) {
+        when (screen) {
+            is LoggedOutChannelScreen -> LoggedOutScreen(screen)
+            is TerminalChannelScreen -> LoggedInHostScreen(screen)
+            // 보관함·설정은 터미널 자리(`TerminalSlots`)의 화면이라 탭 컨테이너가 그린다.
+            is ArchiveChannelScreen, is SettingsChannelScreen -> Unit
         }
     }
 }
 
 /** 터미널 화면을 하단 탭 컨테이너(MOB-001)로 감싸고 보관함·설정 탭을 잇는다. */
 @Composable
-private fun LoggedInHostScreen(terminalScreenId: Long) {
-    val commandSender = remember(terminalScreenId) { TerminalCommandSender() }
-    val model = rememberSwiftLoggedInTabsModel(sendCommand = commandSender::send, stageCommand = commandSender::stage)
-    var terminalState by remember(terminalScreenId) { mutableStateOf(TerminalUiState()) }
+private fun LoggedInHostScreen(terminal: TerminalChannelScreen) {
+    val commandSender = remember { TerminalCommandSender() }
+    val model = rememberChannelLoggedInTabsModel(
+        slots = terminal.slots,
+        sendCommand = commandSender::send,
+        stageCommand = commandSender::stage,
+    )
+    var terminalState by remember { mutableStateOf(TerminalUiState()) }
 
     LoggedInTabsScreen(
         model = model,
@@ -76,7 +82,7 @@ private fun LoggedInHostScreen(terminalScreenId: Long) {
         },
     ) { scrollToBottomTrigger ->
         TerminalScreen(
-            screenId = terminalScreenId,
+            screen = terminal,
             scrollToBottomTrigger = scrollToBottomTrigger,
             onContextChanged = model::updateTerminalContext,
             commandSender = commandSender,

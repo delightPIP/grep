@@ -15,6 +15,7 @@ import org.swift.swiftkit.core.SwiftArena
 
 /**
  * Swift 라이브러리(`libGrepBridge.so`)와의 JNI 경계. Swift 쪽 짝은 `android/swift/Sources/GrepBridge/JNI.swift`다.
+ * 피처 화면은 앱 채널([AppChannel])로 오간다. 플랫폼 포트는 아직 swift-java 핸들로 오간다(#364 포트 단계에서 채널로 옮긴다).
  * 모든 호출은 Android UI(메인) 스레드에서 한다.
  */
 object SwiftBridge {
@@ -134,6 +135,7 @@ object SwiftBridge {
     fun stop() {
         nativeStop()
         renderListener = null
+        AppChannel.clear()
         uninstallPlatformPorts()
     }
 
@@ -167,10 +169,21 @@ object SwiftBridge {
         }
     }
 
-    /** Swift가 JNI로 부른다. */
+    /** Swift가 JNI로 부른다. 루트 화면 트리(단독 실행 앱의 이벤트만 담는다). */
     @JvmStatic
     fun onRender(tree: ByteArray) {
         renderListener?.invoke(tree.toString(Charsets.UTF_8))
+    }
+
+    /** 앱 채널의 코어 → 호스트 메시지. Swift가 JNI로 부른다. */
+    @JvmStatic
+    fun onChannelMessage(message: ByteArray) {
+        AppChannel.receive(message.toString(Charsets.UTF_8))
+    }
+
+    /** 앱 채널의 호스트 → 코어 메시지. 메인 스레드에서 부른다. */
+    internal fun sendChannelMessage(message: String) {
+        nativeChannelReceive(message.toByteArray(Charsets.UTF_8))
     }
 
     private external fun nativeAttachMainLooper(): Boolean
@@ -178,4 +191,5 @@ object SwiftBridge {
     private external fun nativeStart()
     private external fun nativeStartDemo(feature: ByteArray, scenario: ByteArray?)
     private external fun nativeStop()
+    private external fun nativeChannelReceive(message: ByteArray)
 }

@@ -10,16 +10,28 @@ import com.unwrap.grep.feature.terminal.ui.TerminalMoleCue
 import com.unwrap.grep.feature.terminal.ui.TerminalReviseUi
 import com.unwrap.grep.feature.terminal.ui.TerminalTone
 import com.unwrap.grep.feature.terminal.ui.TerminalUiState
+import com.unwrap.grep.core.withoutNulls
+import com.unwrap.grep.generated.TerminalViewState
 import org.json.JSONArray
 import org.json.JSONObject
 
+/** 터미널 채널 화면의 상태를 순수 뷰 상태로 바꾼다. 첫 상태가 오기 전이면 빈 상태. */
+internal fun decodeTerminalState(state: TerminalViewState?): TerminalUiState =
+    state?.toJson()?.withoutNulls()?.let(::decodeTerminalState) ?: TerminalUiState()
+
 /**
- * Swift `TerminalStateEncoder` JSON 문자열을 순수 뷰 상태(`TerminalUiState`)로 변환한다.
+ * core 화면 계약 JSON(생성 모델의 `toJson()`과 같은 모양) 문자열을 순수 뷰 상태(`TerminalUiState`)로 변환한다.
  * 문구 원본은 `docs/policies/` 및 iOS `TerminalStateMapper` 기준을 따른다.
+ * shortcut: 줄 문구는 JSON 칸을 읽어 만든다(채널 이전의 디코더를 그대로 쓴다). 생성 타입의 칸을 바로 읽게 바꾸는 것은
+ * 디코더를 다시 손볼 때 한다. 두 모양이 같다는 것은 Swift `TerminalEncoderFeatureTests`가 확인한다.
  */
 internal fun decodeTerminalState(jsonString: String): TerminalUiState {
     if (jsonString.isBlank()) return TerminalUiState()
     val root = runCatching { JSONObject(jsonString) }.getOrNull() ?: return TerminalUiState()
+    return decodeTerminalState(root)
+}
+
+private fun decodeTerminalState(root: JSONObject): TerminalUiState {
     val limits = TerminalLimits.from(root.optJSONObject("limits")) ?: return TerminalUiState()
 
     val itemCount = if (root.has("itemCount") && !root.isNull("itemCount")) root.optInt("itemCount") else null

@@ -4,27 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import com.unwrap.grep.core.rememberAttachedHandle
 import com.unwrap.grep.feature.terminal.ui.TerminalUiState
 import com.unwrap.grep.feature.terminal.ui.TerminalView
-import com.unwrap.grep.swiftbridge.TerminalScreenHandle
-import com.unwrap.grep.swiftbridge.TerminalViewBridge
+import com.unwrap.grep.generated.TerminalChannelScreen
+import com.unwrap.grep.generated.TerminalViewAction
 
-/** Swift `TerminalAndroidViewFactory.kind`와 같은 문자열. */
+/** 단독 실행 앱이 고르는 Swift `DemoFeature` 원시값. */
 const val TERMINAL_KIND = "terminal"
-
-private class TerminalAdapter : TerminalViewBridge {
-    var uiState: TerminalUiState by mutableStateOf(TerminalUiState())
-        private set
-
-    override fun render(stateJson: String) {
-        uiState = decodeTerminalState(stateJson)
-    }
-}
 
 /** 터미널 밖(보관함·설정 탭)에서 터미널에 명령을 보내는 통로. `TerminalScreen`이 붙어 있는 동안만 보낸다. */
 class TerminalCommandSender {
@@ -41,10 +30,10 @@ class TerminalCommandSender {
     }
 }
 
-/** 화면 핸들에 어댑터를 붙이고, 상태와 콜백을 순수 뷰(`:feature:terminal:ui`)에 넘긴다. */
+/** 채널 화면의 상태와 액션을 순수 뷰(`:feature:terminal:ui`)에 넘긴다. */
 @Composable
 fun TerminalScreen(
-    screenId: Long,
+    screen: TerminalChannelScreen,
     scrollToBottomTrigger: Int = 0,
     onSelectionCountChanged: (Int) -> Unit = {},
     onContextChanged: (itemCount: Int?, pickedNumbers: Set<Int>) -> Unit = { _, _ -> },
@@ -53,13 +42,8 @@ fun TerminalScreen(
     /** 상태가 바뀔 때마다 받는다. 보관함 자세히 보기 칸이 `itemDetail` 줄을 읽는다. */
     onStateChanged: (TerminalUiState) -> Unit = {},
 ) {
-    val adapter = remember { TerminalAdapter() }
-    val handle = rememberAttachedHandle(
-        create = { TerminalScreenHandle.init(screenId, it) },
-        attach = { it.attach(adapter) },
-        detach = { it.detach() },
-    )
-    val state = adapter.uiState
+    val state: TerminalUiState = remember(screen.state) { decodeTerminalState(screen.state) }
+    val dispatch by rememberUpdatedState(screen.dispatch)
 
     LaunchedEffect(state) { onStateChanged(state) }
     LaunchedEffect(state.selection.size) {
@@ -68,9 +52,9 @@ fun TerminalScreen(
     LaunchedEffect(state.itemCount, state.selection) {
         onContextChanged(state.itemCount, state.selection.map { it.number }.toSet())
     }
-    DisposableEffect(commandSender, handle) {
-        commandSender?.submit = { handle.submitCommand(it) }
-        commandSender?.stageInput = { handle.inputChanged(it) }
+    DisposableEffect(commandSender) {
+        commandSender?.submit = { dispatch(TerminalViewAction.Submitted(it)) }
+        commandSender?.stageInput = { dispatch(TerminalViewAction.InputChanged(it)) }
         onDispose {
             commandSender?.submit = null
             commandSender?.stageInput = null
@@ -79,14 +63,14 @@ fun TerminalScreen(
 
     TerminalView(
         state = state,
-        onInputChange = { handle.inputChanged(it) },
-        onSubmit = { handle.submitCommand(it) },
-        onPaste = { handle.pasteText(it) },
-        onMoreRequested = { handle.requestMore() },
+        onInputChange = { dispatch(TerminalViewAction.InputChanged(it)) },
+        onSubmit = { dispatch(TerminalViewAction.Submitted(it)) },
+        onPaste = { dispatch(TerminalViewAction.Pasted(it)) },
+        onMoreRequested = { dispatch(TerminalViewAction.MoreRequested) },
         scrollToBottomTrigger = scrollToBottomTrigger,
         modifier = modifier,
-        onRequestSamples = { handle.requestSamples() },
-        onReviseSubmit = { number, title, summary -> handle.submitRevise(number, title, summary) },
-        onReviseCancel = { handle.cancelRevise() },
+        onRequestSamples = { dispatch(TerminalViewAction.SamplesRequested) },
+        onReviseSubmit = { number, title, summary -> dispatch(TerminalViewAction.ReviseSubmitted(number, title, summary)) },
+        onReviseCancel = { dispatch(TerminalViewAction.ReviseCancelled) },
     )
 }

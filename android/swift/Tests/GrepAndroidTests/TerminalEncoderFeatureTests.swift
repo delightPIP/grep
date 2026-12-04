@@ -1,4 +1,4 @@
-import FeatureTerminalAndroid
+@testable import GrepBridge
 import FeatureTerminalInterface
 import Foundation
 import GrepCore
@@ -50,7 +50,7 @@ struct TerminalEncoderFeatureTests {
     ]
 
     private func encodedLines(_ lines: [TerminalViewState.Line]) throws -> [[String: Any]] {
-        let json = TerminalStateEncoder.encode(TerminalViewState(lines: lines))
+        let json = TerminalChannelFeature.encodeState(TerminalViewState(lines: lines)).serialized
         let root = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
         return try #require(root["lines"] as? [[String: Any]])
     }
@@ -96,5 +96,59 @@ struct TerminalEncoderFeatureTests {
 
         // then
         #expect(encoded[0]["sub"] as? String == "unpick")
+    }
+
+    @Test
+    func 피처줄40가지가있을때_채널코덱JSON과화면계약JSON을널없이비교하면_같은지() throws {
+        // given: Kotlin 디코더는 채널 코덱 JSON을 화면 계약 JSON(ADR-0018)과 같은 모양으로 읽는다. 널 칸은 둘 다 없는 값으로 다룬다.
+        let ref = ItemRef(number: 7, title: "결제 가이드")
+        let state = TerminalViewState(
+            itemCount: 23,
+            lines: [.prompt(text: "찾기 결제"), .saved(item: Self.item), .picked(items: [ref]), .handoffConfirm(total: 23)]
+                + Self.featureLines,
+            input: "넘기기",
+            selection: [ref],
+            processingCount: 1,
+            isOffline: false
+        )
+
+        // when
+        let channel = try jsonObject(TerminalChannelFeature.encodeState(state).serialized)
+        let contract = try jsonObject(state.viewJSON.text)
+
+        // then
+        #expect(differences(withoutNulls(channel), withoutNulls(contract)).isEmpty)
+    }
+
+    private func jsonObject(_ text: String) throws -> Any {
+        try JSONSerialization.jsonObject(with: Data(text.utf8))
+    }
+
+    /// 두 JSON 값이 다른 곳의 경로. 실패 메시지에 어디가 다른지 보이려고 쓴다.
+    private func differences(_ lhs: Any, _ rhs: Any, path: String = "$") -> [String] {
+        switch (lhs, rhs) {
+        case let (left as [String: Any], right as [String: Any]):
+            Set(left.keys).union(right.keys).sorted().flatMap { key -> [String] in
+                guard let l = left[key], let r = right[key] else { return ["\(path).\(key)"] }
+                return differences(l, r, path: "\(path).\(key)")
+            }
+        case let (left as [Any], right as [Any]):
+            left.count != right.count
+                ? ["\(path)[count]"]
+                : zip(left, right).enumerated().flatMap { differences($1.0, $1.1, path: "\(path)[\($0)]") }
+        default:
+            (lhs as? NSObject) == (rhs as? NSObject) ? [] : ["\(path)"]
+        }
+    }
+
+    private func withoutNulls(_ value: Any) -> Any {
+        switch value {
+        case let object as [String: Any]:
+            object.filter { !($0.value is NSNull) }.mapValues(withoutNulls)
+        case let array as [Any]:
+            array.map(withoutNulls)
+        default:
+            value
+        }
     }
 }

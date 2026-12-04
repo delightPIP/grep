@@ -5,6 +5,8 @@ import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchiveItemRow
 import com.unwrap.grep.feature.loggedin.ui.ArchiveNamedCount
 import com.unwrap.grep.feature.loggedin.ui.ArchiveSections
+import com.unwrap.grep.core.withoutNulls
+import com.unwrap.grep.generated.ArchiveViewState
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -22,12 +24,18 @@ data class ArchiveStateValue(
     val sections: ArchiveSections,
 )
 
+/** 보관함 채널 화면의 상태. 처음 열기 전(상태나 `archive`가 없음)이면 null. */
+fun decodeArchiveState(state: ArchiveViewState?): ArchiveStateValue? =
+    state?.archive?.toJson()?.withoutNulls()?.let(::decodeArchiveState)
+
 /**
- * Swift `ArchiveStateEncoder`가 넘긴 core 화면 계약 JSON(`web/support/view-state.ts`의 `ArchiveState`)을 읽는다.
+ * core 화면 계약 JSON(`ArchiveState`, 생성 모델의 `toJson()`과 같은 모양)을 읽는다.
  * 처음 열기 전(`null`)이거나 읽을 수 없으면 null.
  */
-fun decodeArchiveState(json: String): ArchiveStateValue? {
-    val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
+fun decodeArchiveState(json: String): ArchiveStateValue? =
+    runCatching { JSONObject(json) }.getOrNull()?.let(::decodeArchiveState)
+
+private fun decodeArchiveState(root: JSONObject): ArchiveStateValue {
     return ArchiveStateValue(
         rows = root.optJSONArray("items").objects().map(::decodeArchiveRow),
         hasMore = root.optBoolean("hasMore"),

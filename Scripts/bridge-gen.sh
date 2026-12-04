@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# 앱 채널 코덱과 TS 타입·스토어를 core 화면 계약에서 만든다(carti-RIBs-Swift bridge-gen, 라이브러리 ADR-0037·0041).
+# 앱 채널 코덱과 TS·Kotlin 타입·스토어를 core 화면 계약에서 만든다(carti-RIBs-Swift bridge-gen, 라이브러리 ADR-0037·0041).
+# 웹(Swift 코덱 + TS)과 Android(Swift 코덱 + Kotlin)를 한 번씩 만든다.
 # 사용법:
 #   bash Scripts/bridge-gen.sh           # 생성물을 다시 쓴다
 #   bash Scripts/bridge-gen.sh --check   # 생성물이 지금 계약과 같은지만 본다(CI)
@@ -14,18 +15,21 @@ cd "$ROOT/web"
 # 플러그인이 실패해도 `swift package`가 0으로 끝나는 경우가 있어, 출력의 오류 줄로도 실패를 판정한다.
 LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT
-swift package --allow-writing-to-package-directory bridge-gen \
-  --features-dir ../core/Features \
-  --core-dir ../core/Core/Domain/Sources \
-  --core-dir ../core/Core/Ports/Sources \
-  --core-dir ../core/Features/Terminal/Shared/Domain/Sources \
-  --core-dir ../core/Features/Archive/Shared/Domain \
-  --core-dir ../core/Features/Archive/Interface \
-  --core-dir ../core/Features/Settings/Shared/Domain \
-  --core-dir ../core/Features/Settings/Interface \
-  --swift-out Sources/GrepWeb/Generated/BridgeCodec.swift \
-  --ts-out support/generated/view-state.ts \
-  "$@" 2>&1 | tee "$LOG"
+CONTRACTS=(
+  --features-dir ../core/Features
+  --core-dir ../core/Core/Domain/Sources
+  --core-dir ../core/Core/Ports/Sources
+  --core-dir ../core/Features/Terminal/Shared/Domain/Sources
+  --core-dir ../core/Features/Archive/Shared/Domain
+  --core-dir ../core/Features/Archive/Interface
+  --core-dir ../core/Features/Settings/Shared/Domain
+  --core-dir ../core/Features/Settings/Interface
+)
+generate() {
+  swift package --allow-writing-to-package-directory --allow-writing-to-directory ../android bridge-gen     "${CONTRACTS[@]}" "$@" 2>&1 | tee -a "$LOG"
+}
+generate   --swift-out Sources/GrepWeb/Generated/BridgeCodec.swift   --ts-out support/generated/view-state.ts   "$@"
+generate   --swift-out ../android/swift/Sources/GrepBridge/Generated/BridgeCodec.swift   --kotlin-out ../android/bridge/src/main/kotlin/com/unwrap/grep/generated/BridgeModels.kt   --kotlin-package com.unwrap.grep.generated   "$@"
 if grep -qE '^error:|out-of-date generated file' "$LOG"; then
   exit 1
 fi
