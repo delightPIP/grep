@@ -103,6 +103,8 @@ val swiftLibTasks = requestedAbis.map { abi ->
         }
         from(provider { swiftSdkRoot().resolve("swift-android/swift-resources/usr/lib/swift-$swiftArch/android") }) {
             include(swiftRuntimeLibs)
+            // -Onone(debug) 빌드는 libswiftSwiftOnoneSupport.so에 의존한다. 빠지면 앱이 시작할 때 dlopen에 실패한다.
+            if (swiftConfiguration == "debug") include("libswiftSwiftOnoneSupport.so")
         }
         from(provider {
             val output = providers.exec {
