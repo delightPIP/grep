@@ -16,7 +16,7 @@ public final class LoggedOutScreenFactory: LoggedOutViewFactory {
 
 /// 코어 `LoggedOutViewContract`를 구현하고 상태를 풀어 순수 뷰(`FeatureLoggedOutUI`)에 넘긴다.
 @MainActor
-final class LoggedOutScreen: LoggedOutViewContract, SwiftUIRenderable {
+final class LoggedOutScreen: StateViewContract, SwiftUIRenderable {
     var onAction: (@MainActor (LoggedOutViewAction) -> Void)?
     private let model = LoggedOutModel()
 

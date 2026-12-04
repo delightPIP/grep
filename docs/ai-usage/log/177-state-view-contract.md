@@ -39,6 +39,7 @@ Claude Code(Claude Opus 5.5), Swift 6.4.2(Windows)
 ## AI의 오류와 정정
 
 1. 라이브러리 ADR을 `ADR-0048`로 적어 문서 검사가 없는 번호로 잡았다. "라이브러리 ADR 48번"으로 고쳤다
+2. 구현 클래스가 별칭(`class X: SettingsViewContract`)을 채택하게 했다. Windows Swift 6.4.2는 받지만 CI의 Xcode Swift는 "타입 인자가 붙은 프로토콜을 상속할 수 없다"로 iOS·맥 빌드가 실패했다. 구현 클래스 10개가 `StateViewContract`를 직접 채택하고, 상태·액션 타입은 `render`·`onAction`에서 추론되게 고쳤다. 별칭은 `any <피처>ViewContract` 자리에만 쓴다
 
 ## 발견 사항
 

@@ -2,7 +2,7 @@ import FeatureArchiveInterface
 import RIBs
 
 @MainActor
-public final class FakeArchiveView: ArchiveViewContract {
+public final class FakeArchiveView: StateViewContract {
     public var onAction: (@MainActor (ArchiveViewAction) -> Void)?
     /// 그려진 상태를 순서대로 모은다.
     public private(set) var states: [ArchiveState?] = []

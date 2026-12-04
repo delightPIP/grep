@@ -33,7 +33,7 @@ public protocol ArchiveViewFactory: AnyObject {
 
 /// 보관함 화면을 아직 그리지 않는 플랫폼이 쓰는 빈 뷰. 받은 상태를 버린다.
 @MainActor
-public final class HeadlessArchiveView: ArchiveViewContract {
+public final class HeadlessArchiveView: StateViewContract {
     public var onAction: (@MainActor (ArchiveViewAction) -> Void)?
 
     public init() {}

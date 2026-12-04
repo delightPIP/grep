@@ -60,7 +60,7 @@ public final class LoggedInTabsComposer {
 
 /// 보관함 RIB의 뷰. 자기 화면을 갖지 않고 상태를 `LoggedInTabsComposer`에 넘긴다.
 @MainActor
-private final class TabArchiveView: ArchiveViewContract {
+private final class TabArchiveView: StateViewContract {
     var onAction: (@MainActor (ArchiveViewAction) -> Void)?
     private weak var composer: LoggedInTabsComposer?
 
@@ -73,7 +73,7 @@ private final class TabArchiveView: ArchiveViewContract {
 
 /// 설정 RIB의 뷰. 자기 화면을 갖지 않고 상태를 `LoggedInTabsComposer`에 넘긴다.
 @MainActor
-private final class TabSettingsView: SettingsViewContract {
+private final class TabSettingsView: StateViewContract {
     var onAction: (@MainActor (SettingsViewAction) -> Void)?
     private weak var composer: LoggedInTabsComposer?
 

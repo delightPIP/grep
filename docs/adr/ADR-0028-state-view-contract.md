@@ -14,7 +14,7 @@
 1. 피처 Interface의 뷰 계약은 `StateViewContract`의 별칭이다. `<피처>PresentableListener`·`<피처>Presentable`·`<피처>ViewControllable`은 없앤다. 라우터는 `ViewableRouter<_, any <피처>ViewContract>`를 쓴다.
 2. 인터랙터는 `presenter.onAction = { [weak self] in self?.handle($0) }`로 입력을 받고, 비활성이 되면 nil로 지운다.
 3. Android·웹의 `<피처><플랫폼>Screen`은 `StateChannelViewControllable<<피처>ViewState, <피처>ViewAction>`의 별칭이다. 피처별 팩토리 모듈(`Feature<피처>Android`·`Feature<피처>Web`)과 조립 코드는 그대로 둔다.
-4. iOS·맥 어댑터와 테스트 가짜는 `onAction`을 구현한다.
+4. iOS·맥 어댑터와 테스트 가짜는 `onAction`을 구현한다. 구현 클래스는 별칭이 아니라 `StateViewContract`를 직접 채택한다(Xcode Swift는 타입 인자가 붙은 프로토콜 별칭을 상속하지 못한다). 별칭은 `any <피처>ViewContract` 자리에 쓴다.
 
 #### 고려한 대안
 

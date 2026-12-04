@@ -26,7 +26,7 @@ public protocol SettingsViewFactory: AnyObject {
 
 /// 설정 화면을 아직 그리지 않는 플랫폼이 쓰는 빈 뷰. 받은 상태를 버린다.
 @MainActor
-public final class HeadlessSettingsView: SettingsViewContract {
+public final class HeadlessSettingsView: StateViewContract {
     public var onAction: (@MainActor (SettingsViewAction) -> Void)?
 
     public init() {}
