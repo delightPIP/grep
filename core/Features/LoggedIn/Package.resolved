@@ -1,13 +1,13 @@
 {
-  "originHash" : "d80c25a17131c3c83da713dc1a166fcf5195e57090b8b340ff86bdb3b04e9009",
+  "originHash" : "af817ef609a0be0b42841eba4d18aca1ed6744e36960fbe4422bb3921bdffcfe",
   "pins" : [
     {
       "identity" : "carti-ribs-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/carti1108/carti-RIBs-Swift.git",
       "state" : {
-        "revision" : "5423ca1312c83e6a9a39f8099a0a5a426d00ef84",
-        "version" : "0.3.1"
+        "revision" : "d42ec18d415327ff0a10d9ac4f7c16f890392538",
+        "version" : "0.4.0"
       }
     },
     {

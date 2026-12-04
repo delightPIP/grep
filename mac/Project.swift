@@ -144,7 +144,7 @@ let project = Project(
         .local(path: "../core/Features/LoggedIn"),
         .local(path: "../core/Features/Desktop"),
         .local(path: "../core/App"),
-        .remote(url: "https://github.com/carti1108/carti-RIBs-Swift.git", requirement: .upToNextMinor(from: "0.3.0")),
+        .remote(url: "https://github.com/carti1108/carti-RIBs-Swift.git", requirement: .upToNextMinor(from: "0.4.0")),
     ],
     targets: [platformTarget, platformTestsTarget, moleTarget, moleTestsTarget, appTarget]
 )

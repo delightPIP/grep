@@ -37,7 +37,7 @@ let package = Package(
     name: "GrepWeb",
     platforms: [.macOS(.v14)],
     dependencies: [
-        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.1")),
+        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../core/Core"),
         .package(path: "../core/App"),
         .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", exact: "0.63.0"),

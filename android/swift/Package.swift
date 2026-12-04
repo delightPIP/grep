@@ -39,7 +39,7 @@ let package = Package(
         .library(name: "GrepBridge", type: .dynamic, targets: ["GrepBridge"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.1")),
+        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../../core/Core"),
         .package(path: "../../core/App"),
     ] + coreFeatures.map { .package(path: "../../core/Features/\($0)") },
