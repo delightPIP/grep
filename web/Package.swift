@@ -10,7 +10,6 @@ import PackageDescription
 // 빌드: swift package --swift-sdk swift-6.4.2-RELEASE_wasm js (web/README.md)
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
-let ribsWeb: Target.Dependency = .product(name: "RIBsWeb", package: "carti-RIBs-Swift")
 let javaScriptKit: Target.Dependency = .product(name: "JavaScriptKit", package: "JavaScriptKit")
 let features = ["LoggedOut", "Terminal"]
 
@@ -28,7 +27,7 @@ func core(_ name: String) -> Target.Dependency { .product(name: name, package: c
 let featureTargets: [Target] = features.map { name in
     .target(
         name: "Feature\(name)Web",
-        dependencies: [ribs, ribsWeb, javaScriptKit, "GrepWebSupport", core("GrepCore"), core("Feature\(name)Interface")]
+        dependencies: [ribs, javaScriptKit, "GrepWebSupport", core("GrepCore"), core("Feature\(name)Interface")]
     )
 }
 
@@ -36,17 +35,17 @@ let package = Package(
     name: "GrepWeb",
     platforms: [.macOS(.v14)],
     dependencies: [
-        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", exact: "0.1.0"),
+        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.0")),
         .package(path: "../core/Core"),
         .package(path: "../core/App"),
         .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", exact: "0.63.0"),
     ] + coreFeatures.map { .package(path: "../core/Features/\($0)") },
     targets: [
-        .target(name: "GrepWebSupport", dependencies: [ribs, ribsWeb, javaScriptKit]),
+        .target(name: "GrepWebSupport", dependencies: [ribs, javaScriptKit]),
         .executableTarget(
             name: "GrepWeb",
             dependencies: [
-                ribs, ribsWeb, javaScriptKit, "GrepWebSupport",
+                ribs, javaScriptKit, "GrepWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
                 core("GrepCore"), core("GrepAppRoot"),
                 core("FeatureArchiveInterface"), core("FeatureSettingsInterface"), core("DesktopDomain"),

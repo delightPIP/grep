@@ -7,7 +7,6 @@ import FeatureLoggedOutWeb
 import GrepAppRoot
 import GrepWebSupport
 import JavaScriptKit
-import RIBsWeb
 
 extension RootScreen: RootViewControllable {}
 

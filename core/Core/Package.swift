@@ -14,7 +14,7 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: ["GrepDomain", "GrepCore", "GrepData", "GrepCoreTesting"].map { .library(name: $0, targets: [$0]) },
     dependencies: [
-        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", exact: "0.1.0"),
+        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.0")),
     ],
     targets: [
         .target(name: "GrepDomain", path: "Domain/Sources"),

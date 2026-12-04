@@ -1,6 +1,5 @@
 import JavaScriptKit
 import RIBs
-import RIBsWeb
 
 /// DOM 요소 하나로 그려지는 RIB 뷰. 부모 화면은 공유 코드가 넘긴 `any ViewControllable`을 이 타입으로 바꿔 붙인다.
 @MainActor

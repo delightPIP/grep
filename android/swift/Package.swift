@@ -38,7 +38,7 @@ let package = Package(
         .library(name: "GrepBridge", type: .dynamic, targets: ["GrepBridge"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", exact: "0.1.0"),
+        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.0")),
         .package(path: "../../core/Core"),
         .package(path: "../../core/App"),
         .package(url: "https://github.com/swiftlang/swift-java", exact: "0.7.0"),

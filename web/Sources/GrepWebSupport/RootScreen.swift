@@ -1,6 +1,5 @@
 import JavaScriptKit
 import RIBs
-import RIBsWeb
 
 /// 루트 화면. 자식 RIB 화면 하나를 담는다. 그릴 것이 없어 JS 뷰를 두지 않는다.
 @MainActor

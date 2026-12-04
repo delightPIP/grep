@@ -16,7 +16,7 @@ let package = Package(
         .library(name: $0, targets: [$0])
     },
     dependencies: [
-        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", exact: "0.1.0"),
+        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.0")),
         .package(path: "../../Core"),
         .package(path: "../Terminal"),
         .package(path: "../Archive"),

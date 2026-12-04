@@ -1,13 +1,22 @@
 {
-  "originHash" : "b36fd1a87df473fe813205611e47a7cac0ca1b116ac3865989fed59ba131d7bb",
+  "originHash" : "058c69963620089382d2dbe14627d4c30868b58cc7f35322f745cc5c9b26b276",
   "pins" : [
     {
       "identity" : "carti-ribs-swift",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/carti1108/carti-RIBs-Swift.git",
       "state" : {
-        "revision" : "a71389511ed3f41a01997adc2b6f2a20d0b562b0",
-        "version" : "0.1.0"
+        "revision" : "c429edb35db46e1f56c8ad58e0f51e68f5a9aa3b",
+        "version" : "0.3.0"
+      }
+    },
+    {
+      "identity" : "swift-syntax",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-syntax",
+      "state" : {
+        "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
+        "version" : "603.0.2"
       }
     }
   ],
