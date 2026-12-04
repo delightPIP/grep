@@ -1,4 +1,5 @@
 import AppKit
+import DesktopData
 import DesktopDomain
 import FeatureMacMole
 import GrepMacPlatform
@@ -31,12 +32,16 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     private var clipboardWatcher: ClipboardLinkWatcher?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let controller = MoleController(logic: MoleLogic(platform: .mac), handler: self)
-        self.controller = controller
-        let launcher = MacAppLauncher(onStatus: { itemCount, selectionCount in
-            controller.send(.statusChanged(MoleStatus(itemCount: itemCount, selectionCount: selectionCount)))
+        let launcher = MacAppLauncher(onStatus: { [weak self] itemCount, selectionCount in
+            self?.controller?.send(.statusChanged(MoleStatus(itemCount: itemCount, selectionCount: selectionCount)))
         })
         self.launcher = launcher
+        let controller = MoleController(
+            logic: MoleLogic(platform: .mac),
+            links: MoleLinkRepositoryImpl(transport: launcher.httpTransport, authService: launcher.authService),
+            handler: self
+        )
+        self.controller = controller
         quickWindow = makeQuickWindow(launcher: launcher)
         listenQuickEscape()
         launcher.start()
@@ -199,9 +204,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension MacAppDelegate: MoleEffectHandler {
-    /// core에 이미 저장한 링크 찾기 API가 없어 늘 확인 못 함이다. 그래도 묻는다(COM-003 규칙 5).
-    func lookUpLink(_ link: String) async -> MoleLinkLookup { .unknown }
-
     func saveText(_ text: String) async -> MoleDropResult? {
         await dropSaver?.save([.text(text)])
     }

@@ -159,24 +159,6 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, ADR-0020)", () =>
     expect(desktop.ready).toHaveBeenCalledTimes(1);
   });
 
-  it("core가링크를확인하라하면_찾아서결과를알리고찾기가없으면확인못함으로알리는지", async () => {
-    // given: COM-003 규칙 5
-    const { brain, sent, reply } = fakeBrain();
-    const lookupLink = vi.fn().mockResolvedValue("saved");
-    const { rerender } = render(<MoleScreen brain={brain} lookupLink={lookupLink} />);
-
-    // when
-    await reply({ card: null, effects: [{ kind: "lookUpLink", link: "https://a.test/x" }] });
-    rerender(<MoleScreen brain={brain} lookupLink={null} />);
-    await reply({ card: null, effects: [{ kind: "lookUpLink", link: "https://a.test/y" }] });
-
-    // then
-    expect(sent).toEqual([
-      { type: "linkLookedUp", link: "https://a.test/x", result: "saved" },
-      { type: "linkLookedUp", link: "https://a.test/y", result: "unknown" },
-    ]);
-  });
-
   it("core가담기를시키면_저장통로로넘기고결과를core에알리는지", async () => {
     // given: COM-003 규칙 8
     const { brain, sent, reply } = fakeBrain();

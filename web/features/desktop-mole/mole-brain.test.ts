@@ -56,6 +56,18 @@ describe("두더지 판단을 빠른 창 core에 묻기(ADR-0020)", () => {
     expect(quick.sent).toEqual([{ type: "output", output: { card: null, effects: [] } }]);
   });
 
+  it("core가나중에판단을끝내면_그결과를두더지에보내는지", () => {
+    // given: #336 링크 확인 뒤 담기 카드
+    const [, quick] = pairedChannels();
+    const host = new MoleBrainHost(quick, vi.fn((_event: string) => "{}"));
+
+    // when
+    host.deliver(JSON.stringify(output("복사한 링크 담기?")));
+
+    // then
+    expect(quick.sent).toEqual([{ type: "output", output: output("복사한 링크 담기?") }]);
+  });
+
   it("두더지쪽메시지가아니면_core를부르지않는지", () => {
     // given
     const [mole, quick] = pairedChannels();

@@ -36,7 +36,9 @@ await startWithChannel(
     // 보관함·설정 탭은 터미널 뷰가 제 자리(`TerminalSlot`)의 상태를 함께 그린다.
   },
   (exports, host) => {
-    moleBrain = new MoleBrainHost(broadcastMoleChannel(), (event) => exports.moleHandle(event));
+    const brain = new MoleBrainHost(broadcastMoleChannel(), (event) => exports.moleHandle(event));
+    exports.moleConnect({ send: (output) => brain.deliver(output) });
+    moleBrain = brain;
     exports.startGrepApp(host);
   },
   {

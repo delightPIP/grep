@@ -5,13 +5,17 @@ import GrepCoreTesting
 import Testing
 
 @MainActor
-private final class FakeMoleHandler: MoleEffectHandler {
+private final class FakeLinkRepository: MoleLinkRepository {
     var lookup: MoleLinkLookup = .notSaved
+
+    func lookUp(_ link: String) async -> MoleLinkLookup { lookup }
+}
+
+@MainActor
+private final class FakeMoleHandler: MoleEffectHandler {
     var saveResult: MoleDropResult?
     var savedTexts: [String] = []
     var openQuickCount = 0
-
-    func lookUpLink(_ link: String) async -> MoleLinkLookup { lookup }
 
     func saveText(_ text: String) async -> MoleDropResult? {
         savedTexts.append(text)
@@ -24,10 +28,11 @@ private final class FakeMoleHandler: MoleEffectHandler {
 @MainActor
 struct MoleControllerTests {
     private let handler = FakeMoleHandler()
+    private let links = FakeLinkRepository()
     private let sleeper = FakeSleeper()
 
     private func makeController() -> MoleController {
-        MoleController(handler: handler, sleeper: sleeper)
+        MoleController(links: links, handler: handler, sleeper: sleeper)
     }
 
     private func savedOne() -> MoleDropResult {
@@ -82,7 +87,7 @@ struct MoleControllerTests {
 
     @Test func 이미저장한링크를복사했을때_카드가뜨지않는지() async {
         // given
-        handler.lookup = .saved
+        links.lookup = .saved
         let controller = makeController()
 
         // when

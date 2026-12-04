@@ -61,3 +61,4 @@
 | [ADR-0024](ADR-0024-ports-shell-provided.md) | core 플랫폼 포트는 앱 채널 ShellProvided 규칙에 맞추고, 웹은 포트를 TS 셸로 구현한다 | 채택 | 2026-12-04 |
 | [ADR-0025](ADR-0025-android-app-channel-screens.md) | Android 화면은 앱 채널로 잇고, Kotlin 디코더는 생성 모델의 JSON을 읽는다 | 일부 대체됨 (포트 → ADR-0026) | 2026-12-04 |
 | [ADR-0026](ADR-0026-android-ports-shell.md) | Android 플랫폼 포트는 Kotlin 셸로 구현하고, 공유 저장은 화면 없는 채널 세션으로 하며, swift-java를 뺀다 | 채택 | 2026-12-04 |
+| [ADR-0027](ADR-0027-mole-link-lookup-in-core.md) | 이미 저장한 링크 확인은 core 두더지 세션이 끝내고, 플랫폼에는 카드와 남은 할 일만 준다 | 채택 | 2026-12-04 |
