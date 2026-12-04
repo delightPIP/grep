@@ -353,15 +353,15 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             ))
         case .dropConfirm:
             // 코어가 확인 대기를 잡도록 실제 입력으로 보낸다. 시트의 `버리기`는 가짜 서버가 받는다.
-            currentScreen?.listener?.handle(.submitted(text: "버리기 131 118"))
+            currentScreen?.onAction?(.submitted(text: "버리기 131 118"))
         case .pickThenUnpick:
             // 선택 줄의 `×` 칩은 `고르기 빼기 <번호>`, `모두 해제`는 `고르기 비우기`를 친 것과 같다.
-            currentScreen?.listener?.handle(.submitted(text: "고르기 131 118 64"))
+            currentScreen?.onAction?(.submitted(text: "고르기 131 118 64"))
         case .revise:
             // 코어가 `/items/status`로 지금 값을 받아 편집 칸을 연다. 저장하면 가짜 서버가 `PATCH /items/131`을 받는다.
-            currentScreen?.listener?.handle(.submitted(text: "고치기 131"))
+            currentScreen?.onAction?(.submitted(text: "고치기 131"))
         case .removeTags:
-            currentScreen?.listener?.handle(.submitted(text: "고치기 131 -#가이드"))
+            currentScreen?.onAction?(.submitted(text: "고치기 131 -#가이드"))
         case .periodSearch:
             let lastMonth = Period(label: "지난달", from: "2026-09-30T15:00:00Z", to: "2026-10-31T15:00:00Z")
             let rows = [(30, "카페 텀블러 할인, 올겨울 캠페인 늘었다", "2026-10-28T01:00:00Z"),

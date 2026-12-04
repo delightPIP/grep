@@ -32,23 +32,8 @@ public enum LoggedOutViewAction: Equatable, Sendable {
     case signInTapped(AuthProvider)
 }
 
-@MainActor
-public protocol LoggedOutPresentableListener: AnyObject {
-    func handle(_ action: LoggedOutViewAction)
-}
-
-/// 코어 → 뷰. 플랫폼이 구현한다.
-@MainActor
-public protocol LoggedOutPresentable: Presentable {
-    var listener: (any LoggedOutPresentableListener)? { get set }
-    func render(_ state: LoggedOutViewState)
-}
-
-@MainActor
-public protocol LoggedOutViewControllable: ViewControllable {}
-
-@MainActor
-public protocol LoggedOutViewContract: LoggedOutPresentable, LoggedOutViewControllable {}
+/// 코어 ↔ 뷰 계약(라이브러리 ADR-0048). 뷰 → 코어는 `onAction`, 코어 → 뷰는 `render`. 플랫폼이 구현한다.
+public typealias LoggedOutViewContract = StateViewContract<LoggedOutViewState, LoggedOutViewAction>
 
 @MainActor
 public protocol LoggedOutViewFactory: AnyObject {

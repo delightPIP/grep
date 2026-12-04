@@ -4,13 +4,13 @@ import RIBs
 
 /// 로그인 버튼 입력을 받아 외부 로그인 창을 하나만 열고(ACC-001 규칙 9), 결과를 알림으로 그린다(규칙 8).
 /// 로그인 화면은 버튼 말고 다른 입력을 받지 않는다(규칙 1). `LoggedOutViewAction`에 다른 입력이 없다.
-final class LoggedOutInteractor: PresentableInteractor<any LoggedOutPresentable>, LoggedOutPresentableListener {
+final class LoggedOutInteractor: PresentableInteractor<any LoggedOutViewContract> {
     private let authService: any AuthService
     private weak var listener: (any LoggedOutListener)?
     private var viewState: LoggedOutViewState
 
     init(
-        presenter: any LoggedOutPresentable,
+        presenter: any LoggedOutViewContract,
         authService: any AuthService,
         listener: any LoggedOutListener,
         notice: LoggedOutViewState.Notice?
@@ -22,12 +22,12 @@ final class LoggedOutInteractor: PresentableInteractor<any LoggedOutPresentable>
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         presenter.render(viewState)
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
     }
 
     func handle(_ action: LoggedOutViewAction) {

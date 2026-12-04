@@ -5,28 +5,28 @@ import SettingsDomain
 
 /// 설정 탭(#168). 열 때 계정과 AI 도구 연결을 차례로 받는다.
 /// 하나를 받지 못하면 그 칸만 전에 받은 값을 둔다. 연결 끊기·로그아웃은 터미널에 있던 명령을 그대로 쓴다.
-final class SettingsInteractor: PresentableInteractor<any SettingsPresentable>, SettingsPresentableListener, SettingsHandle {
+final class SettingsInteractor: PresentableInteractor<any SettingsViewContract>, SettingsHandle {
     private let repository: any SettingsRepository
     private weak var listener: (any SettingsListener)?
     /// 처음 열기 전이면 nil.
     private var state: SettingsState?
 
-    init(presenter: any SettingsPresentable, repository: any SettingsRepository, listener: any SettingsListener) {
+    init(presenter: any SettingsViewContract, repository: any SettingsRepository, listener: any SettingsListener) {
         self.repository = repository
         self.listener = listener
         super.init(presenter: presenter)
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         presenter.render(SettingsViewState(settings: state))
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
     }
 
-    // MARK: SettingsPresentableListener
+    // MARK: 뷰 액션
 
     func handle(_ action: SettingsViewAction) {
         switch action {

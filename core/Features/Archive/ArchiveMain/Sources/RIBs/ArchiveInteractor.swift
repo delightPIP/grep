@@ -5,7 +5,7 @@ import RIBs
 
 /// 보관함 탭(#168, ARC-007). 처음 열 때 보던 조건의 첫 쪽, 자동 묶음, 묶음, 찾아둔 검색을 차례로 받아 오는 대로 그린다.
 /// 늦게 온 응답은 차례 번호(`load`)로 버린다.
-final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, ArchivePresentableListener, ArchiveHandle {
+final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, ArchiveHandle {
     private let repository: any ArchiveRepository
     private weak var listener: (any ArchiveListener)?
     /// 처음 열기 전이면 nil.
@@ -16,7 +16,7 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
     private var load = 0
 
     init(
-        presenter: any ArchivePresentable,
+        presenter: any ArchiveViewContract,
         repository: any ArchiveRepository,
         listener: any ArchiveListener
     ) {
@@ -26,15 +26,15 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         presenter.render(ArchiveViewState(archive: state))
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
     }
 
-    // MARK: ArchivePresentableListener
+    // MARK: 뷰 액션
 
     func handle(_ action: ArchiveViewAction) {
         switch action {

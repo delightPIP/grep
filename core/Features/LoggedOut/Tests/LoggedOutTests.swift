@@ -36,7 +36,7 @@ final class LoggedOutTests {
     }
 
     private func tap(_ provider: AuthProvider) async {
-        view.listener?.handle(.signInTapped(provider))
+        view.onAction?(.signInTapped(provider))
         await runCurrent()
     }
 
@@ -158,7 +158,7 @@ final class LoggedOutTests {
         await runCurrent()
 
         // then
-        #expect(view.listener == nil)
+        #expect(view.onAction == nil)
         #expect(listener.signInCount == 0)
         #expect(view.states.count == rendersBeforeDetach)
     }

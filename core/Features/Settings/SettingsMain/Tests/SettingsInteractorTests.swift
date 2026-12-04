@@ -31,7 +31,7 @@ final class SettingsInteractorTests: SettingsDependency {
         parent.attach(build.router)
         router = build.router
         await runCurrent()
-        views.views.last?.listener?.handle(.open)
+        views.views.last?.onAction?(.open)
         await runCurrent()
     }
 

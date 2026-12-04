@@ -16,23 +16,8 @@ public struct SettingsViewState: Equatable, Sendable {
     }
 }
 
-@MainActor
-public protocol SettingsPresentableListener: AnyObject {
-    func handle(_ action: SettingsViewAction)
-}
-
-/// 코어 → 뷰.
-@MainActor
-public protocol SettingsPresentable: Presentable {
-    var listener: (any SettingsPresentableListener)? { get set }
-    func render(_ state: SettingsViewState)
-}
-
-@MainActor
-public protocol SettingsViewControllable: ViewControllable {}
-
-@MainActor
-public protocol SettingsViewContract: SettingsPresentable, SettingsViewControllable {}
+/// 코어 ↔ 뷰 계약(라이브러리 ADR-0048). 뷰 → 코어는 `onAction`, 코어 → 뷰는 `render`. 플랫폼이 구현한다.
+public typealias SettingsViewContract = StateViewContract<SettingsViewState, SettingsViewAction>
 
 @MainActor
 public protocol SettingsViewFactory: AnyObject {
@@ -41,8 +26,8 @@ public protocol SettingsViewFactory: AnyObject {
 
 /// 설정 화면을 아직 그리지 않는 플랫폼이 쓰는 빈 뷰. 받은 상태를 버린다.
 @MainActor
-public final class HeadlessSettingsView: SettingsViewContract {
-    public weak var listener: (any SettingsPresentableListener)?
+public final class HeadlessSettingsView: StateViewContract {
+    public var onAction: (@MainActor (SettingsViewAction) -> Void)?
 
     public init() {}
 

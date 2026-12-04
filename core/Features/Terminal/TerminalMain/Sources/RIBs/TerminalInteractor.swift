@@ -18,7 +18,7 @@ import RIBs
 /// 터미널 화면. 입력줄의 명령을 해석한다. 자료 수와 되살릴 줄은 부모가 `TerminalHandle`로 넘긴다.
 /// 아는 명령은 `담기`·`최근`·`찾기`·`고르기`·`넘기기`·`도움말`·`설명`·`로그아웃`이다. 붙여 넣기와 끌어다 놓기도 저장한다(#57). 나머지는 없는 명령으로 그린다.
 /// 처리 중 자료가 화면에 있으면 2초마다 상태를 묻고(ARC-005 규칙 10), 서버에 닿지 못하면 5초마다 다시 확인한다(COM-010).
-final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, TerminalPresentableListener, TerminalHandle,
+final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>, TerminalHandle,
     TerminalContext {
 
     let authService: any AuthService
@@ -90,7 +90,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     private var goneNumbers: Set<Int> = []
 
     init(
-        presenter: any TerminalPresentable,
+        presenter: any TerminalViewContract,
         authService: any AuthService,
         httpTransport: any HTTPTransport,
         clipboard: any ClipboardPort,
@@ -113,14 +113,14 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     }
 
     override func didBecomeActive() {
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
         observedTransport.onReachabilityObserved = { [weak self] in self?.observeReachability($0) }
         presenter.render(viewState)
         restoreHistory()
     }
 
     override func willResignActive() {
-        presenter.listener = nil
+        presenter.onAction = nil
         observedTransport.onReachabilityObserved = nil
         save.forgetSuggestedImport()
     }

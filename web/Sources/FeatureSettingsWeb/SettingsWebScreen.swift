@@ -24,11 +24,5 @@ public final class SettingsWebViewFactory: SettingsViewFactory {
     }
 }
 
-@MainActor
-public final class SettingsWebScreen: ChannelViewControllable<SettingsViewState, SettingsViewAction>, SettingsViewContract {
-    public weak var listener: (any SettingsPresentableListener)? {
-        didSet { setActive(listener != nil) }
-    }
-
-    override public func handle(_ action: SettingsViewAction) { listener?.handle(action) }
-}
+/// 범용 채널 화면(라이브러리 ADR-0048). `onAction`이 설정된 동안 화면이 활성이다.
+public typealias SettingsWebScreen = StateChannelViewControllable<SettingsViewState, SettingsViewAction>

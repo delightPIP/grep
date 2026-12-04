@@ -24,11 +24,5 @@ public final class TerminalWebViewFactory: TerminalViewFactory {
     }
 }
 
-@MainActor
-public final class TerminalWebScreen: ChannelViewControllable<TerminalViewState, TerminalViewAction>, TerminalViewContract {
-    public weak var listener: (any TerminalPresentableListener)? {
-        didSet { setActive(listener != nil) }
-    }
-
-    override public func handle(_ action: TerminalViewAction) { listener?.handle(action) }
-}
+/// 범용 채널 화면(라이브러리 ADR-0048). `onAction`이 설정된 동안 화면이 활성이다.
+public typealias TerminalWebScreen = StateChannelViewControllable<TerminalViewState, TerminalViewAction>

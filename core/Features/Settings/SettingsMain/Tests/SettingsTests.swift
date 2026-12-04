@@ -40,7 +40,7 @@ private final class SettingsFixture: SettingsDependency {
     }
 
     func send(_ action: SettingsViewAction) async {
-        view.listener?.handle(action)
+        view.onAction?(action)
         await runCurrent()
     }
 

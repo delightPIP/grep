@@ -13,19 +13,19 @@ import RIBsAndroid
 // MARK: - Terminal Demo Interactor (Testing 시나리오 12종)
 
 @MainActor
-final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentable>, TerminalPresentableListener {
+final class DemoTerminalInteractor: PresentableInteractor<any TerminalViewContract> {
     private let scenario: DemoTerminalScenario
     private let onEvent: (String) -> Void
     private var state: TerminalViewState
     private var nextNumber: Int = 142
     private var moleTask: Task<Void, Never>?
 
-    init(presenter: any TerminalPresentable, scenario: DemoTerminalScenario, onEvent: @escaping (String) -> Void) {
+    init(presenter: any TerminalViewContract, scenario: DemoTerminalScenario, onEvent: @escaping (String) -> Void) {
         self.scenario = scenario
         self.onEvent = onEvent
         self.state = Self.initialState(for: scenario)
         super.init(presenter: presenter)
-        presenter.listener = self
+        presenter.onAction = { [weak self] in self?.handle($0) }
     }
 
     override func didBecomeActive() {

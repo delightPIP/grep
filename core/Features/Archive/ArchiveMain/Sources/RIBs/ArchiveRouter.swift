@@ -1,4 +1,4 @@
 import FeatureArchiveInterface
 import RIBs
 
-typealias ArchiveRouter = ViewableRouter<ArchiveInteractor, any ArchiveViewControllable>
+typealias ArchiveRouter = ViewableRouter<ArchiveInteractor, any ArchiveViewContract>

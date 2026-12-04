@@ -40,11 +40,11 @@ public final class LoggedInTabsComposer {
     }
 
     public func sendArchive(_ action: ArchiveViewAction) {
-        archiveView?.listener?.handle(action)
+        archiveView?.onAction?(action)
     }
 
     public func sendSettings(_ action: SettingsViewAction) {
-        settingsView?.listener?.handle(action)
+        settingsView?.onAction?(action)
     }
 
     fileprivate func showArchive(_ state: ArchiveState?) {
@@ -60,8 +60,8 @@ public final class LoggedInTabsComposer {
 
 /// 보관함 RIB의 뷰. 자기 화면을 갖지 않고 상태를 `LoggedInTabsComposer`에 넘긴다.
 @MainActor
-private final class TabArchiveView: ArchiveViewContract {
-    weak var listener: (any ArchivePresentableListener)?
+private final class TabArchiveView: StateViewContract {
+    var onAction: (@MainActor (ArchiveViewAction) -> Void)?
     private weak var composer: LoggedInTabsComposer?
 
     init(composer: LoggedInTabsComposer) {
@@ -73,8 +73,8 @@ private final class TabArchiveView: ArchiveViewContract {
 
 /// 설정 RIB의 뷰. 자기 화면을 갖지 않고 상태를 `LoggedInTabsComposer`에 넘긴다.
 @MainActor
-private final class TabSettingsView: SettingsViewContract {
-    weak var listener: (any SettingsPresentableListener)?
+private final class TabSettingsView: StateViewContract {
+    var onAction: (@MainActor (SettingsViewAction) -> Void)?
     private weak var composer: LoggedInTabsComposer?
 
     init(composer: LoggedInTabsComposer) {

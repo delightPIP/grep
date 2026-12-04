@@ -25,11 +25,5 @@ public final class SettingsAndroidViewFactory: SettingsViewFactory {
 }
 
 /// 설정 탭 화면. 조립 쪽이 터미널 화면의 `settings` 자리에 둔다.
-@MainActor
-public final class SettingsAndroidScreen: ChannelViewControllable<SettingsViewState, SettingsViewAction>, SettingsViewContract {
-    public weak var listener: (any SettingsPresentableListener)? {
-        didSet { setActive(listener != nil) }
-    }
-
-    override public func handle(_ action: SettingsViewAction) { listener?.handle(action) }
-}
+/// 범용 채널 화면(라이브러리 ADR-0048). `onAction`이 설정된 동안 화면이 활성이다.
+public typealias SettingsAndroidScreen = StateChannelViewControllable<SettingsViewState, SettingsViewAction>
