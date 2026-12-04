@@ -37,7 +37,7 @@ is_excepted() {
 
 is_test_or_generated() {
 	case "$1" in
-		*/Tests/* | */Testing/* | */test/* | */tests/* | *Test.kt | *Tests.swift | *.test.ts | *.test.tsx | */generated/* | */.build/* | */build/*) return 0 ;;
+		*/Tests/* | */Testing/* | */test/* | */tests/* | *Test.kt | *Tests.swift | *.test.ts | *.test.tsx | */generated/* | */Generated/* | */.build/* | */build/*) return 0 ;;
 	esac
 	return 1
 }
