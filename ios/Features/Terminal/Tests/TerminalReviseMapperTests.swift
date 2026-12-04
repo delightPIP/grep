@@ -23,7 +23,7 @@ struct TerminalReviseMapperTests {
     @Test func 고치기편집중일때_매핑하면_번호와지금값으로편집칸을여는지() {
         // given
         let state = TerminalViewState(
-            lines: [.prompt("고치기 25")],
+            lines: [.prompt(text: "고치기 25")],
             revising: Revising(number: 25, title: "겨울 음료 트렌드 보고서.pdf", summary: "겨울 음료 수요 정리")
         )
 
@@ -40,7 +40,7 @@ struct TerminalReviseMapperTests {
 
     @Test func 편집중이아닐때_매핑하면_편집칸이없는지() {
         // given
-        let state = TerminalViewState(lines: [.prompt("고치기 25"), .cancelled])
+        let state = TerminalViewState(lines: [.prompt(text: "고치기 25"), .cancelled])
 
         // when
         let presentation = TerminalStateMapper.map(state)
@@ -52,7 +52,7 @@ struct TerminalReviseMapperTests {
     @Test func 요약을직접고쳤을때_매핑하면_고침줄과직접고침이름표를붙이는지() {
         // given
         let state = TerminalViewState(lines: [
-            .revised(Self.item(summary: "겨울 음료 수요와 텀블러 할인 반응 정리.", source: .user)),
+            .revised(item: Self.item(summary: "겨울 음료 수요와 텀블러 할인 반응 정리.", source: .user)),
         ])
 
         // when
@@ -68,7 +68,7 @@ struct TerminalReviseMapperTests {
     @Test func 제목만고쳤을때_매핑하면_자동요약은다시보이지않는지() {
         // given
         let state = TerminalViewState(lines: [
-            .revised(Self.item(summary: "자동 요약", source: .ai)),
+            .revised(item: Self.item(summary: "자동 요약", source: .ai)),
         ])
 
         // when
@@ -83,7 +83,7 @@ struct TerminalReviseMapperTests {
     @Test func 태그를지웠을때_매핑하면_지운태그와번호를보이는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("고치기 25 -#할인 -#음료"),
+            .prompt(text: "고치기 25 -#할인 -#음료"),
             .tagsRemoved(item: Self.item(summary: nil, source: nil), tags: ["할인", "음료"]),
         ])
 

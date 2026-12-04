@@ -47,7 +47,7 @@ extension SaveRecovery: ViewJSONConvertible {
         case "inputKept": self = .inputKept
         case "retry":
             guard let command = json["command"]?.string else { return nil }
-            self = .retry(command)
+            self = .retry(command: command)
         case "file":
             guard let name = json["name"]?.string else { return nil }
             self = .file(name: name)
@@ -233,27 +233,27 @@ extension TerminalViewState.Line: ViewJSONConvertible {
         switch kind {
         case "prompt":
             guard let text = str("text") else { return nil }
-            self = .prompt(text)
+            self = .prompt(text: text)
         case "unknownCommand":
             guard let name = str("name"), let suggestion = j.optionalString("suggestion") else { return nil }
-            self = .unknownCommand(name, suggestion: suggestion)
+            self = .unknownCommand(name: name, suggestion: suggestion)
         case "missingArgument":
             guard let command = command("command"), let sub = j.optionalString("sub") else { return nil }
-            self = .missingArgument(command, sub: sub.flatMap(MissingArgumentSub.init(rawValue:)))
+            self = .missingArgument(command: command, sub: sub.flatMap(MissingArgumentSub.init(rawValue:)))
         case "missingTag": self = .missingTag
         case "saved":
             guard let item = item("item") else { return nil }
-            self = .saved(item)
+            self = .saved(item: item)
         case "alreadySaved":
             guard let item = item("item") else { return nil }
-            self = .alreadySaved(item)
+            self = .alreadySaved(item: item)
         case "inTrash":
             guard let number = num("number") else { return nil }
             self = .inTrash(number: number)
         case "saveFailed":
             guard let reason = j["reason"].flatMap(SaveFailure.init(viewJSON:)),
                   let recovery = j["recovery"].flatMap(SaveRecovery.init(viewJSON:)) else { return nil }
-            self = .saveFailed(reason, recovery)
+            self = .saveFailed(reason: reason, recovery: recovery)
         case "recentList":
             guard let items = items("items"), let hasMore = flag("hasMore"), let total = j.optionalInt("total"),
                   let period = period() else { return nil }
@@ -270,16 +270,16 @@ extension TerminalViewState.Line: ViewJSONConvertible {
             self = .noResults(query: query, recent: recent, period: period, related: items("related") ?? [])
         case "picked":
             guard let refs = refs("items") else { return nil }
-            self = .picked(refs)
+            self = .picked(items: refs)
         case "notFound":
             guard let numbers = j.ints("numbers") else { return nil }
             self = .notFound(numbers: numbers)
         case "invalidNumber":
             guard let input = str("input") else { return nil }
-            self = .invalidNumber(input)
+            self = .invalidNumber(input: input)
         case "handedOff":
             guard let result = j["result"].flatMap(HandoffResult.init(viewJSON:)) else { return nil }
-            self = .handedOff(result)
+            self = .handedOff(result: result)
         case "handoffFailed":
             guard let reason = failure("reason"), let preview = j.optionalString("preview") else { return nil }
             self = .handoffFailed(reason: reason, preview: preview)
@@ -296,17 +296,17 @@ extension TerminalViewState.Line: ViewJSONConvertible {
         case "guide": self = .guide
         case "about":
             guard let command = command("command") else { return nil }
-            self = .about(command)
+            self = .about(command: command)
         case "reconnected": self = .reconnected
         case "dropConfirm":
             guard let total = num("total") else { return nil }
             self = .dropConfirm(total: total)
         case "dropped":
             guard let refs = refs("items") else { return nil }
-            self = .dropped(refs)
+            self = .dropped(items: refs)
         case "revived":
             guard let refs = refs("items") else { return nil }
-            self = .revived(refs)
+            self = .revived(items: refs)
         case "binList":
             guard let total = num("total"), let entries = [TrashEntry](viewJSON: j["items"]),
                   let hasMore = flag("hasMore") else { return nil }
@@ -319,7 +319,7 @@ extension TerminalViewState.Line: ViewJSONConvertible {
             self = .binEmptied(count: count)
         case "revised":
             guard let item = item("item") else { return nil }
-            self = .revised(item)
+            self = .revised(item: item)
         case "tagsRemoved":
             guard let item = item("item"), let tags = j.strings("tags") else { return nil }
             self = .tagsRemoved(item: item, tags: tags)
@@ -339,7 +339,7 @@ extension TerminalViewState.Line: ViewJSONConvertible {
             self = .signOutEverywhereConfirm(connectionCount: count)
         case "bundleList":
             guard let bundles = [BundleEntry](viewJSON: j["bundles"]) else { return nil }
-            self = .bundleList(bundles)
+            self = .bundleList(bundles: bundles)
         case "bundleAdded":
             guard let name = str("name"), let count = num("count"), let already = num("alreadyCount") else { return nil }
             self = .bundleAdded(name: name, count: count, alreadyCount: already)
@@ -364,20 +364,20 @@ extension TerminalViewState.Line: ViewJSONConvertible {
             self = .bundleDeleted(name: name)
         case "bundleNameInvalid":
             guard let reason = str("reason").flatMap(BundleNameProblem.init(rawValue:)) else { return nil }
-            self = .bundleNameInvalid(reason)
+            self = .bundleNameInvalid(reason: reason)
         case "folderHint": self = .folderHint
         case "itemDetail":
             guard let detail = j["detail"].flatMap(ItemDetail.init(viewJSON:)) else { return nil }
-            self = .itemDetail(detail)
+            self = .itemDetail(detail: detail)
         case "oneNumberOnly":
             guard let command = command("command") else { return nil }
-            self = .oneNumberOnly(command)
+            self = .oneNumberOnly(command: command)
         case "searchSaved":
             guard let query = str("query"), let total = num("total"), let already = flag("already") else { return nil }
             self = .searchSaved(query: query, total: total, already: already)
         case "savedSearchList":
             guard let searches = [SavedSearchEntry](viewJSON: j["searches"]) else { return nil }
-            self = .savedSearchList(searches)
+            self = .savedSearchList(searches: searches)
         case "savedSearchPeriod":
             guard let period = str("period"), let suggestion = str("suggestion") else { return nil }
             self = .savedSearchPeriod(period: period, suggestion: suggestion)
@@ -412,7 +412,7 @@ extension TerminalViewState.Line: ViewJSONConvertible {
             self = .connectionEnded(client: client, reason: reason)
         case "shareFailed":
             guard let notices = [ShareFailureNotice](viewJSON: j["items"]) else { return nil }
-            self = .shareFailed(notices)
+            self = .shareFailed(items: notices)
         case "importPrompt": self = .importPrompt
         case "importProgress":
             guard let done = num("done"), let total = num("total") else { return nil }

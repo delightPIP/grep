@@ -75,16 +75,16 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 14,
                 lines: [
-                    .prompt("담기 https://docs.tosspayments.com/webhooks"),
-                    .saved(sampleItems[0]),
+                    .prompt(text: "담기 https://docs.tosspayments.com/webhooks"),
+                    .saved(item: sampleItems[0]),
                 ]
             )
         case .alreadySaved:
             return TerminalViewState(
                 itemCount: 14,
                 lines: [
-                    .prompt("담기 https://docs.tosspayments.com/webhooks"),
-                    .alreadySaved(sampleItems[0]),
+                    .prompt(text: "담기 https://docs.tosspayments.com/webhooks"),
+                    .alreadySaved(item: sampleItems[0]),
                 ]
             )
         case .processing:
@@ -105,8 +105,8 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 15,
                 lines: [
-                    .prompt("담기 https://swift.org/blog/android-6-4"),
-                    .saved(processingItem),
+                    .prompt(text: "담기 https://swift.org/blog/android-6-4"),
+                    .saved(item: processingItem),
                 ],
                 processingCount: 1
             )
@@ -114,9 +114,9 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 23,
                 lines: [
-                    .prompt("최근"),
+                    .prompt(text: "최근"),
                     .recentList(items: sampleItems, hasMore: true),
-                    .prompt("찾기 결제"),
+                    .prompt(text: "찾기 결제"),
                     .searchResult(
                         query: SearchQuery(text: "결제", words: "결제", tags: []),
                         total: 12,
@@ -129,7 +129,7 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 14,
                 lines: [
-                    .prompt("찾기 쿠버네티스"),
+                    .prompt(text: "찾기 쿠버네티스"),
                     .noResults(
                         query: SearchQuery(text: "쿠버네티스", words: "쿠버네티스", tags: []),
                         recent: Array(sampleItems.prefix(2))
@@ -140,10 +140,10 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 23,
                 lines: [
-                    .prompt("최근"),
+                    .prompt(text: "최근"),
                     .recentList(items: sampleItems, hasMore: false),
-                    .prompt("고르기 131 130"),
-                    .picked(refs),
+                    .prompt(text: "고르기 131 130"),
+                    .picked(items: refs),
                 ],
                 selection: refs
             )
@@ -151,8 +151,8 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 23,
                 lines: [
-                    .prompt("넘기기"),
-                    .handedOff(HandoffResult(
+                    .prompt(text: "넘기기"),
+                    .handedOff(result: HandoffResult(
                         items: refs,
                         charCount: 1248,
                         missingSummaryCount: 1,
@@ -164,7 +164,7 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 23,
                 lines: [
-                    .prompt("넘기기"),
+                    .prompt(text: "넘기기"),
                     .handoffConfirm(total: 23),
                 ],
                 selection: refs
@@ -173,7 +173,7 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 23,
                 lines: [
-                    .prompt("넘기기"),
+                    .prompt(text: "넘기기"),
                     .handoffFailed(reason: .clipboardDenied, preview: sampleHandoffText),
                 ],
                 selection: refs
@@ -182,14 +182,14 @@ extension DemoTerminalInteractor {
             return TerminalViewState(
                 itemCount: 23,
                 lines: [
-                    .prompt("도움말"),
+                    .prompt(text: "도움말"),
                     .guide,
                 ]
             )
         case .expired:
             return TerminalViewState(
                 itemCount: 23,
-                lines: [.prompt("찾기 결제")],
+                lines: [.prompt(text: "찾기 결제")],
                 input: "찾기 결제"
             )
         case .cleanupLines:
@@ -222,13 +222,13 @@ extension DemoTerminalInteractor {
                 "찾기 결제",
                 .seek
             ),
-            (.saved(sampleItems[0]), "담기 https://docs.tosspayments.com/webhooks", .save),
+            (.saved(item: sampleItems[0]), "담기 https://docs.tosspayments.com/webhooks", .save),
             (
-                .handedOff(HandoffResult(items: refs, charCount: 980, missingSummaryCount: 0, text: sampleHandoffText)),
+                .handedOff(result: HandoffResult(items: refs, charCount: 980, missingSummaryCount: 0, text: sampleHandoffText)),
                 "넘기기",
                 .handoff
             ),
-            (.unknownCommand("찻기", suggestion: "찾기 결제"), "찻기 결제", .error),
+            (.unknownCommand(name: "찻기", suggestion: "찾기 결제"), "찻기 결제", .error),
         ]
     }
 
@@ -238,11 +238,11 @@ extension DemoTerminalInteractor {
         let lastMonth = Period(label: "지난달", from: "2026-09-30T15:00:00Z", to: "2026-10-31T15:00:00Z")
         let items = Array(sampleItems.prefix(2))
         return [
-            .prompt("찻기 결제"),
-            .unknownCommand("찻기", suggestion: "찾기 결제"),
-            .prompt("찾기 결제"),
+            .prompt(text: "찻기 결제"),
+            .unknownCommand(name: "찻기", suggestion: "찾기 결제"),
+            .prompt(text: "찾기 결제"),
             .searchResult(query: SearchQuery(text: "결제", words: "결제", tags: []), total: 12, items: items, hasMore: true),
-            .prompt("찾기 결제 지난주"),
+            .prompt(text: "찾기 결제 지난주"),
             .searchResult(
                 query: SearchQuery(text: "결제 지난주", words: "결제", tags: []),
                 total: 2,
@@ -250,49 +250,49 @@ extension DemoTerminalInteractor {
                 hasMore: false,
                 period: lastWeek
             ),
-            .prompt("최근 지난주"),
+            .prompt(text: "최근 지난주"),
             .recentList(items: items, hasMore: false, total: 2, period: lastWeek),
-            .prompt("찾기 쿠버네티스 지난달"),
+            .prompt(text: "찾기 쿠버네티스 지난달"),
             .noResults(
                 query: SearchQuery(text: "쿠버네티스 지난달", words: "쿠버네티스", tags: []),
                 recent: items,
                 period: lastMonth,
                 related: [sampleItems[1]]
             ),
-            .prompt("고치기 131"),
+            .prompt(text: "고치기 131"),
         ]
     }
 
     static func cleanupLines(refs: [ItemRef]) -> [TerminalViewState.Line] {
         let trash = [TrashEntry(item: sampleItems[1], trashedAt: "2026-11-27T00:00:00Z", daysLeft: 29)]
         return [
-            .prompt("버리기 131 130"), .dropConfirm(total: 2),
-            .prompt("버리기"), .dropped(refs),
-            .prompt("휴지통"), .binList(total: 1, items: trash, hasMore: false),
-            .prompt("되살리기 131"), .revived([refs[0]]),
-            .prompt("휴지통 비우기"), .binEmptyConfirm(total: 1),
-            .prompt("비우기"), .binEmptied(count: 1),
-            .prompt("고치기 131"), .revised(sampleItems[0]),
+            .prompt(text: "버리기 131 130"), .dropConfirm(total: 2),
+            .prompt(text: "버리기"), .dropped(items: refs),
+            .prompt(text: "휴지통"), .binList(total: 1, items: trash, hasMore: false),
+            .prompt(text: "되살리기 131"), .revived(items: [refs[0]]),
+            .prompt(text: "휴지통 비우기"), .binEmptyConfirm(total: 1),
+            .prompt(text: "비우기"), .binEmptied(count: 1),
+            .prompt(text: "고치기 131"), .revised(item: sampleItems[0]),
             .tagsRemoved(item: sampleItems[0], tags: ["웹훅"]),
-            .prompt("고르기 빼기 131"), .unpicked(items: [refs[0]], remaining: 1),
-            .prompt("고르기 비우기"), .pickCleared(count: 1),
-            .prompt("로그아웃 모든기기"), .signOutEverywhereConfirm(connectionCount: 2),
+            .prompt(text: "고르기 빼기 131"), .unpicked(items: [refs[0]], remaining: 1),
+            .prompt(text: "고르기 비우기"), .pickCleared(count: 1),
+            .prompt(text: "로그아웃 모든기기"), .signOutEverywhereConfirm(connectionCount: 2),
         ]
     }
 
     static let bundleLines: [TerminalViewState.Line] = [
-        .prompt("묶음"), .bundleList([BundleEntry(name: "결제", count: 3), BundleEntry(name: "발표", count: 5)]),
-        .prompt("묶음 결제"), .bundleAdded(name: "결제", count: 3, alreadyCount: 1),
-        .prompt("묶음 결제 보기"), .bundleView(name: "결제", total: 3, items: Array(sampleItems.prefix(2)), hasMore: true),
-        .prompt("묶음 없는것"), .bundleNotFound(name: "없는것"),
-        .prompt("묶음 결제 빼기 131"), .bundleUnpicked(name: "결제", remaining: 2), .notInBundle(name: "결제", numbers: [99]),
-        .prompt("묶음 결제 지우기"), .bundleDeleteConfirm(name: "결제", itemCount: 3), .bundleDeleted(name: "결제"),
-        .prompt("묶음 123"), .bundleNameInvalid(.reserved),
-        .prompt("폴더"), .folderHint,
-        .prompt("찾아두기 결제"), .searchSaved(query: "결제", total: 4, already: false),
-        .prompt("찾아두기"), .savedSearchList([SavedSearchEntry(query: "결제", count: 4)]),
-        .prompt("찾아두기 결제 지난달"), .savedSearchPeriod(period: "지난달", suggestion: "찾아두기 결제"),
-        .prompt("찾아두기 결제 지우기"), .savedSearchDeleteConfirm(query: "결제"), .savedSearchDeleted(query: "결제"),
+        .prompt(text: "묶음"), .bundleList(bundles: [BundleEntry(name: "결제", count: 3), BundleEntry(name: "발표", count: 5)]),
+        .prompt(text: "묶음 결제"), .bundleAdded(name: "결제", count: 3, alreadyCount: 1),
+        .prompt(text: "묶음 결제 보기"), .bundleView(name: "결제", total: 3, items: Array(sampleItems.prefix(2)), hasMore: true),
+        .prompt(text: "묶음 없는것"), .bundleNotFound(name: "없는것"),
+        .prompt(text: "묶음 결제 빼기 131"), .bundleUnpicked(name: "결제", remaining: 2), .notInBundle(name: "결제", numbers: [99]),
+        .prompt(text: "묶음 결제 지우기"), .bundleDeleteConfirm(name: "결제", itemCount: 3), .bundleDeleted(name: "결제"),
+        .prompt(text: "묶음 123"), .bundleNameInvalid(reason: .reserved),
+        .prompt(text: "폴더"), .folderHint,
+        .prompt(text: "찾아두기 결제"), .searchSaved(query: "결제", total: 4, already: false),
+        .prompt(text: "찾아두기"), .savedSearchList(searches: [SavedSearchEntry(query: "결제", count: 4)]),
+        .prompt(text: "찾아두기 결제 지난달"), .savedSearchPeriod(period: "지난달", suggestion: "찾아두기 결제"),
+        .prompt(text: "찾아두기 결제 지우기"), .savedSearchDeleteConfirm(query: "결제"), .savedSearchDeleted(query: "결제"),
     ]
 
     static var detailLines: [TerminalViewState.Line] {
@@ -302,15 +302,15 @@ extension DemoTerminalInteractor {
             bodyFromImage: false, originalUrl: nil, previewUrl: nil
         )
         return [
-            .prompt("열기 131"), .itemDetail(detail),
-            .prompt("열기 131 130"), .oneNumberOnly(.peek),
-            .prompt("연결"), .connectionList(
+            .prompt(text: "열기 131"), .itemDetail(detail: detail),
+            .prompt(text: "열기 131 130"), .oneNumberOnly(command: .peek),
+            .prompt(text: "연결"), .connectionList(
                 mcpUrl: "https://grep.example/mcp",
                 connections: [ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T00:00:00Z", lastReadAt: nil)]
             ),
-            .prompt("연결 끊기 1"), .disconnectConfirm(number: 1, client: "Claude"), .disconnected(client: "Claude", already: false),
+            .prompt(text: "연결 끊기 1"), .disconnectConfirm(number: 1, client: "Claude"), .disconnected(client: "Claude", already: false),
             .connectionEnded(client: "ChatGPT", reason: .expired),
-            .prompt("가져오기"), .importPrompt, .importProgress(done: 40, total: 120),
+            .prompt(text: "가져오기"), .importPrompt, .importProgress(done: 40, total: 120),
             .importFinished(saved: 110, skipped: 8, failed: 2, overLimit: 0, failedUrls: ["https://old.example/a"]),
         ]
     }

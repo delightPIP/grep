@@ -79,7 +79,7 @@ describe("LoggedInView", () => {
   describe("모든 기기 로그아웃 확인(#111, ACC-002·COM-007)", () => {
     it("로그아웃모든기기를쳤을때_화면을그리면_다른기기반영시간과실행낱말을묻는지", () => {
       // given
-      const lines: LoggedInState["lines"] = [{ kind: "prompt", text: "로그아웃 모든기기" }, { kind: "signOutEverywhereConfirm" }];
+      const lines: LoggedInState["lines"] = [{ kind: "prompt", text: "로그아웃 모든기기" }, { kind: "signOutEverywhereConfirm", connectionCount: null }];
 
       // when
       const shown = shownOutput(lines);

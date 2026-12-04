@@ -15,7 +15,7 @@ struct TerminalDetailMapperTests {
     @Test func 링크자료를열었을때_매핑하면_제목과이름표줄과다음명령을웹차례로담는지() throws {
         // given
         let item = makeItem(number: 131, kind: .link, title: "결제위젯 연동 가이드", source: "tosspayments.com", summarySource: .ai)
-        let line = TerminalViewState.Line.itemDetail(ItemDetail(
+        let line = TerminalViewState.Line.itemDetail(detail: ItemDetail(
             item: item, url: "https://docs.tosspayments.com/guide", handoffSummary: "웹·모바일 결제위젯 정리",
             allTags: ["결제", "sdk"], bundles: [], bodyLength: 3420, body: "본문", bodyFromImage: false,
             originalUrl: nil, previewUrl: nil
@@ -50,8 +50,8 @@ struct TerminalDetailMapperTests {
         let text = makeItem(number: 2, kind: .text, title: "붙여 넣은 글", source: nil)
 
         // when
-        let linkDetail = try #require(detail(.itemDetail(makeDetail(link, bodyLength: 3420, body: "가"))))
-        let textDetail = try #require(detail(.itemDetail(makeDetail(text, bodyLength: nil, body: "가나다"))))
+        let linkDetail = try #require(detail(.itemDetail(detail: makeDetail(link, bodyLength: 3420, body: "가"))))
+        let textDetail = try #require(detail(.itemDetail(detail: makeDetail(text, bodyLength: nil, body: "가나다"))))
 
         // then
         #expect(linkDetail.bodyHead == "본문 3,420자")
@@ -66,7 +66,7 @@ struct TerminalDetailMapperTests {
         let image = makeItem(number: 5, kind: .file, title: "캡처.png", source: "png", partialNote: "앞 5쪽만")
 
         // when
-        let presentation = try #require(detail(.itemDetail(makeDetail(
+        let presentation = try #require(detail(.itemDetail(detail: makeDetail(
             image, bodyLength: 214, body: "글자", bodyFromImage: true, originalUrl: "https://files.example/5", previewUrl: "https://files.example/5.png"
         ))))
 
@@ -82,8 +82,8 @@ struct TerminalDetailMapperTests {
         let failed = makeItem(number: 65, kind: .file, title: "보고서.pdf", source: "pdf", status: .failed)
 
         // when
-        let blockedDetail = try #require(detail(.itemDetail(makeDetail(blocked, bodyLength: nil, body: nil))))
-        let failedDetail = try #require(detail(.itemDetail(makeDetail(failed, bodyLength: nil, body: nil))))
+        let blockedDetail = try #require(detail(.itemDetail(detail: makeDetail(blocked, bodyLength: nil, body: nil))))
+        let failedDetail = try #require(detail(.itemDetail(detail: makeDetail(failed, bodyLength: nil, body: nil))))
 
         // then
         #expect(blockedDetail.rows.contains(TerminalDetailRow(label: "상태", value: "! 본문 못 가져옴: 로그인 필요  제목·링크만 저장", isWarning: true)))
@@ -99,7 +99,7 @@ struct TerminalDetailMapperTests {
         let item = makeItem(number: 9, kind: .link, title: "처리 중", source: "swift.org", status: .processing, summarySource: .user)
 
         // when
-        let presentation = try #require(detail(.itemDetail(ItemDetail(
+        let presentation = try #require(detail(.itemDetail(detail: ItemDetail(
             item: item, url: nil, handoffSummary: "직접 쓴 요약", allTags: [], bundles: ["결제", "디자인"],
             bodyLength: nil, body: nil, bodyFromImage: false, originalUrl: nil, previewUrl: nil
         ))))
@@ -116,7 +116,7 @@ struct TerminalDetailMapperTests {
 
     @Test func 번호를둘이상쳤을때_매핑하면_명령이름을넣은예시로알리는지() {
         // given / when
-        let lines = TerminalStateMapper.map(TerminalViewState(lines: [.oneNumberOnly(.peek)])).blocks.first?.lines
+        let lines = TerminalStateMapper.map(TerminalViewState(lines: [.oneNumberOnly(command: .peek)])).blocks.first?.lines
 
         // then
         #expect(lines == [.status(tone: .error, boldPrefix: nil, body: "번호 하나만  예: 열기 131")])

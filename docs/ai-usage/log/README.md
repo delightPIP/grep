@@ -166,5 +166,6 @@
 | 163 | 2026-12-01 | [발표 덱을 새 대본 순서로 고치고 두더지 넣기, HTML 발표 파일](163-presentation-new-script-mole-deck.md) |
 | 164 | 2026-12-01 | [HTML 발표 검토, 팀 장 글자 넘침 고치기, PDF 판](164-presentation-html-review-and-pdf.md) |
 | 165 | 2026-12-04 | [carti-RIBs-Swift 0.3.0으로 올리기(#364 1단계)](165-ribs-0-3-0-version-bump.md) |
+| 166 | 2026-12-04 | [웹을 앱 채널로 옮기고 core 화면 계약을 bridge-gen 규칙에 맞추기(#364 2단계)](166-web-app-channel-bridge-gen.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

@@ -10,7 +10,7 @@ struct TerminalUnpickMapperTests {
         // given
         let state = TerminalViewState(
             lines: [
-                .prompt("고르기 빼기 131"),
+                .prompt(text: "고르기 빼기 131"),
                 .unpicked(items: [ItemRef(number: 131, title: "결제위젯 연동 가이드")], remaining: 1),
             ],
             selection: [ItemRef(number: 118, title: "결제 실패 화면 모음.png")]
@@ -42,7 +42,7 @@ struct TerminalUnpickMapperTests {
 
     @Test func 선택을모두풀었을때_매핑하면_선택비움을보이는지() {
         // given
-        let state = TerminalViewState(lines: [.prompt("고르기 비우기"), .pickCleared(count: 3)])
+        let state = TerminalViewState(lines: [.prompt(text: "고르기 비우기"), .pickCleared(count: 3)])
 
         // when
         let lines = TerminalStateMapper.map(state).blocks.first?.lines

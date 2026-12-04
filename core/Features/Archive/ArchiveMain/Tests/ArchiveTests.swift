@@ -218,7 +218,7 @@ struct ArchiveTests {
         await open()
 
         // when
-        await fixture.send(.select(filter))
+        await fixture.send(.select(filter: filter))
 
         // then
         #expect(fixture.transport.requests.last == Fixture.get(path))
@@ -231,7 +231,7 @@ struct ArchiveTests {
         // given
         await fixture.attach()
         await open()
-        await fixture.send(.select(.bundle(name: "결제")))
+        await fixture.send(.select(filter: .bundle(name: "결제")))
 
         // when
         await fixture.respond(json: #"{"name":"결제","total":1,"items":[\#(Fixture.json(Fixture.item(7)))],"nextCursor":null}"#)
@@ -297,7 +297,7 @@ struct ArchiveTests {
         // given
         await fixture.attach()
         await open()
-        await fixture.send(.select(.auto(group: .format, value: "link")))
+        await fixture.send(.select(filter: .auto(group: .format, value: "link")))
         await fixture.respond(json: Self.pageJSON([3]))
 
         // when

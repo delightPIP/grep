@@ -142,7 +142,7 @@ final class LoggedInTests {
     @Test func 입력줄에글을치던중일때_서버가세션만료로답하면_치던줄과함께만료를알리는지() async {
         // given
         await attach()
-        await send(.inputChanged("찾기 온보"))
+        await send(.inputChanged(text: "찾기 온보"))
 
         // when
         transport.respond(status: 401, json: #"{"code":"session_expired"}"#)
@@ -200,7 +200,7 @@ final class LoggedInTests {
         await attachLoaded()
 
         // when
-        await send(.submitted(command))
+        await send(.submitted(text: command))
 
         // then
         #expect(auth.signOutCount == 1)
@@ -210,7 +210,7 @@ final class LoggedInTests {
     @Test func me를기다리는중에로그아웃을쳤을때_서버가세션만료로답하면_만료가아니라로그아웃으로알리는지() async {
         // given
         await attach()
-        await send(.submitted("로그아웃"))
+        await send(.submitted(text: "로그아웃"))
 
         // when
         transport.respond(status: 401, json: #"{"code":"session_expired"}"#)
@@ -244,7 +244,7 @@ final class LoggedInTests {
     @Test func 터미널이명령을기다릴때_서버가세션만료로답하면_친줄과계정을묶어만료를알리는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         transport.respond(status: 401, json: #"{"code":"session_expired"}"#)
@@ -257,10 +257,10 @@ final class LoggedInTests {
     @Test func 로그아웃을한번쳤을때_또치면_세션을한번만끝내는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("로그아웃"))
+        await send(.submitted(text: "로그아웃"))
 
         // when
-        await send(.submitted("로그아웃"))
+        await send(.submitted(text: "로그아웃"))
 
         // then
         #expect(auth.signOutCount == 1)
@@ -288,12 +288,12 @@ final class LoggedInTests {
     @Test func 로그아웃모든기기를확인했을때_연결을모두끊은뒤에전역로그아웃하는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("로그아웃 모든기기"))
+        await send(.submitted(text: "로그아웃 모든기기"))
         transport.respond(json: #"{"mcpUrl":"https://grep.example/mcp","connections":[]}"#)
         await runCurrent()
 
         // when
-        await send(.submitted("로그아웃"))
+        await send(.submitted(text: "로그아웃"))
         let signOutsBeforeRevoke = auth.signOutCount
         transport.respond(json: #"{"count":0}"#)
         await runCurrent()

@@ -20,7 +20,7 @@ struct TerminalTypoTests {
         await fixture.respond(json: #"{"items":[],"nextCursor":null}"#)
 
         // then
-        #expect(suggestedLine == .unknownCommand("찻기", suggestion: "찾기 결제"))
+        #expect(suggestedLine == .unknownCommand(name: "찻기", suggestion: "찾기 결제"))
         #expect(fixture.transport.requests.first?.path.hasPrefix("/items/search?") == true)
     }
 
@@ -33,7 +33,7 @@ struct TerminalTypoTests {
         await fixture.submit("seak pay")
 
         // then
-        #expect(fixture.state.lines.last == .unknownCommand("seak", suggestion: "seek pay"))
+        #expect(fixture.state.lines.last == .unknownCommand(name: "seak", suggestion: "seek pay"))
     }
 
     @Test(arguments: [
@@ -51,7 +51,7 @@ struct TerminalTypoTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines.last == .unknownCommand(word, suggestion: suggestion))
+        #expect(fixture.state.lines.last == .unknownCommand(name: word, suggestion: suggestion))
     }
 
     @Test func 오타제안이떠있을때_다른명령을치면_제안이사라지고빈엔터에실행되지않는지() async {

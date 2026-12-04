@@ -51,7 +51,7 @@ final class LoggedOutInteractor: PresentableInteractor<any LoggedOutPresentable>
             case .cancelled:
                 update(LoggedOutViewState(notice: .cancelled))
             case .failed(let reason):
-                update(LoggedOutViewState(notice: .failed(reason)))
+                update(LoggedOutViewState(notice: .failed(reason: reason)))
             }
         }
     }

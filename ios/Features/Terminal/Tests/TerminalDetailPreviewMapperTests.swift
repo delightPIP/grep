@@ -15,7 +15,7 @@ struct TerminalDetailPreviewMapperTests {
             item: item, url: nil, handoffSummary: nil, allTags: [], bundles: [], bodyLength: nil, body: nil,
             bodyFromImage: false, originalUrl: originalUrl, previewUrl: previewUrl
         )
-        let state = TerminalViewState(lines: [.itemDetail(detail)])
+        let state = TerminalViewState(lines: [.itemDetail(detail: detail)])
         guard case .itemDetail(let presentation) = TerminalStateMapper.map(state).blocks.first?.lines.first else { return nil }
         return presentation.preview
     }

@@ -10,7 +10,7 @@ public final class FakeArchiveView: ArchiveViewContract {
 
     public init() {}
 
-    public func render(_ state: ArchiveState?) { states.append(state) }
+    public func render(_ state: ArchiveViewState) { states.append(state.archive) }
 }
 
 @MainActor

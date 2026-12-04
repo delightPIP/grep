@@ -96,7 +96,7 @@ final class TerminalTests {
     @Test func 입력줄에글을쳤을때_부모가되살릴줄을넘기면_친글을덮어쓰지않는지() async {
         // given
         await attach()
-        await send(.inputChanged("최근"))
+        await send(.inputChanged(text: "최근"))
 
         // when
         handle?.restoreInput("찾기 결제")
@@ -124,7 +124,7 @@ final class TerminalTests {
         await attachLoaded()
 
         // when
-        await send(.submitted(command))
+        await send(.submitted(text: command))
 
         // then
         #expect(listener.signOutRequestCount == 1)
@@ -137,7 +137,7 @@ final class TerminalTests {
         auth.token = nil
 
         // when
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // then
         #expect(listener.expiredInputs == ["최근"])
@@ -150,7 +150,7 @@ final class TerminalTests {
         await attachLoaded()
 
         // when
-        await send(.inputChanged("찾"))
+        await send(.inputChanged(text: "찾"))
 
         // then
         #expect(view.state == TerminalViewState(itemCount: 34, input: "찾"))
@@ -159,15 +159,15 @@ final class TerminalTests {
     @Test func 터미널이떠있을때_logout을치면_로그아웃하지않고없는명령으로그리는지() async {
         // given
         await attachLoaded()
-        await send(.inputChanged("logout"))
+        await send(.inputChanged(text: "logout"))
 
         // when
-        await send(.submitted("logout"))
+        await send(.submitted(text: "logout"))
 
         // then
         #expect(auth.signOutCount == 0)
         #expect(listener.signOutRequestCount == 0)
-        #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt("logout"), .unknownCommand("logout")], input: "",
+        #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(text: "logout"), .unknownCommand(name: "logout")], input: "",
             mole: Mole(action: .error, seq: 1)
         ))
     }
@@ -177,24 +177,24 @@ final class TerminalTests {
         await attachLoaded()
 
         // when
-        await send(.submitted("찻기 결제"))
+        await send(.submitted(text: "찻기 결제"))
 
         // then
-        #expect(view.state?.lines == [.prompt("찻기 결제"), .unknownCommand("찻기", suggestion: "찾기 결제")])
+        #expect(view.state?.lines == [.prompt(text: "찻기 결제"), .unknownCommand(name: "찻기", suggestion: "찾기 결제")])
     }
 
     @Test func 없는명령을한번쳤을때_다시없는명령을치면_앞출력뒤에이어서그리는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("찻기"))
+        await send(.submitted(text: "찻기"))
 
         // when
-        await send(.submitted("최긴"))
+        await send(.submitted(text: "최긴"))
 
         // then
         #expect(view.state?.lines == [
-            .prompt("찻기"), .unknownCommand("찻기", suggestion: "찾기"),
-            .prompt("최긴"), .unknownCommand("최긴", suggestion: "최근"),
+            .prompt(text: "찻기"), .unknownCommand(name: "찻기", suggestion: "찾기"),
+            .prompt(text: "최긴"), .unknownCommand(name: "최긴", suggestion: "최근"),
         ])
     }
 
@@ -204,7 +204,7 @@ final class TerminalTests {
         let rendersBefore = view.states.count
 
         // when
-        await send(.submitted("   "))
+        await send(.submitted(text: "   "))
 
         // then
         #expect(view.states.count == rendersBefore)
@@ -241,7 +241,7 @@ final class TerminalTests {
         await attachLoaded()
 
         // when
-        await send(.submitted("담기 https://carti1108.github.io/grep-seed-demo/l1.html"))
+        await send(.submitted(text: "담기 https://carti1108.github.io/grep-seed-demo/l1.html"))
 
         // then
         let request = try #require(transport.requests.last)
@@ -259,7 +259,7 @@ final class TerminalTests {
         let text = String(line.drop(while: { !$0.isWhitespace }).dropFirst())
 
         // when
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // then
         let request = try #require(transport.requests.last)
@@ -270,14 +270,14 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let line = "담기 https://carti1108.github.io/grep-seed-demo/l1.html"
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // when
         transport.respond(status: 201, json: #"{"result":"saved","item":\#(Self.linkItemJSON)}"#)
         await runCurrent()
 
         // then
-        #expect(view.state == TerminalViewState(itemCount: 35, lines: [.prompt(line), .saved(Self.linkItem)], processingCount: 1,
+        #expect(view.state == TerminalViewState(itemCount: 35, lines: [.prompt(text: line), .saved(item: Self.linkItem)], processingCount: 1,
             mole: Mole(action: .save, seq: 1)
         ))
     }
@@ -286,28 +286,28 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let line = "담기 https://carti1108.github.io/grep-seed-demo/l1.html"
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // when
         transport.respond(json: #"{"result":"duplicate","item":\#(Self.linkItemJSON)}"#)
         await runCurrent()
 
         // then
-        #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(line), .alreadySaved(Self.linkItem)], processingCount: 1))
+        #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(text: line), .alreadySaved(item: Self.linkItem)], processingCount: 1))
     }
 
     @Test func 링크저장을기다릴때_서버가휴지통에있음으로답하면_휴지통줄을그리는지() async {
         // given
         await attachLoaded()
         let line = "담기 https://carti1108.github.io/grep-seed-demo/l1.html"
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // when
         transport.respond(json: #"{"result":"inTrash","item":\#(Self.linkItemJSON)}"#)
         await runCurrent()
 
         // then
-        #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(line), .inTrash(number: 30)]))
+        #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(text: line), .inTrash(number: 30)]))
     }
 
     @Test(arguments: [
@@ -321,7 +321,7 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let line = "담기 https://carti1108.github.io/grep-seed-demo/l1.html"
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // when
         transport.respond(response)
@@ -329,7 +329,7 @@ final class TerminalTests {
 
         // then
         #expect(view.state == TerminalViewState(
-            itemCount: 34, lines: [.prompt(line), .saveFailed(reason, .inputKept)], input: line,
+            itemCount: 34, lines: [.prompt(text: line), .saveFailed(reason: reason, recovery: .inputKept)], input: line,
             isOffline: reason == .disconnected, mole: Mole(action: .error, seq: 1)
         ))
     }
@@ -338,7 +338,7 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let line = "담기 https://carti1108.github.io/grep-seed-demo/l1.html"
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // when
         transport.respond(status: 401, json: #"{"code":"session_expired"}"#)
@@ -352,13 +352,13 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let line = "담기 오늘 회의 메모"
-        await send(.submitted(line))
+        await send(.submitted(text: line))
         transport.respond(.failure(.timedOut))
         await runCurrent()
         let firstKey = try #require(transport.requests.last?.headers["Idempotency-Key"])
 
         // when
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // then
         #expect(transport.requests.last?.headers["Idempotency-Key"] == firstKey)
@@ -368,13 +368,13 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let line = "담기 오늘 회의 메모"
-        await send(.submitted(line))
+        await send(.submitted(text: line))
         transport.respond(status: 201, json: #"{"result":"saved","item":\#(Self.linkItemJSON)}"#)
         await runCurrent()
         let firstKey = try #require(transport.requests.last?.headers["Idempotency-Key"])
 
         // when
-        await send(.submitted(line))
+        await send(.submitted(text: line))
 
         // then
         #expect(transport.requests.last?.headers["Idempotency-Key"] != firstKey)
@@ -383,8 +383,8 @@ final class TerminalTests {
     @Test func 저장을기다리는중에새글을쳤을때_저장이실패하면_친새글을덮어쓰지않는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("담기 https://example.com/a"))
-        await send(.inputChanged("찾기 텀블러"))
+        await send(.submitted(text: "담기 https://example.com/a"))
+        await send(.inputChanged(text: "찾기 텀블러"))
 
         // when
         transport.respond(.failure(.unreachable))
@@ -392,7 +392,7 @@ final class TerminalTests {
 
         // then
         #expect(view.state?.input == "찾기 텀블러")
-        #expect(view.state?.lines.last == .saveFailed(.disconnected, .retry("담기 https://example.com/a")))
+        #expect(view.state?.lines.last == .saveFailed(reason: .disconnected, recovery: .retry(command: "담기 https://example.com/a")))
     }
 
     @Test func 터미널이떠있을때_담기만치면_요청없이빠진인자줄을그리는지() async {
@@ -401,11 +401,11 @@ final class TerminalTests {
         let requestsBefore = transport.requests.count
 
         // when
-        await send(.submitted("담기"))
+        await send(.submitted(text: "담기"))
 
         // then
         #expect(transport.requests.count == requestsBefore)
-        #expect(view.state?.lines == [.prompt("담기"), .missingArgument(.keep)])
+        #expect(view.state?.lines == [.prompt(text: "담기"), .missingArgument(command: .keep)])
     }
 
     // MARK: 붙여 넣기(#57, user-flow 3절 1단계)
@@ -416,13 +416,13 @@ final class TerminalTests {
         let link = "https://carti1108.github.io/grep-seed-demo/l1.html"
 
         // when
-        await send(.pasted(link))
+        await send(.pasted(text: link))
 
         // then
         let request = try #require(transport.requests.last)
         #expect(request.path == "/items")
         #expect(try saveBody(of: request) == SaveBody(kind: "link", url: link, text: nil))
-        #expect(view.state?.lines == [.prompt("담기 \(link)")])
+        #expect(view.state?.lines == [.prompt(text: "담기 \(link)")])
     }
 
     @Test func 터미널이떠있을때_여러줄글을붙여넣으면_줄바꿈을살려글저장을요청하는지() async throws {
@@ -431,7 +431,7 @@ final class TerminalTests {
         let memo = "텀블러 세척 메모\n베이킹소다 한 숟갈"
 
         // when
-        await send(.pasted("  \(memo)\n"))
+        await send(.pasted(text: "  \(memo)\n"))
 
         // then
         #expect(try saveBody(of: try #require(transport.requests.last)) == SaveBody(kind: "text", url: nil, text: memo))
@@ -441,7 +441,7 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let link = "https://example.com/a"
-        await send(.pasted(link))
+        await send(.pasted(text: link))
 
         // when
         transport.respond(.failure(.timedOut))
@@ -449,7 +449,7 @@ final class TerminalTests {
 
         // then
         #expect(view.state?.input == "담기 \(link)")
-        #expect(view.state?.lines.last == .saveFailed(.timedOut, .inputKept))
+        #expect(view.state?.lines.last == .saveFailed(reason: .timedOut, recovery: .inputKept))
     }
 
     @Test func 터미널이떠있을때_빈글을붙여넣으면_요청하지않는지() async {
@@ -458,7 +458,7 @@ final class TerminalTests {
         let requestsBefore = transport.requests.count
 
         // when
-        await send(.pasted(" \n "))
+        await send(.pasted(text: " \n "))
 
         // then
         #expect(transport.requests.count == requestsBefore)
@@ -489,7 +489,7 @@ final class TerminalTests {
         await attachLoaded()
 
         // when
-        await send(.filesDropped([Self.pdf]))
+        await send(.filesDropped(files: [Self.pdf]))
         transport.respond(status: 201, json: Self.uploadJSON)
         await runCurrent()
         transport.respond(status: 201, json: #"{"result":"saved","item":\#(Self.fileItemJSON)}"#)
@@ -506,7 +506,7 @@ final class TerminalTests {
         #expect(saveRequest.headers["Idempotency-Key"] != nil)
         #expect(try JSONDecoder().decode(FileSaveBody.self, from: Data((saveRequest.body ?? "").utf8))
             == FileSaveBody(kind: "file", uploadId: "7c0b6a52-0000-4000-8000-000000000001"))
-        #expect(view.state?.lines == [.prompt("담기 겨울 굿즈 예산안.pdf"), .saved(Self.fileItem)])
+        #expect(view.state?.lines == [.prompt(text: "담기 겨울 굿즈 예산안.pdf"), .saved(item: Self.fileItem)])
         #expect(view.state?.itemCount == 35)
         #expect(files.released == ["f1"])
     }
@@ -517,7 +517,7 @@ final class TerminalTests {
         let big = DroppedFile(id: "f0", name: "영상.mov", size: 30_000_000)
 
         // when
-        await send(.filesDropped([big, Self.pdf]))
+        await send(.filesDropped(files: [big, Self.pdf]))
         transport.respond(status: 413, json: #"{"code":"file_too_large","fileName":"영상.mov","bytes":30000000}"#)
         await runCurrent()
         transport.respond(status: 201, json: Self.uploadJSON)
@@ -527,9 +527,9 @@ final class TerminalTests {
 
         // then
         #expect(view.state?.lines == [
-            .prompt("담기 영상.mov 겨울 굿즈 예산안.pdf"),
-            .saveFailed(.tooLarge(fileName: "영상.mov", bytes: 30_000_000), .file(name: "영상.mov")),
-            .saved(Self.fileItem),
+            .prompt(text: "담기 영상.mov 겨울 굿즈 예산안.pdf"),
+            .saveFailed(reason: .tooLarge(fileName: "영상.mov", bytes: 30_000_000), recovery: .file(name: "영상.mov")),
+            .saved(item: Self.fileItem),
         ])
         #expect(files.released == ["f0", "f1"])
     }
@@ -538,7 +538,7 @@ final class TerminalTests {
         // given
         await attachLoaded()
         let zip = DroppedFile(id: "z", name: "자료.pdf", size: 10)
-        await send(.filesDropped([zip]))
+        await send(.filesDropped(files: [zip]))
         transport.respond(status: 201, json: Self.uploadJSON)
         await runCurrent()
 
@@ -547,14 +547,14 @@ final class TerminalTests {
         await runCurrent()
 
         // then
-        #expect(view.state?.lines.last == .saveFailed(.unsupportedFormat(fileExtension: "zip"), .file(name: "자료.pdf")))
+        #expect(view.state?.lines.last == .saveFailed(reason: .unsupportedFormat(fileExtension: "zip"), recovery: .file(name: "자료.pdf")))
     }
 
     @Test func 파일을놓았을때_올리기가연결끊김이면_서버저장을부르지않고실패로알리는지() async {
         // given
         await attachLoaded()
         files.failure = .unreachable
-        await send(.filesDropped([Self.pdf]))
+        await send(.filesDropped(files: [Self.pdf]))
 
         // when
         transport.respond(status: 201, json: Self.uploadJSON)
@@ -562,7 +562,7 @@ final class TerminalTests {
 
         // then
         #expect(transport.requests.last?.path == "/uploads")
-        #expect(view.state?.lines.last == .saveFailed(.disconnected, .file(name: "겨울 굿즈 예산안.pdf")))
+        #expect(view.state?.lines.last == .saveFailed(reason: .disconnected, recovery: .file(name: "겨울 굿즈 예산안.pdf")))
         #expect(files.released == ["f1"])
     }
 

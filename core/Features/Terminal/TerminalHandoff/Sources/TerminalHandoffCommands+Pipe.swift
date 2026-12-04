@@ -15,14 +15,14 @@ extension TerminalHandoffCommands {
     public func pipe(seekArgument: String, typed: String) -> Bool {
         guard let (head, tail) = PipeCommand.split(seekArgument) else { return false }
         guard let next = InputCommand(tail), next.name == .handoff, next.argument.isEmpty else {
-            update(viewState.appending(lines: [.prompt(typed), .unknownCommand(tail)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .unknownCommand(name: tail)]).with(input: ""))
             return true
         }
         switch SeekCommand.parse(head) {
         case .missingArgument:
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.seek)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .seek)]).with(input: ""))
         case .missingTag:
-            update(viewState.appending(lines: [.prompt(typed), .missingTag]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingTag]).with(input: ""))
         case .query(let query, let period):
             searchThenHandOff(query, period: period, typed: typed)
         }

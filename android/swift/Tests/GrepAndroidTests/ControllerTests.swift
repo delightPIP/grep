@@ -92,8 +92,8 @@ struct ControllerTests {
         let state = TerminalViewState(
             itemCount: 23,
             lines: [
-                .prompt("고르기 131"),
-                .picked([ref]),
+                .prompt(text: "고르기 131"),
+                .picked(items: [ref]),
                 .handoffConfirm(total: 23),
                 .guide,
             ],

@@ -10,8 +10,8 @@ struct TerminalStateMapperTests {
         let state = TerminalViewState(
             itemCount: 34,
             lines: [
-                .prompt("최근"),
-                .prompt("찾기 결제 #sdk"),
+                .prompt(text: "최근"),
+                .prompt(text: "찾기 결제 #sdk"),
             ]
         )
 
@@ -51,7 +51,7 @@ struct TerminalStateMapperTests {
             tags: [],
             savedAt: "2026-11-26T05:03:00Z"
         )
-        let state = TerminalViewState(lines: [.saved(item)])
+        let state = TerminalViewState(lines: [.saved(item: item)])
 
         // when
         let presentation = TerminalStateMapper.map(state)
@@ -137,10 +137,10 @@ struct TerminalStateMapperTests {
         ]
         let state = TerminalViewState(
             lines: [
-                .picked(refs),
+                .picked(items: refs),
                 .notFound(numbers: [999, 1000]),
-                .invalidNumber("abc"),
-                .missingArgument(.pick),
+                .invalidNumber(input: "abc"),
+                .missingArgument(command: .pick),
             ],
             selection: refs
         )
@@ -170,7 +170,7 @@ struct TerminalStateMapperTests {
         )
         let state = TerminalViewState(
             lines: [
-                .handedOff(result),
+                .handedOff(result: result),
                 .handoffFailed(reason: .clipboardDenied, preview: "미리보기"),
                 .cancelled,
             ]

@@ -135,6 +135,9 @@ jobs:
       - uses: ./.github/actions/setup-swift-linux
         with:
           sdks: wasm-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_wasm.artifactbundle.tar.gz 83baca83553f8c443cda7b84800912e6e709c3acd2e7ebf277794ca5836c0da5
+      # core 화면 계약과 생성 코덱·TS 타입이 어긋나면 실패한다(ADR-0023).
+      - name: bridge-gen 생성물 확인
+        run: bash Scripts/bridge-gen.sh --check
       - name: Wasm 빌드
         working-directory: web
         run: swift package --swift-sdk "$WASM_SDK" js

@@ -19,7 +19,7 @@ final class SettingsInteractor: PresentableInteractor<any SettingsPresentable>, 
 
     override func didBecomeActive() {
         presenter.listener = self
-        presenter.render(state)
+        presenter.render(SettingsViewState(settings: state))
     }
 
     override func willResignActive() {
@@ -81,6 +81,6 @@ final class SettingsInteractor: PresentableInteractor<any SettingsPresentable>, 
     private func update(_ next: SettingsState) {
         guard next != state else { return }
         state = next
-        presenter.render(next)
+        presenter.render(SettingsViewState(settings: next))
     }
 }

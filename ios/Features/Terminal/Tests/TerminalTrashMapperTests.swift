@@ -9,8 +9,8 @@ struct TerminalTrashMapperTests {
     @Test func 한건을버렸을때_매핑하면_휴지통건수와되살릴번호를보이는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("버리기 131"),
-            .dropped([ItemRef(number: 131, title: "결제 오류 정리")]),
+            .prompt(text: "버리기 131"),
+            .dropped(items: [ItemRef(number: 131, title: "결제 오류 정리")]),
         ])
 
         // when
@@ -27,7 +27,7 @@ struct TerminalTrashMapperTests {
     @Test func 두건을버렸을때_매핑하면_옮긴번호를모두적는지() {
         // given
         let state = TerminalViewState(lines: [
-            .dropped([
+            .dropped(items: [
                 ItemRef(number: 131, title: "결제 오류 정리"),
                 ItemRef(number: 57, title: "토스 문서"),
             ]),
@@ -45,8 +45,8 @@ struct TerminalTrashMapperTests {
     @Test func 되살렸을때_매핑하면_되살림건수를보이는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("되살리기 131 57"),
-            .revived([
+            .prompt(text: "되살리기 131 57"),
+            .revived(items: [
                 ItemRef(number: 131, title: "결제 오류 정리"),
                 ItemRef(number: 57, title: "토스 문서"),
             ]),
@@ -65,7 +65,7 @@ struct TerminalTrashMapperTests {
     @Test func 두건이상버리려할때_매핑하면_확인줄을남기고확인시트를띄우는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("버리기 1-3"),
+            .prompt(text: "버리기 1-3"),
             .dropConfirm(total: 3),
         ])
 
@@ -86,7 +86,7 @@ struct TerminalTrashMapperTests {
     @Test func 버리기확인뒤취소됐을때_매핑하면_확인시트를닫는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("버리기 1-3"),
+            .prompt(text: "버리기 1-3"),
             .dropConfirm(total: 3),
             .cancelled,
         ])
@@ -101,9 +101,9 @@ struct TerminalTrashMapperTests {
     @Test func 버리기확인에답했을때_매핑하면_확인시트를닫는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("버리기 1-3"),
+            .prompt(text: "버리기 1-3"),
             .dropConfirm(total: 3),
-            .prompt("버리기"),
+            .prompt(text: "버리기"),
         ])
 
         // when
@@ -116,7 +116,7 @@ struct TerminalTrashMapperTests {
     @Test func 확인뒤다른줄만붙었을때_매핑하면_확인시트를유지하는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("버리기 1-3"),
+            .prompt(text: "버리기 1-3"),
             .dropConfirm(total: 3),
             .reconnected,
         ])

@@ -25,7 +25,7 @@ struct TerminalHandoffTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines.last == .prompt(typed))
+        #expect(fixture.state.lines.last == .prompt(text: typed))
         #expect(fixture.state.input == "")
         #expect(fixture.transport.requests.last == Fixture.handoffRequest([30, 25]))
         #expect(fixture.fakeClipboard.copied.isEmpty)
@@ -43,7 +43,7 @@ struct TerminalHandoffTests {
 
         // then: 화면 글자 수는 클립보드에 넣은 글과 함께 온 서버 값이다(AC-13). 성공하면 선택을 푼다(COM-008 규칙 8).
         #expect(fixture.fakeClipboard.copied == [result.text])
-        #expect(fixture.state.lines.last == .handedOff(result))
+        #expect(fixture.state.lines.last == .handedOff(result: result))
         #expect(fixture.state.selection.isEmpty)
     }
 
@@ -56,7 +56,7 @@ struct TerminalHandoffTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.prompt(typed), .missingArgument(.handoff)])
+        #expect(fixture.state.lines == [.prompt(text: typed), .missingArgument(command: .handoff)])
         #expect(fixture.transport.requests.isEmpty)
         #expect(fixture.fakeClipboard.copied.isEmpty)
     }
@@ -79,7 +79,7 @@ struct TerminalHandoffTests {
         // then
         #expect(fixture.state.lines.first { $0 == .recentList(items: [Fixture.item(25)], hasMore: false) } != nil)
         #expect(fixture.fakeClipboard.copied == [result.text])
-        #expect(fixture.state.lines.last == .handedOff(result))
+        #expect(fixture.state.lines.last == .handedOff(result: result))
     }
 
     @Test func 넘길글을기다릴때_세션만료로답하면_친줄을되돌리고만료를알리는지() async {
@@ -115,7 +115,7 @@ struct TerminalHandoffTests {
         await fixture.fail(error)
 
         // then
-        #expect(fixture.state.lines.suffix(2) == [.prompt("넘기기"), .handoffFailed(reason: reason, preview: nil)])
+        #expect(fixture.state.lines.suffix(2) == [.prompt(text: "넘기기"), .handoffFailed(reason: reason, preview: nil)])
         #expect(fixture.state.selection == [Fixture.ref(30), Fixture.ref(25)])
         #expect(fixture.state.input == "")
         #expect(fixture.fakeClipboard.copied.isEmpty)
@@ -168,7 +168,7 @@ struct TerminalHandoffTests {
         // then
         #expect(fixture.transport.requests.filter { $0.path != "/events" }.last == Fixture.handoffRequest([30, 25]))
         #expect(fixture.fakeClipboard.copied == [result.text])
-        #expect(fixture.state.lines.last == .handedOff(result))
+        #expect(fixture.state.lines.last == .handedOff(result: result))
         #expect(fixture.state.selection.isEmpty)
     }
 
@@ -204,6 +204,6 @@ struct TerminalHandoffTests {
         await fixture.respond(json: Fixture.handoffJSON(result))
 
         // then
-        #expect(fixture.state.lines.last == .handedOff(result))
+        #expect(fixture.state.lines.last == .handedOff(result: result))
     }
 }

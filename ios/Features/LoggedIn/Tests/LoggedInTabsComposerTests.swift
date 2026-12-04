@@ -12,8 +12,8 @@ struct LoggedInTabsComposerTests {
         let composer = LoggedInTabsComposer()
         let archiveView = composer.makeArchiveView()
         let settingsView = composer.makeSettingsView()
-        archiveView.render(ArchiveState(items: [makeItem(number: 7)]))
-        settingsView.render(SettingsState(account: SettingsAccount(authProvider: .google, itemCount: 1)))
+        archiveView.render(ArchiveViewState(archive: ArchiveState(items: [makeItem(number: 7)])))
+        settingsView.render(SettingsViewState(settings: SettingsState(account: SettingsAccount(authProvider: .google, itemCount: 1))))
         let model = LoggedInTabsModel(onSignOut: {})
 
         // when
@@ -32,7 +32,7 @@ struct LoggedInTabsComposerTests {
         composer.attach(model)
 
         // when
-        archiveView.render(ArchiveState(items: [makeItem(number: 3), makeItem(number: 2)]))
+        archiveView.render(ArchiveViewState(archive: ArchiveState(items: [makeItem(number: 3), makeItem(number: 2)])))
 
         // then
         #expect(model.archivePresentation.items.map(\.number) == [3, 2])
@@ -61,7 +61,7 @@ struct LoggedInTabsComposerTests {
     @Test func 전세션상태가남아있을때_다시로그인해새뷰가만들어지면_그상태를버리는지() {
         // given
         let composer = LoggedInTabsComposer()
-        composer.makeArchiveView().render(ArchiveState(items: [makeItem(number: 9)]))
+        composer.makeArchiveView().render(ArchiveViewState(archive: ArchiveState(items: [makeItem(number: 9)])))
 
         // when
         _ = composer.makeArchiveView()

@@ -39,7 +39,7 @@ struct TerminalBrowseCommandsTests {
         commands.seek(.missingArgument, typed: "찾기")
 
         // then
-        #expect(context.viewState.lines == [.prompt("찾기"), .missingArgument(.seek)])
+        #expect(context.viewState.lines == [.prompt(text: "찾기"), .missingArgument(command: .seek)])
         #expect(context.transport.requests.isEmpty)
     }
 }

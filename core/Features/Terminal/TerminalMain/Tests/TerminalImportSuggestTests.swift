@@ -23,7 +23,7 @@ struct TerminalImportSuggestTests {
         _ fixture: Fixture, file: DroppedFile = TerminalImportSuggestTests.file, fileExtension: String = "html"
     ) async {
         fixture.fakeFiles.texts[file.id] = Self.html
-        await fixture.send(.filesDropped([file]))
+        await fixture.send(.filesDropped(files: [file]))
         await fixture.respond(status: 415, json: Self.unsupportedJSON(fileExtension))
     }
 
@@ -38,7 +38,7 @@ struct TerminalImportSuggestTests {
 
         // then
         #expect(fixture.state.lines.suffix(2) == [
-            .saveFailed(.unsupportedFormat(fileExtension: fileExtension), .file(name: "bookmarks.html")),
+            .saveFailed(reason: .unsupportedFormat(fileExtension: fileExtension), recovery: .file(name: "bookmarks.html")),
             .importSuggest(fileName: "bookmarks.html"),
         ])
         #expect(fixture.fakeFiles.released.isEmpty)
@@ -54,7 +54,7 @@ struct TerminalImportSuggestTests {
         await dropRejected(fixture, file: zip, fileExtension: "zip")
 
         // then
-        #expect(fixture.state.lines.last == .saveFailed(.unsupportedFormat(fileExtension: "zip"), .file(name: "자료.zip")))
+        #expect(fixture.state.lines.last == .saveFailed(reason: .unsupportedFormat(fileExtension: "zip"), recovery: .file(name: "자료.zip")))
         #expect(fixture.fakeFiles.released == ["z"])
     }
 
@@ -72,7 +72,7 @@ struct TerminalImportSuggestTests {
         #expect(fixture.transport.requests.last?.method == .post)
         #expect(fixture.transport.requests.last?.path == "/imports")
         #expect(fixture.transport.requests.last?.body == #"{"html":"<DL><DT><A HREF=\"https:\/\/example.com\">예<\/A><\/DL>"}"#)
-        #expect(fixture.state.lines.last == .prompt(command))
+        #expect(fixture.state.lines.last == .prompt(text: command))
         #expect(fixture.fakeFiles.released == [Self.file.id])
     }
 
@@ -105,7 +105,7 @@ struct TerminalImportSuggestTests {
 
         // then
         #expect(fixture.fakeFiles.released == [Self.file.id])
-        #expect(fixture.state.lines.suffix(2) == [.prompt("가져오기"), .importPrompt])
+        #expect(fixture.state.lines.suffix(2) == [.prompt(text: "가져오기"), .importPrompt])
         #expect(fixture.transport.requests.last?.path != "/imports")
     }
 
@@ -117,11 +117,11 @@ struct TerminalImportSuggestTests {
         let pdf = DroppedFile(id: "p", name: "예산안.pdf", size: 10)
 
         // when
-        await fixture.send(.filesDropped([pdf]))
+        await fixture.send(.filesDropped(files: [pdf]))
 
         // then
         #expect(fixture.fakeFiles.released == [Self.file.id])
-        #expect(fixture.state.lines.last == .prompt("담기 예산안.pdf"))
+        #expect(fixture.state.lines.last == .prompt(text: "담기 예산안.pdf"))
         #expect(fixture.transport.requests.last?.path == "/uploads")
     }
 
@@ -132,7 +132,7 @@ struct TerminalImportSuggestTests {
         await dropRejected(fixture)
 
         // when
-        await fixture.send(.pasted("메모"))
+        await fixture.send(.pasted(text: "메모"))
 
         // then
         #expect(fixture.fakeFiles.released == [Self.file.id])
@@ -144,7 +144,7 @@ struct TerminalImportSuggestTests {
         await fixture.attach()
         let second = DroppedFile(id: "file-2", name: "old.htm", size: 80)
         fixture.fakeFiles.texts[second.id] = Self.html
-        await fixture.send(.filesDropped([Self.file, second]))
+        await fixture.send(.filesDropped(files: [Self.file, second]))
 
         // when
         await fixture.respond(status: 415, json: Self.unsupportedJSON("html"))
@@ -152,9 +152,9 @@ struct TerminalImportSuggestTests {
 
         // then
         #expect(fixture.state.lines.suffix(4) == [
-            .saveFailed(.unsupportedFormat(fileExtension: "html"), .file(name: "bookmarks.html")),
+            .saveFailed(reason: .unsupportedFormat(fileExtension: "html"), recovery: .file(name: "bookmarks.html")),
             .importSuggest(fileName: "bookmarks.html"),
-            .saveFailed(.unsupportedFormat(fileExtension: "htm"), .file(name: "old.htm")),
+            .saveFailed(reason: .unsupportedFormat(fileExtension: "htm"), recovery: .file(name: "old.htm")),
             .importSuggest(fileName: "old.htm"),
         ])
         #expect(fixture.fakeFiles.released == [Self.file.id])

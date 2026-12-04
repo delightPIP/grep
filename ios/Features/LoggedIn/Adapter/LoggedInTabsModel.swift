@@ -149,13 +149,13 @@ public final class LoggedInTabsModel {
     /// 거를 것을 골랐다(구역은 #213이 그린다).
     public func selectArchiveFilter(_ filter: ArchiveFilter) {
         isLoadingMoreRequested = false
-        onArchiveAction(.select(filter))
+        onArchiveAction(.select(filter: filter))
     }
 
     /// 날짜 칩을 눌렀다(ARC-007 규칙 12). 걸린 날짜를 다시 누르면 푼다.
     public func selectArchivePeriod(_ label: String) {
         isLoadingMoreRequested = false
-        onArchiveAction(.selectPeriod(archive?.period == label ? nil : label))
+        onArchiveAction(.selectPeriod(label: archive?.period == label ? nil : label))
     }
 
     /// 선택 바 `묶음 _`를 둘 수 있는지. 입력줄 찍기가 이어졌을 때만이다.
@@ -173,8 +173,8 @@ public final class LoggedInTabsModel {
     public func goArchiveHome() {
         guard let archive else { return }
         isLoadingMoreRequested = false
-        if archive.period != nil { onArchiveAction(.selectPeriod(nil)) }
-        if archive.filter != .all { onArchiveAction(.select(.all)) }
+        if archive.period != nil { onArchiveAction(.selectPeriod(label: nil)) }
+        if archive.filter != .all { onArchiveAction(.select(filter: .all)) }
     }
 
     /// 첫 화면 찾기 칸. 저장한 찾기와 같은 거르기로 보관함에 띄운다(ARC-012, 웹 `SearchBox`).

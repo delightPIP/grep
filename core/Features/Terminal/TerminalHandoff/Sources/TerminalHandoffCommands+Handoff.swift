@@ -12,7 +12,7 @@ extension TerminalHandoffCommands {
     public func handOffSelection(typed: String) {
         let numbers = viewState.selection.map(\.number)
         guard !numbers.isEmpty else {
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.handoff)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .handoff)]).with(input: ""))
             return
         }
         run(typed: typed) { [weak self] token in
@@ -25,7 +25,7 @@ extension TerminalHandoffCommands {
     /// 이벤트 `handoff_copied`의 method에 묶음 값이 아직 없어(api `EventRequest`) 보고하지 않는다.
     public func handOffBundle(_ argument: String, typed: String) {
         if let problem = BundleCommand.problem(of: argument) {
-            update(viewState.appending(lines: [.prompt(typed), .bundleNameInvalid(problem)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .bundleNameInvalid(reason: problem)]).with(input: ""))
             return
         }
         run(typed: typed) { [weak self] token in
@@ -75,7 +75,7 @@ extension TerminalHandoffCommands {
             switch copied {
             case .copied:
                 let next = clearsSelection ? viewState.with(selection: []) : viewState
-                update(next.appending(lines: [.handedOff(result)]))
+                update(next.appending(lines: [.handedOff(result: result)]))
                 let copiedNumbers = result.items.map(\.number)
                 guard let method, !copiedNumbers.isEmpty else { return }
                 startTask { [weak self] in

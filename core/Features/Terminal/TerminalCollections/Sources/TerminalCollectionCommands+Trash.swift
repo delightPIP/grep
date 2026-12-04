@@ -81,13 +81,13 @@ extension TerminalCollectionCommands {
     public func dropItems(_ argument: String, typed: String) {
         switch TrashNumberParser.parse(argument) {
         case .missingArgument:
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.drop)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .drop)]).with(input: ""))
         case .invalidNumber(let input):
-            update(viewState.appending(lines: [.prompt(typed), .invalidNumber(input)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: input)]).with(input: ""))
         case .numbers(let numbers):
             if numbers.count >= 2 {
                 pendingDrop = PendingDrop(numbers: numbers, typed: typed)
-                update(viewState.appending(lines: [.prompt(typed), .dropConfirm(total: numbers.count)]).with(input: ""))
+                update(viewState.appending(lines: [.prompt(text: typed), .dropConfirm(total: numbers.count)]).with(input: ""))
             } else {
                 executeDrop(numbers, typed: typed)
             }
@@ -101,9 +101,9 @@ extension TerminalCollectionCommands {
     public func reviveItems(_ argument: String, typed: String) {
         switch TrashNumberParser.parse(argument) {
         case .missingArgument:
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.revive)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .revive)]).with(input: ""))
         case .invalidNumber(let input):
-            update(viewState.appending(lines: [.prompt(typed), .invalidNumber(input)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: input)]).with(input: ""))
         case .numbers(let numbers):
             executeRevive(numbers, typed: typed)
         }
@@ -115,7 +115,7 @@ extension TerminalCollectionCommands {
         } else if argument == "비우기" || argument == "empty" {
             requestEmptyBin(typed: typed)
         } else {
-            update(viewState.appending(lines: [.prompt(typed), .unknownCommand(typed.trimmingWhitespace())]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .unknownCommand(name: typed.trimmingWhitespace())]).with(input: ""))
         }
     }
 
@@ -198,7 +198,7 @@ extension TerminalCollectionCommands {
                     viewState
                         .with(itemCount: nextCount)
                         .with(selection: remainingSelection)
-                        .appending(lines: [.dropped(items)])
+                        .appending(lines: [.dropped(items: items)])
                 )
                 notifyItemsChanged()
             case .notFound(let missing):
@@ -224,7 +224,7 @@ extension TerminalCollectionCommands {
                 update(
                     viewState
                         .with(itemCount: nextCount)
-                        .appending(lines: [.revived(items)])
+                        .appending(lines: [.revived(items: items)])
                 )
                 notifyItemsChanged()
             case .notFound(let missing):

@@ -2,16 +2,23 @@ import GrepCore
 import RIBs
 import TerminalDomain
 
+/// 터미널 화면의 자식 자리. 로그인한 화면의 탭(보관함·설정)이 여기에 놓인다.
+/// 탭을 어떻게 보여 줄지(옆에 둘지, 바꿔 보일지)는 플랫폼 뷰가 정한다.
+public enum TerminalSlot: String, Sendable {
+    case archive
+    case settings
+}
+
 /// 뷰 → 코어.
 public enum TerminalViewAction: Equatable, Sendable {
     /// 입력줄이 바뀌었다. 코어가 만료 때 보존할 줄을 알기 위해 받는다.
-    case inputChanged(String)
+    case inputChanged(text: String)
     /// 엔터.
-    case submitted(String)
+    case submitted(text: String)
     /// 입력줄에 링크·글을 붙여 넣었다. 붙여 넣기만 해도 저장한다(commands 3절 담기).
-    case pasted(String)
+    case pasted(text: String)
     /// 파일을 끌어다 놓았다. 바이트는 `FilePort`가 `DroppedFile.id`로 올린다.
-    case filesDropped([DroppedFile])
+    case filesDropped(files: [DroppedFile])
     /// 목록 맨 아래 `→ 더 보기`를 눌렀다.
     case moreRequested
     /// 0건 첫 화면의 `→ 샘플 8건으로 해 보기`. 누르면 바로 저장한다(ARC-010 규칙 2).

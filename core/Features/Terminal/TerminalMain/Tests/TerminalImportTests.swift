@@ -24,7 +24,7 @@ struct TerminalImportTests {
     private func startImport(_ fixture: TerminalFixture) async {
         fixture.fakeFiles.texts[Self.file.id] = Self.html
         await fixture.submit("가져오기")
-        await fixture.send(.filesDropped([Self.file]))
+        await fixture.send(.filesDropped(files: [Self.file]))
     }
 
     @Test func 가져오기를쳤을때_실행하면_요청없이파일을기다리는줄을찍는지() async {
@@ -37,7 +37,7 @@ struct TerminalImportTests {
 
         // then
         #expect(fixture.transport.requests.isEmpty)
-        #expect(fixture.state.lines.suffix(2) == [.prompt("bring"), .importPrompt])
+        #expect(fixture.state.lines.suffix(2) == [.prompt(text: "bring"), .importPrompt])
     }
 
     @Test func 가져오기뒤에파일을놓으면_HTML글을보내고진행줄을찍으며저장하지않는지() async {
@@ -91,7 +91,7 @@ struct TerminalImportTests {
         await fixture.attach()
 
         // when
-        await fixture.send(.filesDropped([Self.file]))
+        await fixture.send(.filesDropped(files: [Self.file]))
 
         // then
         #expect(fixture.transport.requests.last?.path == "/uploads")
@@ -105,7 +105,7 @@ struct TerminalImportTests {
         await fixture.submit("도움말")
 
         // when
-        await fixture.send(.filesDropped([Self.file]))
+        await fixture.send(.filesDropped(files: [Self.file]))
 
         // then
         #expect(fixture.transport.requests.last?.path == "/uploads")

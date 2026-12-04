@@ -30,7 +30,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     /// 인자 없는 `가져오기`. 북마크 파일을 기다린다.
     public func awaitImport(typed: String) {
         isAwaitingImport = true
-        update(viewState.appending(lines: [.prompt(typed), .importPrompt]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed), .importPrompt]).with(input: ""))
     }
 
     /// 저장 요청. 친 줄은 바로 찍고 입력줄을 비운다. 실패하면 친 줄을 입력줄에 되돌린다(ARC-005 규칙 2).
@@ -40,7 +40,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     }
 
     private func keep(_ request: ItemsAPI.SaveRequest, typed: String) {
-        update(viewState.appending(lines: [.prompt(typed)]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         let key = retryableSave.flatMap { $0.typed == typed ? $0.key : nil } ?? UUID()
         retryableSave = nil
         startTask { [weak self] in
@@ -61,8 +61,8 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 showStored(outcome)
             case .failed(let reason):
                 // 그새 친 글이 있으면 입력줄을 덮지 않고 다시 칠 명령을 보인다(#57 사용자 결정).
-                let recovery: SaveRecovery = viewState.input.isEmpty ? .inputKept : .retry(typed)
-                update(viewState.appending(lines: [.saveFailed(reason, recovery)]))
+                let recovery: SaveRecovery = viewState.input.isEmpty ? .inputKept : .retry(command: typed)
+                update(viewState.appending(lines: [.saveFailed(reason: reason, recovery: recovery)]))
                 retryableSave = (typed, key)
                 restoreInput(typed)
             case .sessionExpired:
@@ -95,7 +95,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
             return
         }
         context?.beginUserInput()
-        update(viewState.appending(lines: [.prompt((["담기"] + dropped.map(\.name)).joined(separator: " "))]))
+        update(viewState.appending(lines: [.prompt(text: (["담기"] + dropped.map(\.name)).joined(separator: " "))]))
         startTask { [weak self] in
             guard let self else { return }
             var remaining = dropped[...]
@@ -118,7 +118,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 case .saved, .duplicate, .inTrash:
                     showStored(outcome)
                 case .failed(let reason):
-                    update(viewState.appending(lines: [.saveFailed(reason, .file(name: file.name))]))
+                    update(viewState.appending(lines: [.saveFailed(reason: reason, recovery: .file(name: file.name))]))
                 case .sessionExpired:
                     expire()
                     return
@@ -167,10 +167,10 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
         switch outcome {
         case .saved(let item):
             // shortcut: /me 응답과 순서가 엇갈리면 한 건 어긋날 수 있다. 상태줄 갱신을 정하는 #60에서 맞춘다.
-            update(viewState.appending(lines: [.saved(item)]).with(itemCount: viewState.itemCount.map { $0 + 1 }))
+            update(viewState.appending(lines: [.saved(item: item)]).with(itemCount: viewState.itemCount.map { $0 + 1 }))
             notifyItemsChanged()
         case .duplicate(let item):
-            update(viewState.appending(lines: [.alreadySaved(item)]))
+            update(viewState.appending(lines: [.alreadySaved(item: item)]))
         case .inTrash(let item):
             update(viewState.appending(lines: [.inTrash(number: item.number)]))
         case .failed, .sessionExpired, .cancelled:

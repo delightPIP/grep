@@ -83,9 +83,9 @@ struct TerminalConnectionTests {
     }
 
     @Test(arguments: [
-        ("연결 끊기", TerminalViewState.Line.missingArgument(.plug)),
-        ("연결 끊기 1 2", .oneNumberOnly(.plug)),
-        ("연결 끊기 하나", .invalidNumber("하나")),
+        ("연결 끊기", TerminalViewState.Line.missingArgument(command: .plug)),
+        ("연결 끊기 1 2", .oneNumberOnly(command: .plug)),
+        ("연결 끊기 하나", .invalidNumber(input: "하나")),
     ])
     func 끊기번호가하나가아닐때_실행하면_요청없이실패줄을찍는지(typed: String, line: TerminalViewState.Line) async {
         // given

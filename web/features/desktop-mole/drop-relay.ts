@@ -72,12 +72,20 @@ type Pending = { id: string; from: number; expected: number; timer: ReturnType<t
 export class DropReceiver {
   #lines: readonly TerminalLine[] = [];
   #pending: Pending[] = [];
+  #unlisten: () => void;
 
   constructor(
     private readonly channel: RelayChannel,
     private readonly sink: { files(files: File[]): void; text(text: string): void },
   ) {
-    channel.listen((message) => this.#receive(message as Request));
+    this.#unlisten = channel.listen((message) => this.#receive(message as Request));
+  }
+
+  /** 터미널 화면이 내려갈 때 부른다. 더 받지 않고, 기다리던 답의 타이머를 멈춘다. */
+  stop(): void {
+    this.#unlisten();
+    for (const pending of this.#pending) clearTimeout(pending.timer);
+    this.#pending = [];
   }
 
   /** 코어가 새 화면 상태를 줄 때마다 부른다. */

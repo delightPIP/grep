@@ -85,7 +85,7 @@ final class LoggedInTabsTests {
     }
 
     private func submit(_ text: String) async {
-        terminalViews.views.last?.listener?.handle(.submitted(text))
+        terminalViews.views.last?.listener?.handle(.submitted(text: text))
         await runCurrent()
     }
 
@@ -148,7 +148,7 @@ final class LoggedInTabsTests {
     @Test func 보관함이세션만료를알리면_치던줄과함께부모에만료를알리는지() async {
         // given
         await attach()
-        terminalViews.views.last?.listener?.handle(.inputChanged("찾기 결제"))
+        terminalViews.views.last?.listener?.handle(.inputChanged(text: "찾기 결제"))
         await runCurrent()
         archiveViews.views.last?.listener?.handle(.open)
         await runCurrent()

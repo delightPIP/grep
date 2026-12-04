@@ -10,11 +10,11 @@ import { Line } from "../../../ui/grep";
 
 /** ARC-005·COM-004 `본문 못 가져옴: <이유>`의 이유 낱말. */
 const BLOCKED_REASON_LABEL: Record<BlockedReason, string> = {
-  loginRequired: "로그인 필요",
-  accessDenied: "접근 거부",
-  disallowedURL: "열지 않는 주소",
+  login_required: "로그인 필요",
+  access_denied: "접근 거부",
+  disallowed_url: "열지 않는 주소",
   encrypted: "암호 걸린 PDF",
-  noText: "글자 없음",
+  no_text: "글자 없음",
 };
 
 /** ARC-005 처리 상태 문구. 파일 이유(COM-004)에는 `제목·링크만 저장`을 붙이지 않는다. ready면 null. */

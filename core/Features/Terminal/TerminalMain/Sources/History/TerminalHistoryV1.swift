@@ -99,7 +99,7 @@ private struct StoredRecovery: Decodable {
     var recovery: SaveRecovery? {
         switch kind {
         case .inputKept: .inputKept
-        case .retry: text.map { .retry($0) }
+        case .retry: text.map { .retry(command: $0) }
         case .file: text.map { .file(name: $0) }
         }
     }
@@ -167,17 +167,17 @@ private struct StoredLine: Decodable {
         let commandName = command.flatMap(CommandName.init(viewName:))
         let failure = reason.flatMap(CommandFailure.init(viewName:))
         switch kind {
-        case .prompt: return text.map { .prompt($0) }
-        case .unknownCommand: return text.map { .unknownCommand($0, suggestion: suggestion) }
+        case .prompt: return text.map { .prompt(text: $0) }
+        case .unknownCommand: return text.map { .unknownCommand(name: $0, suggestion: suggestion) }
         case .missingArgument:
-            return commandName.map { .missingArgument($0, sub: reason.flatMap(MissingArgumentSub.init(rawValue:))) }
+            return commandName.map { .missingArgument(command: $0, sub: reason.flatMap(MissingArgumentSub.init(rawValue:))) }
         case .missingTag: return .missingTag
-        case .saved: return items?.first.map { .saved($0) }
-        case .alreadySaved: return items?.first.map { .alreadySaved($0) }
+        case .saved: return items?.first.map { .saved(item: $0) }
+        case .alreadySaved: return items?.first.map { .alreadySaved(item: $0) }
         case .inTrash: return number.map { .inTrash(number: $0) }
         case .saveFailed:
             guard let failure = saveFailure?.failure, let recovery = recovery?.recovery else { return nil }
-            return .saveFailed(failure, recovery)
+            return .saveFailed(reason: failure, recovery: recovery)
         case .recentList:
             guard let items, let hasMore else { return nil }
             return .recentList(items: items, hasMore: hasMore, total: total, period: period)
@@ -190,10 +190,10 @@ private struct StoredLine: Decodable {
         case .noResults:
             guard let query, let items else { return nil }
             return .noResults(query: query.query, recent: items, period: period, related: related ?? [])
-        case .picked: return refs.map { .picked($0.map(\.ref)) }
+        case .picked: return refs.map { .picked(items: $0.map(\.ref)) }
         case .notFound: return numbers.map { .notFound(numbers: $0) }
-        case .invalidNumber: return text.map { .invalidNumber($0) }
-        case .handedOff: return handoff.map { .handedOff($0.result) }
+        case .invalidNumber: return text.map { .invalidNumber(input: $0) }
+        case .handedOff: return handoff.map { .handedOff(result: $0.result) }
         case .handoffFailed: return failure.map { .handoffFailed(reason: $0, preview: text) }
         case .commandFailed:
             guard let commandName, let failure, let text else { return nil }
@@ -202,17 +202,17 @@ private struct StoredLine: Decodable {
         case .cancelled: return .cancelled
         case .welcome: return .welcome
         case .guide: return .guide
-        case .about: return commandName.map { .about($0) }
+        case .about: return commandName.map { .about(command: $0) }
         case .reconnected: return .reconnected
         case .dropConfirm: return total.map { .dropConfirm(total: $0) }
-        case .dropped: return refs.map { .dropped($0.map(\.ref)) }
-        case .revived: return refs.map { .revived($0.map(\.ref)) }
+        case .dropped: return refs.map { .dropped(items: $0.map(\.ref)) }
+        case .revived: return refs.map { .revived(items: $0.map(\.ref)) }
         case .binList:
             guard let total, let trashEntries, let hasMore else { return nil }
             return .binList(total: total, items: trashEntries, hasMore: hasMore)
         case .binEmptyConfirm: return total.map { .binEmptyConfirm(total: $0) }
         case .binEmptied: return count.map { .binEmptied(count: $0) }
-        case .revised: return items?.first.map { .revised($0) }
+        case .revised: return items?.first.map { .revised(item: $0) }
         case .tagsRemoved:
             guard let item = items?.first, let tags else { return nil }
             return .tagsRemoved(item: item, tags: tags)
@@ -230,7 +230,7 @@ private struct StoredLine: Decodable {
 
     private var bundleLine: TerminalViewState.Line? {
         switch kind {
-        case .bundleList: return bundles.map { .bundleList($0) }
+        case .bundleList: return bundles.map { .bundleList(bundles: $0) }
         case .bundleAdded:
             guard let name, let count, let extraCount else { return nil }
             return .bundleAdded(name: name, count: count, alreadyCount: extraCount)
@@ -248,9 +248,9 @@ private struct StoredLine: Decodable {
             guard let name, let count else { return nil }
             return .bundleDeleteConfirm(name: name, itemCount: count)
         case .bundleDeleted: return name.map { .bundleDeleted(name: $0) }
-        case .bundleNameInvalid: return reason.flatMap(BundleNameProblem.init(rawValue:)).map { .bundleNameInvalid($0) }
-        case .itemDetail: return detail.map { .itemDetail($0) }
-        case .oneNumberOnly: return command.flatMap(CommandName.init(viewName:)).map { .oneNumberOnly($0) }
+        case .bundleNameInvalid: return reason.flatMap(BundleNameProblem.init(rawValue:)).map { .bundleNameInvalid(reason: $0) }
+        case .itemDetail: return detail.map { .itemDetail(detail: $0) }
+        case .oneNumberOnly: return command.flatMap(CommandName.init(viewName:)).map { .oneNumberOnly(command: $0) }
         default: return savedSearchLine
         }
     }
@@ -260,7 +260,7 @@ private struct StoredLine: Decodable {
         case .searchSaved:
             guard let text, let total, let flag else { return nil }
             return .searchSaved(query: text, total: total, already: flag)
-        case .savedSearchList: return searches.map { .savedSearchList($0) }
+        case .savedSearchList: return searches.map { .savedSearchList(searches: $0) }
         case .savedSearchPeriod:
             guard let text, let suggestion else { return nil }
             return .savedSearchPeriod(period: text, suggestion: suggestion)

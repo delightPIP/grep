@@ -130,10 +130,10 @@ final class TerminalSeekTests {
         await attachLoaded()
 
         // when
-        await send(.submitted(typed))
+        await send(.submitted(text: typed))
 
         // then
-        #expect(state.lines == [.prompt(typed)])
+        #expect(state.lines == [.prompt(text: typed)])
         #expect(state.input == "")
         #expect(transport.requests.last == Self.get(path))
     }
@@ -144,10 +144,10 @@ final class TerminalSeekTests {
         await attachLoaded()
 
         // when
-        await send(.submitted(typed))
+        await send(.submitted(text: typed))
 
         // then
-        #expect(state.lines == [.prompt(typed), .missingArgument(.seek)])
+        #expect(state.lines == [.prompt(text: typed), .missingArgument(command: .seek)])
         #expect(transport.requests.isEmpty)
     }
 
@@ -157,10 +157,10 @@ final class TerminalSeekTests {
         await attachLoaded()
 
         // when
-        await send(.submitted(typed))
+        await send(.submitted(text: typed))
 
         // then
-        #expect(state.lines == [.prompt(typed), .missingTag])
+        #expect(state.lines == [.prompt(text: typed), .missingTag])
         #expect(transport.requests.isEmpty)
     }
 
@@ -170,14 +170,14 @@ final class TerminalSeekTests {
         // given
         let items = [Self.item(34), Self.item(33)]
         await attachLoaded()
-        await send(.submitted("찾기 #pay widget"))
+        await send(.submitted(text: "찾기 #pay widget"))
 
         // when
         await respond(json: Self.searchJSON(items, total: 23, nextCursor: "33"))
 
         // then
         #expect(state.lines == [
-            .prompt("찾기 #pay widget"),
+            .prompt(text: "찾기 #pay widget"),
             .searchResult(query: Self.query("#pay widget", words: "widget", tags: ["pay"]), total: 23, items: items, hasMore: true),
         ])
     }
@@ -185,13 +185,13 @@ final class TerminalSeekTests {
     @Test func 찾기를기다릴때_0건이오면_최근3건을요청하는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
 
         // when
         await respond(json: Self.searchJSON([], total: 0))
 
         // then
-        #expect(state.lines == [.prompt("찾기 tumbler")])
+        #expect(state.lines == [.prompt(text: "찾기 tumbler")])
         #expect(transport.requests.last == Self.get("/items?limit=3"))
     }
 
@@ -199,7 +199,7 @@ final class TerminalSeekTests {
         // given
         let recent = [Self.item(34), Self.item(33), Self.item(32)]
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
         await respond(json: Self.searchJSON([], total: 0))
 
         // when
@@ -207,7 +207,7 @@ final class TerminalSeekTests {
 
         // then
         #expect(state.lines == [
-            .prompt("찾기 tumbler"),
+            .prompt(text: "찾기 tumbler"),
             .noResults(query: Self.query("tumbler", words: "tumbler"), recent: recent),
         ])
     }
@@ -215,7 +215,7 @@ final class TerminalSeekTests {
     @Test func 찾기가0건이라최근을기다릴때_최근을받지못하면_최근자료없이0건줄을찍는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
         await respond(json: Self.searchJSON([], total: 0))
 
         // when
@@ -223,7 +223,7 @@ final class TerminalSeekTests {
 
         // then
         #expect(state.lines == [
-            .prompt("찾기 tumbler"),
+            .prompt(text: "찾기 tumbler"),
             .noResults(query: Self.query("tumbler", words: "tumbler"), recent: []),
         ])
     }
@@ -239,20 +239,20 @@ final class TerminalSeekTests {
     ) async {
         // given
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
 
         // when
         transport.respond(response)
         await runCurrent()
 
         // then
-        #expect(state.lines == [.prompt("찾기 tumbler"), .commandFailed(command: .seek, reason: reason, retry: "찾기 tumbler")])
+        #expect(state.lines == [.prompt(text: "찾기 tumbler"), .commandFailed(command: .seek, reason: reason, retry: "찾기 tumbler")])
     }
 
     @Test func 찾기를기다릴때_세션이만료됐다고오면_친줄을들려만료를알리는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
 
         // when
         await respond(status: 401, json: Self.sessionExpiredJSON)
@@ -266,7 +266,7 @@ final class TerminalSeekTests {
     @Test func 더보기있는찾기결과일때_더보기를누르면_같은조건과받아둔커서로다음쪽을요청하는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("찾기 #pay widget"))
+        await send(.submitted(text: "찾기 #pay widget"))
         await respond(json: Self.searchJSON([Self.item(34), Self.item(33)], total: 3, nextCursor: "33"))
 
         // when
@@ -281,7 +281,7 @@ final class TerminalSeekTests {
         let first = [Self.item(34), Self.item(33)]
         let query = Self.query("tumbler", words: "tumbler")
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
         await respond(json: Self.searchJSON(first, total: 3, nextCursor: "33"))
         await send(.moreRequested)
 
@@ -290,7 +290,7 @@ final class TerminalSeekTests {
 
         // then
         #expect(state.lines == [
-            .prompt("찾기 tumbler"),
+            .prompt(text: "찾기 tumbler"),
             .searchResult(query: query, total: 3, items: first + [Self.item(32)], hasMore: false),
         ])
     }
@@ -300,7 +300,7 @@ final class TerminalSeekTests {
         let first = [Self.item(34), Self.item(33)]
         let query = Self.query("tumbler", words: "tumbler")
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
         await respond(json: Self.searchJSON(first, total: 3, nextCursor: "33"))
         await send(.moreRequested)
 
@@ -309,7 +309,7 @@ final class TerminalSeekTests {
 
         // then
         #expect(state.lines == [
-            .prompt("찾기 tumbler"),
+            .prompt(text: "찾기 tumbler"),
             .searchResult(query: query, total: 3, items: first, hasMore: true),
             .commandFailed(command: .seek, reason: .timedOut, retry: "찾기 tumbler"),
         ])
@@ -319,9 +319,9 @@ final class TerminalSeekTests {
         // given
         let recent = [Self.item(34), Self.item(33)]
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON(recent, nextCursor: "33"))
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
 
         // when
         await respond(json: Self.searchJSON([Self.item(34)], total: 2, nextCursor: "34"))
@@ -329,9 +329,9 @@ final class TerminalSeekTests {
 
         // then
         #expect(state.lines == [
-            .prompt("최근 2"),
+            .prompt(text: "최근 2"),
             .recentList(items: recent, hasMore: false),
-            .prompt("찾기 tumbler"),
+            .prompt(text: "찾기 tumbler"),
             .searchResult(query: Self.query("tumbler", words: "tumbler"), total: 2, items: [Self.item(34)], hasMore: true),
         ])
         #expect(transport.requests.last == Self.get("/items/search?q=tumbler&limit=10&cursor=34"))
@@ -341,18 +341,18 @@ final class TerminalSeekTests {
         // given
         let found = [Self.item(34)]
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
         await respond(json: Self.searchJSON(found, total: 2, nextCursor: "34"))
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         await respond(json: Self.pageJSON([Self.item(34)]))
 
         // then
         #expect(state.lines == [
-            .prompt("찾기 tumbler"),
+            .prompt(text: "찾기 tumbler"),
             .searchResult(query: Self.query("tumbler", words: "tumbler"), total: 2, items: found, hasMore: false),
-            .prompt("최근"),
+            .prompt(text: "최근"),
             .recentList(items: [Self.item(34)], hasMore: false),
         ])
     }
@@ -365,7 +365,7 @@ final class TerminalSeekTests {
         let done = Self.item(34, status: .ready, summary: "끝난 요약")
         let query = Self.query("tumbler", words: "tumbler")
         await attachLoaded()
-        await send(.submitted("찾기 tumbler"))
+        await send(.submitted(text: "찾기 tumbler"))
         await respond(json: Self.searchJSON([waiting], total: 1))
         await sleeper.advance(by: .seconds(2))
 
@@ -374,7 +374,7 @@ final class TerminalSeekTests {
 
         // then
         #expect(transport.requests.last == Self.get("/items/status?numbers=34"))
-        #expect(state.lines == [.prompt("찾기 tumbler"), .searchResult(query: query, total: 1, items: [done], hasMore: false)])
+        #expect(state.lines == [.prompt(text: "찾기 tumbler"), .searchResult(query: query, total: 1, items: [done], hasMore: false)])
         #expect(state.processingCount == 0)
     }
 }

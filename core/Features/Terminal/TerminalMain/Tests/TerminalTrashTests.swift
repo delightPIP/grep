@@ -20,7 +20,7 @@ struct TerminalTrashTests {
         // then
         #expect(fixture.transport.requests.last?.method == .post)
         #expect(fixture.transport.requests.last?.path == "/items/trash")
-        #expect(fixture.state.lines.contains(.dropped([ItemRef(number: 5, title: "자료 5")])))
+        #expect(fixture.state.lines.contains(.dropped(items: [ItemRef(number: 5, title: "자료 5")])))
         #expect(fixture.state.itemCount == 4)
         #expect(fixture.state.selection.isEmpty)
     }
@@ -37,7 +37,7 @@ struct TerminalTrashTests {
         // then
         #expect(fixture.transport.requests.last?.method == .post)
         #expect(fixture.transport.requests.last?.path == "/items/restore")
-        #expect(fixture.state.lines.contains(.revived([ItemRef(number: 5, title: "자료 5")])))
+        #expect(fixture.state.lines.contains(.revived(items: [ItemRef(number: 5, title: "자료 5")])))
         #expect(fixture.state.itemCount == 5)
     }
 
@@ -66,8 +66,8 @@ struct TerminalTrashTests {
 
         // then
         #expect(fixture.transport.requests.isEmpty)
-        #expect(fixture.state.lines.contains(.missingArgument(.drop)))
-        #expect(fixture.state.lines.contains(.missingArgument(.revive)))
+        #expect(fixture.state.lines.contains(.missingArgument(command: .drop)))
+        #expect(fixture.state.lines.contains(.missingArgument(command: .revive)))
     }
 
     @Test func 범위로2건이상버릴때_확인후버리기를입력하면_펼친번호로요청하는지() async {

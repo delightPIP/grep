@@ -29,11 +29,11 @@ extension TerminalCollectionCommands {
         case .delete(let name):
             requestBundleDelete(name, typed: typed)
         case .invalidName(let problem):
-            update(viewState.appending(lines: [.prompt(typed), .bundleNameInvalid(problem)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .bundleNameInvalid(reason: problem)]).with(input: ""))
         case .missingNumbers:
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.pack)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .pack)]).with(input: ""))
         case .invalidNumber(let input):
-            update(viewState.appending(lines: [.prompt(typed), .invalidNumber(input)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: input)]).with(input: ""))
         }
     }
 
@@ -52,7 +52,7 @@ extension TerminalCollectionCommands {
             guard let self else { return }
             let outcome = await BundleAPI.list(transport: httpTransport, accessToken: token)
             guard !Task.isCancelled else { return }
-            show(outcome, name: "", typed: typed) { .bundleList($0) }
+            show(outcome, name: "", typed: typed) { .bundleList(bundles: $0) }
         }
     }
 
@@ -151,7 +151,7 @@ extension TerminalCollectionCommands {
         switch rejection {
         case .bundleNotFound: .bundleNotFound(name: name)
         case .notFound(let numbers): .notFound(numbers: numbers)
-        case .invalidName(let problem): .bundleNameInvalid(problem)
+        case .invalidName(let problem): .bundleNameInvalid(reason: problem)
         case .notInBundle(let numbers): .notInBundle(name: name, numbers: numbers)
         }
     }

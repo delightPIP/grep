@@ -57,7 +57,7 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
                     seq += 1
                     state = TerminalViewState(
                         itemCount: state.itemCount,
-                        lines: state.lines + [.prompt(entry.input), entry.line],
+                        lines: state.lines + [.prompt(text: entry.input), entry.line],
                         mole: Mole(action: entry.action, seq: seq)
                     )
                     presenter.render(state)
@@ -102,11 +102,11 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
             onEvent("didRequestSignOut()")
             return
         }
-        state.lines.append(.prompt(text))
+        state.lines.append(.prompt(text: text))
         if text == "앞10" || text == "전부" {
             let count = text == "앞10" ? 10 : max(state.selection.count, 23)
             let refs = (1...min(count, 3)).map { ItemRef(number: 130 + $0, title: "선택 자료 \($0)") }
-            state.lines.append(.handedOff(HandoffResult(
+            state.lines.append(.handedOff(result: HandoffResult(
                 items: refs,
                 charCount: count * 180,
                 missingSummaryCount: 0,
@@ -131,7 +131,7 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
             var refs: [ItemRef] = []
             for token in tokens {
                 guard let num = Int(token) else {
-                    state.lines.append(.invalidNumber(token))
+                    state.lines.append(.invalidNumber(input: token))
                     return
                 }
                 if let item = Self.sampleItems.first(where: { $0.number == num }) {
@@ -144,12 +144,12 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
             for ref in refs where !state.selection.contains(ref) {
                 state.selection.append(ref)
             }
-            state.lines.append(.picked(state.selection))
+            state.lines.append(.picked(items: state.selection))
         } else if text == "넘기기" || text == "handoff" {
             if state.selection.count > 5 {
                 state.lines.append(.handoffConfirm(total: state.selection.count))
             } else if !state.selection.isEmpty {
-                state.lines.append(.handedOff(HandoffResult(
+                state.lines.append(.handedOff(result: HandoffResult(
                     items: state.selection,
                     charCount: 842,
                     missingSummaryCount: 0,
@@ -157,7 +157,7 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
                 )))
                 state.selection = []
             } else {
-                state.lines.append(.missingArgument(.pick))
+                state.lines.append(.missingArgument(command: .pick))
             }
         } else if text == "도움말" || text == "guide" {
             state.lines.append(.guide)
@@ -167,7 +167,7 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
             appendSave(payload)
         } else {
             let first = text.split(separator: " ").first.map(String.init) ?? text
-            state.lines.append(.unknownCommand(first))
+            state.lines.append(.unknownCommand(name: first))
         }
     }
 
@@ -190,6 +190,6 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
         nextNumber += 1
         state.itemCount = (state.itemCount ?? 0) + 1
         state.processingCount += 1
-        state.lines.append(.saved(item))
+        state.lines.append(.saved(item: item))
     }
 }

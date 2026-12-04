@@ -33,7 +33,7 @@ struct TerminalHandoffCommandsTests {
         commands.handOffSelection(typed: "넘기기")
 
         // then
-        #expect(context.viewState.lines == [.prompt("넘기기"), .missingArgument(.handoff)])
+        #expect(context.viewState.lines == [.prompt(text: "넘기기"), .missingArgument(command: .handoff)])
         #expect(context.transport.requests.isEmpty)
     }
 }

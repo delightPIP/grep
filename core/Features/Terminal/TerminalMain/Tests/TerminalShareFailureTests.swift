@@ -21,7 +21,7 @@ struct TerminalShareFailureTests {
         await fixture.attach()
 
         // then
-        #expect(fixture.state.lines.contains(.shareFailed(notices)))
+        #expect(fixture.state.lines.contains(.shareFailed(items: notices)))
         #expect(fixture.fakeShareFailures.take().isEmpty)
     }
 
@@ -38,7 +38,7 @@ struct TerminalShareFailureTests {
 
     @Test func 공유실패줄을_화면JSON으로옮겼다되돌려도같은지() {
         // given
-        let line = TerminalViewState.Line.shareFailed([
+        let line = TerminalViewState.Line.shareFailed(items: [
             ShareFailureNotice(name: "큰파일.pdf", reason: .tooLarge(fileName: "큰파일.pdf", bytes: 30_000_000)),
         ])
 

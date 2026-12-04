@@ -20,7 +20,7 @@ struct TerminalBundleTests {
         // then
         #expect(fixture.transport.requests.last?.method == .get)
         #expect(fixture.transport.requests.last?.path == "/bundles")
-        #expect(fixture.state.lines.last == .bundleList([
+        #expect(fixture.state.lines.last == .bundleList(bundles: [
             BundleEntry(name: "pay", count: 2), BundleEntry(name: "empty", count: 0),
         ]))
     }
@@ -110,7 +110,7 @@ struct TerminalBundleTests {
 
         // then
         #expect(fixture.transport.requests.isEmpty)
-        #expect(fixture.state.lines.last == .bundleNameInvalid(problem))
+        #expect(fixture.state.lines.last == .bundleNameInvalid(reason: problem))
     }
 
     @Test func 이름이20자일때_묶음을치면_서버에묻는지() async {
@@ -136,7 +136,7 @@ struct TerminalBundleTests {
         await fixture.respond(status: 400, json: #"{"code":"invalid_bundle_name","reason":"reserved"}"#)
 
         // then
-        #expect(fixture.state.lines.last == .bundleNameInvalid(.reserved))
+        #expect(fixture.state.lines.last == .bundleNameInvalid(reason: .reserved))
         #expect(fixture.state.selection == [TerminalFixture.ref(131)])
     }
 
@@ -178,7 +178,7 @@ struct TerminalBundleTests {
 
         // then
         #expect(fixture.transport.requests.isEmpty)
-        #expect(fixture.state.lines.last == .missingArgument(.pack))
+        #expect(fixture.state.lines.last == .missingArgument(command: .pack))
     }
 
     @Test func 묶음을지울때_지우기를다시치면_묶음을지우는지() async {
@@ -229,7 +229,7 @@ struct TerminalBundleTests {
         #expect(fixture.transport.requests.last?.path == "/handoff")
         #expect(fixture.transport.requests.last?.body == #"{"bundle":"pay"}"#)
         #expect(fixture.fakeClipboard.copied.last == "글")
-        #expect(fixture.state.lines.last == .handedOff(HandoffResult(
+        #expect(fixture.state.lines.last == .handedOff(result: HandoffResult(
             items: [ItemRef(number: 140, title: "자료 140")], bundle: "pay", removedCount: 1,
             charCount: 1, missingSummaryCount: 0, text: "글"
         )))
@@ -252,8 +252,8 @@ struct TerminalBundleTests {
     @Test func 묶음줄이있을때_기록을남기고읽으면_같은줄로되살리는지() {
         // given
         let lines: [TerminalViewState.Line] = [
-            .prompt("묶음"),
-            .bundleList([BundleEntry(name: "pay", count: 2)]),
+            .prompt(text: "묶음"),
+            .bundleList(bundles: [BundleEntry(name: "pay", count: 2)]),
             .bundleAdded(name: "pay", count: 3, alreadyCount: 1),
             .bundleView(name: "pay", total: 1, items: [TerminalFixture.item(140)], hasMore: false),
             .bundleNotFound(name: "nope"),
@@ -261,8 +261,8 @@ struct TerminalBundleTests {
             .notInBundle(name: "pay", numbers: [99]),
             .bundleDeleteConfirm(name: "pay", itemCount: 3),
             .bundleDeleted(name: "pay"),
-            .bundleNameInvalid(.reserved),
-            .handedOff(HandoffResult(
+            .bundleNameInvalid(reason: .reserved),
+            .handedOff(result: HandoffResult(
                 items: [ItemRef(number: 140, title: "자료 140")], bundle: "pay", removedCount: 1,
                 charCount: 1, missingSummaryCount: 0, text: "글"
             )),

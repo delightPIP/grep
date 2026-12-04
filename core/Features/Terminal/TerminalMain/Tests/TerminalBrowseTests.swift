@@ -114,10 +114,10 @@ final class TerminalBrowseTests {
         await attachLoaded()
 
         // when
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // then
-        #expect(state.lines == [.prompt("최근")])
+        #expect(state.lines == [.prompt(text: "최근")])
         #expect(state.input == "")
         #expect(transport.requests.last == Self.get("/items?limit=10"))
     }
@@ -128,7 +128,7 @@ final class TerminalBrowseTests {
         await attachLoaded()
 
         // when
-        await send(.submitted(typed))
+        await send(.submitted(text: typed))
 
         // then
         #expect(transport.requests.last == Self.get("/items?limit=\(limit)"))
@@ -138,20 +138,20 @@ final class TerminalBrowseTests {
         // given
         let items = [Self.item(34), Self.item(33)]
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         await respond(json: Self.pageJSON(items))
 
         // then
-        #expect(state.lines == [.prompt("최근"), .recentList(items: items, hasMore: false)])
+        #expect(state.lines == [.prompt(text: "최근"), .recentList(items: items, hasMore: false)])
     }
 
     @Test func 최근을기다릴때_다음쪽이있는목록이오면_더보기있는목록줄을찍는지() async {
         // given
         let items = [Self.item(34), Self.item(33)]
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
 
         // when
         await respond(json: Self.pageJSON(items, nextCursor: "33"))
@@ -171,20 +171,20 @@ final class TerminalBrowseTests {
     ) async {
         // given
         await attachLoaded()
-        await send(.submitted("최근 20"))
+        await send(.submitted(text: "최근 20"))
 
         // when
         transport.respond(response)
         await runCurrent()
 
         // then
-        #expect(state.lines == [.prompt("최근 20"), .commandFailed(command: .recent, reason: reason, retry: "최근 20")])
+        #expect(state.lines == [.prompt(text: "최근 20"), .commandFailed(command: .recent, reason: reason, retry: "최근 20")])
     }
 
     @Test func 최근을기다릴때_세션이만료됐다고오면_친줄을들려만료를알리는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         await respond(status: 401, json: Self.sessionExpiredJSON)
@@ -198,7 +198,7 @@ final class TerminalBrowseTests {
     @Test func 더보기있는목록일때_더보기를누르면_받아둔커서와같은개수로다음쪽을요청하는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON([Self.item(34), Self.item(33)], nextCursor: "33"))
 
         // when
@@ -213,7 +213,7 @@ final class TerminalBrowseTests {
         let first = [Self.item(34), Self.item(33)]
         let second = [Self.item(32)]
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON(first, nextCursor: "33"))
         await send(.moreRequested)
 
@@ -221,13 +221,13 @@ final class TerminalBrowseTests {
         await respond(json: Self.pageJSON(second))
 
         // then
-        #expect(state.lines == [.prompt("최근 2"), .recentList(items: first + second, hasMore: false)])
+        #expect(state.lines == [.prompt(text: "최근 2"), .recentList(items: first + second, hasMore: false)])
     }
 
     @Test func 다음쪽을기다릴때_더보기를또누르면_요청을한번만보내는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON([Self.item(34), Self.item(33)], nextCursor: "33"))
         await send(.moreRequested)
         let requestCount = transport.requests.count
@@ -242,7 +242,7 @@ final class TerminalBrowseTests {
     @Test func 더보기없는목록일때_더보기를누르면_아무것도요청하지않는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34)]))
         let requestCount = transport.requests.count
 
@@ -257,7 +257,7 @@ final class TerminalBrowseTests {
         // given
         let first = [Self.item(34), Self.item(33)]
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON(first, nextCursor: "33"))
         await send(.moreRequested)
 
@@ -266,7 +266,7 @@ final class TerminalBrowseTests {
 
         // then
         #expect(state.lines == [
-            .prompt("최근 2"),
+            .prompt(text: "최근 2"),
             .recentList(items: first, hasMore: true),
             .commandFailed(command: .recent, reason: .timedOut, retry: "최근 2"),
         ])
@@ -276,18 +276,18 @@ final class TerminalBrowseTests {
         // given
         let first = [Self.item(34), Self.item(33)]
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON(first, nextCursor: "33"))
-        await send(.submitted("최근 1"))
+        await send(.submitted(text: "최근 1"))
 
         // when
         await respond(json: Self.pageJSON([Self.item(34)], nextCursor: "34"))
 
         // then
         #expect(state.lines == [
-            .prompt("최근 2"),
+            .prompt(text: "최근 2"),
             .recentList(items: first, hasMore: false),
-            .prompt("최근 1"),
+            .prompt(text: "최근 1"),
             .recentList(items: [Self.item(34)], hasMore: true),
         ])
     }
@@ -295,10 +295,10 @@ final class TerminalBrowseTests {
     @Test func 앞목록의다음쪽을기다릴때_새목록의더보기를누르면_새목록의다음쪽을요청하는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON([Self.item(34), Self.item(33)], nextCursor: "33"))
         await send(.moreRequested)
-        await send(.submitted("최근 1"))
+        await send(.submitted(text: "최근 1"))
         transport.respondToLatest(json: Self.pageJSON([Self.item(34)], nextCursor: "34"))
         await runCurrent()
 
@@ -313,10 +313,10 @@ final class TerminalBrowseTests {
         // given
         let first = [Self.item(34), Self.item(33)]
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON(first, nextCursor: "33"))
         await send(.moreRequested)
-        await send(.submitted("최근 1"))
+        await send(.submitted(text: "최근 1"))
         transport.respondToLatest(json: Self.pageJSON([Self.item(34)], nextCursor: "34"))
         await runCurrent()
 
@@ -325,9 +325,9 @@ final class TerminalBrowseTests {
 
         // then
         #expect(state.lines == [
-            .prompt("최근 2"),
+            .prompt(text: "최근 2"),
             .recentList(items: first, hasMore: false),
-            .prompt("최근 1"),
+            .prompt(text: "최근 1"),
             .recentList(items: [Self.item(34)], hasMore: true),
         ])
     }
@@ -335,7 +335,7 @@ final class TerminalBrowseTests {
     @Test func 더보기있는목록일때_토큰을못받은채더보기를누르면_만료를알리는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근 2"))
+        await send(.submitted(text: "최근 2"))
         await respond(json: Self.pageJSON([Self.item(34), Self.item(33)], nextCursor: "33"))
         auth.token = nil
 
@@ -352,7 +352,7 @@ final class TerminalBrowseTests {
         // given
         let items = [Self.item(34, status: .received, summary: nil), Self.item(33, status: .processing, summary: nil), Self.item(32)]
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         await respond(json: Self.pageJSON(items))
@@ -365,7 +365,7 @@ final class TerminalBrowseTests {
         // given
         let items = [Self.item(34, status: .received, summary: nil), Self.item(33, status: .processing, summary: nil), Self.item(32)]
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON(items))
         let requestCount = transport.requests.count
 
@@ -384,7 +384,7 @@ final class TerminalBrowseTests {
         let waiting = Self.item(34, status: .received, summary: nil)
         let done = Self.item(34, status: .ready, summary: "끝난 요약")
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([waiting, Self.item(33)]))
         await sleeper.advance(by: .seconds(2))
 
@@ -392,7 +392,7 @@ final class TerminalBrowseTests {
         await respond(json: Self.lookupJSON([done]))
 
         // then
-        #expect(state.lines == [.prompt("최근"), .recentList(items: [done, Self.item(33)], hasMore: false)])
+        #expect(state.lines == [.prompt(text: "최근"), .recentList(items: [done, Self.item(33)], hasMore: false)])
         #expect(state.processingCount == 0)
     }
 
@@ -401,9 +401,9 @@ final class TerminalBrowseTests {
         let waiting = Self.item(35, status: .received, summary: nil)
         let done = Self.item(35, status: .ready, summary: "끝난 요약")
         await attachLoaded()
-        await send(.pasted("https://example.com/a"))
+        await send(.pasted(text: "https://example.com/a"))
         await respond(status: 201, json: #"{"result":"saved","item":\#(Self.json(waiting))}"#)
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([waiting]))
         await sleeper.advance(by: .seconds(2))
 
@@ -412,8 +412,8 @@ final class TerminalBrowseTests {
 
         // then
         #expect(state.lines == [
-            .prompt("담기 https://example.com/a"), .saved(done),
-            .prompt("최근"), .recentList(items: [done], hasMore: false),
+            .prompt(text: "담기 https://example.com/a"), .saved(item: done),
+            .prompt(text: "최근"), .recentList(items: [done], hasMore: false),
         ])
         #expect(state.processingCount == 0)
     }
@@ -423,7 +423,7 @@ final class TerminalBrowseTests {
         let first = Self.item(34, status: .received, summary: nil)
         let second = Self.item(33, status: .processing, summary: nil)
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([first, second]))
         await sleeper.advance(by: .seconds(2))
         await respond(json: Self.lookupJSON([Self.item(34), second]))
@@ -438,7 +438,7 @@ final class TerminalBrowseTests {
     @Test func 처리중자료가모두끝났을때_2초가또지나도_상태를더묻지않는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
         await sleeper.advance(by: .seconds(2))
         await respond(json: Self.lookupJSON([Self.item(34)]))
@@ -454,7 +454,7 @@ final class TerminalBrowseTests {
     @Test func 상태를기다릴때_없는번호라고오면_그자료는더묻지않고처리중건수에서빼는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
         await sleeper.advance(by: .seconds(2))
         await respond(json: Self.lookupJSON([], missing: [34]))
@@ -471,7 +471,7 @@ final class TerminalBrowseTests {
     @Test func 상태를기다릴때_응답이없으면_줄을찍지않고2초뒤다시묻는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
         await sleeper.advance(by: .seconds(2))
         let lines = state.lines
@@ -490,7 +490,7 @@ final class TerminalBrowseTests {
     @Test func 처리중자료를폴링할때_화면이떨어지면_상태를더묻지않는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
         let requestCount = transport.requests.count
 
@@ -507,7 +507,7 @@ final class TerminalBrowseTests {
         // given
         let waiting = Self.item(35, status: .received, summary: nil)
         await attachLoaded()
-        await send(.pasted("https://example.com/a"))
+        await send(.pasted(text: "https://example.com/a"))
         await respond(status: 201, json: #"{"result":"saved","item":\#(Self.json(waiting))}"#)
 
         // when
@@ -520,7 +520,7 @@ final class TerminalBrowseTests {
     @Test func 상태를기다릴때_세션이만료됐다고오면_만료를알리고더묻지않는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
         await sleeper.advance(by: .seconds(2))
         await respond(status: 401, json: Self.sessionExpiredJSON)
@@ -538,7 +538,7 @@ final class TerminalBrowseTests {
     @Test func 상태를기다릴때_인증이거절되면_같은요청을되풀이하지않는지() async {
         // given: 세션 만료가 아닌 401(api/openapi.yaml `unauthorized`)
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
         await sleeper.advance(by: .seconds(2))
         await respond(status: 401, json: #"{"code":"unauthorized"}"#)
@@ -556,9 +556,9 @@ final class TerminalBrowseTests {
     @Test func 연결이끊겨폴링을쉬었을때_다시연결되고2초가지나면_상태를다시묻는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await fail(.unreachable)
         await sleeper.advance(by: .seconds(5))
         await respond(json: #"{"status":"ok"}"#)
@@ -575,7 +575,7 @@ final class TerminalBrowseTests {
     @Test func 명령을기다릴때_네트워크오류가나면_상태줄에연결끊김을두는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         await fail(.unreachable)
@@ -591,7 +591,7 @@ final class TerminalBrowseTests {
     func 명령을기다릴때_응답없음이나서버오류면_연결끊김을두지않는지(response: Result<HTTPResponse, HTTPTransportError>) async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         transport.respond(response)
@@ -604,7 +604,7 @@ final class TerminalBrowseTests {
     @Test func 연결이끊겼을때_5초가지나면_토큰없이health를묻는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await fail(.unreachable)
         let requestCount = transport.requests.count
 
@@ -621,7 +621,7 @@ final class TerminalBrowseTests {
     @Test func health를기다릴때_서버가답하면_연결됨을한줄찍고연결끊김을빼는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await fail(.unreachable)
         await sleeper.advance(by: .seconds(5))
 
@@ -631,7 +631,7 @@ final class TerminalBrowseTests {
         // then
         #expect(!state.isOffline)
         #expect(state.lines == [
-            .prompt("최근"),
+            .prompt(text: "최근"),
             .commandFailed(command: .recent, reason: .disconnected, retry: "최근"),
             .reconnected,
         ])
@@ -640,7 +640,7 @@ final class TerminalBrowseTests {
     @Test func health를기다릴때_또닿지못하면_5초뒤다시묻는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await fail(.unreachable)
         await sleeper.advance(by: .seconds(5))
         await fail(.unreachable)
@@ -658,7 +658,7 @@ final class TerminalBrowseTests {
     @Test func 다시연결됐을때_시간이더지나도_health를더묻지않고끊긴동안친명령을다시하지않는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await fail(.unreachable)
         await sleeper.advance(by: .seconds(5))
         await respond(json: #"{"status":"ok"}"#)
@@ -674,9 +674,9 @@ final class TerminalBrowseTests {
     @Test func 연결이끊겼을때_사용자가친명령이서버에닿으면_연결됨을찍고결과를그리는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await fail(.unreachable)
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
 
         // when
         await respond(json: Self.pageJSON([Self.item(34)]))
@@ -684,16 +684,16 @@ final class TerminalBrowseTests {
         // then
         #expect(!state.isOffline)
         #expect(Array(state.lines.suffix(3)) == [
-            .prompt("최근"), .reconnected, .recentList(items: [Self.item(34)], hasMore: false),
+            .prompt(text: "최근"), .reconnected, .recentList(items: [Self.item(34)], hasMore: false),
         ])
     }
 
     @Test func 연결이끊긴채처리중자료가있을때_2초가지나면_상태를묻지않는지() async {
         // given
         await attachLoaded()
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await respond(json: Self.pageJSON([Self.item(34, status: .received, summary: nil)]))
-        await send(.submitted("최근"))
+        await send(.submitted(text: "최근"))
         await fail(.unreachable)
         let requestCount = transport.requests.count
 

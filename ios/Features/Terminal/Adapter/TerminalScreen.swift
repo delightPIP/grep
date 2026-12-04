@@ -110,9 +110,9 @@ private struct TerminalContent: View {
             TerminalView(
                 presentation: model.presentation,
                 scrollToBottomTrigger: scrollToBottomTrigger,
-                onInputChange: { send(.inputChanged($0)) },
-                onSubmit: { send(.submitted($0)) },
-                onPaste: { send(.pasted($0)) },
+                onInputChange: { send(.inputChanged(text: $0)) },
+                onSubmit: { send(.submitted(text: $0)) },
+                onPaste: { send(.pasted(text: $0)) },
                 onMoreRequested: { send(.moreRequested) },
                 onReviseSubmit: { number, title, summary in
                     send(.reviseSubmitted(number: number, title: title, summary: summary))
@@ -129,10 +129,10 @@ private struct TerminalContent: View {
                 itemCount: model.itemCount,
                 pickedNumbers: model.pickedNumbers,
                 sendCommand: { command in
-                    send(.submitted(command))
+                    send(.submitted(text: command))
                 },
                 stageInput: { text in
-                    send(.inputChanged(text))
+                    send(.inputChanged(text: text))
                 },
                 itemDetail: { [model] number in model.presentation.latestItemDetail(number: number) }
             )

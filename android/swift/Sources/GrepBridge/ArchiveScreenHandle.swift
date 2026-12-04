@@ -35,12 +35,12 @@ public final class ArchiveScreenHandle: Sendable {
     /// 계약에 없는 거르기는 버린다.
     public func select(kind: String, group: String?, value: String?) {
         guard let filter = ArchiveFilter(bridgeKind: kind, group: group, value: value) else { return }
-        MainActor.assumeIsolated { screen?.send(.select(filter)) }
+        MainActor.assumeIsolated { screen?.send(.select(filter: filter)) }
     }
 
     /// 날짜를 건다(터미널 시점 낱말, ARC-007 규칙 12). nil이면 날짜만 푼다.
     public func selectPeriod(label: String?) {
-        MainActor.assumeIsolated { screen?.send(.selectPeriod(label)) }
+        MainActor.assumeIsolated { screen?.send(.selectPeriod(label: label)) }
     }
 
     @MainActor private var screen: ArchiveAndroidScreen? {

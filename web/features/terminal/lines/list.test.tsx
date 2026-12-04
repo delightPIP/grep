@@ -10,7 +10,7 @@ describe("LoggedInView", () => {
     const RECENT = { kind: "prompt", text: "최근" } as const;
 
     function recent(items: ItemSummary[], hasMore = false): LoggedInState["lines"] {
-      return [RECENT, { kind: "recentList", items, hasMore }];
+      return [RECENT, { kind: "recentList", items, hasMore, total: null, period: null }];
     }
 
     it("요약이끝난자료가있을때_최근목록을그리면_번호제목출처저장시각과흐린요약태그를두줄로보이는지", () => {
@@ -64,7 +64,7 @@ describe("LoggedInView", () => {
 
     it("본문을못가져온자료가있을때_최근목록을그리면_알림과고치기번호를보이는지", () => {
       // given
-      const blocked = item({ number: 64, status: "blocked", blockedReason: "loginRequired" });
+      const blocked = item({ number: 64, status: "blocked", blockedReason: "login_required" });
 
       // when
       const shown = shownOutput(recent([blocked]));
@@ -133,7 +133,7 @@ describe("LoggedInView", () => {
       ];
       const lines: LoggedInState["lines"] = [
         { kind: "prompt", text: "최근 지난달" },
-        { kind: "recentList", items, hasMore: false, period: LAST_MONTH },
+        { kind: "recentList", items, hasMore: false, period: LAST_MONTH, total: null },
       ];
 
       // when
@@ -153,7 +153,7 @@ describe("LoggedInView", () => {
       const items = [savedOn(12, "2026-11-20T03:00:00Z"), savedOn(11, "2026-11-16T03:00:00Z")];
 
       // when
-      const shown = shownOutput([{ kind: "recentList", items, hasMore: false, period: LAST_WEEK }]);
+      const shown = shownOutput([{ kind: "recentList", items, hasMore: false, period: LAST_WEEK, total: null }]);
 
       // then
       expect(shown[0]).toBe("2건 · 지난주 (11/16~11/22)");
@@ -177,7 +177,7 @@ describe("LoggedInView", () => {
 
       // when
       const shown = shownOutput([
-        { kind: "searchResult", query: { text: "결제 지난달", words: "결제", tags: [] }, total: 23, items, hasMore: true, period: LAST_MONTH },
+        { kind: "searchResult", query: { text: "결제 지난달", words: "결제", tags: [] }, total: 23, items, hasMore: true, period: LAST_MONTH, isSavedSearch: null },
       ]);
 
       // then

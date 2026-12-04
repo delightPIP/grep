@@ -9,7 +9,7 @@ struct TerminalSignOutEverywhereMapperTests {
     @Test func 연결수를모를때_매핑하면_연결칸없이확인줄과로그아웃시트를띄우는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("로그아웃 모든기기"),
+            .prompt(text: "로그아웃 모든기기"),
             .signOutEverywhereConfirm(connectionCount: nil),
         ])
 

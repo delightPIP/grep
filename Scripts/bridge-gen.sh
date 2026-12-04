@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# 앱 채널 코덱과 TS 타입·스토어를 core 화면 계약에서 만든다(carti-RIBs-Swift bridge-gen, 라이브러리 ADR-0037·0041).
+# 사용법:
+#   bash Scripts/bridge-gen.sh           # 생성물을 다시 쓴다
+#   bash Scripts/bridge-gen.sh --check   # 생성물이 지금 계약과 같은지만 본다(CI)
+# 화면 계약 규칙: core/Features/<피처>/Interface/<피처>Interface.swift에 `<피처>ViewState`·`<피처>ViewAction`,
+# 자식 자리가 있으면 `<피처>Slot`을 둔다. 상태 값 타입은 아래 --core-dir 안에 둔다.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT/web"
+
+# bridge-gen은 web 패키지가 의존하는 carti-RIBs-Swift의 명령 플러그인이다. 버전은 web/Package.resolved를 따른다.
+# 플러그인이 실패해도 `swift package`가 0으로 끝나는 경우가 있어, 출력의 오류 줄로도 실패를 판정한다.
+LOG="$(mktemp)"
+trap 'rm -f "$LOG"' EXIT
+swift package --allow-writing-to-package-directory bridge-gen \
+  --features-dir ../core/Features \
+  --core-dir ../core/Core/Domain/Sources \
+  --core-dir ../core/Core/Ports/Sources \
+  --core-dir ../core/Features/Terminal/Shared/Domain/Sources \
+  --core-dir ../core/Features/Archive/Shared/Domain \
+  --core-dir ../core/Features/Archive/Interface \
+  --core-dir ../core/Features/Settings/Shared/Domain \
+  --core-dir ../core/Features/Settings/Interface \
+  --swift-out Sources/GrepWeb/Generated/BridgeCodec.swift \
+  --ts-out support/generated/view-state.ts \
+  "$@" 2>&1 | tee "$LOG"
+if grep -qE '^error:|out-of-date generated file' "$LOG"; then
+  exit 1
+fi

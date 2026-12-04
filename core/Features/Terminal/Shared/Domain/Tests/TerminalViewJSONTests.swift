@@ -23,32 +23,32 @@ struct TerminalViewJSONTests {
 
     /// 줄 종류마다 하나 이상. 줄 종류를 더하면 여기에도 더한다.
     private static let everyLine: [TerminalViewState.Line] = [
-        .prompt("찾기 pay"), .unknownCommand("찻기", suggestion: "찾기"), .unknownCommand("x"),
-        .missingArgument(.seek), .missingArgument(.pick, sub: .unpick), .missingTag,
-        .saved(item), .alreadySaved(item), .inTrash(number: 3),
-        .saveFailed(.disconnected, .inputKept), .saveFailed(.timedOut, .retry("담기 글")),
-        .saveFailed(.serverError, .file(name: "a.hwp")), .saveFailed(.unsupportedFormat(fileExtension: "hwp"), .inputKept),
-        .saveFailed(.tooLarge(fileName: "b.pdf", bytes: 30_000_000), .file(name: "b.pdf")),
+        .prompt(text: "찾기 pay"), .unknownCommand(name: "찻기", suggestion: "찾기"), .unknownCommand(name: "x"),
+        .missingArgument(command: .seek), .missingArgument(command: .pick, sub: .unpick), .missingTag,
+        .saved(item: item), .alreadySaved(item: item), .inTrash(number: 3),
+        .saveFailed(reason: .disconnected, recovery: .inputKept), .saveFailed(reason: .timedOut, recovery: .retry(command: "담기 글")),
+        .saveFailed(reason: .serverError, recovery: .file(name: "a.hwp")), .saveFailed(reason: .unsupportedFormat(fileExtension: "hwp"), recovery: .inputKept),
+        .saveFailed(reason: .tooLarge(fileName: "b.pdf", bytes: 30_000_000), recovery: .file(name: "b.pdf")),
         .recentList(items: [item], hasMore: true), .recentList(items: [], hasMore: false, total: 4, period: period),
         .searchResult(query: query, total: 23, items: [item], hasMore: false, period: period, isSavedSearch: true),
         .searchResult(query: query, total: 1, items: [item], hasMore: true),
         .noResults(query: query, recent: [item], period: period, related: [item]),
-        .picked([ref]), .notFound(numbers: [98, 99]), .invalidNumber("0"),
-        .handedOff(HandoffResult(items: [ref], bundle: "pay", removedCount: 1, charCount: 442, missingSummaryCount: 1, text: "글")),
+        .picked(items: [ref]), .notFound(numbers: [98, 99]), .invalidNumber(input: "0"),
+        .handedOff(result: HandoffResult(items: [ref], bundle: "pay", removedCount: 1, charCount: 442, missingSummaryCount: 1, text: "글")),
         .handoffFailed(reason: .clipboardDenied, preview: "넘길 글"), .handoffFailed(reason: .serverError, preview: nil),
         .commandFailed(command: .pick, reason: .timedOut, retry: "고르기 25"),
         .handoffConfirm(total: 8), .cancelled, .welcome, .guide, .reconnected,
-        .dropConfirm(total: 2), .dropped([ref]), .revived([ref]),
+        .dropConfirm(total: 2), .dropped(items: [ref]), .revived(items: [ref]),
         .binList(total: 1, items: [TrashEntry(item: item, trashedAt: "2026-11-27T10:00:00+09:00", daysLeft: 30)], hasMore: false),
-        .binEmptyConfirm(total: 3), .binEmptied(count: 3), .revised(item), .tagsRemoved(item: item, tags: ["광고"]),
+        .binEmptyConfirm(total: 3), .binEmptied(count: 3), .revised(item: item), .tagsRemoved(item: item, tags: ["광고"]),
         .samplesSaved(firstNumber: 1, lastNumber: 8, items: [item]), .unpicked(items: [ref], remaining: 1),
         .pickCleared(count: 2), .signOutEverywhereConfirm(connectionCount: nil), .signOutEverywhereConfirm(connectionCount: 2),
-        .bundleList([BundleEntry(name: "pay", count: 0)]), .bundleAdded(name: "pay", count: 2, alreadyCount: 1),
+        .bundleList(bundles: [BundleEntry(name: "pay", count: 0)]), .bundleAdded(name: "pay", count: 2, alreadyCount: 1),
         .bundleView(name: "pay", total: 1, items: [item], hasMore: false), .bundleNotFound(name: "pay"),
         .bundleUnpicked(name: "pay", remaining: 0), .notInBundle(name: "pay", numbers: [3]),
-        .bundleDeleteConfirm(name: "pay", itemCount: 2), .bundleDeleted(name: "pay"), .bundleNameInvalid(.reserved),
-        .folderHint, .itemDetail(detail), .oneNumberOnly(.peek),
-        .searchSaved(query: "#swift", total: 3, already: false), .savedSearchList([SavedSearchEntry(query: "#swift", count: 3)]),
+        .bundleDeleteConfirm(name: "pay", itemCount: 2), .bundleDeleted(name: "pay"), .bundleNameInvalid(reason: .reserved),
+        .folderHint, .itemDetail(detail: detail), .oneNumberOnly(command: .peek),
+        .searchSaved(query: "#swift", total: 3, already: false), .savedSearchList(searches: [SavedSearchEntry(query: "#swift", count: 3)]),
         .savedSearchPeriod(period: "지난달", suggestion: "찾아두기 결제"), .savedSearchTooLong,
         .savedSearchDeleteConfirm(query: "a"), .savedSearchDeleted(query: "a"), .savedSearchNotFound(query: "a"),
         .connectionList(mcpUrl: "https://grep.example/mcp", connections: [connection]),
@@ -57,7 +57,7 @@ struct TerminalViewJSONTests {
         .importPrompt, .importProgress(done: 3, total: 10),
         .importFinished(saved: 1, skipped: 2, failed: 1, overLimit: 0, failedUrls: ["https://x"]),
         .importSuggest(fileName: "bookmarks.html"),
-    ] + CommandName.allCases.map { .about($0) }
+    ] + CommandName.allCases.map { .about(command: $0) }
 
     @Test(arguments: everyLine)
     func 줄이있을때_JSON으로바꿨다되돌리면_같은줄인지(line: TerminalViewState.Line) {
@@ -94,7 +94,7 @@ struct TerminalViewJSONTests {
 
     @Test func 없는명령줄일때_JSON으로바꾸면_웹계약의키로쓰는지() {
         // given, when
-        let text = TerminalViewState.Line.unknownCommand("찻기", suggestion: nil).viewJSON.text
+        let text = TerminalViewState.Line.unknownCommand(name: "찻기", suggestion: nil).viewJSON.text
 
         // then
         #expect(text == #"{"kind":"unknownCommand","name":"찻기","suggestion":null}"#)

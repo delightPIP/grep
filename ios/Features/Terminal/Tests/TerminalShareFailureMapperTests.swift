@@ -12,7 +12,7 @@ struct TerminalShareFailureMapperTests {
 
     @Test func 공유실패가있을때_매핑하면_건수와항목별이름이유를보이는지() {
         // given / when
-        let result = lines(.shareFailed([
+        let result = lines(.shareFailed(items: [
             ShareFailureNotice(name: "a.zip", reason: .unsupportedFormat(fileExtension: "zip")),
             ShareFailureNotice(name: "https://example.com/a", reason: .serverError),
         ]))

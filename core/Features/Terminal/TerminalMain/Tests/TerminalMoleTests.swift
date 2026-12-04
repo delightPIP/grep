@@ -60,7 +60,7 @@ struct TerminalMoleTests {
         await fixture.respond(status: 201, json: #"{"result":"saved","item":\#(Fixture.json(Fixture.item(35)))}"#)
 
         // then
-        #expect(fixture.state.lines.last == .saved(Fixture.item(35)))
+        #expect(fixture.state.lines.last == .saved(item: Fixture.item(35)))
         #expect(fixture.state.mole == Mole(action: .save, seq: 1))
     }
 
@@ -76,7 +76,7 @@ struct TerminalMoleTests {
         await fixture.respond(json: Fixture.handoffJSON(Fixture.handoff([25])))
 
         // then
-        #expect(fixture.state.lines.last == .handedOff(Fixture.handoff([25])))
+        #expect(fixture.state.lines.last == .handedOff(result: Fixture.handoff([25])))
         #expect(fixture.state.mole == Mole(action: .handoff, seq: 1))
     }
 
@@ -144,7 +144,7 @@ struct TerminalMoleTests {
         await reopened.attach()
 
         // then
-        #expect(reopened.state.lines.last == .missingArgument(.seek))
+        #expect(reopened.state.lines.last == .missingArgument(command: .seek))
         #expect(reopened.state.mole == nil)
     }
 }

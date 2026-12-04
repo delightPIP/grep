@@ -27,7 +27,7 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
 
     override func didBecomeActive() {
         presenter.listener = self
-        presenter.render(state)
+        presenter.render(ArchiveViewState(archive: state))
     }
 
     override func willResignActive() {
@@ -165,6 +165,6 @@ final class ArchiveInteractor: PresentableInteractor<any ArchivePresentable>, Ar
     private func update(_ next: ArchiveState) {
         guard next != state else { return }
         state = next
-        presenter.render(next)
+        presenter.render(ArchiveViewState(archive: next))
     }
 }

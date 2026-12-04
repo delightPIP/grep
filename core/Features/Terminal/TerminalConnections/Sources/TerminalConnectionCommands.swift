@@ -57,18 +57,18 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
         }
         let tokens = argument.split(whereSeparator: \.isWhitespace).map(String.init)
         guard tokens.first == PendingDisconnect.word else {
-            update(viewState.appending(lines: [.prompt(typed), .unknownCommand(typed.trimmingWhitespace())]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .unknownCommand(name: typed.trimmingWhitespace())]).with(input: ""))
             return
         }
         switch PickCommand.parse(tokens.dropFirst().joined(separator: " ")) {
         case .numbers(let numbers) where numbers.count == 1:
             askDisconnect(numbers[0], typed: typed)
         case .numbers, .unpick, .clear, .missingUnpickNumbers:
-            update(viewState.appending(lines: [.prompt(typed), .oneNumberOnly(.plug)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .oneNumberOnly(command: .plug)]).with(input: ""))
         case .missingArgument:
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.plug)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .plug)]).with(input: ""))
         case .invalidNumber(let input):
-            update(viewState.appending(lines: [.prompt(typed), .invalidNumber(input)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: input)]).with(input: ""))
         }
     }
 
@@ -97,7 +97,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
     /// 연결 수를 받지 못해도 확인은 그대로 받는다.
     public func askSignOutEverywhere(typed: String) {
         pendingSignOutEverywhere = true
-        update(viewState.appending(lines: [.prompt(typed), .signOutEverywhereConfirm(connectionCount: nil)]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed), .signOutEverywhereConfirm(connectionCount: nil)]).with(input: ""))
         let confirmIndex = viewState.lines.count - 1
         startTask { [weak self] in
             guard let self else { return }

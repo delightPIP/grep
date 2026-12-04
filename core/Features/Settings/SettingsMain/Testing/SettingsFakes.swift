@@ -10,7 +10,7 @@ public final class FakeSettingsView: SettingsViewContract {
 
     public init() {}
 
-    public func render(_ state: SettingsState?) { states.append(state) }
+    public func render(_ state: SettingsViewState) { states.append(state.settings) }
 }
 
 @MainActor

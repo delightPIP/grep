@@ -75,7 +75,7 @@ struct LoggedInArchiveLayoutTests {
         model.goArchiveHome()
 
         // then
-        #expect(sent == [.selectPeriod(nil), .select(.all)])
+        #expect(sent == [.selectPeriod(label: nil), .select(filter: .all)])
     }
 
     @Test func 찾기칸에낱말을넣으면_앞뒤빈칸을떼고저장한찾기와같은거르기를거는지() {
@@ -88,7 +88,7 @@ struct LoggedInArchiveLayoutTests {
         model.searchArchive("   ")
 
         // then
-        #expect(sent == [.select(.savedSearch(query: "#겨울"))])
+        #expect(sent == [.select(filter: .savedSearch(query: "#겨울"))])
     }
 
     @Test func 휴지통을누르면_터미널탭으로옮겨휴지통명령을보내는지() {

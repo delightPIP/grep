@@ -35,7 +35,7 @@ let package = Package(
         .target(
             name: "FeatureSettingsInterface",
             dependencies: [ribs, core("GrepCore"), "SettingsDomain"],
-            path: "SettingsMain/Interface"
+            path: "Interface"
         ),
         .target(
             name: "FeatureSettings",

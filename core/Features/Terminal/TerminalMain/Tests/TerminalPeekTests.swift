@@ -34,7 +34,7 @@ struct TerminalPeekTests {
         // then
         #expect(fixture.transport.requests.last?.method == .get)
         #expect(fixture.transport.requests.last?.path == "/items/131")
-        #expect(fixture.state.lines.last == .itemDetail(Self.detail))
+        #expect(fixture.state.lines.last == .itemDetail(detail: Self.detail))
         #expect(fixture.state.selection == [TerminalFixture.ref(7)])
     }
 
@@ -52,16 +52,16 @@ struct TerminalPeekTests {
         await fixture.respond(json: json)
 
         // then
-        #expect(fixture.state.lines.last == .itemDetail(ItemDetail(
+        #expect(fixture.state.lines.last == .itemDetail(detail: ItemDetail(
             item: TerminalFixture.item(131), url: nil, handoffSummary: nil, allTags: [], bundles: [],
             bodyLength: nil, body: nil, bodyFromImage: false, originalUrl: nil, previewUrl: nil
         )))
     }
 
     @Test(arguments: [
-        ("열기", TerminalViewState.Line.missingArgument(.peek)),
-        ("열기 131 140", .oneNumberOnly(.peek)),
-        ("열기 abc", .invalidNumber("abc")),
+        ("열기", TerminalViewState.Line.missingArgument(command: .peek)),
+        ("열기 131 140", .oneNumberOnly(command: .peek)),
+        ("열기 abc", .invalidNumber(input: "abc")),
     ])
     func 번호가하나가아닐때_열면_요청없이실패줄을찍는지(typed: String, line: TerminalViewState.Line) async {
         // given
@@ -104,7 +104,7 @@ struct TerminalPeekTests {
 
     @Test func 자세히보기줄이있을때_기록을남기고읽으면_같은줄로되살리는지() {
         // given
-        let lines: [TerminalViewState.Line] = [.prompt("열기 131"), .itemDetail(Self.detail), .oneNumberOnly(.peek)]
+        let lines: [TerminalViewState.Line] = [.prompt(text: "열기 131"), .itemDetail(detail: Self.detail), .oneNumberOnly(command: .peek)]
 
         // when
         let restored = TerminalHistory.decode(

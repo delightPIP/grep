@@ -87,7 +87,7 @@ final class TerminalFixture: TerminalDependency {
     }
 
     func submit(_ text: String) async {
-        await send(.submitted(text))
+        await send(.submitted(text: text))
     }
 
     func respond(status: Int = 200, json: String) async {

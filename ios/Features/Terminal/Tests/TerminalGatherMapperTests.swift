@@ -42,7 +42,7 @@ struct TerminalGatherMapperTests {
 
     @Test func 찾아둔것이없을때_목록을매핑하면_없음과찾아두기칩을보이는지() {
         // given / when
-        let result = lines(.savedSearchList([]))
+        let result = lines(.savedSearchList(searches: []))
 
         // then
         #expect(result == [
@@ -53,7 +53,7 @@ struct TerminalGatherMapperTests {
 
     @Test func 찾아둔것이있을때_목록을매핑하면_개수머리와검색어칩과건수를보이는지() {
         // given / when
-        let result = lines(.savedSearchList([SavedSearchEntry(query: "결제 #위젯", count: 7), SavedSearchEntry(query: "환불", count: 0)]))
+        let result = lines(.savedSearchList(searches: [SavedSearchEntry(query: "결제 #위젯", count: 7), SavedSearchEntry(query: "환불", count: 0)]))
 
         // then
         #expect(result == [
@@ -84,7 +84,7 @@ struct TerminalGatherMapperTests {
     @Test func 찾아둔검색지우기확인일때_매핑하면_확인줄과지우기시트를띄우는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("찾아두기 지우기 결제"),
+            .prompt(text: "찾아두기 지우기 결제"),
             .savedSearchDeleteConfirm(query: "결제"),
         ])
 

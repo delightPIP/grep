@@ -51,7 +51,7 @@ struct LoggedInTabsModelTests {
         model.selectArchiveFilter(.bundle(name: "결제"))
 
         // then
-        #expect(sent == [.open, .more, .select(.bundle(name: "결제"))])
+        #expect(sent == [.open, .more, .select(filter: .bundle(name: "결제"))])
     }
 
     @Test func core가보관함목록을주면_행과더보기와자료수를그리는지() {

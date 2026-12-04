@@ -83,7 +83,7 @@ final class ArchiveInteractorTests: ArchiveDependency {
     @Test func 거른뒤에_자료가바뀌었다고하면_그거르기로다시묻는지() async {
         // given
         let handle = await attach()
-        await send(.select(.bundle(name: "pay")))
+        await send(.select(filter: .bundle(name: "pay")))
 
         // when
         handle.refreshIfOpened()
@@ -98,10 +98,10 @@ final class ArchiveInteractorTests: ArchiveDependency {
     @Test func 형식을고른뒤에_날짜를고르면_둘을함께걸어다시묻는지() async {
         // given
         _ = await attach()
-        await send(.select(.auto(group: .format, value: "image")))
+        await send(.select(filter: .auto(group: .format, value: "image")))
 
         // when
-        await send(.selectPeriod("지난주"))
+        await send(.selectPeriod(label: "지난주"))
 
         // then
         #expect(state?.filter == .auto(group: .format, value: "image"))
@@ -113,10 +113,10 @@ final class ArchiveInteractorTests: ArchiveDependency {
     @Test func 날짜를건채로_형식을바꾸면_날짜는두고형식만바꾸는지() async {
         // given
         _ = await attach()
-        await send(.selectPeriod("이번달"))
+        await send(.selectPeriod(label: "이번달"))
 
         // when
-        await send(.select(.auto(group: .source, value: "youtube.com")))
+        await send(.select(filter: .auto(group: .source, value: "youtube.com")))
 
         // then
         #expect(state?.period == "이번달")
@@ -126,10 +126,10 @@ final class ArchiveInteractorTests: ArchiveDependency {
     @Test func 날짜를건채로_묶음을고르면_날짜를푸는지() async {
         // given: 묶음·저장한 찾기는 날짜와 함께 걸지 않는다
         _ = await attach()
-        await send(.selectPeriod("지난주"))
+        await send(.selectPeriod(label: "지난주"))
 
         // when
-        await send(.select(.bundle(name: "pay")))
+        await send(.select(filter: .bundle(name: "pay")))
 
         // then
         #expect(state?.period == nil)
@@ -139,10 +139,10 @@ final class ArchiveInteractorTests: ArchiveDependency {
     @Test func 묶음을본채로_날짜를고르면_전체에날짜를거는지() async {
         // given
         _ = await attach()
-        await send(.select(.bundle(name: "pay")))
+        await send(.select(filter: .bundle(name: "pay")))
 
         // when
-        await send(.selectPeriod("어제"))
+        await send(.selectPeriod(label: "어제"))
 
         // then
         #expect(state?.filter == .all)
@@ -152,10 +152,10 @@ final class ArchiveInteractorTests: ArchiveDependency {
     @Test func 날짜를건채로_날짜를다시고르면_날짜를푸는지() async {
         // given
         _ = await attach()
-        await send(.selectPeriod("지난주"))
+        await send(.selectPeriod(label: "지난주"))
 
         // when
-        await send(.selectPeriod(nil))
+        await send(.selectPeriod(label: nil))
 
         // then
         #expect(state?.period == nil)

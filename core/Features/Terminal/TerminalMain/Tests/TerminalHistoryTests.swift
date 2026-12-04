@@ -17,7 +17,7 @@ struct TerminalHistoryTests {
     }
 
     private static let saved = Snapshot(
-        lines: [.prompt("고르기 25 30"), .picked([Fixture.ref(25), Fixture.ref(30)])],
+        lines: [.prompt(text: "고르기 25 30"), .picked(items: [Fixture.ref(25), Fixture.ref(30)])],
         input: "넘기",
         selection: [Fixture.ref(25), Fixture.ref(30)]
     )
@@ -35,12 +35,12 @@ struct TerminalHistoryTests {
         await fixture.pick([25])
 
         // when
-        await fixture.send(.inputChanged("넘기"))
+        await fixture.send(.inputChanged(text: "넘기"))
 
         // then
         #expect(fixture.fakeHistory.record?.subject == Fixture.subject)
         #expect(snapshot(of: fixture) == Snapshot(
-            lines: [.prompt("고르기 25"), .picked([Fixture.ref(25)])], input: "넘기", selection: [Fixture.ref(25)]
+            lines: [.prompt(text: "고르기 25"), .picked(items: [Fixture.ref(25)])], input: "넘기", selection: [Fixture.ref(25)]
         ))
     }
 
@@ -51,7 +51,7 @@ struct TerminalHistoryTests {
         await fixture.attach(itemCount: nil)
 
         // when
-        await fixture.send(.inputChanged("찾"))
+        await fixture.send(.inputChanged(text: "찾"))
 
         // then
         #expect(fixture.fakeHistory.record == nil)
@@ -60,7 +60,7 @@ struct TerminalHistoryTests {
     @Test func 줄이상한보다많을때_기록을남기면_최근줄만명령줄부터남기는지() {
         // given
         let blocks = (1...TerminalHistory.maxLines).flatMap { number -> [TerminalViewState.Line] in
-            [.prompt("찾기 \(number)"), .cancelled, .reconnected]
+            [.prompt(text: "찾기 \(number)"), .cancelled, .reconnected]
         }
 
         // when
@@ -68,7 +68,7 @@ struct TerminalHistoryTests {
 
         // then
         #expect(kept?.count == TerminalHistory.maxLines - 2)
-        #expect(kept?.first == .prompt("찾기 135"))
+        #expect(kept?.first == .prompt(text: "찾기 135"))
         #expect(kept?.last == .reconnected)
     }
 
@@ -81,23 +81,23 @@ struct TerminalHistoryTests {
             savedAt: "2026-11-27T10:00:00+09:00"
         )
         let lines: [TerminalViewState.Line] = [
-            .prompt("찾기 pay"), .unknownCommand("찻기"), .missingArgument(.seek), .missingTag,
-            .saved(item), .alreadySaved(Fixture.item(25)), .inTrash(number: 3),
-            .saveFailed(.disconnected, .inputKept), .saveFailed(.timedOut, .retry("담기 글")),
-            .saveFailed(.serverError, .file(name: "a.hwp")),
-            .saveFailed(.unsupportedFormat(fileExtension: "hwp"), .file(name: "a.hwp")),
-            .saveFailed(.tooLarge(fileName: "b.pdf", bytes: 30_000_000), .file(name: "b.pdf")),
+            .prompt(text: "찾기 pay"), .unknownCommand(name: "찻기"), .missingArgument(command: .seek), .missingTag,
+            .saved(item: item), .alreadySaved(item: Fixture.item(25)), .inTrash(number: 3),
+            .saveFailed(reason: .disconnected, recovery: .inputKept), .saveFailed(reason: .timedOut, recovery: .retry(command: "담기 글")),
+            .saveFailed(reason: .serverError, recovery: .file(name: "a.hwp")),
+            .saveFailed(reason: .unsupportedFormat(fileExtension: "hwp"), recovery: .file(name: "a.hwp")),
+            .saveFailed(reason: .tooLarge(fileName: "b.pdf", bytes: 30_000_000), recovery: .file(name: "b.pdf")),
             .recentList(items: [item, Fixture.item(25, status: .processing, summary: nil)], hasMore: true),
             .searchResult(query: query, total: 23, items: [item], hasMore: false),
             .noResults(query: query, recent: [item]),
-            .picked([Fixture.ref(25)]), .notFound(numbers: [98, 99]), .invalidNumber("0"),
-            .handedOff(Fixture.handoff([25, 30], missingSummaryCount: 1)),
+            .picked(items: [Fixture.ref(25)]), .notFound(numbers: [98, 99]), .invalidNumber(input: "0"),
+            .handedOff(result: Fixture.handoff([25, 30], missingSummaryCount: 1)),
             .handoffFailed(reason: .clipboardDenied, preview: "넘길 글"), .handoffFailed(reason: .serverError, preview: nil),
             .commandFailed(command: .pick, reason: .timedOut, retry: "고르기 25"),
             .commandFailed(command: .recent, reason: .disconnected, retry: "최근"),
             .handoffConfirm(total: 8), .cancelled, .welcome, .guide, .reconnected,
             .importSuggest(fileName: "bookmarks.html"),
-        ] + CommandName.allCases.map { .about($0) }
+        ] + CommandName.allCases.map { .about(command: $0) }
         let snapshot = Snapshot(lines: lines, input: "치던 글", selection: [Fixture.ref(25), Fixture.ref(30)])
 
         // when
@@ -127,14 +127,14 @@ struct TerminalHistoryTests {
         let fixture = Fixture()
         await fixture.attach()
         await fixture.submit("도움말")
-        await fixture.send(.inputChanged("찾기 결"))
+        await fixture.send(.inputChanged(text: "찾기 결"))
         await fixture.detach()
 
         // when
         await fixture.attach()
 
         // then
-        #expect(fixture.state.lines == [.prompt("도움말"), .guide])
+        #expect(fixture.state.lines == [.prompt(text: "도움말"), .guide])
         #expect(fixture.state.input == "찾기 결")
     }
 
@@ -166,7 +166,7 @@ struct TerminalHistoryTests {
 
     @Test func 확인을기다리다끊긴기록이있을때_터미널을열면_취소된것으로보는지() async {
         // given
-        let waiting = Snapshot(lines: [.prompt("찾기 pay | 넘기기"), .handoffConfirm(total: 8)], input: "", selection: [])
+        let waiting = Snapshot(lines: [.prompt(text: "찾기 pay | 넘기기"), .handoffConfirm(total: 8)], input: "", selection: [])
         let fixture = Fixture(history: Self.record(waiting))
         await fixture.attach()
 
@@ -174,14 +174,14 @@ struct TerminalHistoryTests {
         await fixture.submit("전부")
 
         // then
-        #expect(fixture.state.lines == waiting.lines + [.cancelled, .prompt("전부"), .unknownCommand("전부")])
+        #expect(fixture.state.lines == waiting.lines + [.cancelled, .prompt(text: "전부"), .unknownCommand(name: "전부")])
         #expect(fixture.fakeClipboard.copied.isEmpty)
     }
 
     @Test func 확인뒤에다른줄이찍힌기록이있을때_터미널을열면_그래도취소된것으로보는지() async {
         // given
         let waiting = Snapshot(
-            lines: [.prompt("찾기 pay | 넘기기"), .handoffConfirm(total: 8), .reconnected], input: "", selection: []
+            lines: [.prompt(text: "찾기 pay | 넘기기"), .handoffConfirm(total: 8), .reconnected], input: "", selection: []
         )
         let fixture = Fixture(history: Self.record(waiting))
 
@@ -197,8 +197,8 @@ struct TerminalHistoryTests {
         let query = SearchQuery(text: "pay", words: "pay", tags: [])
         let listed = Snapshot(
             lines: [
-                .prompt("찾기 pay"), .searchResult(query: query, total: 23, items: [Fixture.item(1)], hasMore: true),
-                .prompt("최근"), .recentList(items: [Fixture.item(2)], hasMore: true),
+                .prompt(text: "찾기 pay"), .searchResult(query: query, total: 23, items: [Fixture.item(1)], hasMore: true),
+                .prompt(text: "최근"), .recentList(items: [Fixture.item(2)], hasMore: true),
             ],
             input: "", selection: []
         )
@@ -210,8 +210,8 @@ struct TerminalHistoryTests {
 
         // then
         #expect(fixture.state.lines == [
-            .prompt("찾기 pay"), .searchResult(query: query, total: 23, items: [Fixture.item(1)], hasMore: false),
-            .prompt("최근"), .recentList(items: [Fixture.item(2)], hasMore: false),
+            .prompt(text: "찾기 pay"), .searchResult(query: query, total: 23, items: [Fixture.item(1)], hasMore: false),
+            .prompt(text: "최근"), .recentList(items: [Fixture.item(2)], hasMore: false),
         ])
         #expect(fixture.transport.requests.isEmpty)
     }
@@ -293,7 +293,7 @@ struct TerminalHistoryTests {
         await fixture.submit("로그아웃")
 
         // when
-        await fixture.send(.inputChanged("찾"))
+        await fixture.send(.inputChanged(text: "찾"))
 
         // then
         #expect(fixture.fakeHistory.record == nil)
@@ -306,7 +306,7 @@ struct TerminalHistoryTests {
 
         // when
         await fixture.submit("로그아웃")
-        await fixture.send(.inputChanged("찾"))
+        await fixture.send(.inputChanged(text: "찾"))
 
         // then
         #expect(fixture.fakeHistory.record == nil)
@@ -324,7 +324,7 @@ struct TerminalHistoryTests {
 
         // then
         #expect(fixture.listener.expiredInputs == ["최근"])
-        #expect(snapshot(of: fixture) == Snapshot(lines: [.prompt("최근")], input: "최근", selection: []))
+        #expect(snapshot(of: fixture) == Snapshot(lines: [.prompt(text: "최근")], input: "최근", selection: []))
     }
 
     // MARK: #179 선택 칩 종류
@@ -332,7 +332,7 @@ struct TerminalHistoryTests {
     @Test func 파일자료를고른기록일때_남기고읽으면_종류와출처가그대로인지() {
         // given
         let file = ItemRef(number: 25, title: "명세.pdf", kind: .file, source: "pdf")
-        let snapshot = Snapshot(lines: [.picked([file])], input: "", selection: [file])
+        let snapshot = Snapshot(lines: [.picked(items: [file])], input: "", selection: [file])
 
         // when
         let decoded = TerminalHistory.decode(TerminalHistory.encode(snapshot))

@@ -133,10 +133,10 @@ final class GrepAppTests {
     @Test func 터미널에출력이있을때_로그아웃을치면_로그아웃알림과함께로그인화면으로바뀌는지() async {
         // given
         await startSignedIn()
-        loggedIn.listener?.handle(.submitted("찻기"))
+        loggedIn.listener?.handle(.submitted(text: "찻기"))
 
         // when
-        loggedIn.listener?.handle(.submitted("로그아웃"))
+        loggedIn.listener?.handle(.submitted(text: "로그아웃"))
         await runCurrent()
 
         // then
@@ -148,9 +148,9 @@ final class GrepAppTests {
     @Test func 로그아웃한뒤일때_다시로그인하면_앞출력과치던줄없이빈터미널이보이는지() async {
         // given
         await startSignedIn()
-        loggedIn.listener?.handle(.submitted("찻기"))
-        loggedIn.listener?.handle(.inputChanged("찾기 결제"))
-        loggedIn.listener?.handle(.submitted("signout"))
+        loggedIn.listener?.handle(.submitted(text: "찻기"))
+        loggedIn.listener?.handle(.inputChanged(text: "찾기 결제"))
+        loggedIn.listener?.handle(.submitted(text: "signout"))
         await runCurrent()
 
         // when
@@ -165,7 +165,7 @@ final class GrepAppTests {
         // given
         await start()
         await signIn()
-        loggedIn.listener?.handle(.inputChanged("찾기 온보"))
+        loggedIn.listener?.handle(.inputChanged(text: "찾기 온보"))
 
         // when
         transport.respond(status: 401, json: Self.sessionExpiredJSON)
@@ -182,7 +182,7 @@ final class GrepAppTests {
         // given
         await start()
         await signIn(as: "user-a")
-        loggedIn.listener?.handle(.inputChanged("찾기 온보"))
+        loggedIn.listener?.handle(.inputChanged(text: "찾기 온보"))
         transport.respond(status: 401, json: Self.sessionExpiredJSON)
         await runCurrent()
 
@@ -198,7 +198,7 @@ final class GrepAppTests {
         // given
         await start()
         await signIn()
-        loggedIn.listener?.handle(.inputChanged("찾기 온보"))
+        loggedIn.listener?.handle(.inputChanged(text: "찾기 온보"))
         transport.respond(status: 401, json: Self.sessionExpiredJSON)
         await runCurrent()
 
@@ -214,11 +214,11 @@ final class GrepAppTests {
         // given
         await start()
         await signIn()
-        loggedIn.listener?.handle(.inputChanged("찾기 온보"))
+        loggedIn.listener?.handle(.inputChanged(text: "찾기 온보"))
         transport.respond(status: 401, json: Self.sessionExpiredJSON)
         await runCurrent()
         await signIn()
-        loggedIn.listener?.handle(.submitted("로그아웃"))
+        loggedIn.listener?.handle(.submitted(text: "로그아웃"))
         await runCurrent()
 
         // when

@@ -78,6 +78,6 @@ struct LoggedInArchivePeriodTests {
         model.selectArchivePeriod("이번주")
 
         // then
-        #expect(sent == [.selectPeriod("이번주"), .selectPeriod(nil)])
+        #expect(sent == [.selectPeriod(label: "이번주"), .selectPeriod(label: nil)])
     }
 }

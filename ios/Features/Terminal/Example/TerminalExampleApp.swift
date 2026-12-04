@@ -130,14 +130,14 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
     private func playMoleTour(items: [ItemSummary]) {
         let tour: [(TerminalViewState.Line, String, Mole.Action)] = [
             (.searchResult(query: SearchQuery(text: "결제", words: "결제", tags: []), total: 2, items: items, hasMore: false), "찾기 결제", .seek),
-            (.saved(items[0]), "담기 https://docs.tosspayments.com", .save),
-            (.handedOff(HandoffResult(items: items.map { ItemRef(number: $0.number, title: $0.title) }, charCount: 980, missingSummaryCount: 0, text: "[그렙 넘기기 · 2건]")), "넘기기", .handoff),
-            (.unknownCommand("찻기", suggestion: "찾기"), "찻기 결제", .error),
+            (.saved(item: items[0]), "담기 https://docs.tosspayments.com", .save),
+            (.handedOff(result: HandoffResult(items: items.map { ItemRef(number: $0.number, title: $0.title) }, charCount: 980, missingSummaryCount: 0, text: "[그렙 넘기기 · 2건]")), "넘기기", .handoff),
+            (.unknownCommand(name: "찻기", suggestion: "찾기"), "찻기 결제", .error),
         ]
         moleTask = Task { @MainActor [weak self] in
             var lines: [TerminalViewState.Line] = []
             for (seq, entry) in tour.enumerated() {
-                lines += [.prompt(entry.1), entry.0]
+                lines += [.prompt(text: entry.1), entry.0]
                 self?.currentScreen?.render(TerminalViewState(itemCount: 131, lines: lines, mole: Mole(action: entry.2, seq: seq + 1)))
                 try? await Task.sleep(for: .seconds(3))
                 if Task.isCancelled { return }
@@ -195,38 +195,38 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
         case .saved:
             currentScreen?.render(TerminalViewState(
                 itemCount: 132,
-                lines: [.prompt("담기 https://docs.tosspayments.com"), .saved(readyItem)]
+                lines: [.prompt(text: "담기 https://docs.tosspayments.com"), .saved(item: readyItem)]
             ))
         case .connections:
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("연결"),
+                    .prompt(text: "연결"),
                     .connectionList(mcpUrl: "https://grep-l7kv.onrender.com/mcp", connections: [
                         ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-25T16:30:00Z", lastReadAt: "2026-11-27T01:00:00Z"),
                         ConnectionEntry(number: 2, client: "ChatGPT", connectedAt: "2026-11-28T03:00:00Z", lastReadAt: nil),
                     ]),
                     .connectionEnded(client: "ChatGPT", reason: .expired),
-                    .prompt("연결 끊기 1"),
+                    .prompt(text: "연결 끊기 1"),
                     .disconnectConfirm(number: 1, client: "Claude"),
                 ]
             ))
         case .alreadySaved:
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
-                lines: [.prompt("담기 https://docs.tosspayments.com"), .alreadySaved(readyItem)]
+                lines: [.prompt(text: "담기 https://docs.tosspayments.com"), .alreadySaved(item: readyItem)]
             ))
         case .processing:
             currentScreen?.render(TerminalViewState(
                 itemCount: 132,
-                lines: [.prompt("담기 https://swift.org"), .saved(processingItem)],
+                lines: [.prompt(text: "담기 https://swift.org"), .saved(item: processingItem)],
                 processingCount: 1
             ))
         case .recentAndSearch:
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("찾기 결제"),
+                    .prompt(text: "찾기 결제"),
                     .searchResult(
                         query: SearchQuery(text: "결제", words: "결제", tags: []),
                         total: 23,
@@ -239,7 +239,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("찾기 없는키워드"),
+                    .prompt(text: "찾기 없는키워드"),
                     .noResults(
                         query: SearchQuery(text: "없는키워드", words: "없는키워드", tags: []),
                         recent: [readyItem, imageItem]
@@ -254,15 +254,15 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("찾기 결제"),
+                    .prompt(text: "찾기 결제"),
                     .searchResult(
                         query: SearchQuery(text: "결제", words: "결제", tags: []),
                         total: 3,
                         items: [readyItem, imageItem, blockedItem],
                         hasMore: false
                     ),
-                    .prompt("고르기 131 118"),
-                    .picked(refs),
+                    .prompt(text: "고르기 131 118"),
+                    .picked(items: refs),
                 ],
                 selection: refs
             ))
@@ -283,8 +283,8 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("넘기기"),
-                    .handedOff(HandoffResult(
+                    .prompt(text: "넘기기"),
+                    .handedOff(result: HandoffResult(
                         items: refs,
                         charCount: 1240,
                         missingSummaryCount: 1,
@@ -296,7 +296,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("찾기 디자인 | 넘기기"),
+                    .prompt(text: "찾기 디자인 | 넘기기"),
                     .handoffConfirm(total: 23),
                 ]
             ))
@@ -304,7 +304,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("가져오기"),
+                    .prompt(text: "가져오기"),
                     .importPrompt,
                     .importProgress(done: 40, total: 230),
                     .importFinished(saved: 180, skipped: 15, failed: 2, overLimit: 30, failedUrls: ["https://old.example/a", "https://old.example/b"]),
@@ -315,7 +315,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("넘기기"),
+                    .prompt(text: "넘기기"),
                     .handoffFailed(
                         reason: .clipboardDenied,
                         preview: "1. 결제위젯 연동 가이드 (tosspayments)\n요약: 웹·모바일 결제위젯 SDK 설치와 승인 흐름 정리"
@@ -327,7 +327,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("도움말"),
+                    .prompt(text: "도움말"),
                     .guide,
                 ]
             ))
@@ -335,33 +335,33 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("찻기 결제"),
-                    .unknownCommand("찻기", suggestion: "찾기 결제"),
-                    .prompt("뭐야"),
-                    .unknownCommand("뭐야", suggestion: nil),
+                    .prompt(text: "찻기 결제"),
+                    .unknownCommand(name: "찻기", suggestion: "찾기 결제"),
+                    .prompt(text: "뭐야"),
+                    .unknownCommand(name: "뭐야", suggestion: nil),
                 ]
             ))
         case .droppedAndRevived:
             currentScreen?.render(TerminalViewState(
                 itemCount: 130,
                 lines: [
-                    .prompt("버리기 131"),
-                    .dropped([ItemRef(number: 131, title: "결제위젯 연동 가이드")]),
-                    .prompt("되살리기 131"),
-                    .revived([ItemRef(number: 131, title: "결제위젯 연동 가이드")]),
+                    .prompt(text: "버리기 131"),
+                    .dropped(items: [ItemRef(number: 131, title: "결제위젯 연동 가이드")]),
+                    .prompt(text: "되살리기 131"),
+                    .revived(items: [ItemRef(number: 131, title: "결제위젯 연동 가이드")]),
                 ]
             ))
         case .dropConfirm:
             // 코어가 확인 대기를 잡도록 실제 입력으로 보낸다. 시트의 `버리기`는 가짜 서버가 받는다.
-            currentScreen?.listener?.handle(.submitted("버리기 131 118"))
+            currentScreen?.listener?.handle(.submitted(text: "버리기 131 118"))
         case .pickThenUnpick:
             // 선택 줄의 `×` 칩은 `고르기 빼기 <번호>`, `모두 해제`는 `고르기 비우기`를 친 것과 같다.
-            currentScreen?.listener?.handle(.submitted("고르기 131 118 64"))
+            currentScreen?.listener?.handle(.submitted(text: "고르기 131 118 64"))
         case .revise:
             // 코어가 `/items/status`로 지금 값을 받아 편집 칸을 연다. 저장하면 가짜 서버가 `PATCH /items/131`을 받는다.
-            currentScreen?.listener?.handle(.submitted("고치기 131"))
+            currentScreen?.listener?.handle(.submitted(text: "고치기 131"))
         case .removeTags:
-            currentScreen?.listener?.handle(.submitted("고치기 131 -#가이드"))
+            currentScreen?.listener?.handle(.submitted(text: "고치기 131 -#가이드"))
         case .periodSearch:
             let lastMonth = Period(label: "지난달", from: "2026-09-30T15:00:00Z", to: "2026-10-31T15:00:00Z")
             let rows = [(30, "카페 텀블러 할인, 올겨울 캠페인 늘었다", "2026-10-28T01:00:00Z"),
@@ -370,7 +370,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 34,
                 lines: [
-                    .prompt("찾기 텀블러 지난달"),
+                    .prompt(text: "찾기 텀블러 지난달"),
                     .searchResult(
                         query: SearchQuery(text: "텀블러 지난달", words: "텀블러", tags: []),
                         total: 3,
@@ -378,7 +378,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                         hasMore: false,
                         period: lastMonth
                     ),
-                    .prompt("찾기 결제 지난달"),
+                    .prompt(text: "찾기 결제 지난달"),
                     .noResults(query: SearchQuery(text: "결제 지난달", words: "결제", tags: []), recent: [], period: lastMonth),
                 ]
             ))
@@ -386,7 +386,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("찾기 환불 규정"),
+                    .prompt(text: "찾기 환불 규정"),
                     .noResults(
                         query: SearchQuery(text: "환불 규정", words: "환불 규정", tags: []),
                         recent: [processingItem],
@@ -399,7 +399,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 129,
                 lines: [
-                    .prompt("휴지통"),
+                    .prompt(text: "휴지통"),
                     .binList(
                         total: 12,
                         items: trashed.map { number, title, source, daysLeft in
@@ -425,17 +425,17 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 129,
                 lines: [
-                    .prompt("묶음"),
-                    .bundleList([BundleEntry(name: "결제", count: 3), BundleEntry(name: "디자인", count: 12)]),
-                    .prompt("폴더 결제"),
+                    .prompt(text: "묶음"),
+                    .bundleList(bundles: [BundleEntry(name: "결제", count: 3), BundleEntry(name: "디자인", count: 12)]),
+                    .prompt(text: "폴더 결제"),
                     .folderHint,
-                    .prompt("묶음 결제"),
+                    .prompt(text: "묶음 결제"),
                     .bundleAdded(name: "결제", count: 5, alreadyCount: 2),
-                    .prompt("묶음 보기 결제"),
+                    .prompt(text: "묶음 보기 결제"),
                     .bundleView(name: "결제", total: 5, items: [readyItem, imageItem], hasMore: true),
-                    .prompt("묶음 결제!"),
-                    .bundleNameInvalid(.format),
-                    .prompt("묶음 지우기 결제"),
+                    .prompt(text: "묶음 결제!"),
+                    .bundleNameInvalid(reason: .format),
+                    .prompt(text: "묶음 지우기 결제"),
                     .bundleDeleteConfirm(name: "결제", itemCount: 5),
                 ]
             ))
@@ -443,15 +443,15 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 129,
                 lines: [
-                    .prompt("찾아두기 결제"),
+                    .prompt(text: "찾아두기 결제"),
                     .searchSaved(query: "결제", total: 4, already: false),
-                    .prompt("찾아두기 환불"),
+                    .prompt(text: "찾아두기 환불"),
                     .searchSaved(query: "환불", total: 0, already: false),
-                    .prompt("찾아두기"),
-                    .savedSearchList([SavedSearchEntry(query: "결제", count: 4), SavedSearchEntry(query: "환불", count: 0)]),
-                    .prompt("찾아두기 결제 지난달"),
+                    .prompt(text: "찾아두기"),
+                    .savedSearchList(searches: [SavedSearchEntry(query: "결제", count: 4), SavedSearchEntry(query: "환불", count: 0)]),
+                    .prompt(text: "찾아두기 결제 지난달"),
                     .savedSearchPeriod(period: "지난달", suggestion: "찾아두기 결제"),
-                    .prompt("찾아두기 지우기 환불"),
+                    .prompt(text: "찾아두기 지우기 환불"),
                     .savedSearchDeleteConfirm(query: "환불"),
                 ]
             ))
@@ -461,8 +461,8 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
             currentScreen?.render(TerminalViewState(
                 itemCount: 131,
                 lines: [
-                    .prompt("열기 131"),
-                    .itemDetail(ItemDetail(
+                    .prompt(text: "열기 131"),
+                    .itemDetail(detail: ItemDetail(
                         item: readyItem,
                         url: "https://docs.tosspayments.com/guides/payment-widget",
                         handoffSummary: "웹·모바일 결제위젯 SDK 설치와 승인 흐름 정리",
@@ -474,8 +474,8 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                         originalUrl: nil,
                         previewUrl: nil
                     )),
-                    .prompt("열기 64"),
-                    .itemDetail(ItemDetail(
+                    .prompt(text: "열기 64"),
+                    .itemDetail(detail: ItemDetail(
                         item: blockedItem,
                         url: "https://www.threads.net/@pay/post/1",
                         handoffSummary: nil,
@@ -487,8 +487,8 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
                         originalUrl: nil,
                         previewUrl: nil
                     )),
-                    .prompt("열기 131 64"),
-                    .oneNumberOnly(.peek),
+                    .prompt(text: "열기 131 64"),
+                    .oneNumberOnly(command: .peek),
                 ]
             ))
         case .expired:

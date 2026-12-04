@@ -22,7 +22,7 @@ extension TerminalBrowseCommands {
         var pipesToHandoff = false
         if let (left, tail) = PipeCommand.split(argument) {
             guard let next = InputCommand(tail), next.name == .handoff, next.argument.isEmpty else {
-                update(viewState.appending(lines: [.prompt(typed), .unknownCommand(tail)]).with(input: ""))
+                update(viewState.appending(lines: [.prompt(text: typed), .unknownCommand(name: tail)]).with(input: ""))
                 return
             }
             head = left
@@ -32,14 +32,14 @@ extension TerminalBrowseCommands {
         case .list where !pipesToHandoff:
             showSavedSearches(typed: typed)
         case .list, .missingArgument:
-            reject(.missingArgument(.gather), typed: typed)
+            reject(.missingArgument(command: .gather), typed: typed)
         case .save(let query, let search):
             saveSearch(query, search: search, pipesToHandoff: pipesToHandoff, typed: typed)
         case .delete(let query) where !pipesToHandoff:
             pendingSavedSearchDelete = PendingSavedSearchDelete(query: query)
-            update(viewState.appending(lines: [.prompt(typed), .savedSearchDeleteConfirm(query: query)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .savedSearchDeleteConfirm(query: query)]).with(input: ""))
         case .delete:
-            update(viewState.appending(lines: [.prompt(typed), .unknownCommand(typed.trimmingWhitespace())]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .unknownCommand(name: typed.trimmingWhitespace())]).with(input: ""))
         case .missingTag:
             reject(.missingTag, typed: typed)
         case .period(let period, let suggestion):
@@ -72,7 +72,7 @@ extension TerminalBrowseCommands {
     }
 
     private func reject(_ line: TerminalViewState.Line, typed: String) {
-        update(viewState.appending(lines: [.prompt(typed), line]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed), line]).with(input: ""))
     }
 
     private func showSavedSearches(typed: String) {
@@ -82,7 +82,7 @@ extension TerminalBrowseCommands {
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let searches):
-                update(viewState.appending(lines: [.savedSearchList(searches)]))
+                update(viewState.appending(lines: [.savedSearchList(searches: searches)]))
             case .notFound, .rejected:
                 update(viewState.appending(lines: [.commandFailed(command: .gather, reason: .serverError, retry: typed)]))
             case .failed(let reason):

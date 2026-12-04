@@ -105,7 +105,7 @@ extension TerminalSaveCommands {
         forgetSuggestedImport()
         suggestedImport = file
         update(viewState.appending(lines: [
-            .saveFailed(reason, .file(name: file.name)), .importSuggest(fileName: file.name),
+            .saveFailed(reason: reason, recovery: .file(name: file.name)), .importSuggest(fileName: file.name),
         ]))
     }
 
@@ -113,7 +113,7 @@ extension TerminalSaveCommands {
     public func importSuggested(typed: String) -> Bool {
         guard let file = suggestedImport else { return false }
         suggestedImport = nil
-        update(viewState.appending(lines: [.prompt(typed)]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         importBookmarks([file])
         return true
     }

@@ -155,7 +155,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     /// 친 줄을 찍고 입력줄을 비운 뒤 접근 토큰으로 `request`를 돌린다.
     /// 토큰을 받지 못하면 친 줄을 입력줄에 되돌리고 만료를 알린다.
     func run(typed: String, _ request: @escaping @MainActor (_ accessToken: String) async -> Void) {
-        update(viewState.appending(lines: [.prompt(typed)]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
             let token = await authService.accessToken()
@@ -192,7 +192,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
     func showShareFailures() {
         let notices = shareFailures.take()
         guard !notices.isEmpty else { return }
-        update(viewState.appending(lines: [.shareFailed(notices)]))
+        update(viewState.appending(lines: [.shareFailed(items: notices)]))
     }
 
     func showConnectionNotices(_ notices: [ConnectionNotice]) {
@@ -230,7 +230,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         }
         cancelPendingConfirmations()
         if FolderHint.matches(text) {
-            update(viewState.appending(lines: [.prompt(text), .folderHint]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: text), .folderHint]).with(input: ""))
             return
         }
         guard let command = InputCommand(text) else { return }
@@ -241,7 +241,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         case .signOut where command.argument == "모든기기" || command.argument == "all":
             connections.askSignOutEverywhere(typed: text)
         case .keep where command.argument.isEmpty:
-            update(viewState.appending(lines: [.prompt(text), .missingArgument(.keep)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: text), .missingArgument(command: .keep)]).with(input: ""))
         case .keep:
             save.keep(command.argument, typed: text)
         case .recent:
@@ -274,9 +274,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         case .revise:
             collections.reviseItem(command.argument, typed: text)
         case .guide:
-            update(viewState.appending(lines: [.prompt(text), .guide]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: text), .guide]).with(input: ""))
         case .about:
-            update(viewState.appending(lines: [.prompt(text), aboutLine(for: command.argument)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: text), aboutLine(for: command.argument)]).with(input: ""))
         case .handoff where command.argument.isEmpty:
             handoff.handOffSelection(typed: text)
         case .handoff:
@@ -284,14 +284,14 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         default:
             let suggestion = CommandSuggester.suggest(word: command.word, argument: command.argument)
             pendingSuggestion = suggestion
-            update(viewState.appending(lines: [.prompt(text), .unknownCommand(command.word, suggestion: suggestion)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: text), .unknownCommand(name: command.word, suggestion: suggestion)]).with(input: ""))
         }
     }
 
     /// `설명 <명령>`(commands 3절). 한글·영문 이름을 모두 받는다.
     private func aboutLine(for argument: String) -> TerminalViewState.Line {
-        guard !argument.isEmpty else { return .missingArgument(.about) }
-        return InputCommand.name(for: argument).map { .about($0) } ?? .unknownCommand(argument)
+        guard !argument.isEmpty else { return .missingArgument(command: .about) }
+        return InputCommand.name(for: argument).map { .about(command: $0) } ?? .unknownCommand(name: argument)
     }
 
     /// 사용자가 그새 다른 글을 치고 있으면 덮어쓰지 않는다.

@@ -12,7 +12,7 @@ struct TerminalBundleMapperTests {
 
     @Test func 묶음이없을때_목록을매핑하면_0개와할일두줄을보이는지() {
         // given / when
-        let result = lines(.bundleList([]))
+        let result = lines(.bundleList(bundles: []))
 
         // then
         #expect(result == [
@@ -24,7 +24,7 @@ struct TerminalBundleMapperTests {
 
     @Test func 묶음이있을때_목록을매핑하면_개수머리와이름칩과건수를보이는지() {
         // given / when
-        let result = lines(.bundleList([BundleEntry(name: "결제", count: 3), BundleEntry(name: "디자인", count: 12)]))
+        let result = lines(.bundleList(bundles: [BundleEntry(name: "결제", count: 3), BundleEntry(name: "디자인", count: 12)]))
 
         // then
         #expect(result == [
@@ -84,10 +84,10 @@ struct TerminalBundleMapperTests {
         #expect(lines(.bundleUnpicked(name: "결제", remaining: 4)) == [.status(tone: .ok, boldPrefix: nil, body: "뺌  묶음 결제: 4건 남음")])
         #expect(lines(.notInBundle(name: "결제", numbers: [7, 9])) == [.status(tone: .error, boldPrefix: nil, body: "묶음에 없음: 7, 9")])
         #expect(lines(.bundleDeleted(name: "결제")) == [.status(tone: .ok, boldPrefix: nil, body: "삭제됨  묶음 결제")])
-        #expect(lines(.bundleNameInvalid(.format)) == [
+        #expect(lines(.bundleNameInvalid(reason: .format)) == [
             .status(tone: .error, boldPrefix: nil, body: "묶음 이름: 띄어쓰기 없이 1~20자 (한글·영문·숫자·-·_)"),
         ])
-        #expect(lines(.bundleNameInvalid(.reserved)) == [
+        #expect(lines(.bundleNameInvalid(reason: .reserved)) == [
             .status(tone: .error, boldPrefix: nil, body: "묶음 이름: 숫자만 · #시작 · 빼기 · 지우기 불가"),
         ])
     }
@@ -111,7 +111,7 @@ struct TerminalBundleMapperTests {
     @Test func 묶음지우기확인일때_매핑하면_확인줄과지우기시트를띄우는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("묶음 지우기 결제"),
+            .prompt(text: "묶음 지우기 결제"),
             .bundleDeleteConfirm(name: "결제", itemCount: 3),
         ])
 
@@ -131,7 +131,7 @@ struct TerminalBundleMapperTests {
         // given
         let state = TerminalViewState(lines: [
             .bundleDeleteConfirm(name: "결제", itemCount: 3),
-            .prompt("지우기"),
+            .prompt(text: "지우기"),
             .bundleDeleted(name: "결제"),
         ])
 

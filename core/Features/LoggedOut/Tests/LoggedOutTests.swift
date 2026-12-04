@@ -127,7 +127,7 @@ final class LoggedOutTests {
         await runCurrent()
 
         // then
-        #expect(view.state == LoggedOutViewState(notice: .failed(reason), isSigningIn: false))
+        #expect(view.state == LoggedOutViewState(notice: .failed(reason: reason), isSigningIn: false))
         #expect(listener.signInCount == 0)
     }
 

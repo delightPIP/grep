@@ -2,6 +2,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import { vi } from "vitest";
 import type { ArchiveState, ItemDetail, ItemSummary, SettingsState } from "../../support/view-state";
+import { TEST_LIMITS } from "../terminal/test-support";
 import { LoggedInView, type LoggedInViewProps } from "./view";
 
 export const DEFAULT_WIDTH = window.innerWidth;
@@ -70,6 +71,7 @@ export const ARCHIVE: ArchiveState = {
   items: [item(7), item(6)],
   hasMore: true,
   status: "idle",
+  period: null,
 };
 
 export const SETTINGS: SettingsState = {
@@ -97,6 +99,11 @@ export function renderView(state: Partial<LoggedInViewProps> = {}) {
     selection: [],
     processingCount: 0,
     isOffline: false,
+    revising: null,
+    mole: null,
+    limits: TEST_LIMITS,
+    archive: null,
+    settings: null,
     ...callbacks,
     ...state,
   };

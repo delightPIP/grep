@@ -20,7 +20,7 @@ struct TerminalHintTests {
 
         // then
         #expect(fixture.transport.requests.isEmpty)
-        #expect(fixture.state.lines.suffix(2) == [.prompt(typed), .folderHint])
+        #expect(fixture.state.lines.suffix(2) == [.prompt(text: typed), .folderHint])
     }
 
     @Test func 고르기빼기를번호없이쳤을때_실행하면_빼기예시로빠진인자줄을찍는지() async {
@@ -33,7 +33,7 @@ struct TerminalHintTests {
 
         // then
         #expect(fixture.transport.requests.isEmpty)
-        #expect(fixture.state.lines.last == .missingArgument(.pick, sub: .unpick))
+        #expect(fixture.state.lines.last == .missingArgument(command: .pick, sub: .unpick))
     }
 
     @Test func 고르기를번호없이쳤을때_실행하면_빼기가아닌빠진인자줄을찍는지() async {
@@ -45,7 +45,7 @@ struct TerminalHintTests {
         await fixture.submit("고르기")
 
         // then
-        #expect(fixture.state.lines.last == .missingArgument(.pick, sub: nil))
+        #expect(fixture.state.lines.last == .missingArgument(command: .pick, sub: nil))
     }
 
     @Test(arguments: [("빼기 6", "빼기", "고르기 빼기 6"), ("비우기", "비우기", "고르기 비우기")])
@@ -58,12 +58,12 @@ struct TerminalHintTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines.last == .unknownCommand(word, suggestion: suggestion))
+        #expect(fixture.state.lines.last == .unknownCommand(name: word, suggestion: suggestion))
     }
 
     @Test func 안내줄이있을때_기록을남기고읽으면_같은줄로되살리는지() {
         // given
-        let lines: [TerminalViewState.Line] = [.folderHint, .missingArgument(.pick, sub: .unpick), .missingArgument(.seek)]
+        let lines: [TerminalViewState.Line] = [.folderHint, .missingArgument(command: .pick, sub: .unpick), .missingArgument(command: .seek)]
 
         // when
         let restored = TerminalHistory.decode(

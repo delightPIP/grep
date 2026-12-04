@@ -27,7 +27,7 @@ public final class SettingsAndroidScreen: BridgedScreen<SettingsState?>, Setting
         super.init(kind: SettingsAndroidViewFactory.kind, context: context, initialState: nil)
     }
 
-    public func render(_ state: SettingsState?) { setViewState(state) }
+    public func render(_ state: SettingsViewState) { setViewState(state.settings) }
 
     public func send(_ action: SettingsViewAction) { listener?.handle(action) }
 }

@@ -7,16 +7,25 @@ public enum SettingsViewAction: Equatable, Sendable {
     case open
 }
 
+/// 탭에 그릴 값. 처음 열기 전이면 [settings]가 nil이다.
+public struct SettingsViewState: Equatable, Sendable {
+    public var settings: SettingsState?
+
+    public init(settings: SettingsState? = nil) {
+        self.settings = settings
+    }
+}
+
 @MainActor
 public protocol SettingsPresentableListener: AnyObject {
     func handle(_ action: SettingsViewAction)
 }
 
-/// 코어 → 뷰. 처음 열기 전이면 nil을 그린다.
+/// 코어 → 뷰.
 @MainActor
 public protocol SettingsPresentable: Presentable {
     var listener: (any SettingsPresentableListener)? { get set }
-    func render(_ state: SettingsState?)
+    func render(_ state: SettingsViewState)
 }
 
 @MainActor
@@ -37,5 +46,5 @@ public final class HeadlessSettingsView: SettingsViewContract {
 
     public init() {}
 
-    public func render(_ state: SettingsState?) {}
+    public func render(_ state: SettingsViewState) {}
 }

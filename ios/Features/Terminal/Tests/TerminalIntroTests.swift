@@ -18,7 +18,7 @@ struct TerminalIntroTests {
 
     @Test func 명령을친뒤에도_매핑하면_머리를그대로보이는지() {
         // given
-        let state = TerminalViewState(itemCount: 12, lines: [.prompt("최근"), .recentList(items: [], hasMore: false)])
+        let state = TerminalViewState(itemCount: 12, lines: [.prompt(text: "최근"), .recentList(items: [], hasMore: false)])
 
         // when
         let presentation = TerminalStateMapper.map(state)

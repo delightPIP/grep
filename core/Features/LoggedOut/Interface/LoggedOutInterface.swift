@@ -8,7 +8,7 @@ public struct LoggedOutViewState: Equatable, Sendable {
         /// `✗ 로그인 취소됨`
         case cancelled
         /// `✗ 로그인 실패: <이유>`
-        case failed(SignInFailureReason)
+        case failed(reason: SignInFailureReason)
         /// `! 로그인 만료 → 다시 로그인`
         case expired
         /// `✓ 로그아웃됨`

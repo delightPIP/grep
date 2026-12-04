@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LoggedInState } from "../../support/view-state";
-import { renderView, shownLine, outputLines, shownOutput, item } from "./test-support";
+import { renderView, shownLine, outputLines, shownOutput, item, TERMINAL_DEFAULTS } from "./test-support";
 import { LoggedInView } from "../logged-in/view";
 
 afterEach(cleanup);
@@ -56,6 +56,7 @@ describe("LoggedInView", () => {
     it("고치기가끝났을때_편집칸이닫히면_명령입력줄로초점을돌려놓는지", () => {
       // given
       const props = {
+        ...TERMINAL_DEFAULTS,
         itemCount: null, lines: [], input: "", selection: [], processingCount: 0, isOffline: false,
         onInputChange: vi.fn(), onSubmit: vi.fn(), onPaste: vi.fn(), onFilesDrop: vi.fn(),
       };

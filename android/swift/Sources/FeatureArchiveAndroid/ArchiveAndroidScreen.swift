@@ -28,7 +28,7 @@ public final class ArchiveAndroidScreen: BridgedScreen<ArchiveState?>, ArchiveVi
         super.init(kind: ArchiveAndroidViewFactory.kind, context: context, initialState: nil)
     }
 
-    public func render(_ state: ArchiveState?) { setViewState(state) }
+    public func render(_ state: ArchiveViewState) { setViewState(state.archive) }
 
     public func send(_ action: ArchiveViewAction) { listener?.handle(action) }
 }

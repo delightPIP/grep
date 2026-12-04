@@ -184,7 +184,7 @@ describe("LoggedInView", () => {
       // given
       const value = detail(
         { handoffSummary: null, body: null, bodyLength: 0, allTags: [] },
-        { status: "blocked", blockedReason: "loginRequired", summarySource: null },
+        { status: "blocked", blockedReason: "login_required", summarySource: null },
       );
 
       // when
@@ -255,7 +255,7 @@ describe("LoggedInView", () => {
     it("열기에번호가없을때_화면을그리면_번호없음과예를보이는지", () => {
       // given
       // when
-      const shown = shownOutput([{ kind: "prompt", text: "열기" }, { kind: "missingArgument", command: "peek" }]);
+      const shown = shownOutput([{ kind: "prompt", text: "열기" }, { kind: "missingArgument", command: "peek", sub: null }]);
 
       // then
       expect(shown.slice(1)).toEqual(["✗ 번호 없음  예: 열기 131"]);
@@ -264,7 +264,7 @@ describe("LoggedInView", () => {
     it("목록일때_제목을누르면_입력줄에열기번호를찍는지", () => {
       // given
       const { onInputChange } = renderView({
-        lines: [{ kind: "recentList", items: [item({ number: 97, title: "PG사 수수료 비교 정리.pdf", kind: "text" as const, source: null })], hasMore: false }],
+        lines: [{ kind: "recentList", items: [item({ number: 97, title: "PG사 수수료 비교 정리.pdf", kind: "text" as const, source: null })], hasMore: false, total: null, period: null }],
       });
 
       // when

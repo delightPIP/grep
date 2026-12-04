@@ -66,7 +66,7 @@ describe("LoggedInView", () => {
       // given
       const lines: LoggedInState["lines"] = [
         { kind: "prompt", text: "고르기" },
-        { kind: "missingArgument", command: "pick" },
+        { kind: "missingArgument", command: "pick", sub: null },
       ];
 
       // when
@@ -134,7 +134,7 @@ describe("LoggedInView", () => {
       // given
       const lines: LoggedInState["lines"] = [
         { kind: "prompt", text: "최근" },
-        { kind: "recentList", items: [item({ number: 131 }), item({ number: 130 })], hasMore: false },
+        { kind: "recentList", items: [item({ number: 131 }), item({ number: 130 })], hasMore: false, total: null, period: null },
       ];
 
       // when
@@ -149,7 +149,7 @@ describe("LoggedInView", () => {
       // given
       const lines: LoggedInState["lines"] = [
         { kind: "prompt", text: "최근" },
-        { kind: "recentList", items: [item({ number: 131 }), item({ number: 130 })], hasMore: false },
+        { kind: "recentList", items: [item({ number: 131 }), item({ number: 130 })], hasMore: false, total: null, period: null },
       ];
       const { onInputChange, onSubmit } = renderView({ lines, selection: [{ number: 131, title: "t", kind: "text" as const, source: null }] });
 
@@ -165,7 +165,7 @@ describe("LoggedInView", () => {
       // given
       const lines: LoggedInState["lines"] = [
         { kind: "prompt", text: "최근" },
-        { kind: "recentList", items: [item({ number: 131 })], hasMore: false },
+        { kind: "recentList", items: [item({ number: 131 })], hasMore: false, total: null, period: null },
       ];
       const { onInputChange, onSubmit, input } = renderView({ lines });
 
@@ -204,6 +204,8 @@ describe("LoggedInView", () => {
               { number: 131, title: "결제위젯 연동 가이드", kind: "text" as const, source: null },
               { number: 97, title: "PG사 수수료 비교 정리.pdf", kind: "text" as const, source: null },
             ],
+            bundle: null,
+            removedCount: 0,
             charCount: 1240,
             missingSummaryCount,
             text: TEXT,

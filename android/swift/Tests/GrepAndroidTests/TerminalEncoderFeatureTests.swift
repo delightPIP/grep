@@ -13,28 +13,28 @@ struct TerminalEncoderFeatureTests {
 
     /// 코어가 만드는 피처 줄 40가지. 하나라도 빠지면 Android 화면에서 사라진다.
     private static let featureLines: [TerminalViewState.Line] = [
-        .dropConfirm(total: 3), .dropped([ref]), .revived([ref]),
+        .dropConfirm(total: 3), .dropped(items: [ref]), .revived(items: [ref]),
         .binList(total: 1, items: [TrashEntry(item: item, trashedAt: "2026-11-26T05:03:00Z", daysLeft: 29)], hasMore: false),
         .binEmptyConfirm(total: 2), .binEmptied(count: 2),
-        .revised(item), .tagsRemoved(item: item, tags: ["결제"]),
+        .revised(item: item), .tagsRemoved(item: item, tags: ["결제"]),
         .samplesSaved(firstNumber: 1, lastNumber: 8, items: [item]),
         .unpicked(items: [ref], remaining: 0), .pickCleared(count: 2),
         .signOutEverywhereConfirm(connectionCount: 2),
-        .bundleList([BundleEntry(name: "발표", count: 3)]),
+        .bundleList(bundles: [BundleEntry(name: "발표", count: 3)]),
         .bundleAdded(name: "발표", count: 3, alreadyCount: 1),
         .bundleView(name: "발표", total: 3, items: [item], hasMore: true),
         .bundleNotFound(name: "없음"), .bundleUnpicked(name: "발표", remaining: 2),
         .notInBundle(name: "발표", numbers: [9]), .bundleDeleteConfirm(name: "발표", itemCount: 3),
-        .bundleDeleted(name: "발표"), .bundleNameInvalid(.reserved), .folderHint,
+        .bundleDeleted(name: "발표"), .bundleNameInvalid(reason: .reserved), .folderHint,
         .itemDetail(
-            ItemDetail(
+            detail: ItemDetail(
                 item: item, url: "https://a.com/x", handoffSummary: "넘길 요약", allTags: ["결제"], bundles: ["발표"],
                 bodyLength: 1234, body: "본문", bodyFromImage: false, originalUrl: nil, previewUrl: nil
             )
         ),
-        .oneNumberOnly(.peek),
+        .oneNumberOnly(command: .peek),
         .searchSaved(query: "결제", total: 4, already: false),
-        .savedSearchList([SavedSearchEntry(query: "결제", count: 4)]),
+        .savedSearchList(searches: [SavedSearchEntry(query: "결제", count: 4)]),
         .savedSearchPeriod(period: "지난달", suggestion: "찾아두기 결제"),
         .savedSearchTooLong, .savedSearchDeleteConfirm(query: "결제"), .savedSearchDeleted(query: "결제"),
         .savedSearchNotFound(query: "결제"),
@@ -89,7 +89,7 @@ struct TerminalEncoderFeatureTests {
     @Test
     func 고르기빼기를번호없이쳤을때_인코딩하면_하위명령이담기는지() throws {
         // given
-        let lines: [TerminalViewState.Line] = [.missingArgument(.pick, sub: .unpick)]
+        let lines: [TerminalViewState.Line] = [.missingArgument(command: .pick, sub: .unpick)]
 
         // when
         let encoded = try encodedLines(lines)

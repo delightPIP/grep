@@ -70,8 +70,8 @@ extension TerminalViewState.Line {
 
     fileprivate func mappingItems(_ transform: (ItemSummary) -> ItemSummary) -> Self {
         switch self {
-        case .saved(let item): .saved(transform(item))
-        case .alreadySaved(let item): .alreadySaved(transform(item))
+        case .saved(let item): .saved(item: transform(item))
+        case .alreadySaved(let item): .alreadySaved(item: transform(item))
         case .recentList(let items, let hasMore, let total, let period):
             .recentList(items: items.map(transform), hasMore: hasMore, total: total, period: period)
         case .searchResult(let query, let total, let items, let hasMore, let period, let isSavedSearch):
@@ -81,7 +81,7 @@ extension TerminalViewState.Line {
             )
         case .noResults(let query, let recent, let period, let related):
             .noResults(query: query, recent: recent.map(transform), period: period, related: related.map(transform))
-        case .revised(let item): .revised(transform(item))
+        case .revised(let item): .revised(item: transform(item))
         case .tagsRemoved(let item, let tags): .tagsRemoved(item: transform(item), tags: tags)
         case .samplesSaved(let first, let last, let items):
             .samplesSaved(firstNumber: first, lastNumber: last, items: items.map(transform))

@@ -1,18 +1,9 @@
-import FeatureTerminalInterface
-import FeatureLoggedOutInterface
 import GrepCore
 
-// 브리지를 건너는 문자열 값. `web/support/view-state.ts`, `web/auth/auth-service.ts`와 같은 이름을 쓴다.
+// JS 포트(`web/auth/auth-service.ts`, `support/browser-clipboard.ts`, `support/browser-file-port.ts`)가 돌려주는 문자열 값.
+// shortcut: 포트는 아직 JS 객체로 받는다(ADR-0023 결정 5). 포트를 앱 채널로 옮기면 이 파일을 지운다.
 
 extension SignInFailureReason {
-    var bridgeName: String {
-        switch self {
-        case .disconnected: "disconnected"
-        case .timedOut: "timedOut"
-        case .denied: "denied"
-        }
-    }
-
     init?(bridgeName: String) {
         switch bridgeName {
         case "disconnected": self = .disconnected
@@ -20,22 +11,6 @@ extension SignInFailureReason {
         case "denied": self = .denied
         default: return nil
         }
-    }
-}
-
-extension LoggedOutViewState.Notice {
-    var bridgeKind: String {
-        switch self {
-        case .cancelled: "cancelled"
-        case .failed: "failed"
-        case .expired: "expired"
-        case .signedOut: "signedOut"
-        case .signedOutEverywhere: "signedOutEverywhere"
-        }
-    }
-
-    var bridgeFailureReason: String? {
-        if case .failed(let reason) = self { reason.bridgeName } else { nil }
     }
 }
 

@@ -26,7 +26,7 @@ struct TerminalSaveCommandsTests {
         // then
         #expect(context.inputSequence == 1)
         #expect(context.transport.requests.last?.path == "/items")
-        #expect(context.viewState.lines.first == .prompt("담기 https://example.com"))
+        #expect(context.viewState.lines.first == .prompt(text: "담기 https://example.com"))
         #expect(context.itemsChangedCount == 1)
     }
 

@@ -29,7 +29,7 @@ struct TerminalReviseTests {
         #expect(fixture.state.revising == nil)
         #expect(fixture.transport.requests.last?.method == .patch)
         #expect(fixture.transport.requests.last?.path == "/items/5")
-        #expect(fixture.state.lines.contains(.revised(updated)))
+        #expect(fixture.state.lines.contains(.revised(item: updated)))
     }
 
     @Test func 고치기편집중일때_취소하면_편집상태를닫고취소됨을찍는지() async {

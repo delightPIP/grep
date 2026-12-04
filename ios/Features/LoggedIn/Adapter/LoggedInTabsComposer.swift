@@ -68,7 +68,7 @@ private final class TabArchiveView: ArchiveViewContract {
         self.composer = composer
     }
 
-    func render(_ state: ArchiveState?) { composer?.showArchive(state) }
+    func render(_ state: ArchiveViewState) { composer?.showArchive(state.archive) }
 }
 
 /// 설정 RIB의 뷰. 자기 화면을 갖지 않고 상태를 `LoggedInTabsComposer`에 넘긴다.
@@ -81,5 +81,5 @@ private final class TabSettingsView: SettingsViewContract {
         self.composer = composer
     }
 
-    func render(_ state: SettingsState?) { composer?.showSettings(state) }
+    func render(_ state: SettingsViewState) { composer?.showSettings(state.settings) }
 }

@@ -1,20 +1,9 @@
-import { toLoggedOutState } from "../../support/bridge-state";
-import { ReactScreen } from "../../support/react-screen";
-import type { LoggedOutScreenHandle, LoggedOutViewBridge } from "../../support/swift";
+import { featureView } from "../../support/channel-tree";
 import { LoggedOutView } from "./view";
 
-/** 어댑터. Swift `LoggedOutViewBridge`(Sources/GrepWeb/LoggedOutBridge.swift)를 구현하고 값을 순수 뷰에 넘긴다. */
-export class LoggedOutAdapter implements LoggedOutViewBridge {
-  #screen = new ReactScreen<LoggedOutScreenHandle>();
-
-  mount(host: Element, handle: LoggedOutScreenHandle): void {
-    this.#screen.mount(host, handle);
-  }
-
-  render(noticeKind: string | null, failureReason: string | null, isSigningIn: boolean): void {
-    const state = toLoggedOutState(noticeKind, failureReason, isSigningIn);
-    this.#screen.render((handle) => (
-      <LoggedOutView {...state} onSignIn={(provider) => handle.signInTapped(provider)} />
-    ));
-  }
-}
+/** 어댑터. 앱 채널에서 받은 로그인 화면 상태를 순수 뷰에 넘긴다. Swift 짝: `FeatureLoggedOutWeb`. */
+export const loggedOutView = featureView<"LoggedOut">((state, dispatch) => (
+  <section id="loggedOut">
+    <LoggedOutView {...state} onSignIn={(provider) => dispatch({ kind: "signInTapped", value: provider })} />
+  </section>
+));

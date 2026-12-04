@@ -24,7 +24,7 @@ struct TerminalCollectionCommandsTests {
         // then
         #expect(context.transport.requests.last?.path == "/items/trash")
         #expect(context.itemsChangedCount == 1)
-        #expect(context.viewState.lines.contains(.dropped([ItemRef(number: 5, title: "자료 5")])))
+        #expect(context.viewState.lines.contains(.dropped(items: [ItemRef(number: 5, title: "자료 5")])))
     }
 
     @Test func 여러건을버릴때_묻고_다른글로답하면_보내지않는지() async {

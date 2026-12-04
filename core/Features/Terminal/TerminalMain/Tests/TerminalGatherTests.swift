@@ -105,7 +105,7 @@ struct TerminalGatherTests {
         // then
         #expect(fixture.transport.requests.last?.method == .get)
         #expect(fixture.transport.requests.last?.path == "/saved-searches")
-        #expect(fixture.state.lines.last == .savedSearchList([
+        #expect(fixture.state.lines.last == .savedSearchList(searches: [
             SavedSearchEntry(query: "텀블러", count: 4), SavedSearchEntry(query: "겨울", count: 0),
         ]))
     }
@@ -186,7 +186,7 @@ struct TerminalGatherTests {
                 query: SearchQuery(text: "텀블러", words: "텀블러", tags: []),
                 total: 1, items: [TerminalFixture.item(140)], hasMore: false, isSavedSearch: true
             ),
-            .savedSearchList([SavedSearchEntry(query: "텀블러", count: 4)]),
+            .savedSearchList(searches: [SavedSearchEntry(query: "텀블러", count: 4)]),
             .savedSearchPeriod(period: "지난주", suggestion: "찾아두기 텀블러"),
             .savedSearchTooLong,
             .savedSearchDeleteConfirm(query: "텀블러"),

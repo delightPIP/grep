@@ -40,7 +40,7 @@ let package = Package(
         .target(
             name: "FeatureArchiveInterface",
             dependencies: [ribs, core("GrepCore"), "ArchiveDomain"],
-            path: "ArchiveMain/Interface"
+            path: "Interface"
         ),
         .target(
             name: "FeatureArchive",

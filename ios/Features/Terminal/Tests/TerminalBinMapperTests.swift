@@ -25,7 +25,7 @@ struct TerminalBinMapperTests {
     @Test func 휴지통을쳤을때_매핑하면_건수머리와남은날칸을보이는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("휴지통"),
+            .prompt(text: "휴지통"),
             .binList(
                 total: 2,
                 items: [
@@ -89,7 +89,7 @@ struct TerminalBinMapperTests {
     @Test func 휴지통비우기를쳤을때_매핑하면_확인줄을남기고비우기시트를띄우는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("휴지통 비우기"),
+            .prompt(text: "휴지통 비우기"),
             .binEmptyConfirm(total: 3),
         ])
 
@@ -108,10 +108,10 @@ struct TerminalBinMapperTests {
     @Test func 버리기확인뒤비우기확인이왔을때_매핑하면_나중확인을시트로띄우는지() {
         // given
         let state = TerminalViewState(lines: [
-            .prompt("버리기 1-3"),
+            .prompt(text: "버리기 1-3"),
             .dropConfirm(total: 3),
             .cancelled,
-            .prompt("휴지통 비우기"),
+            .prompt(text: "휴지통 비우기"),
             .binEmptyConfirm(total: 5),
         ])
 
@@ -124,7 +124,7 @@ struct TerminalBinMapperTests {
 
     @Test func 휴지통을비웠을때_매핑하면_영구삭제건수를보이는지() {
         // given
-        let state = TerminalViewState(lines: [.prompt("비우기"), .binEmptied(count: 3)])
+        let state = TerminalViewState(lines: [.prompt(text: "비우기"), .binEmptied(count: 3)])
 
         // when
         let lines = TerminalStateMapper.map(state).blocks.first?.lines

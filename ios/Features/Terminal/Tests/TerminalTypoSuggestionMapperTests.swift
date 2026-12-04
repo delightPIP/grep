@@ -8,7 +8,7 @@ import Testing
 struct TerminalTypoSuggestionMapperTests {
     @Test func 오타제안이있을때_매핑하면_없는명령과고친입력칩을보이는지() {
         // given
-        let state = TerminalViewState(lines: [.prompt("찻기 결제"), .unknownCommand("찻기", suggestion: "찾기 결제")])
+        let state = TerminalViewState(lines: [.prompt(text: "찻기 결제"), .unknownCommand(name: "찻기", suggestion: "찾기 결제")])
 
         // when
         let lines = TerminalStateMapper.map(state).blocks.first?.lines
@@ -23,7 +23,7 @@ struct TerminalTypoSuggestionMapperTests {
 
     @Test func 오타제안이없을때_매핑하면_명령목록도움말칩을보이는지() {
         // given
-        let state = TerminalViewState(lines: [.unknownCommand("뭐야", suggestion: nil)])
+        let state = TerminalViewState(lines: [.unknownCommand(name: "뭐야", suggestion: nil)])
 
         // when
         let lines = TerminalStateMapper.map(state).blocks.first?.lines

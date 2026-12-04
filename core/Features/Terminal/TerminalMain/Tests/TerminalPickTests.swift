@@ -25,7 +25,7 @@ struct TerminalPickTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.prompt(typed)])
+        #expect(fixture.state.lines == [.prompt(text: typed)])
         #expect(fixture.state.input == "")
         #expect(fixture.transport.requests.last == Fixture.get(path))
     }
@@ -41,7 +41,7 @@ struct TerminalPickTests {
         // then
         let picked = [Fixture.ref(30), Fixture.ref(25)]
         #expect(fixture.state.selection == picked)
-        #expect(fixture.state.lines == [.prompt("고르기 30 25"), .picked(picked)])
+        #expect(fixture.state.lines == [.prompt(text: "고르기 30 25"), .picked(items: picked)])
     }
 
     @Test func 이미고른자료가있을때_다른번호를고르면_선택뒤에더하는지() async {
@@ -56,7 +56,7 @@ struct TerminalPickTests {
         // then
         let picked = [Fixture.ref(25), Fixture.ref(30)]
         #expect(fixture.state.selection == picked)
-        #expect(fixture.state.lines.last == .picked(picked))
+        #expect(fixture.state.lines.last == .picked(items: picked))
     }
 
     @Test func 이미고른자료가있을때_없는번호가섞여있으면_없는번호줄만찍고선택을그대로두는지() async {
@@ -70,7 +70,7 @@ struct TerminalPickTests {
 
         // then
         #expect(fixture.state.selection == [Fixture.ref(25)])
-        #expect(fixture.state.lines.suffix(2) == [.prompt("고르기 30 98 99"), .notFound(numbers: [98, 99])])
+        #expect(fixture.state.lines.suffix(2) == [.prompt(text: "고르기 30 98 99"), .notFound(numbers: [98, 99])])
     }
 
     @Test func 번호를확인하는중일때_서버가어떤번호를빼고답하면_없는번호로보는지() async {
@@ -95,7 +95,7 @@ struct TerminalPickTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.prompt(typed), .missingArgument(.pick)])
+        #expect(fixture.state.lines == [.prompt(text: typed), .missingArgument(command: .pick)])
         #expect(fixture.state.input == "")
         #expect(fixture.transport.requests.isEmpty)
     }
@@ -117,7 +117,7 @@ struct TerminalPickTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.prompt(typed), .invalidNumber(input)])
+        #expect(fixture.state.lines == [.prompt(text: typed), .invalidNumber(input: input)])
         #expect(fixture.state.selection.isEmpty)
         #expect(fixture.transport.requests.isEmpty)
     }
@@ -138,7 +138,7 @@ struct TerminalPickTests {
 
         // then
         #expect(fixture.state.lines == [
-            .prompt("고르기 25"), .commandFailed(command: .pick, reason: reason, retry: "고르기 25"),
+            .prompt(text: "고르기 25"), .commandFailed(command: .pick, reason: reason, retry: "고르기 25"),
         ])
         #expect(fixture.state.selection.isEmpty)
     }

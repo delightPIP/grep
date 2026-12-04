@@ -64,7 +64,7 @@ struct TerminalConnectionMapperTests {
 
     @Test func 끊기확인일때_매핑하면_확인줄과끊기시트를띄우는지() {
         // given
-        let state = TerminalViewState(lines: [.prompt("연결 끊기 1"), .disconnectConfirm(number: 1, client: "Claude")])
+        let state = TerminalViewState(lines: [.prompt(text: "연결 끊기 1"), .disconnectConfirm(number: 1, client: "Claude")])
 
         // when
         let presentation = TerminalStateMapper.map(state)

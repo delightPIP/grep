@@ -46,7 +46,7 @@ struct TerminalGuideTests {
         fixture.handle?.showItemCount(0)
 
         // then
-        #expect(fixture.state.lines == [.prompt("도움말"), .guide])
+        #expect(fixture.state.lines == [.prompt(text: "도움말"), .guide])
     }
 
     @Test func 첫화면이떠있을때_자료수가다시0건으로오면_첫화면을한번만두는지() async {
@@ -71,7 +71,7 @@ struct TerminalGuideTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.welcome, .prompt(typed), .guide])
+        #expect(fixture.state.lines == [.welcome, .prompt(text: typed), .guide])
         #expect(fixture.state.input == "")
         #expect(fixture.transport.requests.isEmpty)
     }
@@ -88,7 +88,7 @@ struct TerminalGuideTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.prompt(typed), .about(command)])
+        #expect(fixture.state.lines == [.prompt(text: typed), .about(command: command)])
         #expect(fixture.transport.requests.isEmpty)
     }
 
@@ -101,7 +101,7 @@ struct TerminalGuideTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.prompt(typed), .missingArgument(.about)])
+        #expect(fixture.state.lines == [.prompt(text: typed), .missingArgument(command: .about)])
     }
 
     @Test(arguments: [("설명 찻기", "찻기"), ("설명 폴더", "폴더"), ("설명 찾기 결제", "찾기 결제")])
@@ -113,6 +113,6 @@ struct TerminalGuideTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.state.lines == [.prompt(typed), .unknownCommand(name)])
+        #expect(fixture.state.lines == [.prompt(text: typed), .unknownCommand(name: name)])
     }
 }

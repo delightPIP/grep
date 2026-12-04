@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LoggedInState } from "../../support/view-state";
-import { renderView, shownLine, outputLines, shownOutput } from "./test-support";
+import { renderView, shownLine, outputLines, shownOutput, TERMINAL_DEFAULTS } from "./test-support";
 import { LoggedInView } from "../logged-in/view";
 
 afterEach(cleanup);
@@ -28,6 +28,7 @@ describe("LoggedInView", () => {
     it("출력이늘었을때_출력칸을보면_맨아래로내려가는지", () => {
       // given
       const props = {
+        ...TERMINAL_DEFAULTS,
         itemCount: null, input: "", selection: [], processingCount: 0, isOffline: false,
         onInputChange: vi.fn(), onSubmit: vi.fn(), onPaste: vi.fn(), onFilesDrop: vi.fn(), onMoreRequested: vi.fn(),
       };
@@ -70,7 +71,7 @@ describe("LoggedInView", () => {
     // given
     const lines: LoggedInState["lines"] = [
       { kind: "prompt", text: "ㅁㄴㅇ" },
-      { kind: "unknownCommand", name: "ㅁㄴㅇ" },
+      { kind: "unknownCommand", name: "ㅁㄴㅇ", suggestion: null },
     ];
 
     // when
@@ -85,7 +86,7 @@ describe("LoggedInView", () => {
     const lines: LoggedInState["lines"] = [
       { kind: "prompt", text: "최근" },
       { kind: "prompt", text: "찻기 결제" },
-      { kind: "unknownCommand", name: "찻기" },
+      { kind: "unknownCommand", name: "찻기", suggestion: null },
     ];
 
     // when
@@ -382,6 +383,7 @@ describe("LoggedInView", () => {
 
     function renderWithMole(mole: LoggedInState["mole"]) {
       const props = {
+        ...TERMINAL_DEFAULTS,
         itemCount: 3,
         lines: [],
         input: "",

@@ -12,11 +12,11 @@ describe("LoggedInView", () => {
     const ready = (number: number) => item({ number, status: "ready", listSummary: `요약 ${number}`, source: null });
 
     function found(total: number, items: ItemSummary[], hasMore = false): LoggedInState["lines"] {
-      return [SEEK, { kind: "searchResult", query: QUERY, total, items, hasMore }];
+      return [SEEK, { kind: "searchResult", query: QUERY, total, items, hasMore, period: null, isSavedSearch: null }];
     }
 
     function noResults(text: string, recent: ItemSummary[]): LoggedInState["lines"] {
-      return [{ kind: "prompt", text: `찾기 ${text}` }, { kind: "noResults", query: { text, words: "", tags: [] }, recent }];
+      return [{ kind: "prompt", text: `찾기 ${text}` }, { kind: "noResults", query: { text, words: "", tags: [] }, recent, period: null, related: [] }];
     }
 
     it("찾은자료가모두보일때_찾기결과를그리면_머리줄에전체건수와두줄행을보이는지", () => {
@@ -132,6 +132,7 @@ describe("LoggedInView", () => {
           query: { text: "결제 #위젯 지난달", words: "결제", tags: ["위젯"] },
           recent: [],
           period: LAST_MONTH,
+          related: [],
         },
       ];
 
@@ -145,7 +146,7 @@ describe("LoggedInView", () => {
     it("시점이있는0건일때_기간없이칩을누르면_입력줄에찍기만하는지", () => {
       // given
       const { onInputChange } = renderView({
-        lines: [{ kind: "noResults", query: { text: "결제 지난달", words: "결제", tags: [] }, recent: [], period: LAST_MONTH }],
+        lines: [{ kind: "noResults", query: { text: "결제 지난달", words: "결제", tags: [] }, recent: [], period: LAST_MONTH, related: [] }],
       });
 
       // when
@@ -230,7 +231,7 @@ describe("LoggedInView", () => {
     it("찾아두기에검색어가없을때_화면을그리면_검색어없음과예를보이는지", () => {
       // given
       // when
-      const shown = shownBlock("찾아두기 ", { kind: "missingArgument", command: "gather" });
+      const shown = shownBlock("찾아두기 ", { kind: "missingArgument", command: "gather", sub: null });
 
       // then
       expect(shown).toEqual(["✗ 검색어 없음  예: 찾아두기 텀블러 캠페인"]);
@@ -284,7 +285,7 @@ describe("LoggedInView", () => {
     it("찾기결과일때_화면을그리면_맨아래에찾아두기검색어칩을두는지", () => {
       // given
       // when
-      const shown = shownBlock("찾기 결제", { kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false });
+      const shown = shownBlock("찾기 결제", { kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false, period: null, isSavedSearch: null });
 
       // then
       expect(shown[shown.length - 1]).toBe("→ 찾아두기 결제");
@@ -293,7 +294,7 @@ describe("LoggedInView", () => {
     it("찾기결과일때_찾아두기칩을누르면_입력줄에찍기만하는지", () => {
       // given
       const { onInputChange, onSubmit } = renderView({
-        lines: [{ kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false }],
+        lines: [{ kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false, period: null, isSavedSearch: null }],
       });
 
       // when
@@ -314,6 +315,7 @@ describe("LoggedInView", () => {
         items: [item({ savedAt: "2026-11-18T03:00:00Z" })],
         hasMore: false,
         period,
+        isSavedSearch: null,
       };
 
       // when
@@ -325,7 +327,7 @@ describe("LoggedInView", () => {
 
     it("이미찾아둔검색어의찾기결과일때_화면을그리면_찾아두기칩을두지않는지", () => {
       // given
-      const line: TerminalLine = { kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false, isSavedSearch: true };
+      const line: TerminalLine = { kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false, isSavedSearch: true, period: null };
 
       // when
       const shown = shownBlock("찾기 결제", line);
@@ -340,7 +342,7 @@ describe("LoggedInView", () => {
       const shown = shownBlock(
         "찾아두기 결제",
         { kind: "searchSaved", query: "결제", total: 1, already: false },
-        { kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false },
+        { kind: "searchResult", query: QUERY, total: 1, items: [item()], hasMore: false, period: null, isSavedSearch: null },
       );
 
       // then
@@ -358,7 +360,7 @@ describe("LoggedInView", () => {
 
     it("뜻결과가있을때_0건이면_뜻이가까운자료줄과목록만그리는지", () => {
       // given
-      const line: TerminalLine = { kind: "noResults", query: QUERY, recent: RECENT, related: RELATED };
+      const line: TerminalLine = { kind: "noResults", query: QUERY, recent: RECENT, related: RELATED, period: null };
 
       // when
       const shown = shownOutput([{ kind: "prompt", text: "찾기 텀블러 할인" }, line]).slice(1);
@@ -371,7 +373,7 @@ describe("LoggedInView", () => {
 
     it("뜻결과가없을때_0건이면_최근저장3건을그리는지", () => {
       // given
-      const line: TerminalLine = { kind: "noResults", query: QUERY, recent: RECENT, related: [] };
+      const line: TerminalLine = { kind: "noResults", query: QUERY, recent: RECENT, related: [], period: null };
 
       // when
       const shown = shownOutput([{ kind: "prompt", text: "찾기 텀블러 할인" }, line]).slice(1);

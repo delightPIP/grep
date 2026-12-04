@@ -29,15 +29,15 @@ public final class TerminalScreenHandle: Sendable {
     }
 
     public func inputChanged(text: String) {
-        MainActor.assumeIsolated { screen?.send(.inputChanged(text)) }
+        MainActor.assumeIsolated { screen?.send(.inputChanged(text: text)) }
     }
 
     public func submitCommand(text: String) {
-        MainActor.assumeIsolated { screen?.send(.submitted(text)) }
+        MainActor.assumeIsolated { screen?.send(.submitted(text: text)) }
     }
 
     public func pasteText(text: String) {
-        MainActor.assumeIsolated { screen?.send(.pasted(text)) }
+        MainActor.assumeIsolated { screen?.send(.pasted(text: text)) }
     }
 
     public func requestMore() {

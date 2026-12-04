@@ -25,7 +25,7 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
 
     /// `GET /items`. 친 줄은 바로 찍는다. 실패하면 `✗ 최근 안 됨`과 다시 칠 명령을 보인다(COM-010 규칙 1).
     public func showRecent(limit: Int, period: Period?, typed: String) {
-        update(viewState.appending(lines: [.prompt(typed)]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
             let token = await authService.accessToken()
@@ -61,9 +61,9 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
     public func seek(_ parsed: SeekCommand.Parsed, typed: String) {
         switch parsed {
         case .missingArgument:
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.seek)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .seek)]).with(input: ""))
         case .missingTag:
-            update(viewState.appending(lines: [.prompt(typed), .missingTag]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingTag]).with(input: ""))
         case .query(let query, let period):
             search(query, period: period, typed: typed)
         }
@@ -71,7 +71,7 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
 
     /// `GET /items/search`. 0건이면 최근 저장 자료를 함께 보인다(commands 6절). 실패는 `✗ 찾기 안 됨`(COM-010 규칙 1).
     private func search(_ query: SearchQuery, period: Period?, typed: String) {
-        update(viewState.appending(lines: [.prompt(typed)]).with(input: ""))
+        update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
             let token = await authService.accessToken()

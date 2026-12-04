@@ -39,9 +39,9 @@ extension TerminalCollectionCommands {
     public func reviseItem(_ argument: String, typed: String) {
         switch ReviseCommand.parse(argument) {
         case .missingArgument:
-            update(viewState.appending(lines: [.prompt(typed), .missingArgument(.revise)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .revise)]).with(input: ""))
         case .invalidNumber(let token):
-            update(viewState.appending(lines: [.prompt(typed), .invalidNumber(token)]).with(input: ""))
+            update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: token)]).with(input: ""))
         case .openEditor(let number):
             openReviseEditor(number: number, typed: typed)
         case .removeTags(let number, let tags):
@@ -83,7 +83,7 @@ extension TerminalCollectionCommands {
                     viewState
                         .replacingItems(with: [item])
                         .with(selection: nextSelection)
-                        .appending(lines: [.revised(item)])
+                        .appending(lines: [.revised(item: item)])
                 )
             case .notFound:
                 update(viewState.appending(lines: [.notFound(numbers: [number])]))

@@ -103,10 +103,10 @@ struct LoggedInArchiveSectionsTests {
 
         // then
         #expect(sent == [
-            .select(.bundle(name: "겨울캠페인")),
-            .select(.savedSearch(query: "텀블러 캠페인")),
-            .select(.auto(group: .tag, value: "결제")),
-            .select(.all),
+            .select(filter: .bundle(name: "겨울캠페인")),
+            .select(filter: .savedSearch(query: "텀블러 캠페인")),
+            .select(filter: .auto(group: .tag, value: "결제")),
+            .select(filter: .all),
         ])
     }
 }

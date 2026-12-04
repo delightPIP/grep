@@ -111,7 +111,7 @@ let package = Package(
         .target(
             name: "FeatureTerminalInterface",
             dependencies: [ribs, core("GrepCore"), "TerminalDomain"],
-            path: "TerminalMain/Interface"
+            path: "Interface"
         ),
         .target(
             name: "FeatureTerminal",
