@@ -131,6 +131,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalPresentable>, 
         case .submitted(let text): submit(text)
         case .pasted(let text): save.paste(text)
         case .filesDropped(let dropped): save.drop(dropped)
+        case .relayedDrop(let id, let dropped): save.drop(dropped, relayID: id)
+        case .relayedPaste(let id, let text): save.paste(text, relayID: id)
         case .moreRequested: loadMore()
         case .samplesRequested: save.saveSamples()
         case .reviseSubmitted(let number, let title, let summary):

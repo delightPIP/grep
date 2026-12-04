@@ -43,8 +43,8 @@ export function terminalView({ files, dropChannel = null, onStatus = null }: Ter
     useEffect(() => {
       if (!dropChannel) return;
       dropReceiver.current = new DropReceiver(dropChannel, {
-        files: (dropped) => dispatchRef.current({ kind: "filesDropped", files: files.hold(dropped) }),
-        text: (text) => dispatchRef.current({ kind: "pasted", text }),
+        files: (id, dropped) => dispatchRef.current({ kind: "relayedDrop", id, files: files.hold(dropped) }),
+        text: (id, text) => dispatchRef.current({ kind: "relayedPaste", id, text }),
       });
       return () => {
         dropReceiver.current?.stop();
@@ -55,7 +55,7 @@ export function terminalView({ files, dropChannel = null, onStatus = null }: Ter
     const state = screen.state;
     useEffect(() => {
       if (!state) return;
-      dropReceiver.current?.onLines(state.lines);
+      dropReceiver.current?.onFinished(state.finishedDrops);
       // 자료 수를 아직 모르면(null) 알리지 않는다. 두더지 카드는 단축키만 보인다.
       if (state.itemCount !== null) onStatus?.({ itemCount: state.itemCount, selectionCount: state.selection.length });
     }, [state]);

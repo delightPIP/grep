@@ -1417,6 +1417,49 @@ data class TerminalLimits(
     }
 }
 
+data class SaveTally(
+    val saved: Int,
+    val already: Int,
+    val inTrash: Int,
+    val alreadyNumbers: List<Int>,
+    val failures: List<SaveFailure>
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("saved", saved)
+        put("already", already)
+        put("inTrash", inTrash)
+        put("alreadyNumbers", JSONArray().apply { alreadyNumbers.forEach { x0 -> put(x0) } })
+        put("failures", JSONArray().apply { failures.forEach { x0 -> put(x0.toJson()) } })
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): SaveTally = SaveTally(
+            saved = bridgeInteger(json.opt("saved"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+            already = bridgeInteger(json.opt("already"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+            inTrash = bridgeInteger(json.opt("inTrash"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
+            alreadyNumbers = (json.opt("alreadyNumbers") as JSONArray).let { a0 -> List(a0.length()) { i0 -> bridgeInteger(a0.get(i0), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() } },
+            failures = (json.opt("failures") as JSONArray).let { a0 -> List(a0.length()) { i0 -> SaveFailure.fromJson(a0.get(i0) as JSONObject) } }
+        )
+    }
+}
+
+data class FinishedDrop(
+    val id: String,
+    val result: SaveTally?
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id)
+        put("result", result?.let { v0 -> v0.toJson() } ?: JSONObject.NULL)
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): FinishedDrop = FinishedDrop(
+            id = (json.opt("id") as String),
+            result = json.opt("result").let { v0 -> if (bridgeIsNull(v0)) null else SaveTally.fromJson(v0 as JSONObject) }
+        )
+    }
+}
+
 data class DroppedFile(
     val id: String,
     val name: String,
@@ -1732,7 +1775,8 @@ data class TerminalViewState(
     val isOffline: Boolean,
     val revising: Revising?,
     val mole: Mole?,
-    val limits: TerminalLimits
+    val limits: TerminalLimits,
+    val finishedDrops: List<FinishedDrop>
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("itemCount", itemCount ?: JSONObject.NULL)
@@ -1744,6 +1788,7 @@ data class TerminalViewState(
         put("revising", revising?.let { v0 -> v0.toJson() } ?: JSONObject.NULL)
         put("mole", mole?.let { v0 -> v0.toJson() } ?: JSONObject.NULL)
         put("limits", limits.toJson())
+        put("finishedDrops", JSONArray().apply { finishedDrops.forEach { x0 -> put(x0.toJson()) } })
     }
 
     companion object {
@@ -1756,7 +1801,8 @@ data class TerminalViewState(
             isOffline = (json.opt("isOffline") as Boolean),
             revising = json.opt("revising").let { v0 -> if (bridgeIsNull(v0)) null else Revising.fromJson(v0 as JSONObject) },
             mole = json.opt("mole").let { v0 -> if (bridgeIsNull(v0)) null else Mole.fromJson(v0 as JSONObject) },
-            limits = TerminalLimits.fromJson(json.opt("limits") as JSONObject)
+            limits = TerminalLimits.fromJson(json.opt("limits") as JSONObject),
+            finishedDrops = (json.opt("finishedDrops") as JSONArray).let { a0 -> List(a0.length()) { i0 -> FinishedDrop.fromJson(a0.get(i0) as JSONObject) } }
         )
     }
 }
@@ -1796,6 +1842,26 @@ sealed interface TerminalViewAction {
             put("files", JSONArray().apply { files.forEach { x0 -> put(x0.toJson()) } })
         }
     }
+    data class RelayedDrop(
+        val id: String,
+        val files: List<DroppedFile>
+    ) : TerminalViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "relayedDrop")
+            put("id", id)
+            put("files", JSONArray().apply { files.forEach { x0 -> put(x0.toJson()) } })
+        }
+    }
+    data class RelayedPaste(
+        val id: String,
+        val text: String
+    ) : TerminalViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "relayedPaste")
+            put("id", id)
+            put("text", text)
+        }
+    }
     data object MoreRequested : TerminalViewAction {
         override fun toJson(): JSONObject = JSONObject().put("kind", "moreRequested")
     }
@@ -1824,6 +1890,8 @@ sealed interface TerminalViewAction {
             "submitted" -> Submitted(text = (json.opt("text") as String))
             "pasted" -> Pasted(text = (json.opt("text") as String))
             "filesDropped" -> FilesDropped(files = (json.opt("files") as JSONArray).let { a0 -> List(a0.length()) { i0 -> DroppedFile.fromJson(a0.get(i0) as JSONObject) } })
+            "relayedDrop" -> RelayedDrop(id = (json.opt("id") as String), files = (json.opt("files") as JSONArray).let { a0 -> List(a0.length()) { i0 -> DroppedFile.fromJson(a0.get(i0) as JSONObject) } })
+            "relayedPaste" -> RelayedPaste(id = (json.opt("id") as String), text = (json.opt("text") as String))
             "moreRequested" -> MoreRequested
             "samplesRequested" -> SamplesRequested
             "reviseSubmitted" -> ReviseSubmitted(number = bridgeInteger(json.opt("number"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), title = (json.opt("title") as String), summary = (json.opt("summary") as String))

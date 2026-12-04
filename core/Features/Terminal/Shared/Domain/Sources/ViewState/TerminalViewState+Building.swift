@@ -43,6 +43,13 @@ extension TerminalViewState {
         return next
     }
 
+    /// 두더지 창이 넘긴 것의 저장 결과를 더한다. 최근 [FinishedDrop.kept]건만 남긴다.
+    public func finishing(_ drop: FinishedDrop) -> TerminalViewState {
+        var next = self
+        next.finishedDrops = Array((finishedDrops + [drop]).suffix(FinishedDrop.kept))
+        return next
+    }
+
     /// 줄을 찍는다. 찍는 줄에 두더지 동작이 있으면 함께 넣는다(#175).
     public func appending(lines added: [Line]) -> TerminalViewState {
         var next = movingMole(for: added)

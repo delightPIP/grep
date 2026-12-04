@@ -57,7 +57,7 @@
 - 디자인: [그렙 웹 화면 시안](https://claude.ai/artifact/J6XT7UcSDvuPC2quoSsaRm) 데스크톱 두더지 페이지 D2·D3·D5, [화면 시안 정리](../../planning/design-mobile-desktop.md)
 - COM-001(같은 자료 판정), COM-004(받는 파일 형식), ADR-0001(서버가 최종 판정)
 - 2026-11-25 PO 결정(받지 않는 형식은 저장하지 않고 ✗ 로그)
-- 구현: 두더지 화면 `web/features/desktop-mole/mole-screen.tsx`, 빠른 창 코어로 넘기기 `web/features/desktop-mole/drop-relay.ts`(ADR-0019, #236)
+- 구현: 두더지 화면 `web/features/desktop-mole/mole-screen.tsx`, 빠른 창 코어로 넘기기 `web/features/desktop-mole/drop-relay.ts`(ADR-0019, #236), 저장과 결과 합치기 core `SaveBatch`·`SaveTally`(웹 터미널 `relayedDrop`·`relayedPaste` → `finishedDrops`, 맥 `MacDropSaver`, #336)
 
 ## 검증 방법
 
@@ -84,3 +84,4 @@
 | 2026-11-27 | 개발 답: Tauri로 가능하다고 보고 데스크톱 실험(#140) 뒤 확정. 규칙 변경 없음 |
 | 2026-11-28 | 데스크톱 실험(#140)으로 확정. 끌어 오는 중에는 파일·링크·글 구분까지 확인했고, 파일 형식을 미리 아는 것(규칙 2)은 구현 때 확인. 규칙 변경 없음 |
 | 2026-11-29 | 구현 위치 기입. 규칙 변경 없음 |
+| 2026-12-04 | 구현 위치 갱신: 저장과 결과 합치기를 core로(#336). 규칙 변경 없음 |

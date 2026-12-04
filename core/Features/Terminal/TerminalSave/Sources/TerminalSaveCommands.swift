@@ -39,7 +39,8 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
         keep(KeepCommand.request(for: argument), typed: typed)
     }
 
-    private func keep(_ request: ItemsAPI.SaveRequest, typed: String) {
+    /// [relayID]가 있으면 두더지 창이 넘긴 것이라 결과를 `finishedDrops`에 낸다(#336).
+    private func keep(_ request: ItemsAPI.SaveRequest, typed: String, relayID: String? = nil) {
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         let key = retryableSave.flatMap { $0.typed == typed ? $0.key : nil } ?? UUID()
         retryableSave = nil
@@ -49,6 +50,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
             guard !Task.isCancelled else { return }
             guard let token else {
                 restoreInput(typed)
+                finishRelay(relayID, nil)
                 expire()
                 return
             }
@@ -56,6 +58,16 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 request, transport: httpTransport, accessToken: token, idempotencyKey: key
             )
             guard !Task.isCancelled else { return }
+            switch outcome {
+            case .saved, .duplicate, .inTrash, .failed:
+                var tally = SaveTally()
+                tally.add(outcome)
+                finishRelay(relayID, tally)
+            case .sessionExpired:
+                finishRelay(relayID, nil)
+            case .cancelled:
+                break
+            }
             switch outcome {
             case .saved, .duplicate, .inTrash:
                 showStored(outcome)
@@ -75,19 +87,25 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     }
 
     /// 붙여 넣은 링크·글은 `담기 <붙인 것>`을 친 것과 같다(user-flow 3절 1단계). 줄바꿈은 살린다.
-    public func paste(_ text: String) {
+    public func paste(_ text: String, relayID: String? = nil) {
         let content = text.trimmingWhitespace()
-        guard !content.isEmpty else { return }
+        guard !content.isEmpty else {
+            finishRelay(relayID, SaveTally())
+            return
+        }
         forgetSuggestedImport()
         context?.beginUserInput()
-        keep(KeepCommand.request(for: content), typed: "담기 \(content)")
+        keep(KeepCommand.request(for: content), typed: "담기 \(content)", relayID: relayID)
     }
 
     /// 끌어다 놓은 파일을 하나씩 저장한다. 한 파일이 실패해도 나머지는 저장한다(COM-004 규칙 3·8).
     /// 원본은 사용자 기기에 있으니 입력줄에 되돌릴 것은 없다. 다 쓴 파일은 바로 놓는다.
     /// shortcut: `GET /uploads/limits`로 보내기 전에 거르지 않고 서버 판정(413·415)만 쓴다. 큰 파일을 올리기 전에 막아야 할 때 더한다.
-    public func drop(_ dropped: [DroppedFile]) {
-        guard !dropped.isEmpty else { return }
+    public func drop(_ dropped: [DroppedFile], relayID: String? = nil) {
+        guard !dropped.isEmpty else {
+            finishRelay(relayID, SaveTally())
+            return
+        }
         forgetSuggestedImport()
         if isAwaitingImport {
             isAwaitingImport = false
@@ -104,6 +122,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
             let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
+                finishRelay(relayID, nil)
                 expire()
                 return
             }
@@ -116,8 +135,22 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 handled = index + 1
                 return showDropped(dropped[index], outcome)
             }
-            if case .sessionExpired = outcome { expire() }
+            switch outcome {
+            case .finished(let tally):
+                finishRelay(relayID, tally)
+            case .sessionExpired:
+                finishRelay(relayID, nil)
+                expire()
+            case .cancelled:
+                break
+            }
         }
+    }
+
+    /// 두더지 창이 넘긴 것이면 합친 결과를 낸다. nil이면 로그인이 없거나 끝났다.
+    private func finishRelay(_ relayID: String?, _ result: SaveTally?) {
+        guard let relayID else { return }
+        update(viewState.finishing(FinishedDrop(id: relayID, result: result)))
     }
 
     /// 놓은 파일 하나의 결과를 줄로 찍는다. false면 남은 파일을 저장하지 않는다.

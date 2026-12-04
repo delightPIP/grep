@@ -1,11 +1,11 @@
 // 두더지 창에 놓은 것을 빠른 창의 웹 앱(코어)에게 넘기고 저장 결과를 돌려받는다(DSK-002, ADR-0019).
-// 두 창은 같은 출처라 BroadcastChannel로 File을 그대로 넘긴다. 저장은 터미널에 끌어 놓을 때와 같은 코어 경로다.
-import type { SaveFailure, TerminalLine } from "../../support/view-state";
+// 두 창은 같은 출처라 BroadcastChannel로 File을 그대로 넘긴다. 저장과 결과 합치기는 코어가 한다(#336).
+import type { FinishedDrop, SaveFailure } from "../../support/view-state";
 
 export const DROP_CHANNEL = "grep-desktop-drop";
 /** 받는 쪽(로그인한 빠른 창)이 이 안에 받았다고 답하지 않으면 쓸 수 없다고 본다. */
 const ACK_TIMEOUT_MS = 2500;
-/** 결과 줄을 기다리는 최대 시간. 큰 파일 업로드를 생각해 넉넉히 둔다. */
+/** 코어 결과를 기다리는 최대 시간. 큰 파일 업로드를 생각해 넉넉히 둔다. */
 const RESULT_TIMEOUT_MS = 30000;
 
 export type DropItem = { kind: "files"; files: File[] } | { kind: "text"; text: string };
@@ -64,19 +64,26 @@ export function requestSave(channel: RelayChannel, item: DropItem): Promise<Drop
   });
 }
 
-const RESULT_KINDS = new Set(["saved", "alreadySaved", "inTrash", "saveFailed"]);
+type Pending = { id: string; expected: number; timer: ReturnType<typeof setTimeout> };
 
-type Pending = { id: string; from: number; expected: number; timer: ReturnType<typeof setTimeout> };
+/** 코어가 합친 결과(`FinishedDrop`)를 두더지에 보낼 꼴로. 결과가 없으면 로그인이 없거나 끝났다. */
+function dropResult(finished: FinishedDrop): DropResult {
+  const tally = finished.result;
+  if (!tally) return { kind: "unavailable" };
+  return { kind: "done", ...tally, failed: tally.failures.length };
+}
 
-/** 빠른 창 쪽. 받은 것을 코어에 넘기고, 그 뒤 터미널에 붙는 저장 결과 줄을 세어 답한다. */
+/**
+ * 빠른 창 쪽. 받은 것을 [id]와 함께 코어에 넘기고(`relayedDrop`·`relayedPaste`),
+ * 코어가 터미널 상태의 `finishedDrops`에 그 [id]의 결과를 내면 답한다.
+ */
 export class DropReceiver {
-  #lines: readonly TerminalLine[] = [];
   #pending: Pending[] = [];
   #unlisten: () => void;
 
   constructor(
     private readonly channel: RelayChannel,
-    private readonly sink: { files(files: File[]): void; text(text: string): void },
+    private readonly sink: { files(id: string, files: File[]): void; text(id: string, text: string): void },
   ) {
     this.#unlisten = channel.listen((message) => this.#receive(message as Request));
   }
@@ -89,11 +96,10 @@ export class DropReceiver {
   }
 
   /** 코어가 새 화면 상태를 줄 때마다 부른다. */
-  onLines(lines: readonly TerminalLine[]): void {
-    this.#lines = lines;
+  onFinished(finished: readonly FinishedDrop[]): void {
     for (const pending of [...this.#pending]) {
-      const result = this.#count(pending);
-      if (result.saved + result.already + result.inTrash + result.failed >= pending.expected) this.#reply(pending, result);
+      const found = finished.find((drop) => drop.id === pending.id);
+      if (found) this.#reply(pending, dropResult(found));
     }
   }
 
@@ -103,36 +109,16 @@ export class DropReceiver {
     const expected = request.item.kind === "files" ? request.item.files.length : 1;
     const pending: Pending = {
       id: request.id,
-      from: this.#lines.length,
       expected,
+      // 코어가 답하지 않으면(빠른 창이 멈춤 등) 모두 응답 없음으로 센다.
       timer: setTimeout(() => {
-        const result = this.#count(pending);
-        const counted = result.saved + result.already + result.inTrash + result.failed;
-        // 결과 줄이 오지 않은 것은 응답 없음으로 센다.
-        const missing = Math.max(0, expected - counted);
-        const timedOut: SaveFailure[] = Array.from({ length: missing }, () => ({ kind: "timedOut" }));
-        this.#reply(pending, { ...result, failed: result.failed + missing, failures: [...result.failures, ...timedOut] });
+        const failures: SaveFailure[] = Array.from({ length: expected }, () => ({ kind: "timedOut" }));
+        this.#reply(pending, { kind: "done", saved: 0, already: 0, inTrash: 0, failed: expected, alreadyNumbers: [], failures });
       }, RESULT_TIMEOUT_MS),
     };
     this.#pending.push(pending);
-    if (request.item.kind === "files") this.sink.files(request.item.files);
-    else this.sink.text(request.item.text);
-  }
-
-  #count(pending: Pending): Extract<DropResult, { kind: "done" }> {
-    const lines = this.#lines.slice(pending.from).filter((line) => RESULT_KINDS.has(line.kind));
-    const count = (kind: string) => lines.filter((line) => line.kind === kind).length;
-    const alreadyNumbers = lines.flatMap((line) => (line.kind === "alreadySaved" ? [line.item.number] : []));
-    const failures = lines.flatMap((line) => (line.kind === "saveFailed" ? [line.reason] : []));
-    return {
-      kind: "done",
-      saved: count("saved"),
-      already: count("alreadySaved"),
-      inTrash: count("inTrash"),
-      failed: count("saveFailed"),
-      alreadyNumbers,
-      failures,
-    };
+    if (request.item.kind === "files") this.sink.files(request.id, request.item.files);
+    else this.sink.text(request.id, request.item.text);
   }
 
   #reply(pending: Pending, result: DropResult): void {

@@ -11,7 +11,8 @@ import type { ItemRef, LoggedInState, MoleCue, TerminalLine } from "../../suppor
 import { Burrow, type MoleAction } from "../../ui/burrow";
 import { DockInput, StatusBar, type StatusItem, Window } from "../../ui/grep";
 
-export type TerminalScreenProps = Omit<LoggedInState, "selection"> & {
+/** `finishedDrops`는 두더지 저장 결과라 화면에 그리지 않는다(#336). */
+export type TerminalScreenProps = Omit<LoggedInState, "selection" | "finishedDrops"> & {
   /** 고른 자료. #179 kind·source가 오면 선택 줄에 종류 낱말로 쓴다. */
   selection: ItemRef[];
   onInputChange: (text: string) => void;
