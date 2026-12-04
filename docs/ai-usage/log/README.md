@@ -172,5 +172,6 @@
 | 169 | 2026-12-04 | [Android 포트를 Kotlin 셸로 옮기고 swift-java 빼기(#364 4-2)](169-android-ports-shell.md) |
 | 170 | 2026-12-04 | [#364 마무리: Android Package.resolved 정리와 체크리스트 갱신](170-364-cleanup.md) |
 | 171 | 2026-12-04 | [이미 저장한 링크 확인을 core로 올리기(#336 1부)](171-mole-link-lookup-core.md) |
+| 172 | 2026-12-04 | [공유 대기열 규칙을 core로 올리기(#336 3부)](172-share-queue-rules-core.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

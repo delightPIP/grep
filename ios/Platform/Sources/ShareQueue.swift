@@ -148,8 +148,8 @@ public struct ShareDrainResult: Equatable, Sendable {
 /// 거절되거나 다시 시도가 `maxAttempts`에 닿으면 끝내 실패로 보고 빼며, `failureLog`에 남긴다(#269).
 @MainActor
 public final class ShareQueueDrainer {
-    /// 다시 시도 상한(MOB-003 값: 개발자가 정함). 앱을 열 때마다 비우므로 다섯 번 열 동안 못 올리면 알린다.
-    public static let defaultMaxAttempts = 5
+    /// 다시 시도 상한(MOB-003 값, core `ShareQueueRules`). 앱을 열 때마다 비우므로 다섯 번 열 동안 못 올리면 알린다.
+    public static let defaultMaxAttempts = ShareQueueRules.maxAttempts
 
     private let queue: any ShareQueue
     private let saver: any ShareSaving

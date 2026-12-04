@@ -6,6 +6,12 @@ import org.junit.Test
 
 class ShareQueueTest {
     @Test
+    fun 다시시도상한은_MOB003값5회인지() {
+        // core `ShareQueueRules.maxAttempts`와 같은 값(#336)
+        assertEquals(5, MAX_ATTEMPTS)
+    }
+
+    @Test
     fun 연결이끊겨다시시도결과일때_대기열걸음을정하면_한도전까지다시올리고한도에서멈추는지() {
         // given
         val offline = decodeShareSaveResult("""{"reason":"disconnected","result":"retry"}""")
