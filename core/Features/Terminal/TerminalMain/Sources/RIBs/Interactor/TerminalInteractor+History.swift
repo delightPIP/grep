@@ -13,22 +13,24 @@ extension TerminalInteractor {
             guard let self else { return }
             let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
-            defer {
-                isHistoryLoaded = true
-                showWelcomeIfNeeded()
-                showShareFailures()
-            }
-            guard !isHistoryForgotten, let token, let subject = AccessTokenSubject.read(from: token) else { return }
-            historySubject = subject
-            guard let record = try? await historyStore.load(), !Task.isCancelled else { return }
-            guard record.subject == subject else {
-                writeHistory { store throws(HistoryStoreError) in try await store.clear() }
-                return
-            }
-            guard let saved = TerminalHistory.decode(record.payload) else { return }
-            restore(saved)
-            await dropMissingSelection(accessToken: token)
+            await loadHistory(token: token)
+            isHistoryLoaded = true
+            showWelcomeIfNeeded()
+            await showShareFailures()
         }
+    }
+
+    private func loadHistory(token: String?) async {
+        guard !isHistoryForgotten, let token, let subject = AccessTokenSubject.read(from: token) else { return }
+        historySubject = subject
+        guard let record = try? await historyStore.load(), !Task.isCancelled else { return }
+        guard record.subject == subject else {
+            writeHistory { store throws(HistoryStoreError) in try await store.clear() }
+            return
+        }
+        guard let saved = TerminalHistory.decode(record.payload) else { return }
+        restore(saved)
+        await dropMissingSelection(accessToken: token)
     }
 
     /// 되살린 줄을 앞에 둔다. 기다리는 동안 사용자가 친 것이 있으면 덮지 않는다.

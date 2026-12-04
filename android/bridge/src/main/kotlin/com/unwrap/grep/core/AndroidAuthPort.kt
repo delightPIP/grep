@@ -8,8 +8,12 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Base64
 import androidx.browser.customtabs.CustomTabsIntent
-import com.unwrap.grep.swiftbridge.AuthServiceBridge
-import com.unwrap.grep.swiftbridge.AuthServiceHandle
+import com.unwrap.grep.generated.AuthProvider
+import com.unwrap.grep.generated.AuthServiceError
+import com.unwrap.grep.generated.AuthServiceShell
+import com.unwrap.grep.generated.ShellResult
+import com.unwrap.grep.generated.SignInFailureReason
+import com.unwrap.grep.generated.SignInResult
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -17,7 +21,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
-import java.util.Optional
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -95,54 +98,45 @@ class SharedPrefsAuthSessionStorage(
 }
 
 /**
- * Swift `AuthServiceBridge`의 Android 구현(ACC-001, ADR-BCK-006).
+ * core `AuthService`의 셸 처리(ACC-001, ADR-BCK-006, ADR-0024).
  * Supabase GoTrue PKCE OAuth 흐름으로 로그인하고, 만료된 접근 토큰은 갱신 토큰으로 조용히 새로 받는다.
  */
 class AndroidAuthPort(
     private val config: AuthConfig,
     private val storage: AuthSessionStorage,
     private val openBrowser: (Uri) -> Boolean,
-    private val onSignInComplete: (requestID: Long, outcome: String, reason: String) -> Unit,
-    private val onSignOutComplete: (requestID: Long) -> Unit,
-    private val onAccessTokenComplete: (requestID: Long, token: String?) -> Unit,
     private val nowEpochSeconds: () -> Long = { System.currentTimeMillis() / 1000L },
     private val executor: ExecutorService = Executors.newCachedThreadPool(),
     private val postToMain: (() -> Unit) -> Unit = defaultMainPoster(),
     private val postDelayedToMain: (Long, () -> Unit) -> Unit = defaultMainDelayedPoster(),
-) : AuthServiceBridge {
-    constructor(
-        context: Context,
-        config: AuthConfig,
-        handle: AuthServiceHandle,
-    ) : this(
+) : AuthServiceShell {
+    constructor(context: Context, config: AuthConfig) : this(
         config = config,
         storage = SharedPrefsAuthSessionStorage(context.applicationContext),
         openBrowser = { uri -> openSignInPage(context, uri) },
-        onSignInComplete = { id, outcome, reason -> handle.completeSignIn(id, outcome, reason) },
-        onSignOutComplete = { id -> handle.completeSignOut(id) },
-        onAccessTokenComplete = { id, token -> handle.completeAccessToken(id, Optional.ofNullable(token)) },
     )
 
-    private data class PendingSignIn(
-        val requestID: Long,
+    private class PendingSignIn(
         val codeVerifier: String,
-    )
+        val reply: (ShellResult<SignInResult, AuthServiceError>) -> Unit,
+    ) {
+        fun finish(result: SignInResult) = reply(ShellResult.Success(result))
+    }
 
     private var pendingSignIn: PendingSignIn? = null
 
-    override fun startSignIn(requestID: Long, provider: String) {
-        if (!config.isConfigured) {
-            onSignInComplete(requestID, OUTCOME_FAILED, REASON_DENIED)
-            return
-        }
+    override fun signIn(provider: AuthProvider, reply: (ShellResult<SignInResult, AuthServiceError>) -> Unit) {
+        if (!config.isConfigured) return reply(ShellResult.Success(SignInResult.Failed(reason = SignInFailureReason.Denied)))
         val verifier = generateCodeVerifier()
         val challenge = codeChallengeS256(verifier)
-        val authorizeUrl = buildAuthorizeUrl(config, provider, challenge)
-        pendingSignIn = PendingSignIn(requestID, verifier)
-        val opened = openBrowser(Uri.parse(authorizeUrl))
-        if (!opened) {
+        val authorizeUrl = buildAuthorizeUrl(config, provider.rawValue, challenge)
+        // 앞선 로그인이 아직 끝나지 않았으면 취소로 끝낸다.
+        pendingSignIn?.finish(SignInResult.Cancelled)
+        val pending = PendingSignIn(verifier, reply)
+        pendingSignIn = pending
+        if (!openBrowser(Uri.parse(authorizeUrl))) {
             pendingSignIn = null
-            onSignInComplete(requestID, OUTCOME_FAILED, REASON_DENIED)
+            pending.finish(SignInResult.Failed(reason = SignInFailureReason.Denied))
         }
     }
 
@@ -155,12 +149,12 @@ class AndroidAuthPort(
 
         val error = uri.getQueryParameter("error")
         if (error == "access_denied") {
-            onSignInComplete(pending.requestID, OUTCOME_CANCELLED, "")
+            pending.finish(SignInResult.Cancelled)
             return true
         }
         val code = uri.getQueryParameter("code")
         if (!error.isNullOrEmpty() || code.isNullOrEmpty()) {
-            onSignInComplete(pending.requestID, OUTCOME_FAILED, REASON_DENIED)
+            pending.finish(SignInResult.Failed(reason = SignInFailureReason.Denied))
             return true
         }
 
@@ -170,10 +164,10 @@ class AndroidAuthPort(
                 result.fold(
                     onSuccess = { session ->
                         storage.save(session)
-                        onSignInComplete(pending.requestID, OUTCOME_SUCCESS, "")
+                        pending.finish(SignInResult.Success)
                     },
                     onFailure = { throwable ->
-                        onSignInComplete(pending.requestID, OUTCOME_FAILED, mapFailureReason(throwable))
+                        pending.finish(SignInResult.Failed(reason = mapFailureReason(throwable)))
                     },
                 )
             }
@@ -186,57 +180,47 @@ class AndroidAuthPort(
         val snapshot = pendingSignIn ?: return
         postDelayedToMain(CANCEL_GRACE_MILLIS) {
             val current = pendingSignIn ?: return@postDelayedToMain
-            if (current.requestID == snapshot.requestID) {
+            if (current === snapshot) {
                 pendingSignIn = null
-                onSignInComplete(current.requestID, OUTCOME_CANCELLED, "")
+                current.finish(SignInResult.Cancelled)
             }
         }
     }
 
-    override fun startSignOut(requestID: Long) {
+    override fun signOut(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
         val existing = storage.load()
         storage.clear()
         AuthEvents.onSignedOut?.invoke()
-        if (existing == null || !config.isConfigured) {
-            onSignOutComplete(requestID)
-            return
-        }
+        if (existing == null || !config.isConfigured) return reply(ShellResult.Success(Unit))
         executor.submit {
             runCatching { revokeSession(existing.accessToken) }
-            postToMain { onSignOutComplete(requestID) }
+            postToMain { reply(ShellResult.Success(Unit)) }
         }
     }
 
-    override fun startAccessToken(requestID: Long) {
-        val session = storage.load()
-        if (session == null) {
-            onAccessTokenComplete(requestID, null)
-            return
-        }
+    /** core 기본 동작과 같이 이 기기에서 로그아웃한다. */
+    override fun signOutEverywhere(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) = signOut(reply)
+
+    override fun accessToken(reply: (ShellResult<String?, AuthServiceError>) -> Unit) {
+        val session = storage.load() ?: return reply(ShellResult.Success(null))
         if (session.expiresAtEpochSeconds > nowEpochSeconds() + REFRESH_LEEWAY_SECONDS) {
-            onAccessTokenComplete(requestID, session.accessToken)
-            return
+            return reply(ShellResult.Success(session.accessToken))
         }
         if (session.refreshToken.isBlank() || !config.isConfigured) {
             storage.clear()
-            onAccessTokenComplete(requestID, null)
-            return
+            return reply(ShellResult.Success(null))
         }
         executor.submit {
             val refreshed = runCatching { refreshSession(session.refreshToken) }.getOrNull()
             postToMain {
-                if (refreshed != null) {
-                    storage.save(refreshed)
-                    onAccessTokenComplete(requestID, refreshed.accessToken)
-                } else {
-                    storage.clear()
-                    onAccessTokenComplete(requestID, null)
-                }
+                if (refreshed != null) storage.save(refreshed) else storage.clear()
+                reply(ShellResult.Success(refreshed?.accessToken))
             }
         }
     }
 
     fun shutdown() {
+        pendingSignIn?.finish(SignInResult.Cancelled)
         pendingSignIn = null
         executor.shutdownNow()
     }
@@ -295,22 +279,15 @@ class AndroidAuthPort(
         return StoredSession(accessToken, refreshToken, expiresAt)
     }
 
-    private fun mapFailureReason(error: Throwable): String = when (error) {
-        is AuthDeniedException -> REASON_DENIED
-        is SocketTimeoutException -> REASON_TIMED_OUT
-        else -> REASON_DISCONNECTED
+    private fun mapFailureReason(error: Throwable): SignInFailureReason = when (error) {
+        is AuthDeniedException -> SignInFailureReason.Denied
+        is SocketTimeoutException -> SignInFailureReason.TimedOut
+        else -> SignInFailureReason.Disconnected
     }
 
     private class AuthDeniedException(message: String) : Exception(message)
 
     companion object {
-        const val OUTCOME_SUCCESS = "success"
-        const val OUTCOME_CANCELLED = "cancelled"
-        const val OUTCOME_FAILED = "failed"
-        const val REASON_DISCONNECTED = "disconnected"
-        const val REASON_TIMED_OUT = "timedOut"
-        const val REASON_DENIED = "denied"
-
         private const val CANCEL_GRACE_MILLIS = 1_500L
         private const val REFRESH_LEEWAY_SECONDS = 30L
         private const val DEFAULT_EXPIRES_IN_SECONDS = 3_600L

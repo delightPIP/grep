@@ -2,68 +2,60 @@ package com.unwrap.grep.core
 
 import android.os.Handler
 import android.os.Looper
-import com.unwrap.grep.swiftbridge.HTTPTransportBridge
-import com.unwrap.grep.swiftbridge.HTTPTransportHandle
+import com.unwrap.grep.generated.HTTPRequest
+import com.unwrap.grep.generated.HTTPResponse
+import com.unwrap.grep.generated.HTTPTransportError
+import com.unwrap.grep.generated.HTTPTransportShell
+import com.unwrap.grep.generated.ShellResult
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
-import java.util.concurrent.Future
 
 /**
- * Swift `HTTPTransportBridge`의 구현. 요청을 `HttpURLConnection`으로 보내 플랫폼의 인증서·프록시 설정을 그대로 쓴다.
- * 상태 코드가 오류여도 응답으로 돌려주며, 응답을 받지 못했을 때만 `fail(isTimeout)`을 부른다.
+ * core `HTTPTransport`의 셸 처리(ADR-0024). 요청을 `HttpURLConnection`으로 보내 플랫폼의 인증서·프록시 설정을 그대로 쓴다.
+ * 상태 코드가 오류여도 응답으로 돌려주고, 응답을 받지 못했을 때만 `timedOut`·`unreachable`로 실패한다.
+ * 요청은 백그라운드에서 보내고 `reply`도 그 스레드에서 부른다. 생성 스토어가 메인 스레드로 넘긴다.
+ * Swift가 호출을 취소해도 요청은 끝까지 간다. 늦은 응답은 Swift 채널이 버린다(라이브러리 결정 0043).
  */
 class HttpUrlConnectionTransport(
     private val baseUrl: String,
-    private val handle: HTTPTransportHandle,
     private val executor: ExecutorService = Executors.newCachedThreadPool(),
-    private val postToMain: (() -> Unit) -> Unit = defaultMainPoster(),
-) : HTTPTransportBridge {
-    private val running = mutableMapOf<Long, Future<*>>()
-
-    override fun start(requestID: Long, method: String, path: String, headers: String, body: String) {
-        running[requestID] = executor.submit {
-            val result = runCatching { send(method, path, headers, body) }
-            postToMain {
-                if (running.remove(requestID) == null) return@postToMain
-                result.fold(
-                    onSuccess = { (status, responseBody) -> handle.complete(requestID, status, responseBody) },
-                    onFailure = { error -> handle.fail(requestID, error is SocketTimeoutException) },
-                )
-            }
+) : HTTPTransportShell {
+    override fun send(request: HTTPRequest, reply: (ShellResult<HTTPResponse, HTTPTransportError>) -> Unit) {
+        executor.submit {
+            reply(
+                runCatching { send(request) }.fold(
+                    onSuccess = { ShellResult.Success(it) },
+                    onFailure = { error ->
+                        ShellResult.Failure(if (error is SocketTimeoutException) HTTPTransportError.TimedOut else HTTPTransportError.Unreachable)
+                    },
+                ),
+            )
         }
     }
 
-    override fun cancel(requestID: Long) {
-        running.remove(requestID)?.cancel(true)
-    }
-
     fun shutdown() {
-        running.clear()
         executor.shutdownNow()
     }
 
-    internal fun send(method: String, path: String, headers: String, body: String): Pair<Int, String> {
-        val normalizedBase = baseUrl.trimEnd('/')
-        val connection = URL(normalizedBase + path).openConnection() as HttpURLConnection
+    private fun send(request: HTTPRequest): HTTPResponse {
+        val connection = URL(baseUrl.trimEnd('/') + request.path).openConnection() as HttpURLConnection
         try {
-            connection.requestMethod = method
+            connection.requestMethod = request.method.rawValue
             connection.connectTimeout = TIMEOUT_MILLIS
             connection.readTimeout = TIMEOUT_MILLIS
-            headers.lineSequence().filter { it.isNotEmpty() }.forEach { line ->
-                val (name, value) = line.split(": ", limit = 2)
-                connection.setRequestProperty(name, value)
-            }
-            if (body.isNotEmpty()) {
+            request.headers.forEach { (name, value) -> connection.setRequestProperty(name, value) }
+            val body = request.body
+            if (!body.isNullOrEmpty()) {
                 connection.doOutput = true
                 connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
-            val responseBody = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
-            return status to responseBody
+            val bytes = stream?.use { it.readBytes() } ?: ByteArray(0)
+            return HTTPResponse(status = status, body = bytes.map { it.toUByte() })
         } finally {
             connection.disconnect()
         }

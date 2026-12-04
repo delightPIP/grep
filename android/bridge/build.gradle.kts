@@ -21,11 +21,6 @@ val swiftPackageDir = rootDir.resolve("swift")
 val swiftJniLibsDir = layout.buildDirectory.dir("swiftJniLibs")
 val swiftLibraryName = "GrepBridge"
 
-// swift-java(JNI 모드)가 `swift build` 중에 만드는 Java 바인딩 소스와 swiftkit-core jar.
-val swiftJavaGeneratedDir =
-    swiftPackageDir.resolve(".build/plugins/outputs/swift/$swiftLibraryName/destination/JExtractSwiftPlugin/src/generated/java")
-val swiftKitCoreJar = swiftPackageDir.resolve(".build/checkouts/swift-java/SwiftKitCore/build/libs/swiftkit-core-0.7.0.jar")
-val swiftJavaHome: String = System.getenv("JAVA_HOME") ?: System.getProperty("java.home")
 val swiftToolchainPath: String =
     listOfNotNull(file(swiftExecutable).parentFile?.takeIf { it.isAbsolute }?.path, System.getenv("PATH"))
         .joinToString(File.pathSeparator)
@@ -35,7 +30,7 @@ val swiftAbis = mapOf(
     "arm64-v8a" to ("aarch64" to "aarch64-linux-android"),
     "x86_64" to ("x86_64" to "x86_64-linux-android"),
 )
-// SwiftJava는 동적 라이브러리 전용이라 Swift 런타임을 SDK의 .so로 함께 넣는다.
+// libGrepBridge.so는 동적 라이브러리라 Swift 런타임을 SDK의 .so로 함께 넣는다.
 val swiftRuntimeLibs = listOf(
     "libswiftCore.so", "libswift_Concurrency.so", "libswift_StringProcessing.so", "libswift_RegexParser.so",
     "libswift_Builtin_float.so", "libswift_math.so", "libswiftAndroid.so", "libswiftObservation.so",
@@ -61,14 +56,12 @@ android {
         compose = true
     }
 
-    // swift-java가 만든 Java 소스는 Java 17 문법(instanceof 패턴)을 쓴다.
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
     sourceSets["main"].jniLibs.directories.add(swiftJniLibsDir.get().asFile.path)
-    sourceSets["main"].java.directories.add(swiftJavaGeneratedDir.path)
 }
 
 fun swiftSdkRoot(): File {
@@ -82,7 +75,6 @@ fun swiftSdkRoot(): File {
 fun Exec.swiftEnvironment() {
     workingDir(swiftPackageDir)
     environment("ANDROID_NDK_HOME", androidNdkHome)
-    environment("JAVA_HOME", swiftJavaHome)
     environment("PATH", swiftToolchainPath)
 }
 
@@ -100,8 +92,7 @@ val swiftLibTasks = requestedAbis.map { abi ->
         inputs.dir(rootDir.resolve("../core/Core"))
         inputs.dir(rootDir.resolve("../core/App"))
         inputs.dir(rootDir.resolve("../core/Features"))
-        outputs.dir(swiftJavaGeneratedDir)
-        outputs.file(swiftKitCoreJar)
+        outputs.upToDateWhen { false } // SwiftPM이 증분 빌드를 맡는다.
         onlyIf { findProperty("skipSwiftBuild") != "true" }
     }
 
@@ -117,13 +108,12 @@ val swiftLibTasks = requestedAbis.map { abi ->
             val output = providers.exec {
                 workingDir(swiftPackageDir)
                 environment("ANDROID_NDK_HOME", androidNdkHome)
-                environment("JAVA_HOME", swiftJavaHome)
                 environment("PATH", swiftToolchainPath)
                 commandLine(listOf(swiftExecutable) + buildArgs + "--show-bin-path")
             }.standardOutput.asText.get().trim().lines().last()
             file(output)
         }) {
-            include("lib$swiftLibraryName.so", "libSwiftJava.so")
+            include("lib$swiftLibraryName.so")
         }
         into(swiftJniLibsDir.map { it.dir(abi) })
     }
@@ -132,7 +122,6 @@ val swiftLibTasks = requestedAbis.map { abi ->
 tasks.named("preBuild") { dependsOn(swiftLibTasks) }
 
 dependencies {
-    api(files(swiftKitCoreJar) { builtBy(swiftLibTasks) })
     api(platform(libs.androidx.compose.bom))
     api(libs.androidx.compose.material3)
     api(libs.androidx.activity.compose)
@@ -141,4 +130,6 @@ dependencies {
     implementation(libs.androidx.browser)
 
     testImplementation(libs.junit)
+    // 셸 테스트가 생성 모델의 JSON을 읽는다. Android의 org.json은 단위 테스트에서 비어 있다.
+    testImplementation("org.json:json:20240303")
 }

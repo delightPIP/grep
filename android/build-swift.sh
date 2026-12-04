@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# WSL Ubuntu 또는 macOS/Linux에서 Android용 libGrepBridge.so와 swift-java 바인딩을 빌드한다.
+# WSL Ubuntu 또는 macOS/Linux에서 Android용 libGrepBridge.so를 빌드한다.
 # 사용법:
 #   bash android/build-swift.sh                 # arm64-v8a release .so 빌드
 #   bash android/build-swift.sh x86_64          # x86_64 에뮬레이터용 빌드
@@ -22,7 +22,6 @@ set -u
 SWIFT_BIN="${SWIFT_CLI:-$(command -v swift)}"
 ANDROID_API="${SWIFT_ANDROID_API:-28}"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$HOME/Android/Sdk/ndk/30.0.16248370}"
-export JAVA_HOME="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
 
 MODE="${1:-arm64-v8a}"
 
