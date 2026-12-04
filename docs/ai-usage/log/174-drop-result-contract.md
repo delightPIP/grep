@@ -48,6 +48,7 @@ Claude Code(Claude Opus 5.5), Swift 6.4.2(Windows), carti-RIBs-Swift 0.3.1 bridg
 ## AI의 오류와 정정
 
 1. core 테스트를 먼저 썼지만 구현 전에 돌려 실패를 확인하지 않았다
+2. Android 데모 인터랙터(`DemoTerminalInteractor`)의 행동 switch에 새 행동을 넣지 않아 CI Android 빌드가 실패했다. 무시하도록 더했다
 
 ## 발견 사항
 

@@ -91,7 +91,7 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalPresentabl
         case .reviseCancelled:
             state = state.with(revising: nil)
             onEvent("reviseCancelled")
-        case .filesDropped:
+        case .filesDropped, .relayedDrop, .relayedPaste:
             break
         }
         presenter.render(state)
