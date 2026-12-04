@@ -98,67 +98,59 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
         update(viewState.appending(lines: [.prompt(text: (["담기"] + dropped.map(\.name)).joined(separator: " "))]))
         startTask { [weak self] in
             guard let self else { return }
-            var remaining = dropped[...]
-            defer { remaining.forEach { self.files.releaseLater($0.id) } }
+            // 결과를 받은 파일은 그때 놓고, 받지 못한 파일(세션 만료·취소)은 끝날 때 놓는다.
+            var handled = 0
+            defer { dropped[handled...].forEach { self.files.releaseLater($0.id) } }
             let token = try? await authService.accessToken()
             guard !Task.isCancelled else { return }
             guard let token else {
                 expire()
                 return
             }
-            while let file = remaining.popFirst() {
-                let outcome = await saveFile(file, accessToken: token)
-                // 북마크 파일이면 `가져오기`에 쓰려고 놓지 않는다(#172).
-                let suggestsImport = !Task.isCancelled && Self.suggestsImport(outcome)
-                if !suggestsImport { files.releaseLater(file.id) }
-                guard !Task.isCancelled else { return }
-                switch outcome {
-                case .failed(let reason) where suggestsImport:
-                    suggestImport(of: file, reason: reason)
-                case .saved, .duplicate, .inTrash:
-                    showStored(outcome)
-                case .failed(let reason):
-                    update(viewState.appending(lines: [.saveFailed(reason: reason, recovery: .file(name: file.name))]))
-                case .sessionExpired:
-                    expire()
-                    return
-                case .cancelled:
-                    return
+            let items = dropped.map { file in
+                SaveBatch.Item.file(name: file.name, size: file.size) { [files] url in
+                    await Self.upload(file.id, to: url, files: files)
                 }
             }
-        }
-    }
-
-    /// 업로드 자리 받기 → 서명 URL로 올리기 → `POST /items {kind: file}`(api/openapi.yaml `createUpload`).
-    private func saveFile(_ file: DroppedFile, accessToken: String) async -> ItemsAPI.SaveOutcome {
-        let upload = await ItemsAPI.createUpload(
-            fileName: file.name, size: file.size, transport: httpTransport, accessToken: accessToken
-        )
-        let uploadID: String
-        switch upload {
-        case .created(let id, let url):
-            do {
-                try await files.upload(file.id, to: url)
-            } catch {
-                return Self.outcome(of: error)
+            let outcome = await SaveBatch.save(items, transport: httpTransport, accessToken: token) { index, outcome in
+                handled = index + 1
+                return showDropped(dropped[index], outcome)
             }
-            uploadID = id
-        case .sessionExpired: return .sessionExpired
-        case .failed(let reason): return .failed(reason)
-        case .cancelled: return .cancelled
+            if case .sessionExpired = outcome { expire() }
         }
-        guard !Task.isCancelled else { return .cancelled }
-        return await ItemsAPI.save(
-            .file(uploadID: uploadID), transport: httpTransport, accessToken: accessToken, idempotencyKey: UUID()
-        )
     }
 
-    private static func outcome(of error: FileUploadError) -> ItemsAPI.SaveOutcome {
-        switch error {
-        case .cancelled: .cancelled
-        case .unreachable: .failed(.disconnected)
-        case .timedOut: .failed(.timedOut)
-        case .rejected, .missingFile: .failed(.serverError)
+    /// 놓은 파일 하나의 결과를 줄로 찍는다. false면 남은 파일을 저장하지 않는다.
+    private func showDropped(_ file: DroppedFile, _ outcome: ItemsAPI.SaveOutcome) -> Bool {
+        // 북마크 파일이면 `가져오기`에 쓰려고 놓지 않는다(#172).
+        let suggestsImport = !Task.isCancelled && Self.suggestsImport(outcome)
+        if !suggestsImport { files.releaseLater(file.id) }
+        guard !Task.isCancelled else { return false }
+        switch outcome {
+        case .failed(let reason) where suggestsImport:
+            suggestImport(of: file, reason: reason)
+        case .saved, .duplicate, .inTrash:
+            showStored(outcome)
+        case .failed(let reason):
+            update(viewState.appending(lines: [.saveFailed(reason: reason, recovery: .file(name: file.name))]))
+        case .sessionExpired, .cancelled:
+            return false
+        }
+        return true
+    }
+
+    /// 놓은 파일 바이트를 서명 URL에 올린다.
+    private static func upload(_ fileID: String, to url: String, files: any FilePort) async -> SaveBatch.UploadResult {
+        do {
+            try await files.upload(fileID, to: url)
+            return .uploaded
+        } catch {
+            switch error {
+            case .cancelled: return .cancelled
+            case .unreachable: return .failed(.disconnected)
+            case .timedOut: return .failed(.timedOut)
+            case .rejected, .missingFile: return .failed(.serverError)
+            }
         }
     }
 

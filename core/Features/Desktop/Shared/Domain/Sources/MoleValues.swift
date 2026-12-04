@@ -17,22 +17,8 @@ public struct MoleStatus: Equatable, Sendable {
     }
 }
 
-/// 놓은 것(또는 복사한 링크 담기)을 저장한 결과(DSK-002). [failures]는 실패한 것마다의 이유.
-public struct MoleDropResult: Equatable, Sendable {
-    public let saved: Int
-    public let already: Int
-    public let inTrash: Int
-    public let alreadyNumbers: [Int]
-    public let failures: [SaveFailure]
-
-    public init(saved: Int, already: Int, inTrash: Int, alreadyNumbers: [Int], failures: [SaveFailure]) {
-        self.saved = saved
-        self.already = already
-        self.inTrash = inTrash
-        self.alreadyNumbers = alreadyNumbers
-        self.failures = failures
-    }
-}
+/// 놓은 것(또는 복사한 링크 담기)을 저장한 결과(DSK-002). core 저장 묶음 결과(`SaveTally`)와 같은 것이다(#336).
+public typealias MoleDropResult = SaveTally
 
 /// 이미 저장한 링크 찾기 결과(COM-003 규칙 5). 확인을 못 하면 `unknown`이고 그래도 묻는다.
 public enum MoleLinkLookup: Equatable, Sendable {
