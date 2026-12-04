@@ -13,7 +13,7 @@ import { TerminalScreen, type TerminalScreenProps } from "../terminal/terminal-s
 export type { ThemeChoice } from "../settings/settings";
 
 export type LoggedInViewProps = Omit<TerminalScreenProps, "selection"> &
-  LoggedInState & {
+  Omit<LoggedInState, "finishedDrops"> & {
     /**
      * 보관함·설정을 열었다, 보관함 구역을 골랐다, 보관함 `더 보기`(계약 `archiveOpen`·`archiveSelect`·`archiveMore`·`settingsOpen`).
      * shortcut: 선택 속성. 어댑터가 handle로 이으면(통합) 필수로 바꾼다.

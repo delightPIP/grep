@@ -113,11 +113,18 @@ struct TerminalEncoderFeatureTests {
         )
 
         // when
-        let channel = try jsonObject(TerminalChannelFeature.encodeState(state).serialized)
+        // `finishedDrops`는 두더지에 결과를 돌려주는 채널 전용 칸이라 화면 계약 JSON에 없다(#336 2-2).
+        let channel = try channelOnlyRemoved(jsonObject(TerminalChannelFeature.encodeState(state).serialized))
         let contract = try jsonObject(state.viewJSON.text)
 
         // then
         #expect(differences(withoutNulls(channel), withoutNulls(contract)).isEmpty)
+    }
+
+    private func channelOnlyRemoved(_ value: Any) -> Any {
+        guard var object = value as? [String: Any] else { return value }
+        object["finishedDrops"] = nil
+        return object
     }
 
     private func jsonObject(_ text: String) throws -> Any {

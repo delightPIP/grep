@@ -19,6 +19,10 @@ public enum TerminalViewAction: Equatable, Sendable {
     case pasted(text: String)
     /// 파일을 끌어다 놓았다. 바이트는 `FilePort`가 `DroppedFile.id`로 올린다.
     case filesDropped(files: [DroppedFile])
+    /// 데스크톱 두더지 창에 놓은 파일을 빠른 창이 넘겼다(ADR-0019). 다 저장하면 결과를 `finishedDrops`에 [id]로 낸다(#336).
+    case relayedDrop(id: String, files: [DroppedFile])
+    /// 데스크톱 두더지 창에 놓은 링크·글(또는 담을 링크)을 빠른 창이 넘겼다. 결과는 `relayedDrop`과 같다.
+    case relayedPaste(id: String, text: String)
     /// 목록 맨 아래 `→ 더 보기`를 눌렀다.
     case moreRequested
     /// 0건 첫 화면의 `→ 샘플 8건으로 해 보기`. 누르면 바로 저장한다(ARC-010 규칙 2).

@@ -34,6 +34,7 @@ afterEach(() => {
 
 function terminalState(lines: TerminalLine[]): TerminalViewState {
   return {
+    finishedDrops: [],
     itemCount: 34,
     lines,
     input: "",
@@ -166,7 +167,7 @@ describe("터미널 화면 어댑터", () => {
     expect(actions()).toEqual([]);
   });
 
-  it("데스크톱두더지가파일과글을넘기면_터미널에놓기·붙여넣기와같은코어경로로넘기는지", () => {
+  it("데스크톱두더지가파일과글을넘기면_요청id와함께코어에넘기는지", () => {
     // given: 두더지 창이 BroadcastChannel로 보낸 저장 요청(DSK-002, ADR-0019)
     const held: DroppedFile[] = [{ id: "f1", name: "a.pdf", size: 1 }];
     const channel = relayChannel();
@@ -180,8 +181,8 @@ describe("터미널 화면 어댑터", () => {
     // then
     expect(hold).toHaveBeenCalledWith([file]);
     expect(actions()).toEqual([
-      { kind: "filesDropped", files: held },
-      { kind: "pasted", text: "https://example.com/a" },
+      { kind: "relayedDrop", id: "1", files: held },
+      { kind: "relayedPaste", id: "2", text: "https://example.com/a" },
     ]);
     expect(channel.sent).toContainEqual({ type: "ack", id: "1" });
   });

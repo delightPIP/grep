@@ -251,6 +251,19 @@ export type TerminalLimits = {
   uploadMaxMegabytes: number;
 };
 
+export type SaveTally = {
+  saved: number;
+  already: number;
+  inTrash: number;
+  alreadyNumbers: number[];
+  failures: SaveFailure[];
+};
+
+export type FinishedDrop = {
+  id: string;
+  result: SaveTally | null;
+};
+
 export type DroppedFile = {
   id: string;
   name: string;
@@ -328,6 +341,7 @@ export type TerminalViewState = {
   revising: Revising | null;
   mole: Mole | null;
   limits: TerminalLimits;
+  finishedDrops: FinishedDrop[];
 };
 
 export type TerminalViewAction =
@@ -335,6 +349,8 @@ export type TerminalViewAction =
   | { kind: "submitted"; text: string }
   | { kind: "pasted"; text: string }
   | { kind: "filesDropped"; files: DroppedFile[] }
+  | { kind: "relayedDrop"; id: string; files: DroppedFile[] }
+  | { kind: "relayedPaste"; id: string; text: string }
   | { kind: "moreRequested" }
   | { kind: "samplesRequested" }
   | { kind: "reviseSubmitted"; number: number; title: string; summary: string }

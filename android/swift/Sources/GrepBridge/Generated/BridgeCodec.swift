@@ -1448,6 +1448,42 @@ private func decodeTerminalLimits(_ json: JSONValue) throws -> TerminalLimits {
     )
 }
 
+private func encodeSaveTally(_ value: SaveTally) -> JSONValue {
+    .object([
+        "saved": bridgeInt32(value.saved),
+        "already": bridgeInt32(value.already),
+        "inTrash": bridgeInt32(value.inTrash),
+        "alreadyNumbers": .array(value.alreadyNumbers.map { item in bridgeInt32(item) }),
+        "failures": .array(value.failures.map { item in encodeSaveFailure(item) }),
+    ])
+}
+
+private func decodeSaveTally(_ json: JSONValue) throws -> SaveTally {
+    let map = try json.bridgeObject("SaveTally")
+    return SaveTally(
+        saved: Int(try (try bridgeField(map, "saved")).bridgeInteger(Int32.self)),
+        already: Int(try (try bridgeField(map, "already")).bridgeInteger(Int32.self)),
+        inTrash: Int(try (try bridgeField(map, "inTrash")).bridgeInteger(Int32.self)),
+        alreadyNumbers: try (try bridgeField(map, "alreadyNumbers")).bridgeArray().map { item in Int(try item.bridgeInteger(Int32.self)) },
+        failures: try (try bridgeField(map, "failures")).bridgeArray().map { item in try decodeSaveFailure(item) }
+    )
+}
+
+private func encodeFinishedDrop(_ value: FinishedDrop) -> JSONValue {
+    .object([
+        "id": .string(value.id),
+        "result": (value.result).map { item in encodeSaveTally(item) } ?? .null,
+    ])
+}
+
+private func decodeFinishedDrop(_ json: JSONValue) throws -> FinishedDrop {
+    let map = try json.bridgeObject("FinishedDrop")
+    return FinishedDrop(
+        id: try (try bridgeField(map, "id")).bridgeString(),
+        result: try (map["result"] ?? .null).bridgeNonNull.map { item in try decodeSaveTally(item) }
+    )
+}
+
 private func encodeDroppedFile(_ value: DroppedFile) -> JSONValue {
     .object([
         "id": .string(value.id),
@@ -1826,6 +1862,7 @@ func encodeTerminalViewState(_ value: TerminalViewState) -> JSONValue {
         "revising": (value.revising).map { item in encodeRevising(item) } ?? .null,
         "mole": (value.mole).map { item in encodeMole(item) } ?? .null,
         "limits": encodeTerminalLimits(value.limits),
+        "finishedDrops": .array(value.finishedDrops.map { item in encodeFinishedDrop(item) }),
     ])
 }
 
@@ -1840,7 +1877,8 @@ func decodeTerminalViewState(_ json: JSONValue) throws -> TerminalViewState {
         isOffline: try (try bridgeField(map, "isOffline")).bridgeBool(),
         revising: try (map["revising"] ?? .null).bridgeNonNull.map { item in try decodeRevising(item) },
         mole: try (map["mole"] ?? .null).bridgeNonNull.map { item in try decodeMole(item) },
-        limits: try decodeTerminalLimits((try bridgeField(map, "limits")))
+        limits: try decodeTerminalLimits((try bridgeField(map, "limits"))),
+        finishedDrops: try (try bridgeField(map, "finishedDrops")).bridgeArray().map { item in try decodeFinishedDrop(item) }
     )
 }
 
@@ -1865,6 +1903,18 @@ func encodeTerminalViewAction(_ value: TerminalViewAction) -> JSONValue {
         return .object([
             "kind": .string("filesDropped"),
             "files": .array(files.map { item in encodeDroppedFile(item) }),
+        ])
+    case .relayedDrop(let id, let files):
+        return .object([
+            "kind": .string("relayedDrop"),
+            "id": .string(id),
+            "files": .array(files.map { item in encodeDroppedFile(item) }),
+        ])
+    case .relayedPaste(let id, let text):
+        return .object([
+            "kind": .string("relayedPaste"),
+            "id": .string(id),
+            "text": .string(text),
         ])
     case .moreRequested: return .object(["kind": .string("moreRequested")])
     case .samplesRequested: return .object(["kind": .string("samplesRequested")])
@@ -1898,6 +1948,16 @@ func decodeTerminalViewAction(_ json: JSONValue) throws -> TerminalViewAction {
     case "filesDropped":
         return .filesDropped(
             files: try (try bridgeField(map, "files")).bridgeArray().map { item in try decodeDroppedFile(item) }
+        )
+    case "relayedDrop":
+        return .relayedDrop(
+            id: try (try bridgeField(map, "id")).bridgeString(),
+            files: try (try bridgeField(map, "files")).bridgeArray().map { item in try decodeDroppedFile(item) }
+        )
+    case "relayedPaste":
+        return .relayedPaste(
+            id: try (try bridgeField(map, "id")).bridgeString(),
+            text: try (try bridgeField(map, "text")).bridgeString()
         )
     case "moreRequested": return .moreRequested
     case "samplesRequested": return .samplesRequested

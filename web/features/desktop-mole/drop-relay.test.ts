@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { TerminalLine } from "../../support/view-state";
+import type { FinishedDrop } from "../../support/view-state";
 import { DropReceiver, requestSave, type RelayChannel } from "./drop-relay";
 
 /**
@@ -18,15 +18,10 @@ function channelPair(): [RelayChannel, RelayChannel] {
   return [make(0), make(1)];
 }
 
-const item = { number: 1 } as never;
-const saved: TerminalLine = { kind: "saved", item };
-const already: TerminalLine = { kind: "alreadySaved", item };
-const failed: TerminalLine = {
-  kind: "saveFailed",
-  reason: { kind: "unsupportedFormat", fileExtension: "exe" },
-  recovery: { kind: "file", name: "a.exe" },
-};
-const other: TerminalLine = { kind: "prompt", text: "최근" } as TerminalLine;
+/** 코어가 낸 결과. [id]는 두더지가 보낸 요청 id다. */
+function finished(id: string, result: FinishedDrop["result"]): FinishedDrop {
+  return { id, result };
+}
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -37,38 +32,53 @@ afterEach(() => {
 });
 
 describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR-0019)", () => {
-  it("빠른창이로그인되어있을때_파일두개를넘기면_코어에넘기고결과줄을세어돌려주는지", async () => {
+  it("빠른창이로그인되어있을때_파일두개를넘기면_id와함께코어에넘기고코어가합친결과를돌려주는지", async () => {
     // given
     const [mole, quick] = channelPair();
     const sink = { files: vi.fn(), text: vi.fn() };
     const receiver = new DropReceiver(quick, sink);
-    receiver.onLines([other]);
     const files = [new File(["a"], "a.pdf"), new File(["b"], "b.png")];
 
     // when
     const result = requestSave(mole, { kind: "files", files });
-    receiver.onLines([other, saved]);
-    receiver.onLines([other, saved, other, already]);
+    const id = sink.files.mock.calls[0][0] as string;
+    receiver.onFinished([finished("다른 요청", null)]);
+    receiver.onFinished([finished(id, { saved: 1, already: 1, inTrash: 0, alreadyNumbers: [1], failures: [] })]);
 
     // then
-    expect(sink.files).toHaveBeenCalledWith([expect.any(File), expect.any(File)]);
+    expect(sink.files).toHaveBeenCalledWith(id, [expect.any(File), expect.any(File)]);
     await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0, alreadyNumbers: [1], failures: [] });
   });
 
-  it("글을넘기면_붙여넣기로저장하고실패줄을세는지", async () => {
+  it("글을넘기면_붙여넣기로저장하고실패를세는지", async () => {
     // given
     const [mole, quick] = channelPair();
     const sink = { files: vi.fn(), text: vi.fn() };
     const receiver = new DropReceiver(quick, sink);
-    receiver.onLines([]);
 
     // when
     const result = requestSave(mole, { kind: "text", text: "https://example.com/a" });
-    receiver.onLines([failed]);
+    const id = sink.text.mock.calls[0][0] as string;
+    const failure = { kind: "unsupportedFormat", fileExtension: "exe" } as const;
+    receiver.onFinished([finished(id, { saved: 0, already: 0, inTrash: 0, alreadyNumbers: [], failures: [failure] })]);
 
     // then
-    expect(sink.text).toHaveBeenCalledWith("https://example.com/a");
-    await expect(result).resolves.toEqual({ kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [{ kind: "unsupportedFormat", fileExtension: "exe" }] });
+    expect(sink.text).toHaveBeenCalledWith(id, "https://example.com/a");
+    await expect(result).resolves.toEqual({ kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [failure] });
+  });
+
+  it("코어가결과없이답하면_쓸수없음을돌려주는지", async () => {
+    // given: 빠른 창의 로그인이 끝났다
+    const [mole, quick] = channelPair();
+    const sink = { files: vi.fn(), text: vi.fn() };
+    const receiver = new DropReceiver(quick, sink);
+
+    // when
+    const result = requestSave(mole, { kind: "text", text: "글" });
+    receiver.onFinished([finished(sink.text.mock.calls[0][0] as string, null)]);
+
+    // then
+    await expect(result).resolves.toEqual({ kind: "unavailable" });
   });
 
   it("받는쪽이없을때_넘기면_기다리다가쓸수없음을돌려주는지", async () => {
@@ -83,19 +93,19 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
     await expect(result).resolves.toEqual({ kind: "unavailable" });
   });
 
-  it("결과줄이다오지않을때_넘기면_받은만큼세고나머지는실패로돌려주는지", async () => {
+  it("코어가답하지않을때_넘기면_모두응답없음으로돌려주는지", async () => {
     // given
     const [mole, quick] = channelPair();
-    const receiver = new DropReceiver(quick, { files: vi.fn(), text: vi.fn() });
-    receiver.onLines([]);
+    new DropReceiver(quick, { files: vi.fn(), text: vi.fn() });
     const files = [new File(["a"], "a.pdf"), new File(["b"], "b.pdf")];
 
     // when
     const result = requestSave(mole, { kind: "files", files });
-    receiver.onLines([saved]);
     vi.advanceTimersByTime(30000);
 
     // then
-    await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [{ kind: "timedOut" }] });
+    await expect(result).resolves.toEqual({
+      kind: "done", saved: 0, already: 0, inTrash: 0, failed: 2, alreadyNumbers: [], failures: [{ kind: "timedOut" }, { kind: "timedOut" }],
+    });
   });
 });
