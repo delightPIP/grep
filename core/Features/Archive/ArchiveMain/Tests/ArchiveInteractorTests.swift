@@ -35,7 +35,7 @@ final class ArchiveInteractorTests: ArchiveDependency {
     }
 
     private func send(_ action: ArchiveViewAction) async {
-        views.views.last?.listener?.handle(action)
+        views.views.last?.onAction?(action)
         await runCurrent()
     }
 

@@ -62,7 +62,7 @@ final class TerminalBrowseTests {
     }
 
     private func send(_ action: TerminalViewAction) async {
-        view.listener?.handle(action)
+        view.onAction?(action)
         await runCurrent()
     }
 

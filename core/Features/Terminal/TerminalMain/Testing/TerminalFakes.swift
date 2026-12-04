@@ -5,7 +5,7 @@ import RIBs
 
 @MainActor
 public final class FakeTerminalView: TerminalViewContract {
-    public weak var listener: (any TerminalPresentableListener)?
+    public var onAction: (@MainActor (TerminalViewAction) -> Void)?
     /// 그려진 상태를 순서대로 모은다.
     public private(set) var states: [TerminalViewState] = []
     public var state: TerminalViewState? { states.last }

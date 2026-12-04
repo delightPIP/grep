@@ -45,8 +45,8 @@ struct LoggedInTabsComposerTests {
         let settingsView = composer.makeSettingsView()
         let archiveListener = ArchiveListenerSpy()
         let settingsListener = SettingsListenerSpy()
-        archiveView.listener = archiveListener
-        settingsView.listener = settingsListener
+        archiveView.onAction = { archiveListener.handle($0) }
+        settingsView.onAction = { settingsListener.handle($0) }
 
         // when
         composer.sendArchive(.open)
@@ -86,13 +86,13 @@ struct LoggedInTabsComposerTests {
 }
 
 @MainActor
-private final class ArchiveListenerSpy: ArchivePresentableListener {
+private final class ArchiveListenerSpy {
     private(set) var received: [ArchiveViewAction] = []
     func handle(_ action: ArchiveViewAction) { received.append(action) }
 }
 
 @MainActor
-private final class SettingsListenerSpy: SettingsPresentableListener {
+private final class SettingsListenerSpy {
     private(set) var received: [SettingsViewAction] = []
     func handle(_ action: SettingsViewAction) { received.append(action) }
 }

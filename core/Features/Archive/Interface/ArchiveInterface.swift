@@ -23,23 +23,8 @@ public struct ArchiveViewState: Equatable, Sendable {
     }
 }
 
-@MainActor
-public protocol ArchivePresentableListener: AnyObject {
-    func handle(_ action: ArchiveViewAction)
-}
-
-/// 코어 → 뷰.
-@MainActor
-public protocol ArchivePresentable: Presentable {
-    var listener: (any ArchivePresentableListener)? { get set }
-    func render(_ state: ArchiveViewState)
-}
-
-@MainActor
-public protocol ArchiveViewControllable: ViewControllable {}
-
-@MainActor
-public protocol ArchiveViewContract: ArchivePresentable, ArchiveViewControllable {}
+/// 코어 ↔ 뷰 계약(라이브러리 ADR-0048). 뷰 → 코어는 `onAction`, 코어 → 뷰는 `render`. 플랫폼이 구현한다.
+public typealias ArchiveViewContract = StateViewContract<ArchiveViewState, ArchiveViewAction>
 
 @MainActor
 public protocol ArchiveViewFactory: AnyObject {
@@ -49,7 +34,7 @@ public protocol ArchiveViewFactory: AnyObject {
 /// 보관함 화면을 아직 그리지 않는 플랫폼이 쓰는 빈 뷰. 받은 상태를 버린다.
 @MainActor
 public final class HeadlessArchiveView: ArchiveViewContract {
-    public weak var listener: (any ArchivePresentableListener)?
+    public var onAction: (@MainActor (ArchiveViewAction) -> Void)?
 
     public init() {}
 

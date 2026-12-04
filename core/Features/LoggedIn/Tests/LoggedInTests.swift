@@ -73,7 +73,7 @@ final class LoggedInTests {
     }
 
     private func send(_ action: TerminalViewAction) async {
-        view.listener?.handle(action)
+        view.onAction?(action)
         await runCurrent()
     }
 
@@ -235,7 +235,7 @@ final class LoggedInTests {
         await runCurrent()
 
         // then
-        #expect(view.listener == nil)
+        #expect(view.onAction == nil)
         #expect(view.states.count == rendersBefore)
         #expect(listener.expiredInputs.isEmpty)
     }

@@ -52,7 +52,7 @@ private final class ArchiveFixture: ArchiveDependency {
     }
 
     func send(_ action: ArchiveViewAction) async {
-        view.listener?.handle(action)
+        view.onAction?(action)
         await runCurrent()
     }
 

@@ -85,13 +85,13 @@ final class LoggedInTabsTests {
     }
 
     private func submit(_ text: String) async {
-        terminalViews.views.last?.listener?.handle(.submitted(text: text))
+        terminalViews.views.last?.onAction?(.submitted(text: text))
         await runCurrent()
     }
 
     /// 보관함을 열고 네 응답(첫 쪽·자동 묶음·묶음·찾아둔 검색)을 준다.
     private func openArchive() async {
-        archiveViews.views.last?.listener?.handle(.open)
+        archiveViews.views.last?.onAction?(.open)
         await runCurrent()
         await respond(Self.emptyPageJSON)
         await respond(#"{"kinds":[],"sources":[],"periods":[],"tags":[]}"#)
@@ -128,7 +128,7 @@ final class LoggedInTabsTests {
     @Test func 설정을연적이있을때_터미널에서연결을끊으면_연결을다시받는지() async {
         // given
         await attach()
-        settingsViews.views.last?.listener?.handle(.open)
+        settingsViews.views.last?.onAction?(.open)
         await runCurrent()
         await respond(Self.meJSON)
         await respond(Self.connectionsJSON)
@@ -148,9 +148,9 @@ final class LoggedInTabsTests {
     @Test func 보관함이세션만료를알리면_치던줄과함께부모에만료를알리는지() async {
         // given
         await attach()
-        terminalViews.views.last?.listener?.handle(.inputChanged(text: "찾기 결제"))
+        terminalViews.views.last?.onAction?(.inputChanged(text: "찾기 결제"))
         await runCurrent()
-        archiveViews.views.last?.listener?.handle(.open)
+        archiveViews.views.last?.onAction?(.open)
         await runCurrent()
 
         // when

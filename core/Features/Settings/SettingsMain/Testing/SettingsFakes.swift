@@ -3,7 +3,7 @@ import RIBs
 
 @MainActor
 public final class FakeSettingsView: SettingsViewContract {
-    public weak var listener: (any SettingsPresentableListener)?
+    public var onAction: (@MainActor (SettingsViewAction) -> Void)?
     /// 그려진 상태를 순서대로 모은다.
     public private(set) var states: [SettingsState?] = []
     public var state: SettingsState? { states.last ?? nil }

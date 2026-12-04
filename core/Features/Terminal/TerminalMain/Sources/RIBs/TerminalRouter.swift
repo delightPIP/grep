@@ -8,4 +8,4 @@ import TerminalDomain
 import GrepCore
 import RIBs
 
-typealias TerminalRouter = ViewableRouter<TerminalInteractor, any TerminalViewControllable>
+typealias TerminalRouter = ViewableRouter<TerminalInteractor, any TerminalViewContract>

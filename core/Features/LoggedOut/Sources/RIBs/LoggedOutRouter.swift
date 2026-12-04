@@ -2,4 +2,4 @@ import FeatureLoggedOutInterface
 import GrepCore
 import RIBs
 
-typealias LoggedOutRouter = ViewableRouter<LoggedOutInteractor, any LoggedOutViewControllable>
+typealias LoggedOutRouter = ViewableRouter<LoggedOutInteractor, any LoggedOutViewContract>

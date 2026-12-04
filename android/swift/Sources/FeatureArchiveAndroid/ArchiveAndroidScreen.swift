@@ -25,11 +25,5 @@ public final class ArchiveAndroidViewFactory: ArchiveViewFactory {
 }
 
 /// 보관함 탭 화면. core `LoggedInRouter`는 탭 위치를 정하지 않으므로 조립 쪽이 터미널 화면의 `archive` 자리에 둔다.
-@MainActor
-public final class ArchiveAndroidScreen: ChannelViewControllable<ArchiveViewState, ArchiveViewAction>, ArchiveViewContract {
-    public weak var listener: (any ArchivePresentableListener)? {
-        didSet { setActive(listener != nil) }
-    }
-
-    override public func handle(_ action: ArchiveViewAction) { listener?.handle(action) }
-}
+/// 범용 채널 화면(라이브러리 ADR-0048). `onAction`이 설정된 동안 화면이 활성이다.
+public typealias ArchiveAndroidScreen = StateChannelViewControllable<ArchiveViewState, ArchiveViewAction>

@@ -2,22 +2,8 @@ import GrepCore
 import RIBs
 import TerminalDomain
 
-@MainActor
-public protocol TerminalPresentableListener: AnyObject {
-    func handle(_ action: TerminalViewAction)
-}
-
-@MainActor
-public protocol TerminalPresentable: Presentable {
-    var listener: (any TerminalPresentableListener)? { get set }
-    func render(_ state: TerminalViewState)
-}
-
-@MainActor
-public protocol TerminalViewControllable: ViewControllable {}
-
-@MainActor
-public protocol TerminalViewContract: TerminalPresentable, TerminalViewControllable {}
+/// 코어 ↔ 뷰 계약(라이브러리 ADR-0048). 뷰 → 코어는 `onAction`, 코어 → 뷰는 `render`. 플랫폼이 구현한다.
+public typealias TerminalViewContract = StateViewContract<TerminalViewState, TerminalViewAction>
 
 @MainActor
 public protocol TerminalViewFactory: AnyObject {

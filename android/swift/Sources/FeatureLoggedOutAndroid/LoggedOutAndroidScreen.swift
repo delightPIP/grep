@@ -24,11 +24,5 @@ public final class LoggedOutAndroidViewFactory: LoggedOutViewFactory {
     }
 }
 
-@MainActor
-public final class LoggedOutAndroidScreen: ChannelViewControllable<LoggedOutViewState, LoggedOutViewAction>, LoggedOutViewContract {
-    public weak var listener: (any LoggedOutPresentableListener)? {
-        didSet { setActive(listener != nil) }
-    }
-
-    override public func handle(_ action: LoggedOutViewAction) { listener?.handle(action) }
-}
+/// 범용 채널 화면(라이브러리 ADR-0048). `onAction`이 설정된 동안 화면이 활성이다.
+public typealias LoggedOutAndroidScreen = StateChannelViewControllable<LoggedOutViewState, LoggedOutViewAction>

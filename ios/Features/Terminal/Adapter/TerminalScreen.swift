@@ -65,7 +65,7 @@ public final class TerminalScreenFactory: TerminalViewFactory {
 /// 코어 `TerminalViewContract`를 구현하고 상태를 풀어 순수 뷰(`FeatureTerminalUI`)에 넘긴다.
 @MainActor
 final class TerminalScreen: TerminalViewContract, SwiftUIRenderable {
-    weak var listener: (any TerminalPresentableListener)?
+    var onAction: (@MainActor (TerminalViewAction) -> Void)?
     private let model = TerminalModel()
     private let wrapContent: (@MainActor (AnyView, TerminalHostContext) -> AnyView)?
 
@@ -85,7 +85,7 @@ final class TerminalScreen: TerminalViewContract, SwiftUIRenderable {
                 model: model,
                 wrapContent: wrapContent
             ) { [weak self] action in
-                self?.listener?.handle(action)
+                self?.onAction?(action)
             }
         )
     }

@@ -24,11 +24,5 @@ public final class ArchiveWebViewFactory: ArchiveViewFactory {
     }
 }
 
-@MainActor
-public final class ArchiveWebScreen: ChannelViewControllable<ArchiveViewState, ArchiveViewAction>, ArchiveViewContract {
-    public weak var listener: (any ArchivePresentableListener)? {
-        didSet { setActive(listener != nil) }
-    }
-
-    override public func handle(_ action: ArchiveViewAction) { listener?.handle(action) }
-}
+/// 범용 채널 화면(라이브러리 ADR-0048). `onAction`이 설정된 동안 화면이 활성이다.
+public typealias ArchiveWebScreen = StateChannelViewControllable<ArchiveViewState, ArchiveViewAction>
