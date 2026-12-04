@@ -9,90 +9,77 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.unwrap.grep.core.rememberAttachedHandle
+import com.unwrap.grep.core.AppChannel
 import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchiveView
 import com.unwrap.grep.feature.loggedin.ui.LoggedInTabContainer
 import com.unwrap.grep.feature.loggedin.ui.SettingsView
-import com.unwrap.grep.swiftbridge.ArchiveScreenHandle
-import com.unwrap.grep.swiftbridge.ArchiveViewBridge
-import com.unwrap.grep.swiftbridge.SettingsScreenHandle
-import com.unwrap.grep.swiftbridge.SettingsViewBridge
-import java.util.Optional
+import com.unwrap.grep.generated.ArchiveChannelScreen
+import com.unwrap.grep.generated.ArchiveFilter
+import com.unwrap.grep.generated.ArchiveViewAction
+import com.unwrap.grep.generated.AutoGroup
+import com.unwrap.grep.generated.SettingsChannelScreen
+import com.unwrap.grep.generated.SettingsViewAction
+import com.unwrap.grep.generated.TerminalSlots
 
-/** Swift 보관함 화면 핸들을 모델의 `ArchiveActions`로 감싸고, 받은 상태를 모델에 넘긴다. */
-private class SwiftArchiveBridge : ArchiveActions, ArchiveViewBridge {
-    var handle: ArchiveScreenHandle? = null
-    var onState: (ArchiveStateValue?) -> Unit = {}
+/** 보관함 채널 화면을 모델의 `ArchiveActions`로 감싼다. 화면이 없으면(아직 안 올라왔으면) 액션을 버린다. */
+private class ChannelArchiveActions : ArchiveActions {
+    var screen: ArchiveChannelScreen? = null
 
-    override fun render(stateJson: String) = onState(decodeArchiveState(stateJson))
-    override fun open() { handle?.open() }
-    override fun more() { handle?.more() }
-    override fun selectPeriod(period: String?) {
-        handle?.selectPeriod(Optional.ofNullable(period))
-    }
+    override fun open() = dispatch(ArchiveViewAction.Open)
+    override fun more() = dispatch(ArchiveViewAction.More)
+    override fun selectPeriod(period: String?) = dispatch(ArchiveViewAction.SelectPeriod(period))
 
     override fun select(filter: ArchiveFilterValue) {
-        val handle = handle ?: return
-        when (filter) {
-            ArchiveFilterValue.All -> handle.select("all", Optional.empty(), Optional.empty())
-            is ArchiveFilterValue.Auto -> handle.select("auto", Optional.of(filter.group), Optional.of(filter.value))
-            is ArchiveFilterValue.Bundle -> handle.select("bundle", Optional.empty(), Optional.of(filter.name))
-            is ArchiveFilterValue.SavedSearch -> handle.select("savedSearch", Optional.empty(), Optional.of(filter.query))
+        val value = when (filter) {
+            ArchiveFilterValue.All -> ArchiveFilter.All
+            is ArchiveFilterValue.Auto -> ArchiveFilter.Auto(group = AutoGroup.fromJsonValue(filter.group), value = filter.value)
+            is ArchiveFilterValue.Bundle -> ArchiveFilter.Bundle(name = filter.name)
+            is ArchiveFilterValue.SavedSearch -> ArchiveFilter.SavedSearch(query = filter.query)
         }
+        dispatch(ArchiveViewAction.Select(value))
+    }
+
+    private fun dispatch(action: ArchiveViewAction) {
+        screen?.dispatch?.invoke(action)
     }
 }
 
-/** Swift 설정 화면 핸들을 모델의 `SettingsActions`로 감싸고, 받은 상태를 모델에 넘긴다. */
-private class SwiftSettingsBridge : SettingsActions, SettingsViewBridge {
-    var handle: SettingsScreenHandle? = null
-    var onState: (SettingsStateValue?) -> Unit = {}
+/** 설정 채널 화면을 모델의 `SettingsActions`로 감싼다. */
+private class ChannelSettingsActions : SettingsActions {
+    var screen: SettingsChannelScreen? = null
 
-    override fun render(stateJson: String) = onState(decodeSettingsState(stateJson))
-    override fun open() { handle?.open() }
+    override fun open() {
+        screen?.dispatch?.invoke(SettingsViewAction.Open)
+    }
 }
 
 /**
- * core 보관함·설정 RIB 화면에 붙은 탭 모델을 만든다(#217). 두 화면은 화면 트리에 오르지 않아
- * Swift 핸들이 지금 로그인한 세션의 화면을 찾아 붙는다. 화면이 컴포지션을 떠나면 뗀다.
+ * core 보관함·설정 RIB 화면에 붙은 탭 모델을 만든다(#217). 두 화면은 터미널 화면의 자리(`TerminalSlots`)에 올라온다.
+ * 받은 상태는 모델에 넘기고, 모델의 액션은 지금 올라와 있는 화면으로 보낸다.
  */
 @Composable
-fun rememberSwiftLoggedInTabsModel(sendCommand: (String) -> Unit, stageCommand: (String) -> Unit = {}): LoggedInTabsModel {
-    val archive = remember { SwiftArchiveBridge() }
-    val settings = remember { SwiftSettingsBridge() }
+fun rememberChannelLoggedInTabsModel(
+    slots: TerminalSlots,
+    sendCommand: (String) -> Unit,
+    stageCommand: (String) -> Unit = {},
+): LoggedInTabsModel {
+    val archive = remember { ChannelArchiveActions() }
+    val settings = remember { ChannelSettingsActions() }
     val model = remember {
         LoggedInTabsModel(
             archiveActions = archive,
             settingsActions = settings,
             sendCommand = sendCommand,
             stageCommand = stageCommand,
-        ).also {
-            archive.onState = it::applyArchiveState
-            settings.onState = it::applySettingsState
-        }
+        )
     }
-    rememberAttachedHandle(
-        create = { ArchiveScreenHandle.init(it) },
-        attach = {
-            archive.handle = it
-            it.attach(archive)
-        },
-        detach = {
-            it.detach()
-            archive.handle = null
-        },
-    )
-    rememberAttachedHandle(
-        create = { SettingsScreenHandle.init(it) },
-        attach = {
-            settings.handle = it
-            it.attach(settings)
-        },
-        detach = {
-            it.detach()
-            settings.handle = null
-        },
-    )
+    val archiveScreen = slots.archive?.let(AppChannel::screen) as? ArchiveChannelScreen
+    val settingsScreen = slots.settings?.let(AppChannel::screen) as? SettingsChannelScreen
+    archive.screen = archiveScreen
+    settings.screen = settingsScreen
+    LaunchedEffect(archiveScreen?.state) { model.applyArchiveState(decodeArchiveState(archiveScreen?.state)) }
+    LaunchedEffect(settingsScreen?.state) { model.applySettingsState(decodeSettingsState(settingsScreen?.state)) }
     return model
 }
 

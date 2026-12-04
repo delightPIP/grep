@@ -1,6 +1,8 @@
 package com.unwrap.grep.feature.loggedin.adapter
 
 import com.unwrap.grep.feature.loggedin.ui.SettingsConnectionRow
+import com.unwrap.grep.core.withoutNulls
+import com.unwrap.grep.generated.SettingsViewState
 import org.json.JSONObject
 
 /** core `SettingsAccount`. `authProvider`는 `google`·`github`. */
@@ -12,12 +14,18 @@ data class SettingsStateValue(
     val connections: List<SettingsConnectionRow>,
 )
 
+/** 설정 채널 화면의 상태. 처음 열기 전(상태나 `settings`가 없음)이면 null. */
+fun decodeSettingsState(state: SettingsViewState?): SettingsStateValue? =
+    state?.settings?.toJson()?.withoutNulls()?.let(::decodeSettingsState)
+
 /**
- * Swift `SettingsStateEncoder`가 넘긴 core 화면 계약 JSON(`web/support/view-state.ts`의 `SettingsState`)을 읽는다.
+ * core 화면 계약 JSON(`SettingsState`, 생성 모델의 `toJson()`과 같은 모양)을 읽는다.
  * 처음 열기 전(`null`)이거나 읽을 수 없으면 null.
  */
-fun decodeSettingsState(json: String): SettingsStateValue? {
-    val root = runCatching { JSONObject(json) }.getOrNull() ?: return null
+fun decodeSettingsState(json: String): SettingsStateValue? =
+    runCatching { JSONObject(json) }.getOrNull()?.let(::decodeSettingsState)
+
+private fun decodeSettingsState(root: JSONObject): SettingsStateValue {
     val account = root.optJSONObject("account")?.let {
         SettingsAccountValue(authProvider = it.optString("authProvider"), itemCount = it.optInt("itemCount"))
     }

@@ -17,7 +17,7 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [.library(name: "GrepAppRoot", targets: ["GrepAppRoot"])],
     dependencies: [
-        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.0")),
+        .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.3.1")),
         .package(path: "../Core"),
     ] + features.map { .package(path: "../Features/\($0.package)") },
     targets: [

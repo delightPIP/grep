@@ -1,19 +1,19 @@
 # Android 앱
 
-공유 코어([`core/`](../core/Core/Package.swift)(패키지 여러 개: `Core`·`Features/*`·`App`))를 Swift Android SDK(6.4.2)로 `.so` 빌드하고 `swift-java`로 Kotlin/Compose에 연결한 Android 앱이다([ADR-0015](../docs/adr/ADR-0015-mobile-feature-modules-per-issue.md), 이슈 #79).
+공유 코어([`core/`](../core/Core/Package.swift)(패키지 여러 개: `Core`·`Features/*`·`App`))를 Swift Android SDK(6.4.2)로 `.so` 빌드하고 Kotlin/Compose에 연결한 Android 앱이다([ADR-0015](../docs/adr/ADR-0015-mobile-feature-modules-per-issue.md), 이슈 #79). 화면은 carti-RIBs-Swift 앱 채널로 잇고, 플랫폼 포트는 아직 `swift-java`로 잇는다([ADR-0025](../docs/adr/ADR-0025-android-app-channel-screens.md)).
 피처 `demo` 앱은 하단 시나리오 바 대신 **시나리오 목록 화면 → 항목 선택 시 전체 화면으로 피처 표시 + 닫기(뒤로 가기) 복귀** 패턴을 따른다(iOS `Example` 앱과 통일).
 
 ## 구조
 
 | 위치 | 내용 |
 |---|---|
-| `swift/Sources/GrepAndroidSupport` | 화면 기반 클래스(`BridgedScreen`), 화면 등록부, 루트·자리표시 화면 |
-| `swift/Sources/FeatureXxxAndroid` | 피처의 Android 화면(뷰 계약 구현)과 뷰 팩토리 |
+| `swift/Sources/GrepAndroidSupport` | 루트 화면(`HostRootScreen`) |
+| `swift/Sources/FeatureXxxAndroid` | 피처의 Android 화면(뷰 계약을 따르는 `ChannelViewControllable`)과 뷰 팩토리 |
 | `swift/Sources/GrepAndroid` | 전체 앱(`GrepAppController`), 피처 데모(`FeatureDemoController`), 플랫폼 포트 어댑터 |
-| `swift/Sources/GrepBridge` | JNI 진입점(`JNI.swift`)과 `swift-java` 바인딩(`*Handle.swift`) |
-| `bridge` | Kotlin 브리지(`SwiftBridge`, `RibActivity`)와 플랫폼 포트 5종(`HttpUrlConnectionTransport`, `AndroidAuthPort`, `AndroidClipboardPort`, `AndroidFilePort`, `SharedPrefsHistoryStore`) |
+| `swift/Sources/GrepBridge` | JNI 진입점(`JNI.swift`), 앱 채널 화면 생성(`AppChannelScreens`), bridge-gen Swift 코덱(`Generated/`) |
+| `bridge` | Kotlin 브리지(`SwiftBridge`, `RibActivity`, `AppChannel`), bridge-gen Kotlin 모델(`generated/`)과 플랫폼 포트 5종(`HttpUrlConnectionTransport`, `AndroidAuthPort`, `AndroidClipboardPort`, `AndroidFilePort`, `SharedPrefsHistoryStore`) |
 | `feature/<피처>/ui` | 순수 Compose 뷰(`:bridge` 비의존) |
-| `feature/<피처>/adapter` | `swift-java` 브리지 구현과 `:ui` 연결 |
+| `feature/<피처>/adapter` | 채널 화면 상태를 `:ui` 모델로 바꾸고 액션을 보냄 |
 | `feature/<피처>/demo` | 해당 피처만 띄우는 단독 실행 앱 |
 | `app` | 전체 앱(`MainActivity`) |
 

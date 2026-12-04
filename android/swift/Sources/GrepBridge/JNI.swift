@@ -4,9 +4,11 @@ import GrepAndroid
 import GrepAppRoot
 import GrepCore
 import RIBsAndroid
+import RIBsChannel
 
 // Kotlin `com.unwrap.grep.core.SwiftBridge`(`:bridge` 모듈)와 짝을 이루는 JNI 진입점.
-// 화면 상태·입력 및 플랫폼 포트는 swift-java 핸들(`*Handle.swift`)로 오간다.
+// 피처 화면의 상태와 입력은 앱 채널(`nativeChannelReceive`/`onChannelMessage`, 라이브러리 ADR-0037)로 오간다.
+// 플랫폼 포트는 아직 swift-java 핸들(`*Handle.swift`)로 오간다(#364, 포트 단계에서 채널로 옮긴다).
 // 문자열은 모두 UTF-8 byte[]로 주고받는다. 모든 진입점은 Android 메인 스레드에서 불린다고 가정한다.
 
 public typealias Env = UnsafeMutablePointer<JNIEnv?>
@@ -19,6 +21,7 @@ nonisolated(unsafe) private var javaVM: UnsafeMutablePointer<JavaVM?>?
 private struct RenderTarget: @unchecked Sendable {
     let bridgeClass: jclass
     let onRender: jmethodID
+    let onChannelMessage: jmethodID
 }
 
 @_cdecl("JNI_OnLoad")
@@ -39,7 +42,7 @@ public func nativeIsMainQueueDraining(env: Env, thiz: jobject) -> jboolean {
 
 @_cdecl("Java_com_unwrap_grep_core_SwiftBridge_nativeStart")
 public func nativeStart(env: Env, thiz: jobject) {
-    start(env) {
+    start(env) { channel in
         guard let authService, let httpTransport, let clipboardPort, let filePort, let historyStore else {
             preconditionFailure("All platform ports must be installed before SwiftBridge.start")
         }
@@ -51,7 +54,7 @@ public func nativeStart(env: Env, thiz: jobject) {
             historyStore: historyStore,
             shareFailures: shareFailureInbox ?? EmptyShareFailureInbox()
         )
-        return GrepAppController(platform: platform, sink: sendToKotlin)
+        return GrepAppController(platform: platform, channelScreens: AppChannelScreens.make(channel), sink: sendToKotlin)
     }
 }
 
@@ -61,21 +64,24 @@ public func nativeStartDemo(env: Env, thiz: jobject, feature: jbyteArray, scenar
     let name = string(env, from: feature)
     let scenarioName = scenario.map { string(env, from: $0) } ?? "initial"
     guard let demo = DemoFeature(rawValue: name) else { preconditionFailure("Unknown demo feature: \(name)") }
-    start(env) {
+    start(env) { channel in
         FeatureDemoController(
             feature: demo,
             scenarioName: scenarioName,
+            channelScreens: AppChannelScreens.make(channel),
             sink: sendToKotlin
         )
     }
 }
 
-private func start(_ env: Env, makeController: @MainActor () -> any RibController) {
+private func start(_ env: Env, makeController: @MainActor (Channel) -> any RibController) {
     let target = makeRenderTarget(env)
     MainActor.assumeIsolated {
         precondition(controller == nil, "SwiftBridge.start called twice without stop")
         renderTarget = target
-        let app = makeController()
+        let channel = Channel(host: KotlinChannelHost())
+        appChannel = channel
+        let app = makeController(channel)
         controller = app
         app.start()
     }
@@ -86,10 +92,26 @@ public func nativeStop(env: Env, thiz: jobject) {
     let target = MainActor.assumeIsolated { () -> RenderTarget? in
         controller?.stop()
         controller = nil
+        appChannel = nil
         defer { renderTarget = nil }
         return renderTarget
     }
     if let target { env.pointee!.pointee.DeleteGlobalRef(env, target.bridgeClass) }
+}
+
+/// 앱 채널의 호스트 → 코어 메시지(라이브러리 ADR-0037). 멈춘 뒤 늦게 온 메시지는 버린다.
+@_cdecl("Java_com_unwrap_grep_core_SwiftBridge_nativeChannelReceive")
+public func nativeChannelReceive(env: Env, thiz: jobject, message: jbyteArray) {
+    let text = string(env, from: message)
+    MainActor.assumeIsolated {
+        guard let channel = appChannel else { return }
+        do {
+            try channel.receive(text)
+        } catch {
+            // 보내는 쪽은 이 앱의 Kotlin(AppChannel.kt)뿐이라 형식 오류는 계약 위반이다.
+            preconditionFailure("RIBsChannel: \(error) — \(text)")
+        }
+    }
 }
 
 // MARK: - Kotlin 호출
@@ -101,9 +123,10 @@ private func makeRenderTarget(_ env: Env) -> RenderTarget {
     }
     defer { jni.DeleteLocalRef(env, localClass) }
     guard let method = jni.GetStaticMethodID(env, localClass, "onRender", "([B)V"),
+          let channelMethod = jni.GetStaticMethodID(env, localClass, "onChannelMessage", "([B)V"),
           let globalClass = jni.NewGlobalRef(env, localClass)
-    else { preconditionFailure("JNI method not found: \(bridgeClassName).onRender([B)V") }
-    return RenderTarget(bridgeClass: globalClass, onRender: method)
+    else { preconditionFailure("JNI method not found on \(bridgeClassName)") }
+    return RenderTarget(bridgeClass: globalClass, onRender: method, onChannelMessage: channelMethod)
 }
 
 @MainActor
@@ -116,6 +139,22 @@ private func sendToKotlin(_ tree: String) {
     if env.pointee!.pointee.ExceptionCheck(env) == jboolean(JNI_TRUE) {
         env.pointee!.pointee.ExceptionDescribe(env)
         preconditionFailure("SwiftBridge.onRender threw")
+    }
+}
+
+/// 앱 채널의 코어 → 호스트 끝. Kotlin `SwiftBridge.onChannelMessage(byte[])`를 부른다.
+@MainActor
+private final class KotlinChannelHost: ChannelHost {
+    func send(_ message: String) {
+        guard let target = renderTarget, let env = currentEnv() else { return }
+        guard let bytes = byteArray(env, from: message) else { return }
+        defer { env.pointee!.pointee.DeleteLocalRef(env, bytes) }
+        var argument = jvalue(l: bytes)
+        env.pointee!.pointee.CallStaticVoidMethodA(env, target.bridgeClass, target.onChannelMessage, &argument)
+        if env.pointee!.pointee.ExceptionCheck(env) == jboolean(JNI_TRUE) {
+            env.pointee!.pointee.ExceptionDescribe(env)
+            preconditionFailure("SwiftBridge.onChannelMessage threw")
+        }
     }
 }
 

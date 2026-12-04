@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/carti1108/carti-RIBs-Swift.git",
       "state" : {
-        "revision" : "c429edb35db46e1f56c8ad58e0f51e68f5a9aa3b",
-        "version" : "0.3.0"
+        "revision" : "5423ca1312c83e6a9a39f8099a0a5a426d00ef84",
+        "version" : "0.3.1"
       }
     },
     {

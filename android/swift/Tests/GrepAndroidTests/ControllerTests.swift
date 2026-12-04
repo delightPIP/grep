@@ -1,6 +1,5 @@
-import FeatureLoggedOutAndroid
+@testable import GrepBridge
 import FeatureLoggedOutInterface
-import FeatureTerminalAndroid
 import FeatureTerminalInterface
 import GrepAndroid
 import GrepAppRoot
@@ -21,16 +20,15 @@ struct ControllerTests {
             files: FakeFilePort(),
             historyStore: FakeHistoryStore()
         )
-        var trees: [String] = []
-        let controller = GrepAppController(platform: platform) { trees.append($0) }
+        let fixture = ChannelFixture()
+        let controller = GrepAppController(platform: platform, channelScreens: fixture.screens) { _ in }
 
         // when
         controller.start()
         await runCurrent()
 
         // then
-        #expect(controller.encodedTree.contains("\"kind\":\"loggedOut\""))
-        #expect(!trees.isEmpty)
+        #expect(fixture.host.mounted("LoggedOut"))
         controller.stop()
     }
 
@@ -45,42 +43,46 @@ struct ControllerTests {
             files: FakeFilePort(),
             historyStore: FakeHistoryStore()
         )
-        let controller = GrepAppController(platform: platform) { _ in }
+        let fixture = ChannelFixture()
+        let controller = GrepAppController(platform: platform, channelScreens: fixture.screens) { _ in }
 
         // when
         controller.start()
         await runCurrent()
 
         // then
-        #expect(controller.encodedTree.contains("\"kind\":\"terminal\""))
+        #expect(fixture.host.mounted("Terminal"))
         controller.stop()
     }
 
     @Test
     func 로그인만료시나리오일때_데모를시작하면_만료안내가표시되는지() async {
         // given
-        let controller = FeatureDemoController(feature: .loggedOut, scenario: .expired) { _ in }
+        let fixture = ChannelFixture()
+        let controller = FeatureDemoController(feature: .loggedOut, scenario: .expired, channelScreens: fixture.screens) { _ in }
 
         // when
         controller.start()
         await runCurrent()
 
         // then
-        #expect(controller.encodedTree.contains("\"kind\":\"loggedOut\""))
+        #expect(fixture.host.mounted("LoggedOut"))
+        #expect(fixture.host.messages.contains { $0.contains("\"kind\":\"expired\"") })
         controller.stop()
     }
 
     @Test
     func 터미널데모시나리오일때_시작하면_터미널화면이붙고만료이벤트가전달되는지() async {
         // given
-        let controller = FeatureDemoController(feature: .terminal, terminalScenario: .expired) { _ in }
+        let fixture = ChannelFixture()
+        let controller = FeatureDemoController(feature: .terminal, terminalScenario: .expired, channelScreens: fixture.screens) { _ in }
 
         // when
         controller.start()
         await runCurrent()
 
         // then
-        #expect(controller.encodedTree.contains("\"kind\":\"terminal\""))
+        #expect(fixture.host.mounted("Terminal"))
         #expect(controller.encodedTree.contains("didExpire"))
         controller.stop()
     }
@@ -104,7 +106,7 @@ struct ControllerTests {
         )
 
         // when
-        let json = TerminalStateEncoder.encode(state)
+        let json = TerminalChannelFeature.encodeState(state).serialized
 
         // then
         #expect(json.contains("\"itemCount\":23"))

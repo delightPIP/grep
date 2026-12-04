@@ -1,55 +1,35 @@
 import FeatureArchiveInterface
-import GrepAndroidSupport
-import GrepCore
 import RIBs
+import RIBsChannel
 
-/// 보관함 피처의 Android 화면을 만든다.
+/// 보관함 피처의 Android 화면을 만든다. 상태와 액션은 앱 채널로 오간다(라이브러리 ADR-0037).
+/// 채널 화면의 코덱(bridge-gen 생성물)은 브리지 층(`GrepBridge`)에 있어 `makeChannelScreen`으로 받는다.
 @MainActor
 public final class ArchiveAndroidViewFactory: ArchiveViewFactory {
-    nonisolated public static let kind = "archive"
-    private let context: ScreenContext
+    public typealias ChannelScreenMaker = @MainActor () -> ChannelScreen<ArchiveViewState, ArchiveViewAction>
 
-    public init(context: ScreenContext) {
-        self.context = context
+    private let makeChannelScreen: ChannelScreenMaker
+    private let didMake: @MainActor (ArchiveAndroidScreen) -> Void
+
+    /// [didMake]는 화면을 만든 직후 불린다. 조립 쪽이 화면을 부모 자리에 둘 때 쓴다.
+    public init(makeChannelScreen: @escaping ChannelScreenMaker, didMake: @escaping @MainActor (ArchiveAndroidScreen) -> Void = { _ in }) {
+        self.makeChannelScreen = makeChannelScreen
+        self.didMake = didMake
     }
 
     public func makeArchiveView() -> any ArchiveViewContract {
-        ArchiveAndroidScreen(context: context)
+        let screen = ArchiveAndroidScreen(channelScreen: makeChannelScreen())
+        didMake(screen)
+        return screen
     }
 }
 
-/// 보관함 탭 화면. core `LoggedInRouter`는 이 화면을 화면 트리에 올리지 않으므로(탭 위치는 플랫폼이 정한다)
-/// Kotlin은 `ScreenRegistry.latest`로 찾아 붙는다. 처음 열기 전 상태는 nil이다.
+/// 보관함 탭 화면. core `LoggedInRouter`는 탭 위치를 정하지 않으므로 조립 쪽이 터미널 화면의 `archive` 자리에 둔다.
 @MainActor
-public final class ArchiveAndroidScreen: BridgedScreen<ArchiveState?>, ArchiveViewContract {
-    public weak var listener: (any ArchivePresentableListener)?
-
-    init(context: ScreenContext) {
-        super.init(kind: ArchiveAndroidViewFactory.kind, context: context, initialState: nil)
+public final class ArchiveAndroidScreen: ChannelViewControllable<ArchiveViewState, ArchiveViewAction>, ArchiveViewContract {
+    public weak var listener: (any ArchivePresentableListener)? {
+        didSet { setActive(listener != nil) }
     }
 
-    public func render(_ state: ArchiveViewState) { setViewState(state.archive) }
-
-    public func send(_ action: ArchiveViewAction) { listener?.handle(action) }
-}
-
-/// `ArchiveState`를 Kotlin 어댑터가 읽는 JSON으로 넘긴다. 모양은 core 화면 계약 JSON(ADR-0018)이고 웹과 같다.
-/// 처음 열기 전이면 `null`.
-public enum ArchiveStateEncoder {
-    public static func encode(_ state: ArchiveState?) -> String {
-        state?.viewJSON.text ?? "null"
-    }
-}
-
-extension ArchiveFilter {
-    /// Kotlin이 보낸 거르기. `group`은 auto일 때만, `value`는 auto 값·묶음 이름·찾아둔 검색어. 계약에 없으면 nil.
-    public init?(bridgeKind kind: String, group: String?, value: String?) {
-        switch (kind, group.flatMap(AutoGroup.init(rawValue:)), value) {
-        case ("all", _, _): self = .all
-        case ("auto", let group?, let value?): self = .auto(group: group, value: value)
-        case ("bundle", _, let name?): self = .bundle(name: name)
-        case ("savedSearch", _, let query?): self = .savedSearch(query: query)
-        default: return nil
-        }
-    }
+    override public func handle(_ action: ArchiveViewAction) { listener?.handle(action) }
 }

@@ -17,6 +17,7 @@ public final class FeatureDemoController: RibController {
     private let scenarioName: String
     public let authService: any AuthService
     private let stack: RenderStack
+    private let channelScreens: AndroidChannelScreens
     private let root: HostRootScreen
     private let parent = TestParentRouter()
     private var router: (any ViewableRouting)?
@@ -25,31 +26,41 @@ public final class FeatureDemoController: RibController {
         feature: DemoFeature,
         scenarioName: String = "initial",
         authService: (any AuthService)? = nil,
+        channelScreens: AndroidChannelScreens,
         sink: @escaping (String) -> Void
     ) {
         self.feature = feature
+        self.channelScreens = channelScreens
         self.scenarioName = scenarioName
         let loggedOutScenario = DemoLoggedOutScenario(rawValue: scenarioName) ?? .initial
         self.authService = authService ?? Self.makeAuthService(for: loggedOutScenario)
         stack = RenderStack(sink: sink)
-        root = HostRootScreen(context: stack.context)
+        root = HostRootScreen(renderer: stack.renderer)
     }
 
     public convenience init(
         feature: DemoFeature,
         scenario: DemoLoggedOutScenario,
         authService: (any AuthService)? = nil,
+        channelScreens: AndroidChannelScreens,
         sink: @escaping (String) -> Void
     ) {
-        self.init(feature: feature, scenarioName: scenario.rawValue, authService: authService, sink: sink)
+        self.init(
+            feature: feature, scenarioName: scenario.rawValue, authService: authService,
+            channelScreens: channelScreens, sink: sink
+        )
     }
 
     public convenience init(
         feature: DemoFeature,
         terminalScenario: DemoTerminalScenario,
+        channelScreens: AndroidChannelScreens,
         sink: @escaping (String) -> Void
     ) {
-        self.init(feature: feature, scenarioName: terminalScenario.rawValue, authService: nil, sink: sink)
+        self.init(
+            feature: feature, scenarioName: terminalScenario.rawValue, authService: nil,
+            channelScreens: channelScreens, sink: sink
+        )
     }
 
     public func start() {
@@ -59,14 +70,6 @@ public final class FeatureDemoController: RibController {
         parent.attach(child)
         root.showScreen(child.viewControllable)
         router = child
-    }
-
-    public func screen<Screen: AndroidScreen>(id: Int64, as type: Screen.Type) -> Screen? {
-        stack.registry.screen(id: id, as: type)
-    }
-
-    public func latestScreen<Screen: AndroidScreen>(as type: Screen.Type) -> Screen? {
-        stack.registry.latest(as: type)
     }
 
     public func stop() {
@@ -80,7 +83,6 @@ public final class FeatureDemoController: RibController {
     public var encodedTree: String { stack.renderer.encodedTree }
 
     private func build() -> any ViewableRouting {
-        let context = stack.context
         switch feature {
         case .loggedOut:
             let scenario = DemoLoggedOutScenario(rawValue: scenarioName) ?? .initial
@@ -89,11 +91,11 @@ public final class FeatureDemoController: RibController {
             case .signedOut: .signedOut
             default: nil
             }
-            return LoggedOutBuilder(dependency: self, viewFactory: LoggedOutAndroidViewFactory(context: context))
+            return LoggedOutBuilder(dependency: self, viewFactory: LoggedOutAndroidViewFactory(makeChannelScreen: channelScreens.loggedOut))
                 .build(listener: self, notice: notice)
         case .terminal:
             let scenario = DemoTerminalScenario(rawValue: scenarioName) ?? .welcome
-            let screen = TerminalAndroidViewFactory(context: context).makeTerminalView()
+            let screen = TerminalAndroidViewFactory(makeChannelScreen: channelScreens.terminal).makeTerminalView()
             let interactor = DemoTerminalInteractor(
                 presenter: screen,
                 scenario: scenario,

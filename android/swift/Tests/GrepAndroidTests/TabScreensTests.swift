@@ -1,6 +1,5 @@
-import FeatureArchiveAndroid
+@testable import GrepBridge
 import FeatureArchiveInterface
-import FeatureSettingsAndroid
 import FeatureSettingsInterface
 import GrepAndroid
 import GrepAppRoot
@@ -10,7 +9,7 @@ import Testing
 
 @MainActor
 struct TabScreensTests {
-    private func loggedInController() -> GrepAppController {
+    private func loggedInController(_ fixture: ChannelFixture) -> GrepAppController {
         let platform = PlatformServices(
             authService: FakeAuthService(token: fakeAccessToken(subject: "user-1")),
             httpTransport: FakeHTTPTransport(),
@@ -18,69 +17,49 @@ struct TabScreensTests {
             files: FakeFilePort(),
             historyStore: FakeHistoryStore()
         )
-        return GrepAppController(platform: platform) { _ in }
+        return GrepAppController(platform: platform, channelScreens: fixture.screens) { _ in }
+    }
+
+    private func screenId(of feature: String, in host: RecordingChannelHost) -> String? {
+        host.messages.first { $0.contains("\"op\":\"mount\"") && $0.contains("\"feature\":\"\(feature)\"") }
+            .flatMap { message in
+                message.firstRange(of: /"screenId":"(\d+)"/).map { String(message[$0]).filter(\.isNumber) }
+            }
     }
 
     @Test
-    func 로그인한앱을시작했을때_탭화면을찾으면_보관함과설정화면이있고트리에는오르지않는지() async {
+    func 로그인한앱을시작했을때_채널을보면_보관함과설정이터미널자리에놓이는지() async {
         // given
-        let controller = loggedInController()
+        let fixture = ChannelFixture()
+        let controller = loggedInController(fixture)
 
         // when
         controller.start()
         await runCurrent()
 
         // then
-        #expect(controller.latestScreen(as: ArchiveAndroidScreen.self) != nil)
-        #expect(controller.latestScreen(as: SettingsAndroidScreen.self) != nil)
-        #expect(!controller.encodedTree.contains("\"kind\":\"archive\""))
+        let mounts = fixture.host.messages.filter { $0.contains("\"op\":\"mount\"") }
+        #expect(mounts.contains { $0.contains("\"feature\":\"Archive\"") && $0.contains("\"slot\":\"archive\"") })
+        #expect(mounts.contains { $0.contains("\"feature\":\"Settings\"") && $0.contains("\"slot\":\"settings\"") })
         controller.stop()
     }
 
     @Test
-    func 보관함화면에붙은뒤_열기를보내면_불러오는중상태JSON을받는지() async throws {
+    func 보관함화면에열기를보내면_불러오는중상태를그리는지() async throws {
         // given
-        let controller = loggedInController()
+        let fixture = ChannelFixture()
+        let controller = loggedInController(fixture)
         controller.start()
         await runCurrent()
-        let screen = try #require(controller.latestScreen(as: ArchiveAndroidScreen.self))
-        var rendered: [String] = []
-        screen.attach { rendered.append(ArchiveStateEncoder.encode($0)) }
+        let archive = try #require(screenId(of: "Archive", in: fixture.host))
 
         // when
-        screen.send(.open)
+        try fixture.channel.receive(#"{"v":1,"op":"action","screenId":"\#(archive)","action":{"kind":"open"}}"#)
 
         // then
-        #expect(rendered.first == "null")
-        #expect(rendered.contains { $0.contains("\"status\":\"loading\"") })
+        #expect(fixture.host.messages.contains {
+            $0.contains("\"op\":\"render\"") && $0.contains("\"screenId\":\"\(archive)\"") && $0.contains("\"status\":\"loading\"")
+        })
         controller.stop()
-    }
-
-    @Test
-    func 설정화면에붙은뒤_열기를보내면_처음상태null을먼저받는지() async throws {
-        // given
-        let controller = loggedInController()
-        controller.start()
-        await runCurrent()
-        let screen = try #require(controller.latestScreen(as: SettingsAndroidScreen.self))
-        var rendered: [String] = []
-
-        // when
-        screen.attach { rendered.append(SettingsStateEncoder.encode($0)) }
-
-        // then
-        #expect(rendered == ["null"])
-        controller.stop()
-    }
-
-    @Test
-    func 브리지거르기값일때_ArchiveFilter로바꾸면_계약에있는것만받는지() {
-        // given & when & then
-        #expect(ArchiveFilter(bridgeKind: "all", group: nil, value: nil) == .all)
-        #expect(ArchiveFilter(bridgeKind: "auto", group: "date", value: "week") == .auto(group: .date, value: "week"))
-        #expect(ArchiveFilter(bridgeKind: "bundle", group: nil, value: "발표") == .bundle(name: "발표"))
-        #expect(ArchiveFilter(bridgeKind: "savedSearch", group: nil, value: "결제") == .savedSearch(query: "결제"))
-        #expect(ArchiveFilter(bridgeKind: "auto", group: "nope", value: "x") == nil)
-        #expect(ArchiveFilter(bridgeKind: "bundle", group: nil, value: nil) == nil)
     }
 }

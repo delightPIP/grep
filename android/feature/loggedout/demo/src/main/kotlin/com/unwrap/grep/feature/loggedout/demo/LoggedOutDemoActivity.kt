@@ -48,10 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import com.unwrap.grep.core.HostKind
+import com.unwrap.grep.core.AppChannel
 import com.unwrap.grep.core.SwiftBridge
 import com.unwrap.grep.feature.loggedout.adapter.LOGGED_OUT_KIND
 import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
+import com.unwrap.grep.generated.LoggedOutChannelScreen
 import org.json.JSONObject
 
 /** iOS `LoggedOutDemoScenario`와 1:1 대응하는 데모 시나리오 목록. */
@@ -124,7 +125,7 @@ class LoggedOutDemoActivity : ComponentActivity() {
                     } else {
                         BackHandler { viewModel.stop() }
                         Box(modifier = Modifier.fillMaxSize()) {
-                            DemoTreeNode(viewModel.tree)
+                            DemoChannelRoots()
                             OutlinedButton(
                                 onClick = viewModel::stop,
                                 shape = RoundedCornerShape(999.dp),
@@ -155,15 +156,12 @@ class LoggedOutDemoActivity : ComponentActivity() {
     }
 }
 
+/** 채널의 맨 위 화면을 그린다. 피처 화면 상태는 앱 채널(`AppChannel`)이 든다. */
 @Composable
-private fun DemoTreeNode(node: JSONObject?) {
-    if (node == null || !node.has("kind")) return
-    key(node.getLong("id")) {
-        when (node.getString("kind")) {
-            HostKind.ROOT -> DemoTreeNode(node.optJSONObject("child"))
-            LOGGED_OUT_KIND -> LoggedOutScreen(node.getLong("id"))
-            else -> error("Unknown screen kind in loggedout demo: ${node.getString("kind")}")
-        }
+private fun DemoChannelRoots() {
+    AppChannel.roots.forEach { id ->
+        val screen = AppChannel.screen(id) as? LoggedOutChannelScreen ?: return@forEach
+        key(id) { LoggedOutScreen(screen) }
     }
 }
 
