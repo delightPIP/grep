@@ -50,7 +50,7 @@
 - 2026-11-25 PO 결정(기본 꺼짐으로 넣기, 알림 시간·이미 저장한 링크·무시·연속 복사 답변)
 - 디자인: [그렙 웹 화면 시안](https://claude.ai/artifact/J6XT7UcSDvuPC2quoSsaRm), 데스크톱 두더지 페이지 D5
 - [모바일과 데스크톱 두더지 화면 시안](../../planning/design-mobile-desktop.md)
-- 구현: `desktop/src-tauri/src/clipboard.rs`(OS 알림·기록하지 않음·링크 판정), `settings.rs`(기본 꺼짐), 담기 카드 `web/features/desktop-mole/mole-screen.tsx`(#140), 이미 저장한 링크 찾기 서버 `GET /items/lookup`(`LinkLookupService.kt`)·웹 `link-lookup.ts`(규칙 5)
+- 구현: `desktop/src-tauri/src/clipboard.rs`(OS 알림·기록하지 않음·링크 판정), `settings.rs`(기본 꺼짐), 담기 카드 `web/features/desktop-mole/mole-screen.tsx`(#140), 이미 저장한 링크 찾기 서버 `GET /items/lookup`(`LinkLookupService.kt`)·core `MoleSession`·`MoleLinkRepositoryImpl`(규칙 5, Windows와 맥 함께, #336)
 
 ## 검증 방법
 
@@ -64,7 +64,7 @@
 
 데스크톱 앱은 아직 PRD 기능 목록에 없다. 범위에 들어가면 이 정책을 따른다.
 - 구현 상태(2026-11-29): 규칙 5는 두더지가 묻기 전에 `GET /items/lookup`으로 확인한다. 설정은 트레이 체크 항목이다(DSK-001 규칙 6).
-- 구현 차이(2026-11-30): 맥은 저장 여부를 확인하는 core API가 없어 이미 저장한 링크도 늘 묻는다(규칙 5와 다름, #336).
+- 구현 차이(2026-11-30): 맥은 저장 여부를 확인하는 core API가 없어 이미 저장한 링크도 늘 묻는다(규칙 5와 다름, #336). 2026-12-04에 core가 확인하게 되어 차이가 없어졌다.
 - 개발 답(2026-11-27): 셸은 Tauri(ADR-WEB-007 결정 5)이고 클립보드 감시(사용자가 켰을 때만)은 Tauri 기능·플러그인으로 할 수 있다고 본다. 데스크톱 착수(#140) 첫 실험에서 확인한 뒤 확정한다.
 
 ## 이력
@@ -79,3 +79,4 @@
 | 2026-11-29 | 구현 위치와 구현 상태(규칙 5 아직 없음) 기입. 규칙 변경 없음 |
 | 2026-11-29 | 규칙 5: 휴지통 링크와 확인하지 못한 경우는 알린다(사용자 결정). 구현(`GET /items/lookup`) |
 | 2026-11-30 | 규칙 9 PO 결정: 맥은 알림을 켰을 때만 1초마다 클립보드 변경을 확인(예외, #331 10번). 적용 범위에 맥 추가, 맥 규칙 5 구현 차이 기입 |
+| 2026-12-04 | 규칙 5 확인을 core로 옮겨 맥 구현 차이가 없어짐(#336). 규칙 변경 없음 |

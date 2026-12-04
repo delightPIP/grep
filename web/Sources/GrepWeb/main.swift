@@ -8,10 +8,9 @@ import JavaScriptKit
     nonisolated(unsafe) let channelHost = channelHost
     MainActor.assumeIsolated {
         let channel = AppChannel.start(host: channelHost)
-        GrepWebApp.start(
-            viewFactory: WebViewFactory(channel: channel),
-            platform: AppChannel.platform(on: channel, deviceTime: BrowserTime.deviceTime())
-        )
+        let platform = AppChannel.platform(on: channel, deviceTime: BrowserTime.deviceTime())
+        GrepWebApp.start(viewFactory: WebViewFactory(channel: channel), platform: platform)
+        WebMole.start(platform: platform)
     }
 }
 

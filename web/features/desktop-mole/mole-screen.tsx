@@ -1,12 +1,11 @@
 // 데스크톱 상주 두더지 창의 화면(DSK-001·002, COM-003, #140). 데스크톱 앱이 이 페이지(`/mole.html`)를 작은 창에 띄운다.
 // 판단(어떤 카드를 몇 초, 링크를 물을지, 놓기 결과 문구)은 core가 하고 이 화면은 통로([brain])로 소식을 보내고 받은 카드를 그린다(ADR-0020).
-// core가 시키는 일(이미 저장한 링크 찾기, 담기 저장, 빠른 창 열기)은 앱 권한·저장 통로가 있는 이 화면이 한다.
+// core가 시키는 일(담기 저장, 빠른 창 열기)은 앱 권한·저장 통로가 있는 이 화면이 한다. 이미 저장한 링크 확인은 core가 끝낸다(#336).
 // 두더지 그림·동작은 웹 `Burrow` 한 벌이다. 통로가 없으면(브라우저에서 연 경우) 카드 없이 두더지만 움직인다.
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { Burrow, type MoleAction } from "../../ui/burrow";
 import type { DesktopBridge } from "./desktop-bridge";
 import type { DropItem, DropResult } from "./drop-relay";
-import type { LinkLookup } from "./link-lookup";
 import type { MoleBrain, MoleCardView, MoleEffect, MoleEventMessage } from "./mole-brain";
 
 /** 놓은 것을 코어에 넘길 꼴로. 링크는 첫 줄만, 글은 그대로 붙여넣기처럼 넘긴다. */
@@ -38,15 +37,12 @@ export function MoleScreen({
   desktop = null,
   relay = null,
   brain = null,
-  lookupLink = null,
 }: {
   desktop?: DesktopBridge | null;
   /** 놓은 것·담을 링크를 빠른 창 코어로 넘겨 저장한다(drop-relay.ts). */
   relay?: ((item: DropItem) => Promise<DropResult>) | null;
   /** 두더지 판단 통로(mole-brain.ts). */
   brain?: MoleBrain | null;
-  /** 이미 저장한 링크 찾기(COM-003 규칙 5, link-lookup.ts). 없으면 확인 못 함으로 보낸다. */
-  lookupLink?: LinkLookup | null;
 }) {
   const [action, setAction] = useState<MoleAction>("idle");
   const [actionKey, setActionKey] = useState(0);
@@ -57,8 +53,8 @@ export function MoleScreen({
   // 자식 요소를 지날 때도 dragenter·dragleave가 오므로 깊이로 진짜 들어오고 나감을 가린다.
   const depth = useRef(0);
   // 효과가 최신 통로·저장 통로를 쓰게 한다(듣기는 한 번만 건다).
-  const deps = useRef({ brain, relay, lookupLink, desktop });
-  deps.current = { brain, relay, lookupLink, desktop };
+  const deps = useRef({ brain, relay, desktop });
+  deps.current = { brain, relay, desktop };
 
   function act(next: MoleAction) {
     setAction(next);
@@ -76,13 +72,8 @@ export function MoleScreen({
 
   /** core가 시킨 일. */
   function run(effect: MoleEffect) {
-    const { lookupLink: lookup, desktop: app } = deps.current;
+    const app = deps.current.desktop;
     switch (effect.kind) {
-      case "lookUpLink":
-        void (lookup ? lookup(effect.link) : Promise.resolve("unknown" as const)).then((result) =>
-          send({ type: "linkLookedUp", link: effect.link, result }),
-        );
-        return;
       case "saveText":
         save({ kind: "text", text: effect.text });
         return;

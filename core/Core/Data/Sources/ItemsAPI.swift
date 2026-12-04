@@ -34,7 +34,26 @@ public enum ItemsAPI {
         case cancelled
     }
 
+    /// `GET /items/lookup` 결과(COM-003 규칙 5).
+    public enum LinkLookupOutcome: Equatable {
+        /// 휴지통 밖에 같은 링크 자료가 있다.
+        case found(number: Int)
+        /// 없거나 휴지통에만 있다(404).
+        case notFound
+        case sessionExpired
+        /// 응답 없음, 다른 상태 코드, 계약과 다른 본문.
+        case failed
+        case cancelled
+    }
+
+    private struct LinkLookupBody: Decodable {
+        let number: Int
+    }
+
     private static let path = "/items"
+    private static let lookupPath = "/items/lookup"
+    private static let okStatus = 200
+    private static let notFoundStatus = 404
     private static let uploadsPath = "/uploads"
     private static let unauthorizedStatus = 401
     private static let tooLargeStatus = 413
@@ -90,6 +109,36 @@ public enum ItemsAPI {
         case .success(let response): return outcome(of: response)
         case .failure(.cancelled): return .cancelled
         case .failure(let error): return .failed(failure(of: error))
+        }
+    }
+
+    /// 이미 저장한 링크인지 찾는다(api/openapi.yaml `lookupLink`). 같은 링크인지는 서버가 COM-001 정규화로 본다.
+    @MainActor
+    public static func lookupLink(
+        _ link: String,
+        transport: any HTTPTransport,
+        accessToken: String
+    ) async -> LinkLookupOutcome {
+        let request = HTTPRequest(
+            method: .get,
+            path: "\(lookupPath)?link=\(BrowseAPI.percentEncoded(link))",
+            headers: ["Authorization": "Bearer \(accessToken)"]
+        )
+        let response: HTTPResponse
+        do {
+            response = try await transport.send(request)
+        } catch {
+            return error == .cancelled ? .cancelled : .failed
+        }
+        if isSessionExpired(response) { return .sessionExpired }
+        switch response.status {
+        case okStatus:
+            guard let body = decode(LinkLookupBody.self, from: response.body) else { return .failed }
+            return .found(number: body.number)
+        case notFoundStatus:
+            return .notFound
+        default:
+            return .failed
         }
     }
 

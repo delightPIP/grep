@@ -113,6 +113,7 @@ let appTarget: Target = .target(
         .package(product: "RIBs"),
         .package(product: "RIBsSwiftUI"),
         .package(product: "DesktopDomain"),
+        .package(product: "DesktopData"),
         .package(product: "FeatureArchiveInterface"),
         .package(product: "FeatureSettingsInterface"),
         .package(product: "FeatureLoggedOutInterface"),
