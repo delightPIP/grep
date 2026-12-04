@@ -24,6 +24,8 @@ val swiftLibraryName = "GrepBridge"
 val swiftToolchainPath: String =
     listOfNotNull(file(swiftExecutable).parentFile?.takeIf { it.isAbsolute }?.path, System.getenv("PATH"))
         .joinToString(File.pathSeparator)
+// Windows는 이름이 `Path`다. `PATH`를 따로 넣으면 두 키가 함께 넘어가 swift가 시작할 때 멈춘다(Duplicate values for key).
+val pathVariableName: String = System.getenv().keys.firstOrNull { it.equals("PATH", ignoreCase = true) } ?: "PATH"
 
 /** Android ABI → Swift 트리플 아키텍처, NDK 트리플. */
 val swiftAbis = mapOf(
@@ -75,7 +77,7 @@ fun swiftSdkRoot(): File {
 fun Exec.swiftEnvironment() {
     workingDir(swiftPackageDir)
     environment("ANDROID_NDK_HOME", androidNdkHome)
-    environment("PATH", swiftToolchainPath)
+    environment(pathVariableName, swiftToolchainPath)
 }
 
 val swiftLibTasks = requestedAbis.map { abi ->
@@ -110,7 +112,7 @@ val swiftLibTasks = requestedAbis.map { abi ->
             val output = providers.exec {
                 workingDir(swiftPackageDir)
                 environment("ANDROID_NDK_HOME", androidNdkHome)
-                environment("PATH", swiftToolchainPath)
+                environment(pathVariableName, swiftToolchainPath)
                 commandLine(listOf(swiftExecutable) + buildArgs + "--show-bin-path")
             }.standardOutput.asText.get().trim().lines().last()
             file(output)

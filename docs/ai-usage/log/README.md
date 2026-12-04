@@ -179,5 +179,6 @@
 | 176 | 2026-12-04 | [carti-RIBs-Swift 0.4.0으로 올리기](176-ribs-0.4.0.md) |
 | 177 | 2026-12-04 | [피처 뷰 계약을 라이브러리 StateViewContract로 옮기기](177-state-view-contract.md) |
 | 178 | 2026-12-04 | [Android debug Swift 빌드 앱이 바로 꺼지는 원인 찾고 고치기](178-android-debug-onone.md) |
+| 179 | 2026-12-04 | [Windows 호스트 Android 빌드가 swift 중단으로 실패하던 것 고치기](179-android-windows-build.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
