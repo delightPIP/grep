@@ -97,11 +97,8 @@ public final class CoreShareSaver: ShareSaving {
         return Self.result(of: failure)
     }
 
-    /// 크기 초과·받지 않는 형식은 다시 보내도 안 되므로 거절로, 나머지는 다시 시도로 둔다.
+    /// 다시 보내도 안 되는 실패(크기 초과·받지 않는 형식)는 거절로, 나머지는 다시 시도로 둔다(core `ShareQueueRules`).
     private static func result(of failure: SaveFailure) -> ShareSaveResult {
-        switch failure {
-        case .disconnected, .timedOut, .serverError: .retryLater
-        case .unsupportedFormat, .tooLarge: .rejected
-        }
+        ShareQueueRules.isRetryable(failure) ? .retryLater : .rejected
     }
 }

@@ -89,11 +89,9 @@ public final class ShareSaver {
         }
     }
 
+    /// 다시 올리면 될 실패인지는 core `ShareQueueRules`가 정한다(MOB-003 규칙 3·6).
     static func outcome(of reason: SaveFailure) -> ShareSaveOutcome {
-        switch reason {
-        case .disconnected, .timedOut, .serverError: .retryable(reason)
-        case .unsupportedFormat, .tooLarge: .failed(reason)
-        }
+        ShareQueueRules.isRetryable(reason) ? .retryable(reason) : .failed(reason)
     }
 
     static func outcome(of error: FileUploadError) -> ShareSaveOutcome {

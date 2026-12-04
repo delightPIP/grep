@@ -94,5 +94,8 @@ fun shareFailureToRemember(result: ShareSaveResult): ShareFailure? = when (resul
 
 internal const val NOT_SIGNED_IN = "notSignedIn"
 
-/** 한 건을 올리는 최대 횟수. 망이 붙지 않으면 WorkManager는 이 횟수를 쓰지 않고 기다린다. */
-const val MAX_ATTEMPTS = 8
+/**
+ * 한 건을 올리는 최대 횟수(MOB-003 값). core `ShareQueueRules.maxAttempts`와 같은 값이다(#336).
+ * 망이 붙지 않으면 WorkManager는 이 횟수를 쓰지 않고 기다린다.
+ */
+const val MAX_ATTEMPTS = 5
