@@ -13,6 +13,8 @@ import AccountDomain
 import ConnectionData
 import ConnectionDomain
 import GrepCore
+import ItemData
+import ItemDomain
 import GrepCoreTesting
 import RIBs
 import Testing
@@ -25,6 +27,7 @@ private final class Dependency: LoggedInDependency, TerminalDependency {
     let httpTransport: any HTTPTransport
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
+    let trashRepository: any TrashRepository
     let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort = FakeClipboard()
     let files: any FilePort
@@ -36,6 +39,7 @@ private final class Dependency: LoggedInDependency, TerminalDependency {
         let observed = ObservedTransport(base: httpTransport)
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
+        trashRepository = TrashRepositoryImpl(httpTransport: observed)
         reachability = observed
         self.files = files
     }

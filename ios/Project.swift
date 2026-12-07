@@ -51,7 +51,10 @@ func adapterTarget(_ name: String) -> Target {
 
 /// 피처 Example이 따로 쓰는 영역 모듈. Repository 대역을 꽂는다(ADR-0029).
 let exampleExtraDependencies: [String: [TargetDependency]] = [
-    "Terminal": [.package(product: "ConnectionDomain"), .package(product: "ConnectionTesting")],
+    "Terminal": [
+        .package(product: "ConnectionDomain"), .package(product: "ConnectionTesting"),
+        .package(product: "ItemDomain"), .package(product: "ItemTesting"),
+    ],
 ]
 
 func exampleTarget(_ name: String, extraDependencies: [TargetDependency] = []) -> Target {
@@ -144,6 +147,8 @@ let loggedInExampleTarget: Target = .target(
         .package(product: "FeatureTerminalTesting"),
         .package(product: "ConnectionDomain"),
         .package(product: "ConnectionTesting"),
+        .package(product: "ItemDomain"),
+        .package(product: "ItemTesting"),
         .package(product: "FeatureArchiveInterface"),
         .package(product: "FeatureSettingsInterface"),
     ],

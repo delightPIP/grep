@@ -1,4 +1,5 @@
 import ConnectionDomain
+import ItemDomain
 import GrepCore
 import TerminalDomain
 
@@ -29,6 +30,7 @@ public protocol TerminalContext: AnyObject {
     /// 표시에 넣지 않는 전송(측정 이벤트, #105).
     var rawTransport: any HTTPTransport { get }
     var connectionRepository: any ConnectionRepository { get }
+    var trashRepository: any TrashRepository { get }
     var clipboard: any ClipboardPort { get }
     var files: any FilePort { get }
     var sleeper: any Sleeper { get }

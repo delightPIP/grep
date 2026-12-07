@@ -38,10 +38,12 @@
 
 ## 진행
 
+- iOS `ios/Features/LoggedIn/Adapter/TrashClient.swift`는 아직 `TrashAPI`를 직접 부르고 같은 이름의 결과 타입(`TrashPageOutcome` 등)을 따로 둔다. 플랫폼 어댑터도 Repository를 받도록 2단계 끝에 옮긴다.
 - 도달 신호(COM-010): 조립이 `ObservedTransport` 하나를 Repository에 넘기고, 터미널이 `ReachabilitySource`로 받는다. 터미널이 아직 API를 직접 부르는 명령은 자기 `ObservedTransport`가 알린다. 2단계가 끝나면 그것을 없앤다.
 
 | 단계 | 영역 | PR | 상태 |
 |---|---|---|---|
 | 1 | — | #380 | 끝 |
 | 2 | Account·Connection(LoggedIn의 `/me`·연결 알림) | #381 | 끝 |
-| 2 | Connection(터미널 `연결`·`연결 끊기`). 도달 신호를 터미널이 직접 받음 | — | 진행 중 |
+| 2 | Connection(터미널 `연결`·`연결 끊기`). 도달 신호를 터미널이 직접 받음 | #382 | 끝 |
+| 2 | Item: 휴지통(`TrashRepository`) | — | 진행 중 |

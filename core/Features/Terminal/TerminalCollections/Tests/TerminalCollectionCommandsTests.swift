@@ -1,5 +1,6 @@
 import GrepCore
 import GrepCoreTesting
+import ItemDomain
 import TerminalCommandKitTesting
 import TerminalDomain
 import Testing
@@ -14,15 +15,14 @@ struct TerminalCollectionCommandsTests {
     @Test func 한건을버릴때_옮겨지면_자료가바뀌었다고알리는지() async {
         // given
         let commands = TerminalCollectionCommands(context: context)
+        context.trash.moveOutcome = .moved([ItemRef(number: 5, title: "자료 5")])
 
         // when
         commands.dropItems("5", typed: "버리기 5")
         await runCurrent()
-        context.transport.respond(json: #"{"items":[{"number":5,"title":"자료 5"}]}"#)
-        await runCurrent()
 
         // then
-        #expect(context.transport.requests.last?.path == "/items/trash")
+        #expect(context.trash.trashedNumbers == [[5]])
         #expect(context.itemsChangedCount == 1)
         #expect(context.viewState.lines.contains(.dropped(items: [ItemRef(number: 5, title: "자료 5")])))
     }
@@ -40,7 +40,7 @@ struct TerminalCollectionCommandsTests {
         // then
         #expect(!answered)
         #expect(context.viewState.lines.last == .dropConfirm(total: 2))
-        #expect(context.transport.requests.isEmpty)
+        #expect(context.trash.trashedNumbers.isEmpty)
         #expect(!commands.hasPendingAnswer)
     }
 }

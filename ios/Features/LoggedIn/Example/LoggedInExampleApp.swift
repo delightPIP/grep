@@ -1,5 +1,7 @@
 import ConnectionDomain
 import ConnectionTesting
+import ItemDomain
+import ItemTesting
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
@@ -99,6 +101,7 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
     @ObservationIgnored let authService: any AuthService = FakeAuthService(token: fakeAccessToken(subject: "example-user"))
     @ObservationIgnored let httpTransport: any HTTPTransport = ExampleNoopTransport()
     @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
+    @ObservationIgnored let trashRepository: any TrashRepository = FakeTrashRepository()
     @ObservationIgnored let reachability: any ReachabilitySource = ObservedTransport(base: ExampleNoopTransport())
     @ObservationIgnored let clipboard: any ClipboardPort = FakeClipboard()
     @ObservationIgnored let files: any FilePort = FakeFilePort()
@@ -468,7 +471,7 @@ private final class ExampleTrashClient: TrashClient {
         self.restoreFailure = restoreFailure
     }
 
-    func loadPage(limit: Int, cursor: String?) async -> TrashPageOutcome {
+    func loadPage(limit: Int, cursor: String?) async -> FeatureLoggedInAdapter.TrashPageOutcome {
         .page(total: entries.count, entries: Array(entries.prefix(limit)), nextCursor: nil)
     }
 
@@ -478,7 +481,7 @@ private final class ExampleTrashClient: TrashClient {
         return .restored(numbers: numbers)
     }
 
-    func empty() async -> TrashEmptyOutcome {
+    func empty() async -> FeatureLoggedInAdapter.TrashEmptyOutcome {
         let count = entries.count
         entries = []
         return .emptied(count: count)

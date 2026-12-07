@@ -4,6 +4,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import ConnectionDomain
+import ItemDomain
 @_exported import GrepCore
 @_exported import TerminalDomain
 import RIBs
@@ -14,6 +15,8 @@ public protocol TerminalDependency: Dependency {
     var httpTransport: any HTTPTransport { get }
     /// `연결`·`연결 끊기`(ACC-002).
     var connectionRepository: any ConnectionRepository { get }
+    /// `버리기`·`되살리기`·`휴지통`(ARC-008).
+    var trashRepository: any TrashRepository { get }
     /// 조립이 Repository에 넘긴 전송이 서버에 닿았는지. `연결 끊김` 표시에 넣는다(COM-010).
     var reachability: any ReachabilitySource { get }
     /// `넘기기`가 넘길 글을 넣는다(COM-008).
