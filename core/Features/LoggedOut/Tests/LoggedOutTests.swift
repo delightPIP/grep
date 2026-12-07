@@ -162,4 +162,16 @@ final class LoggedOutTests {
         #expect(listener.signInCount == 0)
         #expect(view.states.count == rendersBeforeDetach)
     }
+
+    // 임시 재현용(머지 전에 뺀다). Linux CI에서 간헐 실패를 반복으로 드러낸다.
+    @Test(arguments: [SignInFailureReason.disconnected, .timedOut, .denied], 0..<100)
+    func 재현_외부로그인실패반복(reason: SignInFailureReason, round: Int) async {
+        attach()
+        let before = Task.currentPriority
+        await tap(.google)
+        #expect(auth.signInRequests == [.google], "A: 첫 runCurrent 뒤 signIn 미도달, 우선순위 \(before) -> \(Task.currentPriority)")
+        auth.respond(.failed(reason: reason))
+        await runCurrent()
+        #expect(view.state == LoggedOutViewState(notice: .failed(reason: reason), isSigningIn: false), "B: 응답 뒤 미반영, 요청 \(auth.signInRequests), 우선순위 \(before) -> \(Task.currentPriority)")
+    }
 }
