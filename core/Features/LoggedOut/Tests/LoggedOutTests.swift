@@ -163,4 +163,17 @@ final class LoggedOutTests {
         #expect(listener.signInCount == 0)
         #expect(view.states.count == rendersBeforeDetach)
     }
+
+    // 임시 계측(머지 전에 뺀다). 로그인 요청 도착과 응답 반영까지 필요한 양보 횟수를 잰다.
+    @Test(arguments: 0..<300)
+    func 계측_양보횟수(round: Int) async {
+        attach()
+        view.onAction?(.signInTapped(.google))
+        var a = 0
+        while auth.signInRequests.isEmpty, a < 100_000 { await Task.yield(); a += 1 }
+        auth.respond(.failed(reason: .timedOut))
+        var b = 0
+        while view.state?.isSigningIn == true, b < 100_000 { await Task.yield(); b += 1 }
+        print("YIELDS a=\(a) b=\(b) prio=\(Task.currentPriority.rawValue)")
+    }
 }

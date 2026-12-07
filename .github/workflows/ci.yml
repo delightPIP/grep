@@ -110,15 +110,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # 공유 코어는 패키지 여러 개다(ADR-0017). 패키지마다 테스트한다.
-      - name: 임시 LoggedOut 반복 재현
+      - name: 임시 LoggedOut 양보 횟수 계측
         working-directory: core/Features/LoggedOut
         run: |
           swift build --build-tests
-          fails=0
-          for i in $(seq 200); do
-            swift test --skip-build --filter LoggedOutTests > run.log 2>&1 || { fails=$((fails+1)); echo "=== 실패 $i"; grep -A12 "recorded an issue" run.log; }
-          done
-          echo "LoggedOut 반복 실패 횟수: $fails/200"
+          for i in $(seq 10); do swift test --skip-build --filter LoggedOutTests 2>&1 | grep -o "YIELDS.*\|recorded an issue.*"; done | sort | uniq -c | sort -rn
       - name: 코어 테스트
         run: |
           for p in core/Core core/Features/* core/App; do
