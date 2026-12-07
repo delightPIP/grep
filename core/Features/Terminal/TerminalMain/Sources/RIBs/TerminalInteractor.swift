@@ -4,6 +4,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import BundleDomain
+import SearchDomain
 import ConnectionDomain
 import ItemDomain
 import FeatureTerminalInterface
@@ -56,6 +57,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     var httpTransport: any HTTPTransport { observedTransport }
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let savedSearchRepository: any SavedSearchRepository
+    let searchRepository: any SearchRepository
     let bundleRepository: any BundleRepository
     /// 조립이 만든 Repository 전송의 도달 신호. 아직 API를 직접 부르는 명령은 `observedTransport`가 알린다.
     private let reachability: any ReachabilitySource
@@ -103,6 +106,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         httpTransport: any HTTPTransport,
         connectionRepository: any ConnectionRepository,
         trashRepository: any TrashRepository,
+        savedSearchRepository: any SavedSearchRepository,
+        searchRepository: any SearchRepository,
         bundleRepository: any BundleRepository,
         reachability: any ReachabilitySource,
         clipboard: any ClipboardPort,
@@ -117,6 +122,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         self.observedTransport = ObservedTransport(base: httpTransport)
         self.connectionRepository = connectionRepository
         self.trashRepository = trashRepository
+        self.savedSearchRepository = savedSearchRepository
+        self.searchRepository = searchRepository
         self.bundleRepository = bundleRepository
         self.reachability = reachability
         self.clipboard = clipboard
@@ -397,16 +404,15 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         }
     }
 
-    private func nextPage(of page: ListPage, accessToken: String) async -> BrowseAPI.PageOutcome {
+    private func nextPage(of page: ListPage, accessToken: String) async -> ItemPageOutcome {
         switch page.source {
         case .recent(let limit, let period):
-            return await BrowseAPI.recent(
-                limit: limit, cursor: page.cursor, period: period, transport: httpTransport, accessToken: accessToken
+            return await searchRepository.recent(
+                limit: limit, cursor: page.cursor, period: period, accessToken: accessToken
             )
         case .search(let query, let period):
-            let outcome = await BrowseAPI.search(
-                query, limit: SeekCommand.pageSize, cursor: page.cursor, period: period,
-                transport: httpTransport, accessToken: accessToken
+            let outcome = await searchRepository.search(
+                query, limit: SeekCommand.pageSize, cursor: page.cursor, period: period, accessToken: accessToken
             )
             switch outcome {
             case .page(let items, let total, let nextCursor, _, _): return .page(items: items, total: total, nextCursor: nextCursor)
@@ -440,8 +446,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         typed: String,
         accessToken: String
     ) async {
-        let outcome = await BrowseAPI.recent(
-            limit: SeekCommand.noResultsRecentCount, cursor: nil, transport: httpTransport, accessToken: accessToken
+        let outcome = await searchRepository.recent(
+            limit: SeekCommand.noResultsRecentCount, cursor: nil, accessToken: accessToken
         )
         guard !Task.isCancelled else { return }
         switch outcome {
@@ -492,7 +498,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
             expire()
             return false
         }
-        let outcome = await BrowseAPI.statuses(of: numbers, transport: httpTransport, accessToken: token)
+        let outcome = await searchRepository.statuses(of: numbers, accessToken: token)
         guard !Task.isCancelled else { return false }
         switch outcome {
         case .found(let items, let missing):
@@ -534,7 +540,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
             while viewState.isOffline {
                 await sleeper.sleep(for: Self.healthInterval)
                 guard !Task.isCancelled, viewState.isOffline else { return }
-                await BrowseAPI.checkHealth(transport: httpTransport)
+                await reachability.checkReachability()
                 guard !Task.isCancelled else { return }
             }
         }

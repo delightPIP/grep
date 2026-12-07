@@ -39,7 +39,6 @@ public enum BrowseAPI {
     private static let itemsPath = "/items"
     private static let searchPath = "/items/search"
     private static let statusPath = "/items/status"
-    private static let healthPath = "/health"
     private static let unauthorizedStatus = 401
     private static let successStatuses = 200..<300
     private static let sessionExpiredCode = "session_expired"
@@ -155,12 +154,6 @@ public enum BrowseAPI {
         case .failed(let reason): return .failed(reason)
         case .cancelled: return .cancelled
         }
-    }
-
-    /// 서버가 답하는지만 본다(COM-010). 답이 왔는지는 전송 계층을 지켜보는 쪽이 안다.
-    @MainActor
-    public static func checkHealth(transport: any HTTPTransport) async {
-        _ = try? await transport.send(HTTPRequest(method: .get, path: healthPath))
     }
 
     @MainActor

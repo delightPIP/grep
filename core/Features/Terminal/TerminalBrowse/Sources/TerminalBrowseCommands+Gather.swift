@@ -1,6 +1,6 @@
 import TerminalDomain
 import GrepCore
-import GrepData
+import SearchDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -52,7 +52,7 @@ extension TerminalBrowseCommands {
     func confirmSavedSearchDelete(_ pending: PendingSavedSearchDelete, typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await SavedSearchAPI.delete(query: pending.query, transport: httpTransport, accessToken: token)
+            let outcome = await savedSearchRepository.delete(query: pending.query, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success:
@@ -78,7 +78,7 @@ extension TerminalBrowseCommands {
     private func showSavedSearches(typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await SavedSearchAPI.list(transport: httpTransport, accessToken: token)
+            let outcome = await savedSearchRepository.list(accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let searches):
@@ -100,7 +100,7 @@ extension TerminalBrowseCommands {
         let sequence = inputSequence
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await SavedSearchAPI.save(query: query, transport: httpTransport, accessToken: token)
+            let outcome = await savedSearchRepository.save(query: query, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let saved):
@@ -128,8 +128,8 @@ extension TerminalBrowseCommands {
 
     /// 0건이면 `searchSaved` 줄이 안내까지 맡으므로 목록을 더 찍지 않는다.
     private func showSavedResults(_ search: SearchQuery, typed: String, accessToken: String) async {
-        let outcome = await BrowseAPI.search(
-            search, limit: SeekCommand.pageSize, cursor: nil, transport: httpTransport, accessToken: accessToken
+        let outcome = await searchRepository.search(
+            search, limit: SeekCommand.pageSize, cursor: nil, accessToken: accessToken
         )
         guard !Task.isCancelled else { return }
         switch outcome {

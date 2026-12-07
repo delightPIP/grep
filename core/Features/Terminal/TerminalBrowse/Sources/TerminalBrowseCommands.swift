@@ -1,5 +1,5 @@
 import GrepCore
-import GrepData
+import SearchDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -35,8 +35,8 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
                 expire()
                 return
             }
-            let outcome = await BrowseAPI.recent(
-                limit: limit, cursor: nil, period: period, transport: httpTransport, accessToken: token
+            let outcome = await searchRepository.recent(
+                limit: limit, cursor: nil, period: period, accessToken: token
             )
             guard !Task.isCancelled else { return }
             switch outcome {
@@ -81,8 +81,8 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
                 expire()
                 return
             }
-            let outcome = await BrowseAPI.search(
-                query, limit: SeekCommand.pageSize, cursor: nil, period: period, transport: httpTransport, accessToken: token
+            let outcome = await searchRepository.search(
+                query, limit: SeekCommand.pageSize, cursor: nil, period: period, accessToken: token
             )
             guard !Task.isCancelled else { return }
             switch outcome {

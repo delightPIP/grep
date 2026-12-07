@@ -1,5 +1,6 @@
 import TerminalDomain
 import GrepCore
+import SearchDomain
 import GrepData
 import TerminalData
 import TerminalCommandKit
@@ -25,8 +26,8 @@ extension TerminalSaveCommands {
             switch outcome {
             case .saved(let firstNumber, let lastNumber, let created):
                 let count = max(1, lastNumber - firstNumber + 1)
-                let recentOutcome = await BrowseAPI.recent(
-                    limit: count, cursor: nil, transport: httpTransport, accessToken: token
+                let recentOutcome = await searchRepository.recent(
+                    limit: count, cursor: nil, accessToken: token
                 )
                 guard !Task.isCancelled else { return }
                 let items: [ItemSummary]

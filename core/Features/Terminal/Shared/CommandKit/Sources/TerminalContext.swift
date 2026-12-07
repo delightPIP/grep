@@ -1,4 +1,5 @@
 import BundleDomain
+import SearchDomain
 import ConnectionDomain
 import ItemDomain
 import GrepCore
@@ -32,6 +33,8 @@ public protocol TerminalContext: AnyObject {
     var rawTransport: any HTTPTransport { get }
     var connectionRepository: any ConnectionRepository { get }
     var trashRepository: any TrashRepository { get }
+    var savedSearchRepository: any SavedSearchRepository { get }
+    var searchRepository: any SearchRepository { get }
     var bundleRepository: any BundleRepository { get }
     var clipboard: any ClipboardPort { get }
     var files: any FilePort { get }

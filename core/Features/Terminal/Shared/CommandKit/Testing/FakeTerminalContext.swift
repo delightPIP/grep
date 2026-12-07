@@ -1,5 +1,7 @@
 import BundleDomain
 import BundleTesting
+import SearchDomain
+import SearchTesting
 import ConnectionDomain
 import ConnectionTesting
 import ItemDomain
@@ -18,6 +20,8 @@ public final class FakeTerminalContext: TerminalContext {
     public let transport = FakeHTTPTransport()
     public let connections = FakeConnectionRepository()
     public let trash = FakeTrashRepository()
+    public let savedSearches = FakeSavedSearchRepository()
+    public let search = FakeSearchRepository()
     public let bundles = FakeBundleRepository()
     public let fakeClipboard = FakeClipboard()
     public let fakeFiles = FakeFilePort()
@@ -35,6 +39,8 @@ public final class FakeTerminalContext: TerminalContext {
     public var rawTransport: any HTTPTransport { transport }
     public var connectionRepository: any ConnectionRepository { connections }
     public var trashRepository: any TrashRepository { trash }
+    public var savedSearchRepository: any SavedSearchRepository { savedSearches }
+    public var searchRepository: any SearchRepository { search }
     public var bundleRepository: any BundleRepository { bundles }
     public var clipboard: any ClipboardPort { fakeClipboard }
     public var files: any FilePort { fakeFiles }

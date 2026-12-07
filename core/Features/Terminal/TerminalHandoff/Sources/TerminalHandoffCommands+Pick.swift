@@ -1,6 +1,6 @@
 import TerminalDomain
 import GrepCore
-import GrepData
+import SearchDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -52,7 +52,7 @@ extension TerminalHandoffCommands {
     private func select(_ numbers: [Int], typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BrowseAPI.statuses(of: numbers, transport: httpTransport, accessToken: token)
+            let outcome = await searchRepository.statuses(of: numbers, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .found(let items, _):

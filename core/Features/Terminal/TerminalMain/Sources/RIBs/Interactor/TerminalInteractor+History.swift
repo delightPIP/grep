@@ -1,7 +1,7 @@
 import FeatureTerminalInterface
 import TerminalDomain
 import GrepCore
-import GrepData
+import SearchDomain
 
 // MARK: 터미널 기록(#68, COM-009)
 
@@ -69,7 +69,7 @@ extension TerminalInteractor {
     private func dropMissingSelection(accessToken: String) async {
         let numbers = viewState.selection.map(\.number)
         guard !numbers.isEmpty else { return }
-        let outcome = await BrowseAPI.statuses(of: numbers, transport: httpTransport, accessToken: accessToken)
+        let outcome = await searchRepository.statuses(of: numbers, accessToken: accessToken)
         guard !Task.isCancelled, case .found(_, let missing) = outcome, !missing.isEmpty else { return }
         update(viewState.with(selection: viewState.selection.filter { !missing.contains($0.number) }))
     }
