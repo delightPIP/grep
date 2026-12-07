@@ -14,6 +14,8 @@ private final class Dependency: LoggedOutDependency {
 }
 
 /// LoggedOut 피처 단독 테스트(ACC-001 규칙 8·9). 부모와 다른 피처 없이 돈다.
+/// 응답을 그릴 때까지 기다리는 테스트가 그리지 못하면 멈추므로 시간 제한을 둔다.
+@Suite(.timeLimit(.minutes(1)))
 @MainActor
 final class LoggedOutTests {
     private let auth = FakeAuthService()
@@ -37,6 +39,14 @@ final class LoggedOutTests {
 
     private func tap(_ provider: AuthProvider) async {
         view.onAction?(.signInTapped(provider))
+        await runCurrent()
+    }
+
+    /// 열린 로그인 창을 `result`로 끝내고, 결과가 한 번 그려질 때까지 기다린다.
+    private func respond(_ result: SignInResult) async {
+        let rendered = view.states.count
+        auth.respond(result)
+        await view.waitForRenders(rendered + 1)
         await runCurrent()
     }
 
@@ -92,8 +102,7 @@ final class LoggedOutTests {
         await tap(.google)
 
         // when
-        auth.respond(.success)
-        await runCurrent()
+        await respond(.success)
 
         // then
         #expect(listener.signInCount == 1)
@@ -107,8 +116,7 @@ final class LoggedOutTests {
         let rendersBeforeResponse = view.states.count
 
         // when
-        auth.respond(.cancelled)
-        await runCurrent()
+        await respond(.cancelled)
 
         // then
         #expect(view.states.count == rendersBeforeResponse + 1)
@@ -123,8 +131,7 @@ final class LoggedOutTests {
         await tap(.google)
 
         // when
-        auth.respond(.failed(reason: reason))
-        await runCurrent()
+        await respond(.failed(reason: reason))
 
         // then
         #expect(view.state == LoggedOutViewState(notice: .failed(reason: reason), isSigningIn: false))
@@ -135,8 +142,7 @@ final class LoggedOutTests {
         // given
         attach()
         await tap(.google)
-        auth.respond(.failed(reason: .timedOut))
-        await runCurrent()
+        await respond(.failed(reason: .timedOut))
 
         // when
         await tap(.google)
