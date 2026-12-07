@@ -3,7 +3,7 @@ import PackageDescription
 
 // 터미널 화면 피처(commands 2절, ADR-0015, ADR-0017). MusicSearch `Features/<피처>`와 같은 배치.
 //   Shared/Domain      TerminalDomain      줄·상태 값, 명령 해석기
-//   Shared/Data        TerminalData        터미널만 쓰는 서버 API(넘기기·가져오기·이벤트·샘플·고치기·자세히 보기)
+//   Shared/Data        TerminalData        터미널만 쓰는 서버 API(넘기기·가져오기·이벤트·샘플)
 //   Shared/CommandKit  TerminalCommandKit  명령 모듈 계약(TerminalContext·TerminalCommand)과 공통 부모
 //   Terminal<명령>     TerminalSave·TerminalBrowse·TerminalHandoff·TerminalCollections·TerminalConnections 명령 모듈
 //   TerminalMain       FeatureTerminalInterface(화면 계약) · FeatureTerminal(RIB) · FeatureTerminalTesting(가짜) · 테스트
@@ -40,14 +40,14 @@ let package = Package(
         ),
         .target(
             name: "TerminalBrowse",
-            dependencies: [core("GrepCore"), core("GrepData"), core("SearchDomain"), "TerminalDomain", "TerminalData", "TerminalCommandKit"],
+            dependencies: [core("GrepCore"), core("ItemDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
             path: "TerminalBrowse/Sources"
         ),
         .target(
             name: "TerminalCollections",
             dependencies: [
-                core("GrepCore"), core("GrepData"), core("ItemDomain"), core("SearchDomain"), core("BundleDomain"),
-                "TerminalDomain", "TerminalData", "TerminalCommandKit",
+                core("GrepCore"), core("ItemDomain"), core("SearchDomain"), core("BundleDomain"),
+                "TerminalDomain", "TerminalCommandKit",
             ],
             path: "TerminalCollections/Sources"
         ),
@@ -86,7 +86,7 @@ let package = Package(
         .testTarget(
             name: "TerminalBrowseTests",
             dependencies: [
-                "TerminalBrowse", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting", core("SearchDomain"),
+                "TerminalBrowse", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting", core("SearchDomain"), core("ItemDomain"),
                 core("GrepCore"), core("GrepCoreTesting"),
             ],
             path: "TerminalBrowse/Tests"

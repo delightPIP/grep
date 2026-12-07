@@ -19,6 +19,8 @@ public protocol TerminalDependency: Dependency {
     var connectionRepository: any ConnectionRepository { get }
     /// `버리기`·`되살리기`·`휴지통`(ARC-008).
     var trashRepository: any TrashRepository { get }
+    /// 자료 한 건 보기·고치기
+    var itemRepository: any ItemRepository { get }
     /// `찾아두기`(#134).
     var savedSearchRepository: any SavedSearchRepository { get }
     /// 최근·찾기·번호로 다시 받기(COM-008, ARC-002, ARC-005).

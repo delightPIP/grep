@@ -186,5 +186,6 @@
 | 183 | 2026-12-07 | [터미널 휴지통 명령을 TrashRepository로 옮기기](183-terminal-trash-repository.md) |
 | 184 | 2026-12-07 | [터미널 묶음 명령을 BundleRepository로 옮기기](184-terminal-bundle-repository.md) |
 | 185 | 2026-12-07 | [터미널 목록·찾기·찾아두기를 Search Repository로 옮기기](185-terminal-search-repository.md) |
+| 186 | 2026-12-07 | [터미널 열기·고치기를 Item Repository로 옮기기](186-terminal-item-repository.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

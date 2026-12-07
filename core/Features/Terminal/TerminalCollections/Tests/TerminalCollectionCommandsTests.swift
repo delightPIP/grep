@@ -43,4 +43,18 @@ struct TerminalCollectionCommandsTests {
         #expect(context.trash.trashedNumbers.isEmpty)
         #expect(!commands.hasPendingAnswer)
     }
+
+    @Test func 태그빼기로고칠때_없는번호면_빼려던태그만보내고없는번호줄을찍는지() async {
+        // given
+        let commands = TerminalCollectionCommands(context: context)
+        context.items.reviseOutcome = .notFound
+
+        // when
+        commands.reviseItem("3 -#읽을거리", typed: "고치기 3 -#읽을거리")
+        await runCurrent()
+
+        // then
+        #expect(context.items.revisions == [.init(number: 3, title: nil, summary: nil, removeTags: ["읽을거리"])])
+        #expect(context.viewState.lines.last == .notFound(numbers: [3]))
+    }
 }

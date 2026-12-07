@@ -48,4 +48,5 @@
 | 2 | Connection(터미널 `연결`·`연결 끊기`). 도달 신호를 터미널이 직접 받음 | #382 | 끝 |
 | 2 | Item: 휴지통(`TrashRepository`) | #383 | 끝 |
 | 2 | Bundle(`BundleRepository`) | #384 | 끝 |
-| 2 | Search(`SearchRepository`·`SavedSearchRepository`), `/health`를 `ReachabilitySource.checkReachability`로 | — | 진행 중 |
+| 2 | Search(`SearchRepository`·`SavedSearchRepository`), `/health`를 `ReachabilitySource.checkReachability`로 | #385 | 끝 |
+| 2 | Item: 열기·고치기(`ItemRepository`) | — | 진행 중 |
