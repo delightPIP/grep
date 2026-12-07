@@ -35,6 +35,7 @@ private final class TabsDependency: LoggedInDependency, TerminalDependency, Arch
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let itemRepository: any ItemRepository
     let savedSearchRepository: any SavedSearchRepository
     let searchRepository: any SearchRepository
     let bundleRepository: any BundleRepository
@@ -54,6 +55,7 @@ private final class TabsDependency: LoggedInDependency, TerminalDependency, Arch
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        itemRepository = ItemRepositoryImpl(httpTransport: observed)
         savedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observed)
         searchRepository = SearchRepositoryImpl(httpTransport: observed)
         bundleRepository = BundleRepositoryImpl(httpTransport: observed)

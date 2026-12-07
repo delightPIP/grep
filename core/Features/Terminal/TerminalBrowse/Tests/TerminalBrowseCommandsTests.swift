@@ -1,5 +1,6 @@
 import GrepCore
 import GrepCoreTesting
+import ItemDomain
 import SearchDomain
 import TerminalCommandKit
 import TerminalCommandKitTesting
@@ -43,5 +44,19 @@ struct TerminalBrowseCommandsTests {
         // then
         #expect(context.viewState.lines == [.prompt(text: "찾기"), .missingArgument(command: .seek)])
         #expect(context.search.searchedQueries.isEmpty)
+    }
+
+    @Test func 열기를쳤을때_없는번호면_없는번호줄을찍는지() async {
+        // given
+        let commands = TerminalBrowseCommands(context: context)
+        context.items.detailOutcome = .notFound(numbers: [7])
+
+        // when
+        commands.peek("7", typed: "열기 7")
+        await runCurrent()
+
+        // then
+        #expect(context.items.detailNumbers == [7])
+        #expect(context.viewState.lines.last == .notFound(numbers: [7]))
     }
 }

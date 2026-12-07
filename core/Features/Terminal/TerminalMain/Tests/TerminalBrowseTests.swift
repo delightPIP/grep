@@ -27,6 +27,7 @@ private final class Dependency: TerminalDependency {
     let httpTransport: any HTTPTransport
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let itemRepository: any ItemRepository
     let savedSearchRepository: any SavedSearchRepository
     let searchRepository: any SearchRepository
     let bundleRepository: any BundleRepository
@@ -41,6 +42,7 @@ private final class Dependency: TerminalDependency {
         let observed = ObservedTransport(base: httpTransport)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        itemRepository = ItemRepositoryImpl(httpTransport: observed)
         savedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observed)
         searchRepository = SearchRepositoryImpl(httpTransport: observed)
         bundleRepository = BundleRepositoryImpl(httpTransport: observed)

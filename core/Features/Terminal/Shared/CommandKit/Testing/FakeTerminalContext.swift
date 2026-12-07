@@ -20,6 +20,7 @@ public final class FakeTerminalContext: TerminalContext {
     public let transport = FakeHTTPTransport()
     public let connections = FakeConnectionRepository()
     public let trash = FakeTrashRepository()
+    public let items = FakeItemRepository()
     public let savedSearches = FakeSavedSearchRepository()
     public let search = FakeSearchRepository()
     public let bundles = FakeBundleRepository()
@@ -39,6 +40,7 @@ public final class FakeTerminalContext: TerminalContext {
     public var rawTransport: any HTTPTransport { transport }
     public var connectionRepository: any ConnectionRepository { connections }
     public var trashRepository: any TrashRepository { trash }
+    public var itemRepository: any ItemRepository { items }
     public var savedSearchRepository: any SavedSearchRepository { savedSearches }
     public var searchRepository: any SearchRepository { search }
     public var bundleRepository: any BundleRepository { bundles }

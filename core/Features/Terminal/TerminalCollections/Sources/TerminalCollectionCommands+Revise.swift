@@ -1,8 +1,7 @@
 import TerminalDomain
 import GrepCore
 import SearchDomain
-import GrepData
-import TerminalData
+import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -67,11 +66,11 @@ extension TerminalCollectionCommands {
                 expire(restoring: retry)
                 return
             }
-            let outcome = await ReviseAPI.revise(
+            let outcome = await itemRepository.revise(
                 number: number,
                 title: trimmedTitle.isEmpty ? nil : trimmedTitle,
                 summary: trimmedSummary.isEmpty ? nil : trimmedSummary,
-                transport: httpTransport,
+                removeTags: nil,
                 accessToken: token
             )
             guard !Task.isCancelled else { return }
@@ -134,11 +133,8 @@ extension TerminalCollectionCommands {
     private func removeTags(number: Int, tags: [String], typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await ReviseAPI.revise(
-                number: number,
-                removeTags: tags,
-                transport: httpTransport,
-                accessToken: token
+            let outcome = await itemRepository.revise(
+                number: number, title: nil, summary: nil, removeTags: tags, accessToken: token
             )
             guard !Task.isCancelled else { return }
             switch outcome {

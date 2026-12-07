@@ -1,7 +1,6 @@
 import TerminalDomain
 import GrepCore
-import GrepData
-import TerminalData
+import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -26,7 +25,7 @@ extension TerminalBrowseCommands {
     private func openDetail(_ number: Int, typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await ItemDetailAPI.fetch(number: number, transport: httpTransport, accessToken: token)
+            let outcome = await itemRepository.detail(number: number, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .detail(let detail):

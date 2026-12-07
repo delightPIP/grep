@@ -48,6 +48,7 @@ final class TerminalFixture: TerminalDependency {
     private(set) lazy var bundleRepository: any BundleRepository = BundleRepositoryImpl(httpTransport: observedTransport)
     private(set) lazy var searchRepository: any SearchRepository = SearchRepositoryImpl(httpTransport: observedTransport)
     private(set) lazy var savedSearchRepository: any SavedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observedTransport)
+    private(set) lazy var itemRepository: any ItemRepository = ItemRepositoryImpl(httpTransport: observedTransport)
     var reachability: any ReachabilitySource { observedTransport }
     var clipboard: any ClipboardPort { fakeClipboard }
     let fakeFiles = FakeFilePort()
