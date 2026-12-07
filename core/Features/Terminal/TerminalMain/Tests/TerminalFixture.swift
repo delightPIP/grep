@@ -10,6 +10,8 @@ import ConnectionData
 import ConnectionDomain
 import BundleData
 import BundleDomain
+import SearchData
+import SearchDomain
 import GrepCore
 import ItemData
 import ItemDomain
@@ -44,6 +46,8 @@ final class TerminalFixture: TerminalDependency {
     private(set) lazy var connectionRepository: any ConnectionRepository = ConnectionRepositoryImpl(httpTransport: observedTransport)
     private(set) lazy var trashRepository: any TrashRepository = TrashRepositoryImpl(httpTransport: observedTransport)
     private(set) lazy var bundleRepository: any BundleRepository = BundleRepositoryImpl(httpTransport: observedTransport)
+    private(set) lazy var searchRepository: any SearchRepository = SearchRepositoryImpl(httpTransport: observedTransport)
+    private(set) lazy var savedSearchRepository: any SavedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observedTransport)
     var reachability: any ReachabilitySource { observedTransport }
     var clipboard: any ClipboardPort { fakeClipboard }
     let fakeFiles = FakeFilePort()

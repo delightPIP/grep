@@ -1,5 +1,7 @@
 import BundleDomain
 import BundleTesting
+import SearchDomain
+import SearchTesting
 import ConnectionDomain
 import ConnectionTesting
 import ItemDomain
@@ -100,6 +102,8 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
     @ObservationIgnored let httpTransport: any HTTPTransport = ExampleTerminalTransport()
     @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
     @ObservationIgnored let trashRepository: any TrashRepository = FakeTrashRepository()
+    @ObservationIgnored let savedSearchRepository: any SavedSearchRepository = FakeSavedSearchRepository()
+    @ObservationIgnored let searchRepository: any SearchRepository = FakeSearchRepository()
     @ObservationIgnored let bundleRepository: any BundleRepository = FakeBundleRepository()
     @ObservationIgnored let reachability: any ReachabilitySource = ObservedTransport(base: ExampleTerminalTransport())
     @ObservationIgnored let clipboard: any ClipboardPort = FakeClipboard()

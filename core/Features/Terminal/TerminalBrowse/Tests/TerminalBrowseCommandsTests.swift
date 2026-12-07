@@ -1,5 +1,6 @@
 import GrepCore
 import GrepCoreTesting
+import SearchDomain
 import TerminalCommandKit
 import TerminalCommandKitTesting
 import TerminalDomain
@@ -10,22 +11,23 @@ import Testing
 /// 최근·찾기 모듈만 붙여 본다(commands 6절).
 @MainActor
 struct TerminalBrowseCommandsTests {
-    private static let itemJSON = #"{"number":5,"kind":"link","title":"자료 5","source":"example.com","status":"ready","blockedReason":null,"listSummary":"요약","summarySource":"ai","partialNote":null,"tags":[],"matchedIn":null,"savedAt":"2026-11-27T10:00:00+09:00"}"#
+    private static let item = ItemSummary(
+        number: 5, kind: .link, title: "자료 5", source: "example.com", status: .ready,
+        listSummary: "요약", summarySource: .ai, tags: [], savedAt: "2026-11-27T10:00:00+09:00"
+    )
 
     private let context = FakeTerminalContext()
 
     @Test func 최근을쳤을때_다음쪽이있으면_목록과다음쪽커서를넘기는지() async {
         // given
         let commands = TerminalBrowseCommands(context: context)
+        context.search.recentOutcome = .page(items: [Self.item], total: nil, nextCursor: "c2")
 
         // when
         commands.showRecent(limit: 5, period: nil, typed: "최근 5")
         await runCurrent()
-        context.transport.respond(json: #"{"items":[\#(Self.itemJSON)],"nextCursor":"c2"}"#)
-        await runCurrent()
 
         // then
-        #expect(context.transport.requests.last?.path == "/items?limit=5")
         #expect(context.shownLists.count == 1)
         #expect(context.shownLists.first?.nextCursor == "c2")
         #expect(context.shownLists.first?.source == .recent(limit: 5, period: nil))
@@ -40,6 +42,6 @@ struct TerminalBrowseCommandsTests {
 
         // then
         #expect(context.viewState.lines == [.prompt(text: "찾기"), .missingArgument(command: .seek)])
-        #expect(context.transport.requests.isEmpty)
+        #expect(context.search.searchedQueries.isEmpty)
     }
 }

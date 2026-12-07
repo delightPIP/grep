@@ -25,6 +25,14 @@ public final class ObservedTransport: HTTPTransport {
 @MainActor
 public protocol ReachabilitySource: AnyObject {
     var onReachabilityObserved: ((_ isReachable: Bool) -> Void)? { get set }
+    /// 서버가 답하는지만 본다(`GET /health`). 결과는 `onReachabilityObserved`로 온다.
+    func checkReachability() async
 }
 
-extension ObservedTransport: ReachabilitySource {}
+extension ObservedTransport: ReachabilitySource {
+    private static let healthPath = "/health"
+
+    public func checkReachability() async {
+        _ = try? await send(HTTPRequest(method: .get, path: Self.healthPath))
+    }
+}

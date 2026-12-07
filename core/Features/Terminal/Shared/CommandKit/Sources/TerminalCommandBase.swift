@@ -1,4 +1,5 @@
 import BundleDomain
+import SearchDomain
 import ConnectionDomain
 import ItemDomain
 import GrepCore
@@ -15,6 +16,8 @@ open class TerminalCommandBase {
     public let rawTransport: any HTTPTransport
     public let connectionRepository: any ConnectionRepository
     public let trashRepository: any TrashRepository
+    public let savedSearchRepository: any SavedSearchRepository
+    public let searchRepository: any SearchRepository
     public let bundleRepository: any BundleRepository
     public let clipboard: any ClipboardPort
     public let files: any FilePort
@@ -27,6 +30,8 @@ open class TerminalCommandBase {
         rawTransport = context.rawTransport
         connectionRepository = context.connectionRepository
         trashRepository = context.trashRepository
+        savedSearchRepository = context.savedSearchRepository
+        searchRepository = context.searchRepository
         bundleRepository = context.bundleRepository
         clipboard = context.clipboard
         files = context.files

@@ -21,7 +21,7 @@ struct TerminalHandoffCommandsTests {
         // then
         #expect(context.viewState.selection.isEmpty)
         #expect(context.viewState.lines.last == .pickCleared(count: 1))
-        #expect(context.transport.requests.isEmpty)
+        #expect(context.search.lookedUpNumbers.isEmpty)
     }
 
     @Test func 고른자료가없을때_넘기기를치면_요청없이빠진인자줄을찍는지() {

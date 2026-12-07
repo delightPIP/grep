@@ -1,5 +1,6 @@
 import TerminalDomain
 import GrepCore
+import SearchDomain
 import GrepData
 import TerminalData
 import TerminalCommandKit
@@ -105,7 +106,7 @@ extension TerminalCollectionCommands {
     private func openReviseEditor(number: Int, typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BrowseAPI.statuses(of: [number], transport: httpTransport, accessToken: token)
+            let outcome = await searchRepository.statuses(of: [number], accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .found(let items, _):

@@ -4,6 +4,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import BundleDomain
+import SearchDomain
 import ConnectionDomain
 import ItemDomain
 @_exported import GrepCore
@@ -18,6 +19,10 @@ public protocol TerminalDependency: Dependency {
     var connectionRepository: any ConnectionRepository { get }
     /// `버리기`·`되살리기`·`휴지통`(ARC-008).
     var trashRepository: any TrashRepository { get }
+    /// `찾아두기`(#134).
+    var savedSearchRepository: any SavedSearchRepository { get }
+    /// 최근·찾기·번호로 다시 받기(COM-008, ARC-002, ARC-005).
+    var searchRepository: any SearchRepository { get }
     /// `묶음`(ARC-003).
     var bundleRepository: any BundleRepository { get }
     /// 조립이 Repository에 넘긴 전송이 서버에 닿았는지. `연결 끊김` 표시에 넣는다(COM-010).

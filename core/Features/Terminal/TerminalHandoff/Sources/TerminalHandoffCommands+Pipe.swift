@@ -1,6 +1,6 @@
 import TerminalDomain
 import GrepCore
-import GrepData
+import SearchDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -45,8 +45,8 @@ extension TerminalHandoffCommands {
         sequence: Int,
         accessToken token: String
     ) async {
-        let outcome = await BrowseAPI.search(
-            query, limit: SeekCommand.pageSize, cursor: nil, period: period, transport: httpTransport, accessToken: token
+        let outcome = await searchRepository.search(
+            query, limit: SeekCommand.pageSize, cursor: nil, period: period, accessToken: token
         )
         guard !Task.isCancelled else { return }
         switch outcome {
@@ -78,9 +78,8 @@ extension TerminalHandoffCommands {
             var refs = pending.firstPage
             var cursor = choice == .all ? pending.nextCursor : nil
             while let next = cursor {
-                let outcome = await BrowseAPI.search(
-                    pending.query, limit: Self.remainingPageSize, cursor: next, period: pending.period,
-                    transport: httpTransport, accessToken: token
+                let outcome = await searchRepository.search(
+                    pending.query, limit: Self.remainingPageSize, cursor: next, period: pending.period, accessToken: token
                 )
                 guard !Task.isCancelled else { return }
                 switch outcome {

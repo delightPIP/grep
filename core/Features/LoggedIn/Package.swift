@@ -44,7 +44,7 @@ let package = Package(
         .testTarget(
             name: "FeatureLoggedInTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"), core("AccountData"), core("ConnectionData"), core("ItemDomain"), core("ItemData"), core("BundleDomain"), core("BundleData"),
+                ribs, core("GrepCore"), core("GrepCoreTesting"), core("AccountData"), core("ConnectionData"), core("ItemDomain"), core("ItemData"), core("SearchDomain"), core("SearchData"), core("BundleDomain"), core("BundleData"),
                 "FeatureLoggedInInterface", "FeatureLoggedIn", "FeatureLoggedInTesting",
                 terminal("FeatureTerminalInterface"), terminal("FeatureTerminal"), terminal("FeatureTerminalTesting"),
                 archive("FeatureArchiveInterface"), archive("FeatureArchive"), archive("FeatureArchiveTesting"),

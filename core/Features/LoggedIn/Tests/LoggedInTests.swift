@@ -14,6 +14,8 @@ import ConnectionData
 import ConnectionDomain
 import BundleData
 import BundleDomain
+import SearchData
+import SearchDomain
 import GrepCore
 import ItemData
 import ItemDomain
@@ -30,6 +32,8 @@ private final class Dependency: LoggedInDependency, TerminalDependency {
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let savedSearchRepository: any SavedSearchRepository
+    let searchRepository: any SearchRepository
     let bundleRepository: any BundleRepository
     let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort = FakeClipboard()
@@ -43,6 +47,8 @@ private final class Dependency: LoggedInDependency, TerminalDependency {
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        savedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observed)
+        searchRepository = SearchRepositoryImpl(httpTransport: observed)
         bundleRepository = BundleRepositoryImpl(httpTransport: observed)
         reachability = observed
         self.files = files
