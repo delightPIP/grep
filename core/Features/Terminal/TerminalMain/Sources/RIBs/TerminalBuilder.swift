@@ -21,9 +21,9 @@ public final class TerminalBuilder: Builder<any TerminalDependency>, TerminalBui
         let interactor = TerminalInteractor(
             presenter: view,
             authService: dependency.authService,
-            httpTransport: dependency.httpTransport,
             connectionRepository: dependency.connectionRepository,
             trashRepository: dependency.trashRepository,
+            handoffRepository: dependency.handoffRepository,
             saveRepository: dependency.saveRepository,
             sampleRepository: dependency.sampleRepository,
             importRepository: dependency.importRepository,

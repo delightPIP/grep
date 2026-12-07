@@ -5,6 +5,7 @@ import Foundation
 #endif
 import BundleDomain
 import SearchDomain
+import HandoffDomain
 import ConnectionDomain
 import ItemDomain
 import FeatureTerminalInterface
@@ -16,7 +17,6 @@ import TerminalHandoff
 import TerminalSave
 import TerminalDomain
 import GrepCore
-import GrepData
 import RIBs
 
 /// 터미널 화면. 입력줄의 명령을 해석한다. 자료 수와 되살릴 줄은 부모가 `TerminalHandle`로 넘긴다.
@@ -51,12 +51,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         }
     }
 
-    let rawTransport: any HTTPTransport
-    /// 서버에 닿았는지를 `연결 끊김` 표시에 넣는 전송(COM-010).
-    let observedTransport: ObservedTransport
-    var httpTransport: any HTTPTransport { observedTransport }
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let handoffRepository: any HandoffRepository
     let saveRepository: any SaveRepository
     let sampleRepository: any SampleRepository
     let importRepository: any ImportRepository
@@ -64,7 +61,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     let savedSearchRepository: any SavedSearchRepository
     let searchRepository: any SearchRepository
     let bundleRepository: any BundleRepository
-    /// 조립이 만든 Repository 전송의 도달 신호. 아직 API를 직접 부르는 명령은 `observedTransport`가 알린다.
+    /// 조립이 만든 Repository 전송의 도달 신호(COM-010).
     private let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort
     let files: any FilePort
@@ -107,9 +104,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     init(
         presenter: any TerminalViewContract,
         authService: any AuthService,
-        httpTransport: any HTTPTransport,
         connectionRepository: any ConnectionRepository,
         trashRepository: any TrashRepository,
+        handoffRepository: any HandoffRepository,
         saveRepository: any SaveRepository,
         sampleRepository: any SampleRepository,
         importRepository: any ImportRepository,
@@ -126,10 +123,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         listener: any TerminalListener
     ) {
         self.authService = authService
-        self.rawTransport = httpTransport
-        self.observedTransport = ObservedTransport(base: httpTransport)
         self.connectionRepository = connectionRepository
         self.trashRepository = trashRepository
+        self.handoffRepository = handoffRepository
         self.saveRepository = saveRepository
         self.sampleRepository = sampleRepository
         self.importRepository = importRepository
@@ -149,7 +145,6 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
 
     override func didBecomeActive() {
         presenter.onAction = { [weak self] in self?.handle($0) }
-        observedTransport.onReachabilityObserved = { [weak self] in self?.observeReachability($0) }
         reachability.onReachabilityObserved = { [weak self] in self?.observeReachability($0) }
         presenter.render(viewState)
         restoreHistory()
@@ -157,7 +152,6 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
 
     override func willResignActive() {
         presenter.onAction = nil
-        observedTransport.onReachabilityObserved = nil
         reachability.onReachabilityObserved = nil
         save.forgetSuggestedImport()
     }

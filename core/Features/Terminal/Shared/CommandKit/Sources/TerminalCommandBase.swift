@@ -1,5 +1,6 @@
 import BundleDomain
 import SearchDomain
+import HandoffDomain
 import ConnectionDomain
 import ItemDomain
 import GrepCore
@@ -12,10 +13,9 @@ import TerminalDomain
 open class TerminalCommandBase {
     public private(set) weak var context: (any TerminalContext)?
     public let authService: any AuthService
-    public let httpTransport: any HTTPTransport
-    public let rawTransport: any HTTPTransport
     public let connectionRepository: any ConnectionRepository
     public let trashRepository: any TrashRepository
+    public let handoffRepository: any HandoffRepository
     public let saveRepository: any SaveRepository
     public let sampleRepository: any SampleRepository
     public let importRepository: any ImportRepository
@@ -30,10 +30,9 @@ open class TerminalCommandBase {
     public init(context: any TerminalContext) {
         self.context = context
         authService = context.authService
-        httpTransport = context.httpTransport
-        rawTransport = context.rawTransport
         connectionRepository = context.connectionRepository
         trashRepository = context.trashRepository
+        handoffRepository = context.handoffRepository
         saveRepository = context.saveRepository
         sampleRepository = context.sampleRepository
         importRepository = context.importRepository

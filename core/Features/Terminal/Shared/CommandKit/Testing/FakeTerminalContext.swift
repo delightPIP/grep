@@ -2,6 +2,8 @@ import BundleDomain
 import BundleTesting
 import SearchDomain
 import SearchTesting
+import HandoffDomain
+import HandoffTesting
 import ConnectionDomain
 import ConnectionTesting
 import ItemDomain
@@ -17,9 +19,9 @@ public final class FakeTerminalContext: TerminalContext {
     public private(set) var viewState: TerminalViewState
     public private(set) var inputSequence = 0
     public let auth = FakeAuthService(token: fakeAccessToken(subject: "user-a"))
-    public let transport = FakeHTTPTransport()
     public let connections = FakeConnectionRepository()
     public let trash = FakeTrashRepository()
+    public let handoffs = FakeHandoffRepository()
     public let saves = FakeSaveRepository()
     public let samples = FakeSampleRepository()
     public let imports = FakeImportRepository()
@@ -39,10 +41,9 @@ public final class FakeTerminalContext: TerminalContext {
     public private(set) var shownLists: [(line: TerminalViewState.Line, nextCursor: String?, source: TerminalListSource)] = []
 
     public var authService: any AuthService { auth }
-    public var httpTransport: any HTTPTransport { transport }
-    public var rawTransport: any HTTPTransport { transport }
     public var connectionRepository: any ConnectionRepository { connections }
     public var trashRepository: any TrashRepository { trash }
+    public var handoffRepository: any HandoffRepository { handoffs }
     public var saveRepository: any SaveRepository { saves }
     public var sampleRepository: any SampleRepository { samples }
     public var importRepository: any ImportRepository { imports }

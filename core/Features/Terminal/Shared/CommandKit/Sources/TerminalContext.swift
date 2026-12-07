@@ -1,5 +1,6 @@
 import BundleDomain
 import SearchDomain
+import HandoffDomain
 import ConnectionDomain
 import ItemDomain
 import GrepCore
@@ -27,12 +28,9 @@ public protocol TerminalContext: AnyObject {
     /// 사용자가 넣은 입력의 차례. 늦게 온 응답이 그 뒤 입력을 답으로 삼지 않게 한다.
     var inputSequence: Int { get }
     var authService: any AuthService { get }
-    /// 서버에 닿았는지를 `연결 끊김` 표시에 넣는 전송(COM-010).
-    var httpTransport: any HTTPTransport { get }
-    /// 표시에 넣지 않는 전송(측정 이벤트, #105).
-    var rawTransport: any HTTPTransport { get }
     var connectionRepository: any ConnectionRepository { get }
     var trashRepository: any TrashRepository { get }
+    var handoffRepository: any HandoffRepository { get }
     var saveRepository: any SaveRepository { get }
     var sampleRepository: any SampleRepository { get }
     var importRepository: any ImportRepository { get }
