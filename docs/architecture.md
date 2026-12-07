@@ -2,9 +2,39 @@
 
 core·플랫폼 코드를 어디에 두고 무엇을 무엇에 기대게 하는지 정한다. 결정의 이유는 ADR에 있고, 여기는 지켜야 할 규칙만 적는다. 기계로 볼 수 있는 규칙은 `bash Scripts/check-architecture.sh`가 CI에서 막는다.
 
-- 근거: [ADR-0015](adr/ADR-0015-mobile-feature-modules-per-issue.md)(피처 단위 모듈), [ADR-0017](adr/ADR-0017-core-archive-settings-features-data-module.md)(보관함·설정 피처와 데이터 모듈), [ADR-0018](adr/ADR-0018-core-packages-per-feature.md)(Core·피처·App 패키지), PR #195(구조 정리)
+- 근거: [ADR-0015](adr/ADR-0015-mobile-feature-modules-per-issue.md)(피처 단위 모듈), [ADR-0017](adr/ADR-0017-core-archive-settings-features-data-module.md)(보관함·설정 피처와 데이터 모듈), [ADR-0029](adr/ADR-0029-core-microfeature-clean-architecture.md)(µFeature × 클린 아키텍처), PR #195(구조 정리)
+- 이전 중이다: 0절이 목표 구조이고, 1·2절은 아직 남아 있는 옛 배치(ADR-0018)다. 순서는 [이전 계획](planning/clean-architecture-migration-plan.md)을 따른다.
 
-## 1. core 패키지 배치
+## 0. 목표 구조 (ADR-0029)
+
+| 위치 | 계층 | 모듈 |
+|---|---|---|
+| `core/Features/<화면>` | Presentation | `Feature<화면>Interface`(Buildable·Listener, 화면 계약 `ViewState`·`ViewAction`·`Slot`), `Feature<화면>`, `Feature<화면>Testing`, `Feature<화면>Tests`. 터미널 명령 모듈도 여기 |
+| `core/Features/Common` | Presentation | `PresentationCommon`: 두 화면 이상이 쓰는 표시 코드(`ViewJSON` 등) |
+| `core/Core/Domain/<영역>` | Domain | `<영역>Domain`: Entity, UseCase(+Impl), Repository 프로토콜, 도메인 오류, 의존 프로토콜 |
+| `core/Core/Data/<영역>` | Data | `<영역>Data`: `RepositoryImpl`, DataSource 프로토콜, DTO, DTO→Entity 변환 |
+| `core/Core/Infrastructure/<영역·기술>` | Infrastructure | `<영역>Infrastructure`(DataSource 구현), 기술 모듈(`NetworkInfrastructure` 등, 플랫폼 포트) |
+| `core/Core/Testing/<영역>` | — | `<영역>Testing`: UseCase Stub·Spy, Repository·DataSource Fake, 샘플 Entity |
+| `core/App` | Composition Root | `GrepAppRoot`: 구현체를 만들어 화면에 UseCase로 넘긴다 |
+
+import 허용:
+
+| 모듈 | 가져올 수 있는 것 |
+|---|---|
+| `Feature<화면>Interface` | `RIBs`, 쓰는 영역의 `<영역>Domain`, 자식 화면 Interface |
+| `Feature<화면>`·명령 모듈 | 위 + 자기 Interface, `PresentationCommon` |
+| `PresentationCommon` | `<영역>Domain` |
+| `<영역>Domain` | 다른 `<영역>Domain`(한 방향). Foundation·플랫폼 프레임워크 금지 |
+| `<영역>Data` | 자기 `<영역>Domain` |
+| `<영역>Infrastructure` | 자기 `<영역>Data`·`<영역>Domain`, 기술 Infrastructure |
+| `GrepAppRoot` | 전부 |
+| `Feature<화면>Tests` | 자기 화면, 다른 모듈의 `Testing`. `<영역>Data`·`<영역>Infrastructure` 금지 |
+
+- 화면 동작마다 UseCase 하나를 둔다. 화면은 UseCase와 Entity만 안다.
+- Foundation은 Infrastructure에서만 가져온다.
+- 새 코드는 목표 구조에 둔다. 들어갈 목표 모듈이 아직 없으면 이전 계획의 해당 단계를 먼저 한다.
+
+## 1. core 패키지 배치 (옛 배치)
 
 | 패키지 | 담는 것 |
 |---|---|
@@ -12,7 +42,7 @@ core·플랫폼 코드를 어디에 두고 무엇을 무엇에 기대게 하는�
 | `core/Features/<피처>` | 피처 하나. `LoggedOut`·`Terminal`·`Archive`·`Settings`·`LoggedIn` |
 | `core/App` | 조립. Root RIB과 Repository 구현을 Interactor에 넣는 일 |
 
-## 2. 피처 안 배치
+## 2. 피처 안 배치 (옛 배치)
 
 - `Shared/Domain`: 그 피처의 값과 Repository 계약. `GrepData`를 가져오지 않는다.
 - `Shared/Data`: Repository 구현과 그 피처만 쓰는 API.
