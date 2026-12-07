@@ -1,3 +1,4 @@
+import ConnectionDomain
 import GrepCore
 import GrepCoreTesting
 import TerminalCommandKitTesting
@@ -43,20 +44,19 @@ struct TerminalConnectionCommandsTests {
     @Test func 연결끊기를물었을때_끊기로답해끊기면_연결이바뀌었다고알리는지() async {
         // given
         let commands = commands
+        let claude = ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil)
+        context.connections.listOutcome = .success(ConnectionList(mcpUrl: "https://g/mcp", connections: [claude]))
+        context.connections.endOutcome = .success(EndedConnection(client: "Claude", already: false))
         commands.handleConnections("끊기 1", typed: "연결 끊기 1")
-        await runCurrent()
-        context.transport.respond(json: #"{"mcpUrl":"https://g/mcp","connections":[{"number":1,"client":"Claude","connectedAt":"2026-11-20T10:00:00+09:00","lastReadAt":null}]}"#)
         await runCurrent()
 
         // when
         let answered = commands.answer("끊기")
         await runCurrent()
-        context.transport.respond(json: #"{"result":"ended","client":"Claude"}"#)
-        await runCurrent()
 
         // then
         #expect(answered)
-        #expect(context.transport.requests.last?.path == "/connections/1")
+        #expect(context.connections.endedNumbers == [1])
         #expect(context.connectionsChangedCount == 1)
     }
 }

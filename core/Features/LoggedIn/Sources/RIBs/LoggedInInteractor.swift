@@ -14,7 +14,6 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
     private let authService: any AuthService
     private let accountRepository: any AccountRepository
     private let connectionRepository: any ConnectionRepository
-    private let reachability: any ReachabilitySource
     private weak var listener: (any LoggedInListener)?
     /// 자식 터미널. Router가 쥐고 있어 약하게 든다.
     weak var terminal: (any TerminalHandle)?
@@ -31,27 +30,20 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         authService: any AuthService,
         accountRepository: any AccountRepository,
         connectionRepository: any ConnectionRepository,
-        reachability: any ReachabilitySource,
         listener: any LoggedInListener,
         pendingInput: PendingInput?
     ) {
         self.authService = authService
         self.accountRepository = accountRepository
         self.connectionRepository = connectionRepository
-        self.reachability = reachability
         self.listener = listener
         self.pendingInput = pendingInput
         super.init()
     }
 
+    /// `/me`가 서버에 닿았는지는 조립이 Repository에 넘긴 전송으로 터미널이 직접 받는다(COM-010 규칙 3).
     override func didBecomeActive() {
-        // `/me`가 서버에 닿았는지도 터미널의 `연결 끊김` 표시에 넣는다(COM-010 규칙 3).
-        reachability.onReachabilityObserved = { [weak self] in self?.terminal?.observeReachability($0) }
         loadMe()
-    }
-
-    override func willResignActive() {
-        reachability.onReachabilityObserved = nil
     }
 
     // MARK: TerminalListener

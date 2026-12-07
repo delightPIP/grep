@@ -49,7 +49,12 @@ func adapterTarget(_ name: String) -> Target {
     )
 }
 
-func exampleTarget(_ name: String) -> Target {
+/// 피처 Example이 따로 쓰는 영역 모듈. Repository 대역을 꽂는다(ADR-0029).
+let exampleExtraDependencies: [String: [TargetDependency]] = [
+    "Terminal": [.package(product: "ConnectionDomain"), .package(product: "ConnectionTesting")],
+]
+
+func exampleTarget(_ name: String, extraDependencies: [TargetDependency] = []) -> Target {
     .target(
         name: "Feature\(name)Example",
         destinations: .iOS,
@@ -67,7 +72,7 @@ func exampleTarget(_ name: String) -> Target {
             .package(product: "Feature\(name)Interface"),
             .package(product: "Feature\(name)"),
             .package(product: "Feature\(name)Testing"),
-        ],
+        ] + extraDependencies,
         settings: swiftSettings
     )
 }
@@ -137,6 +142,8 @@ let loggedInExampleTarget: Target = .target(
         .package(product: "FeatureTerminalInterface"),
         .package(product: "FeatureTerminal"),
         .package(product: "FeatureTerminalTesting"),
+        .package(product: "ConnectionDomain"),
+        .package(product: "ConnectionTesting"),
         .package(product: "FeatureArchiveInterface"),
         .package(product: "FeatureSettingsInterface"),
     ],
@@ -294,7 +301,7 @@ let appTarget: Target = .target(
 let allTargets: [Target] =
     features.map(uiTarget)
     + features.map(adapterTarget)
-    + features.map(exampleTarget)
+    + features.map { exampleTarget($0, extraDependencies: exampleExtraDependencies[$0] ?? []) }
     + [
         loggedInUITarget,
         loggedInAdapterTarget,

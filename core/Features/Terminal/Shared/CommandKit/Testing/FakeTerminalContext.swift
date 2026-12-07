@@ -1,3 +1,5 @@
+import ConnectionDomain
+import ConnectionTesting
 import GrepCore
 import GrepCoreTesting
 import TerminalCommandKit
@@ -10,6 +12,7 @@ public final class FakeTerminalContext: TerminalContext {
     public private(set) var inputSequence = 0
     public let auth = FakeAuthService(token: fakeAccessToken(subject: "user-a"))
     public let transport = FakeHTTPTransport()
+    public let connections = FakeConnectionRepository()
     public let fakeClipboard = FakeClipboard()
     public let fakeFiles = FakeFilePort()
     public let fakeSleeper = FakeSleeper()
@@ -24,6 +27,7 @@ public final class FakeTerminalContext: TerminalContext {
     public var authService: any AuthService { auth }
     public var httpTransport: any HTTPTransport { transport }
     public var rawTransport: any HTTPTransport { transport }
+    public var connectionRepository: any ConnectionRepository { connections }
     public var clipboard: any ClipboardPort { fakeClipboard }
     public var files: any FilePort { fakeFiles }
     public var sleeper: any Sleeper { fakeSleeper }

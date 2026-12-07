@@ -3,6 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import ConnectionDomain
 import FeatureTerminalInterface
 import TerminalBrowse
 import TerminalCollections
@@ -51,6 +52,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     /// 서버에 닿았는지를 `연결 끊김` 표시에 넣는 전송(COM-010).
     let observedTransport: ObservedTransport
     var httpTransport: any HTTPTransport { observedTransport }
+    let connectionRepository: any ConnectionRepository
+    /// 조립이 만든 Repository 전송의 도달 신호. 아직 API를 직접 부르는 명령은 `observedTransport`가 알린다.
+    private let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort
     let files: any FilePort
     let historyStore: any HistoryStore
@@ -93,6 +97,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         presenter: any TerminalViewContract,
         authService: any AuthService,
         httpTransport: any HTTPTransport,
+        connectionRepository: any ConnectionRepository,
+        reachability: any ReachabilitySource,
         clipboard: any ClipboardPort,
         files: any FilePort,
         historyStore: any HistoryStore,
@@ -103,6 +109,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         self.authService = authService
         self.rawTransport = httpTransport
         self.observedTransport = ObservedTransport(base: httpTransport)
+        self.connectionRepository = connectionRepository
+        self.reachability = reachability
         self.clipboard = clipboard
         self.files = files
         self.historyStore = historyStore
@@ -115,6 +123,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     override func didBecomeActive() {
         presenter.onAction = { [weak self] in self?.handle($0) }
         observedTransport.onReachabilityObserved = { [weak self] in self?.observeReachability($0) }
+        reachability.onReachabilityObserved = { [weak self] in self?.observeReachability($0) }
         presenter.render(viewState)
         restoreHistory()
     }
@@ -122,6 +131,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     override func willResignActive() {
         presenter.onAction = nil
         observedTransport.onReachabilityObserved = nil
+        reachability.onReachabilityObserved = nil
         save.forgetSuggestedImport()
     }
 

@@ -1,3 +1,5 @@
+import ConnectionDomain
+import ConnectionTesting
 import FeatureTerminal
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
@@ -92,6 +94,8 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
 
     @ObservationIgnored let authService: any AuthService = FakeAuthService(token: fakeAccessToken(subject: "example-user"))
     @ObservationIgnored let httpTransport: any HTTPTransport = ExampleTerminalTransport()
+    @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
+    @ObservationIgnored let reachability: any ReachabilitySource = ObservedTransport(base: ExampleTerminalTransport())
     @ObservationIgnored let clipboard: any ClipboardPort = FakeClipboard()
     @ObservationIgnored let files: any FilePort = FakeFilePort()
     @ObservationIgnored let historyStore: any HistoryStore = FakeHistoryStore()

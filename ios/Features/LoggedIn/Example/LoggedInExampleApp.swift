@@ -1,3 +1,5 @@
+import ConnectionDomain
+import ConnectionTesting
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
@@ -96,6 +98,8 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
 
     @ObservationIgnored let authService: any AuthService = FakeAuthService(token: fakeAccessToken(subject: "example-user"))
     @ObservationIgnored let httpTransport: any HTTPTransport = ExampleNoopTransport()
+    @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
+    @ObservationIgnored let reachability: any ReachabilitySource = ObservedTransport(base: ExampleNoopTransport())
     @ObservationIgnored let clipboard: any ClipboardPort = FakeClipboard()
     @ObservationIgnored let files: any FilePort = FakeFilePort()
     @ObservationIgnored let historyStore: any HistoryStore = FakeHistoryStore()
