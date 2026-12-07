@@ -3,6 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import ConnectionDomain
 @_exported import GrepCore
 @_exported import TerminalDomain
 import RIBs
@@ -11,6 +12,10 @@ import RIBs
 public protocol TerminalDependency: Dependency {
     var authService: any AuthService { get }
     var httpTransport: any HTTPTransport { get }
+    /// `연결`·`연결 끊기`(ACC-002).
+    var connectionRepository: any ConnectionRepository { get }
+    /// 조립이 Repository에 넘긴 전송이 서버에 닿았는지. `연결 끊김` 표시에 넣는다(COM-010).
+    var reachability: any ReachabilitySource { get }
     /// `넘기기`가 넘길 글을 넣는다(COM-008).
     var clipboard: any ClipboardPort { get }
     /// 끌어다 놓은 파일을 올린다(COM-004).

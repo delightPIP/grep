@@ -6,6 +6,8 @@ import Foundation
 import FeatureTerminalInterface
 import TerminalDomain
 import FeatureTerminalTesting
+import ConnectionData
+import ConnectionDomain
 import GrepCore
 import GrepCoreTesting
 import RIBs
@@ -17,6 +19,8 @@ import Testing
 private final class Dependency: TerminalDependency {
     let authService: any AuthService
     let httpTransport: any HTTPTransport
+    let connectionRepository: any ConnectionRepository
+    let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort = FakeClipboard()
     let files: any FilePort = FakeFilePort()
     let historyStore: any HistoryStore = FakeHistoryStore()
@@ -24,6 +28,9 @@ private final class Dependency: TerminalDependency {
     init(authService: any AuthService, httpTransport: any HTTPTransport, sleeper: any Sleeper) {
         self.authService = authService
         self.httpTransport = httpTransport
+        let observed = ObservedTransport(base: httpTransport)
+        connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
+        reachability = observed
         self.sleeper = sleeper
     }
 }

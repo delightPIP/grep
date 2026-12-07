@@ -28,7 +28,6 @@ public final class LoggedInBuilder: Builder<any LoggedInDependency>, LoggedInBui
             authService: dependency.authService,
             accountRepository: dependency.accountRepository,
             connectionRepository: dependency.connectionRepository,
-            reachability: dependency.reachability,
             listener: listener,
             pendingInput: pendingInput
         )

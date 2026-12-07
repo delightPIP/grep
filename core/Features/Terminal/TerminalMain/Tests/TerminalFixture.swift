@@ -6,6 +6,8 @@ import Foundation
 import FeatureTerminalInterface
 import TerminalDomain
 import FeatureTerminalTesting
+import ConnectionData
+import ConnectionDomain
 import GrepCore
 import GrepCoreTesting
 import RIBs
@@ -33,6 +35,10 @@ final class TerminalFixture: TerminalDependency {
 
     var authService: any AuthService { auth }
     var httpTransport: any HTTPTransport { transport }
+    /// 조립처럼 Repository는 도달 신호를 내는 전송을 쓴다.
+    private(set) lazy var observedTransport = ObservedTransport(base: transport)
+    private(set) lazy var connectionRepository: any ConnectionRepository = ConnectionRepositoryImpl(httpTransport: observedTransport)
+    var reachability: any ReachabilitySource { observedTransport }
     var clipboard: any ClipboardPort { fakeClipboard }
     let fakeFiles = FakeFilePort()
     var files: any FilePort { fakeFiles }

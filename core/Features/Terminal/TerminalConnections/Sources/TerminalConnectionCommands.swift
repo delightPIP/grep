@@ -1,6 +1,5 @@
-import TerminalDomain
+import ConnectionDomain
 import GrepCore
-import GrepData
 import TerminalCommandKit
 import TerminalDomain
 
@@ -75,7 +74,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
     private func confirmDisconnect(_ pending: PendingDisconnect, typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await ConnectionsAPI.end(number: pending.number, transport: httpTransport, accessToken: token)
+            let outcome = await connectionRepository.end(number: pending.number, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let ended):
@@ -102,7 +101,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
         startTask { [weak self] in
             guard let self else { return }
             guard let token = try? await authService.accessToken(), !Task.isCancelled else { return }
-            let outcome = await ConnectionsAPI.list(transport: httpTransport, accessToken: token)
+            let outcome = await connectionRepository.list(accessToken: token)
             guard !Task.isCancelled, case .success(let list) = outcome,
                   viewState.lines.indices.contains(confirmIndex),
                   case .signOutEverywhereConfirm = viewState.lines[confirmIndex] else { return }
@@ -115,7 +114,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
     private func showConnections(typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await ConnectionsAPI.list(transport: httpTransport, accessToken: token)
+            let outcome = await connectionRepository.list(accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let list):
@@ -137,7 +136,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
         let sequence = inputSequence
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await ConnectionsAPI.list(transport: httpTransport, accessToken: token)
+            let outcome = await connectionRepository.list(accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let list):
