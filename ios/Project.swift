@@ -54,6 +54,7 @@ let exampleExtraDependencies: [String: [TargetDependency]] = [
     "Terminal": [
         .package(product: "ConnectionDomain"), .package(product: "ConnectionTesting"),
         .package(product: "ItemDomain"), .package(product: "ItemTesting"),
+        .package(product: "BundleDomain"), .package(product: "BundleTesting"),
     ],
 ]
 
@@ -149,6 +150,8 @@ let loggedInExampleTarget: Target = .target(
         .package(product: "ConnectionTesting"),
         .package(product: "ItemDomain"),
         .package(product: "ItemTesting"),
+        .package(product: "BundleDomain"),
+        .package(product: "BundleTesting"),
         .package(product: "FeatureArchiveInterface"),
         .package(product: "FeatureSettingsInterface"),
     ],

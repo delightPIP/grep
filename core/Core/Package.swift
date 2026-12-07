@@ -19,6 +19,7 @@ let package = Package(
         "GrepDomain", "GrepCore", "GrepData", "GrepCoreTesting",
         "AccountDomain", "AccountData", "ConnectionDomain", "ConnectionData", "ConnectionTesting",
         "ItemDomain", "ItemData", "ItemTesting",
+        "BundleDomain", "BundleData", "BundleTesting",
     ].map { .library(name: $0, targets: [$0]) },
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
@@ -54,6 +55,14 @@ let package = Package(
             path: "Data/Item/Tests"
         ),
         .target(name: "ItemTesting", dependencies: ["ItemDomain"], path: "Testing/Item/Sources"),
+        .target(name: "BundleDomain", dependencies: ["GrepDomain"], path: "Domain/Bundle/Sources"),
+        .target(name: "BundleData", dependencies: ["BundleDomain", "GrepCore", "GrepData"], path: "Data/Bundle/Sources"),
+        .testTarget(
+            name: "BundleDataTests",
+            dependencies: ["BundleData", "BundleDomain", "GrepCore", "GrepCoreTesting"],
+            path: "Data/Bundle/Tests"
+        ),
+        .target(name: "BundleTesting", dependencies: ["BundleDomain"], path: "Testing/Bundle/Sources"),
     ],
     swiftLanguageModes: [.v6]
 )

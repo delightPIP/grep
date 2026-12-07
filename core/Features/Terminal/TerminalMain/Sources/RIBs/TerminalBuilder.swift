@@ -24,6 +24,7 @@ public final class TerminalBuilder: Builder<any TerminalDependency>, TerminalBui
             httpTransport: dependency.httpTransport,
             connectionRepository: dependency.connectionRepository,
             trashRepository: dependency.trashRepository,
+            bundleRepository: dependency.bundleRepository,
             reachability: dependency.reachability,
             clipboard: dependency.clipboard,
             files: dependency.files,

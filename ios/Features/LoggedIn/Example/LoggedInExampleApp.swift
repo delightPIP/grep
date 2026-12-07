@@ -1,3 +1,5 @@
+import BundleDomain
+import BundleTesting
 import ConnectionDomain
 import ConnectionTesting
 import ItemDomain
@@ -102,6 +104,7 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
     @ObservationIgnored let httpTransport: any HTTPTransport = ExampleNoopTransport()
     @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
     @ObservationIgnored let trashRepository: any TrashRepository = FakeTrashRepository()
+    @ObservationIgnored let bundleRepository: any BundleRepository = FakeBundleRepository()
     @ObservationIgnored let reachability: any ReachabilitySource = ObservedTransport(base: ExampleNoopTransport())
     @ObservationIgnored let clipboard: any ClipboardPort = FakeClipboard()
     @ObservationIgnored let files: any FilePort = FakeFilePort()

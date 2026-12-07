@@ -1,3 +1,4 @@
+import BundleDomain
 import ConnectionDomain
 import ItemDomain
 import GrepCore
@@ -14,6 +15,7 @@ open class TerminalCommandBase {
     public let rawTransport: any HTTPTransport
     public let connectionRepository: any ConnectionRepository
     public let trashRepository: any TrashRepository
+    public let bundleRepository: any BundleRepository
     public let clipboard: any ClipboardPort
     public let files: any FilePort
     public let sleeper: any Sleeper
@@ -25,6 +27,7 @@ open class TerminalCommandBase {
         rawTransport = context.rawTransport
         connectionRepository = context.connectionRepository
         trashRepository = context.trashRepository
+        bundleRepository = context.bundleRepository
         clipboard = context.clipboard
         files = context.files
         sleeper = context.sleeper
