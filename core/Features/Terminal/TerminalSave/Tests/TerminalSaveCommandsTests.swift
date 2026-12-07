@@ -1,5 +1,6 @@
 import GrepCore
 import GrepCoreTesting
+import ItemDomain
 import TerminalCommandKitTesting
 import TerminalDomain
 import Testing
@@ -41,5 +42,19 @@ struct TerminalSaveCommandsTests {
         // then
         #expect(context.inputSequence == 0)
         #expect(context.transport.requests.isEmpty)
+    }
+
+    @Test func 샘플을저장할때_서버에닿지못하면_다시칠명령과실패줄을찍는지() async {
+        // given
+        let commands = TerminalSaveCommands(context: context)
+        context.samples.saveOutcome = .failed(.disconnected)
+
+        // when
+        commands.saveSamples()
+        await runCurrent()
+
+        // then
+        #expect(context.samples.saveCount == 1)
+        #expect(context.viewState.lines.last == .commandFailed(command: .keep, reason: .disconnected, retry: "샘플"))
     }
 }

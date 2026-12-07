@@ -37,6 +37,8 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let sampleRepository: any SampleRepository
+    let importRepository: any ImportRepository
     let itemRepository: any ItemRepository
     let savedSearchRepository: any SavedSearchRepository
     let searchRepository: any SearchRepository
@@ -61,6 +63,8 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        sampleRepository = SampleRepositoryImpl(httpTransport: observed)
+        importRepository = ImportRepositoryImpl(httpTransport: observed)
         itemRepository = ItemRepositoryImpl(httpTransport: observed)
         savedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observed)
         searchRepository = SearchRepositoryImpl(httpTransport: observed)
