@@ -1,8 +1,7 @@
 import TerminalDomain
 import GrepCore
 import SearchDomain
-import GrepData
-import TerminalData
+import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -21,7 +20,7 @@ extension TerminalSaveCommands {
                 expire()
                 return
             }
-            let outcome = await SamplesAPI.save(transport: httpTransport, accessToken: token)
+            let outcome = await sampleRepository.save(accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .saved(let firstNumber, let lastNumber, let created):

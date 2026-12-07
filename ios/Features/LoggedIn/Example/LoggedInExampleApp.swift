@@ -106,6 +106,8 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
     @ObservationIgnored let httpTransport: any HTTPTransport = ExampleNoopTransport()
     @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
     @ObservationIgnored let trashRepository: any TrashRepository = FakeTrashRepository()
+    @ObservationIgnored let sampleRepository: any SampleRepository = FakeSampleRepository()
+    @ObservationIgnored let importRepository: any ImportRepository = FakeImportRepository()
     @ObservationIgnored let itemRepository: any ItemRepository = FakeItemRepository()
     @ObservationIgnored let savedSearchRepository: any SavedSearchRepository = FakeSavedSearchRepository()
     @ObservationIgnored let searchRepository: any SearchRepository = FakeSearchRepository()

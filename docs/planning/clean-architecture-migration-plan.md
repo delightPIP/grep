@@ -49,4 +49,5 @@
 | 2 | Item: 휴지통(`TrashRepository`) | #383 | 끝 |
 | 2 | Bundle(`BundleRepository`) | #384 | 끝 |
 | 2 | Search(`SearchRepository`·`SavedSearchRepository`), `/health`를 `ReachabilitySource.checkReachability`로 | #385 | 끝 |
-| 2 | Item: 열기·고치기(`ItemRepository`) | — | 진행 중 |
+| 2 | Item: 열기·고치기(`ItemRepository`) | #386 | 끝 |
+| 2 | Item: 가져오기·샘플(`ImportRepository`·`SampleRepository`) | — | 진행 중 |

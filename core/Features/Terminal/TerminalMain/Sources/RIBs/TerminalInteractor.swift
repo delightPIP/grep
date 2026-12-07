@@ -57,6 +57,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     var httpTransport: any HTTPTransport { observedTransport }
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let sampleRepository: any SampleRepository
+    let importRepository: any ImportRepository
     let itemRepository: any ItemRepository
     let savedSearchRepository: any SavedSearchRepository
     let searchRepository: any SearchRepository
@@ -107,6 +109,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         httpTransport: any HTTPTransport,
         connectionRepository: any ConnectionRepository,
         trashRepository: any TrashRepository,
+        sampleRepository: any SampleRepository,
+        importRepository: any ImportRepository,
         itemRepository: any ItemRepository,
         savedSearchRepository: any SavedSearchRepository,
         searchRepository: any SearchRepository,
@@ -124,6 +128,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         self.observedTransport = ObservedTransport(base: httpTransport)
         self.connectionRepository = connectionRepository
         self.trashRepository = trashRepository
+        self.sampleRepository = sampleRepository
+        self.importRepository = importRepository
         self.itemRepository = itemRepository
         self.savedSearchRepository = savedSearchRepository
         self.searchRepository = searchRepository

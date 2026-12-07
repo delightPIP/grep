@@ -1,7 +1,7 @@
 import TerminalDomain
 import GrepCore
 import GrepData
-import TerminalData
+import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -36,7 +36,7 @@ extension TerminalSaveCommands {
                 expire()
                 return
             }
-            let outcome = await ImportAPI.start(html: html, transport: httpTransport, accessToken: token)
+            let outcome = await importRepository.start(html: html, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .status(let status) where status.isFinished:
@@ -61,7 +61,7 @@ extension TerminalSaveCommands {
         while true {
             await sleeper.sleep(for: Self.importPollInterval)
             guard !Task.isCancelled else { return }
-            let outcome = await ImportAPI.status(id: id, transport: httpTransport, accessToken: accessToken)
+            let outcome = await importRepository.status(id: id, accessToken: accessToken)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .status(let status):
@@ -131,7 +131,7 @@ extension TerminalSaveCommands {
         ]))
     }
 
-    private static func finishedLine(_ status: ImportAPI.Status) -> TerminalViewState.Line {
+    private static func finishedLine(_ status: ImportStatus) -> TerminalViewState.Line {
         .importFinished(
             saved: status.saved, skipped: status.skipped, failed: status.failed,
             overLimit: status.overLimit, failedUrls: status.failedUrls
