@@ -1,6 +1,5 @@
-import TerminalDomain
 import GrepCore
-import GrepData
+import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -122,7 +121,7 @@ extension TerminalCollectionCommands {
     func confirmBinEmpty(typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await TrashAPI.empty(transport: httpTransport, accessToken: token)
+            let outcome = await trashRepository.empty(accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .emptied(let count):
@@ -140,9 +139,7 @@ extension TerminalCollectionCommands {
     private func showBin(typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await TrashAPI.list(
-                limit: TerminalPageSize.bin, cursor: nil, transport: httpTransport, accessToken: token
-            )
+            let outcome = await trashRepository.list(limit: TerminalPageSize.bin, cursor: nil, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .page(let total, let items, let nextCursor):
@@ -164,7 +161,7 @@ extension TerminalCollectionCommands {
         let sequence = inputSequence
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await TrashAPI.list(limit: 1, cursor: nil, transport: httpTransport, accessToken: token)
+            let outcome = await trashRepository.list(limit: 1, cursor: nil, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .page(let total, _, _) where total == 0:
@@ -187,7 +184,7 @@ extension TerminalCollectionCommands {
     private func executeDrop(_ numbers: [Int], typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await TrashAPI.trash(numbers: numbers, transport: httpTransport, accessToken: token)
+            let outcome = await trashRepository.trash(numbers: numbers, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .moved(let items):
@@ -216,7 +213,7 @@ extension TerminalCollectionCommands {
     private func executeRevive(_ numbers: [Int], typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await TrashAPI.restore(numbers: numbers, transport: httpTransport, accessToken: token)
+            let outcome = await trashRepository.restore(numbers: numbers, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .moved(let items):

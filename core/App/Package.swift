@@ -24,7 +24,7 @@ let package = Package(
         .target(
             name: "GrepAppRoot",
             dependencies: [
-                ribs, core("GrepCore"), core("AccountData"), core("ConnectionData"),
+                ribs, core("GrepCore"), core("AccountData"), core("ConnectionData"), core("ItemData"),
                 feature("Archive", "ArchiveData"), feature("Settings", "SettingsData"),
             ]
                 + features.flatMap {

@@ -1,4 +1,5 @@
 import ConnectionDomain
+import ItemDomain
 import GrepCore
 import TerminalDomain
 
@@ -12,6 +13,7 @@ open class TerminalCommandBase {
     public let httpTransport: any HTTPTransport
     public let rawTransport: any HTTPTransport
     public let connectionRepository: any ConnectionRepository
+    public let trashRepository: any TrashRepository
     public let clipboard: any ClipboardPort
     public let files: any FilePort
     public let sleeper: any Sleeper
@@ -22,6 +24,7 @@ open class TerminalCommandBase {
         httpTransport = context.httpTransport
         rawTransport = context.rawTransport
         connectionRepository = context.connectionRepository
+        trashRepository = context.trashRepository
         clipboard = context.clipboard
         files = context.files
         sleeper = context.sleeper

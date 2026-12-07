@@ -12,6 +12,8 @@ import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalInterface
 import GrepCore
+import ItemData
+import ItemDomain
 import RIBs
 import SettingsData
 
@@ -30,6 +32,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
     let settingsRepository: any SettingsRepository
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
+    let trashRepository: any TrashRepository
     let reachability: any ReachabilitySource
 
     init(platform: PlatformServices) {
@@ -45,10 +48,11 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
             authService: platform.authService, httpTransport: platform.httpTransport, deviceTime: platform.deviceTime
         )
         settingsRepository = SettingsRepositoryImpl(authService: platform.authService, httpTransport: platform.httpTransport)
-        // `/me`·연결 알림이 서버에 닿았는지를 LoggedIn이 터미널 연결 끊김 표시에 넣는다(COM-010 규칙 3).
+        // Repository 요청이 서버에 닿았는지를 터미널이 연결 끊김 표시에 넣는다(COM-010 규칙 3).
         let observed = ObservedTransport(base: platform.httpTransport)
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
+        trashRepository = TrashRepositoryImpl(httpTransport: observed)
         reachability = observed
         super.init()
     }

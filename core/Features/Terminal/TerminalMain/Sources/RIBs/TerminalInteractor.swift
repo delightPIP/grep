@@ -4,6 +4,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import ConnectionDomain
+import ItemDomain
 import FeatureTerminalInterface
 import TerminalBrowse
 import TerminalCollections
@@ -53,6 +54,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     let observedTransport: ObservedTransport
     var httpTransport: any HTTPTransport { observedTransport }
     let connectionRepository: any ConnectionRepository
+    let trashRepository: any TrashRepository
     /// 조립이 만든 Repository 전송의 도달 신호. 아직 API를 직접 부르는 명령은 `observedTransport`가 알린다.
     private let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort
@@ -98,6 +100,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         authService: any AuthService,
         httpTransport: any HTTPTransport,
         connectionRepository: any ConnectionRepository,
+        trashRepository: any TrashRepository,
         reachability: any ReachabilitySource,
         clipboard: any ClipboardPort,
         files: any FilePort,
@@ -110,6 +113,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         self.rawTransport = httpTransport
         self.observedTransport = ObservedTransport(base: httpTransport)
         self.connectionRepository = connectionRepository
+        self.trashRepository = trashRepository
         self.reachability = reachability
         self.clipboard = clipboard
         self.files = files
@@ -347,8 +351,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
                 return
             }
             if case .bin = page.source {
-                let outcome = await TrashAPI.list(
-                    limit: TerminalPageSize.bin, cursor: page.cursor, transport: httpTransport, accessToken: token
+                let outcome = await trashRepository.list(
+                    limit: TerminalPageSize.bin, cursor: page.cursor, accessToken: token
                 )
                 guard !Task.isCancelled, listPage == page else { return }
                 switch outcome {
