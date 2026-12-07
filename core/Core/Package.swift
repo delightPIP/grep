@@ -6,6 +6,7 @@ import PackageDescription
 //   GrepCore         플랫폼이 구현해 주입하는 계약(인증·HTTP·클립보드·파일·기록). GrepDomain을 다시 내보낸다(Ports/)
 //   GrepData         서버 API 클라이언트와 Repository 구현(Data/)
 //   GrepCoreTesting  계약의 가짜 구현과 테스트 도구(Testing/)
+//   <영역>Domain·<영역>Data  업무 영역 모듈(ADR-0029). Domain/<영역>/, Data/<영역>/
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 /// 셸 기능 표시(`ShellProvided`)와 오류 규칙(`ShellCallError`). 포트를 채널로 부르는 플랫폼(웹·Android)이 쓴다(ADR-0024).
@@ -14,7 +15,10 @@ let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "car
 let package = Package(
     name: "GrepCore",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: ["GrepDomain", "GrepCore", "GrepData", "GrepCoreTesting"].map { .library(name: $0, targets: [$0]) },
+    products: [
+        "GrepDomain", "GrepCore", "GrepData", "GrepCoreTesting",
+        "AccountDomain", "AccountData", "ConnectionDomain", "ConnectionData",
+    ].map { .library(name: $0, targets: [$0]) },
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
     ],
@@ -26,6 +30,15 @@ let package = Package(
         .target(name: "GrepData", dependencies: ["GrepCore"], path: "Data/Sources"),
         .target(name: "GrepCoreTesting", dependencies: [ribs, "GrepCore"], path: "Testing"),
         .testTarget(name: "GrepDataTests", dependencies: ["GrepData", "GrepCore", "GrepCoreTesting"], path: "Data/Tests"),
+        .target(name: "AccountDomain", dependencies: ["GrepDomain"], path: "Domain/Account/Sources"),
+        .target(name: "AccountData", dependencies: ["AccountDomain", "GrepCore", "GrepData"], path: "Data/Account/Sources"),
+        .testTarget(
+            name: "AccountDataTests",
+            dependencies: ["AccountData", "GrepCore", "GrepCoreTesting"],
+            path: "Data/Account/Tests"
+        ),
+        .target(name: "ConnectionDomain", dependencies: ["GrepDomain"], path: "Domain/Connection/Sources"),
+        .target(name: "ConnectionData", dependencies: ["ConnectionDomain", "GrepCore", "GrepData"], path: "Data/Connection/Sources"),
     ],
     swiftLanguageModes: [.v6]
 )

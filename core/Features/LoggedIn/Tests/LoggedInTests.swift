@@ -8,6 +8,10 @@ import FeatureLoggedInTesting
 import FeatureTerminal
 import FeatureTerminalInterface
 import FeatureTerminalTesting
+import AccountData
+import AccountDomain
+import ConnectionData
+import ConnectionDomain
 import GrepCore
 import GrepCoreTesting
 import RIBs
@@ -19,6 +23,9 @@ import Testing
 private final class Dependency: LoggedInDependency, TerminalDependency {
     let authService: any AuthService
     let httpTransport: any HTTPTransport
+    let accountRepository: any AccountRepository
+    let connectionRepository: any ConnectionRepository
+    let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort = FakeClipboard()
     let files: any FilePort
     let historyStore: any HistoryStore = FakeHistoryStore()
@@ -26,6 +33,10 @@ private final class Dependency: LoggedInDependency, TerminalDependency {
     init(authService: any AuthService, httpTransport: any HTTPTransport, files: any FilePort) {
         self.authService = authService
         self.httpTransport = httpTransport
+        let observed = ObservedTransport(base: httpTransport)
+        accountRepository = AccountRepositoryImpl(httpTransport: observed)
+        connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
+        reachability = observed
         self.files = files
     }
 }

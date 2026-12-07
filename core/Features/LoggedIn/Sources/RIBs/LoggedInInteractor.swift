@@ -1,9 +1,10 @@
+import AccountDomain
+import ConnectionDomain
 import FeatureArchiveInterface
 import FeatureLoggedInInterface
 import FeatureSettingsInterface
 import FeatureTerminalInterface
 import GrepCore
-import GrepData
 import RIBs
 
 /// 로그인한 동안의 컨테이너(ADR-0015 결정 1). 계정에 딸린 일만 한다: `GET /me`, 만료 전에 치던 줄 되살리기, 만료, 로그아웃.
@@ -11,7 +12,9 @@ import RIBs
 final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, SettingsListener {
 
     private let authService: any AuthService
-    private let httpTransport: ObservedTransport
+    private let accountRepository: any AccountRepository
+    private let connectionRepository: any ConnectionRepository
+    private let reachability: any ReachabilitySource
     private weak var listener: (any LoggedInListener)?
     /// 자식 터미널. Router가 쥐고 있어 약하게 든다.
     weak var terminal: (any TerminalHandle)?
@@ -26,12 +29,16 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
 
     init(
         authService: any AuthService,
-        httpTransport: any HTTPTransport,
+        accountRepository: any AccountRepository,
+        connectionRepository: any ConnectionRepository,
+        reachability: any ReachabilitySource,
         listener: any LoggedInListener,
         pendingInput: PendingInput?
     ) {
         self.authService = authService
-        self.httpTransport = ObservedTransport(base: httpTransport)
+        self.accountRepository = accountRepository
+        self.connectionRepository = connectionRepository
+        self.reachability = reachability
         self.listener = listener
         self.pendingInput = pendingInput
         super.init()
@@ -39,12 +46,12 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
 
     override func didBecomeActive() {
         // `/me`가 서버에 닿았는지도 터미널의 `연결 끊김` 표시에 넣는다(COM-010 규칙 3).
-        httpTransport.onReachabilityObserved = { [weak self] in self?.terminal?.observeReachability($0) }
+        reachability.onReachabilityObserved = { [weak self] in self?.terminal?.observeReachability($0) }
         loadMe()
     }
 
     override func willResignActive() {
-        httpTransport.onReachabilityObserved = nil
+        reachability.onReachabilityObserved = nil
     }
 
     // MARK: TerminalListener
@@ -67,7 +74,7 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
             guard let self else { return }
             // 토큰이 있으면 AI 도구 연결부터 끊는다. 끊지 못해도 이 기기는 로그아웃한다(ACC-002 규칙 4·5).
             if let token = try? await authService.accessToken() {
-                await ConnectionNoticesAPI.revokeAll(transport: httpTransport, accessToken: token)
+                await connectionRepository.revokeAll(accessToken: token)
             }
             guard !Task.isCancelled else { return }
             try? await authService.signOutEverywhere()
@@ -100,7 +107,7 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
 
     /// 모르는 사이 끊긴 AI 도구 연결을 그렙을 열 때 한 번 알린다(ACC-002 규칙 11).
     private func announceConnectionNotices(accessToken: String) async {
-        let notices = await ConnectionNoticesAPI.take(transport: httpTransport, accessToken: accessToken)
+        let notices = await connectionRepository.takeNotices(accessToken: accessToken)
         guard !Task.isCancelled else { return }
         terminal?.showConnectionNotices(notices)
     }
@@ -116,10 +123,10 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
                 return
             }
             restorePendingInput(for: token)
-            let outcome = await MeAPI.load(transport: httpTransport, accessToken: token)
+            let outcome = await accountRepository.loadItemCount(accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
-            case .loaded(let itemCount):
+            case .success(let itemCount):
                 terminal?.showItemCount(itemCount)
                 await announceConnectionNotices(accessToken: token)
             case .sessionExpired: expire(input: terminal?.input ?? "")
