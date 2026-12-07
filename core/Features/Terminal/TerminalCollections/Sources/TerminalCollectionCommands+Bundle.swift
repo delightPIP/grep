@@ -1,6 +1,5 @@
-import TerminalDomain
+import BundleDomain
 import GrepCore
-import GrepData
 import TerminalCommandKit
 import TerminalDomain
 
@@ -40,7 +39,7 @@ extension TerminalCollectionCommands {
     func confirmBundleDelete(_ pending: PendingBundleDelete, typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BundleAPI.delete(name: pending.name, transport: httpTransport, accessToken: token)
+            let outcome = await bundleRepository.delete(name: pending.name, accessToken: token)
             guard !Task.isCancelled else { return }
             show(outcome, name: pending.name, typed: typed) { _ in .bundleDeleted(name: pending.name) }
         }
@@ -50,7 +49,7 @@ extension TerminalCollectionCommands {
     private func showBundles(typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BundleAPI.list(transport: httpTransport, accessToken: token)
+            let outcome = await bundleRepository.list(accessToken: token)
             guard !Task.isCancelled else { return }
             show(outcome, name: "", typed: typed) { .bundleList(bundles: $0) }
         }
@@ -59,8 +58,8 @@ extension TerminalCollectionCommands {
     private func showBundle(_ name: String, typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BundleAPI.page(
-                name: name, limit: TerminalPageSize.bundle, cursor: nil, transport: httpTransport, accessToken: token
+            let outcome = await bundleRepository.page(
+                name: name, limit: TerminalPageSize.bundle, cursor: nil, accessToken: token
             )
             guard !Task.isCancelled else { return }
             guard case .success(let page) = outcome else {
@@ -79,7 +78,7 @@ extension TerminalCollectionCommands {
         let numbers = viewState.selection.map(\.number)
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BundleAPI.add(name: name, numbers: numbers, transport: httpTransport, accessToken: token)
+            let outcome = await bundleRepository.add(name: name, numbers: numbers, accessToken: token)
             guard !Task.isCancelled else { return }
             if case .success(let added) = outcome {
                 update(viewState.with(selection: []).appending(lines: [
@@ -95,8 +94,8 @@ extension TerminalCollectionCommands {
     private func removeFromBundle(_ name: String, numbers: [Int], typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BundleAPI.remove(
-                name: name, numbers: numbers, transport: httpTransport, accessToken: token
+            let outcome = await bundleRepository.remove(
+                name: name, numbers: numbers, accessToken: token
             )
             guard !Task.isCancelled else { return }
             show(outcome, name: name, typed: typed) { .bundleUnpicked(name: name, remaining: $0) }
@@ -108,8 +107,8 @@ extension TerminalCollectionCommands {
         let sequence = inputSequence
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await BundleAPI.page(
-                name: name, limit: 1, cursor: nil, transport: httpTransport, accessToken: token
+            let outcome = await bundleRepository.page(
+                name: name, limit: 1, cursor: nil, accessToken: token
             )
             guard !Task.isCancelled else { return }
             guard case .success(let page) = outcome else {
@@ -128,7 +127,7 @@ extension TerminalCollectionCommands {
 
     /// 성공이면 `line(value)`를 찍는다. nil을 주면 성공은 부른 쪽이 처리한 것으로 본다.
     private func show<Value>(
-        _ outcome: BundleAPI.Outcome<Value>,
+        _ outcome: BundleOutcome<Value>,
         name: String,
         typed: String,
         line: (Value) -> TerminalViewState.Line?
@@ -147,7 +146,7 @@ extension TerminalCollectionCommands {
         }
     }
 
-    private static func line(for rejection: BundleAPI.Rejection, name: String) -> TerminalViewState.Line {
+    private static func line(for rejection: BundleRejection, name: String) -> TerminalViewState.Line {
         switch rejection {
         case .bundleNotFound: .bundleNotFound(name: name)
         case .notFound(let numbers): .notFound(numbers: numbers)

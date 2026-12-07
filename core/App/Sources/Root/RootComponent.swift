@@ -12,6 +12,8 @@ import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalInterface
 import GrepCore
+import BundleData
+import BundleDomain
 import ItemData
 import ItemDomain
 import RIBs
@@ -33,6 +35,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let bundleRepository: any BundleRepository
     let reachability: any ReachabilitySource
 
     init(platform: PlatformServices) {
@@ -53,6 +56,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        bundleRepository = BundleRepositoryImpl(httpTransport: observed)
         reachability = observed
         super.init()
     }

@@ -3,6 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import BundleDomain
 import ConnectionDomain
 import ItemDomain
 @_exported import GrepCore
@@ -17,6 +18,8 @@ public protocol TerminalDependency: Dependency {
     var connectionRepository: any ConnectionRepository { get }
     /// `버리기`·`되살리기`·`휴지통`(ARC-008).
     var trashRepository: any TrashRepository { get }
+    /// `묶음`(ARC-003).
+    var bundleRepository: any BundleRepository { get }
     /// 조립이 Repository에 넘긴 전송이 서버에 닿았는지. `연결 끊김` 표시에 넣는다(COM-010).
     var reachability: any ReachabilitySource { get }
     /// `넘기기`가 넘길 글을 넣는다(COM-008).

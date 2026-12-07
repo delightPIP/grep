@@ -3,6 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import BundleDomain
 import ConnectionDomain
 import ItemDomain
 import FeatureTerminalInterface
@@ -55,6 +56,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     var httpTransport: any HTTPTransport { observedTransport }
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let bundleRepository: any BundleRepository
     /// 조립이 만든 Repository 전송의 도달 신호. 아직 API를 직접 부르는 명령은 `observedTransport`가 알린다.
     private let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort
@@ -101,6 +103,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         httpTransport: any HTTPTransport,
         connectionRepository: any ConnectionRepository,
         trashRepository: any TrashRepository,
+        bundleRepository: any BundleRepository,
         reachability: any ReachabilitySource,
         clipboard: any ClipboardPort,
         files: any FilePort,
@@ -114,6 +117,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         self.observedTransport = ObservedTransport(base: httpTransport)
         self.connectionRepository = connectionRepository
         self.trashRepository = trashRepository
+        self.bundleRepository = bundleRepository
         self.reachability = reachability
         self.clipboard = clipboard
         self.files = files
@@ -413,9 +417,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         case .bin:
             return .cancelled
         case .bundle(let name):
-            let outcome = await BundleAPI.page(
-                name: name, limit: TerminalPageSize.bundle, cursor: page.cursor, transport: httpTransport,
-                accessToken: accessToken
+            let outcome = await bundleRepository.page(
+                name: name, limit: TerminalPageSize.bundle, cursor: page.cursor, accessToken: accessToken
             )
             switch outcome {
             case .success(let page): return .page(items: page.items, total: page.total, nextCursor: page.nextCursor)

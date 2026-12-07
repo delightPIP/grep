@@ -15,6 +15,8 @@ import AccountData
 import AccountDomain
 import ConnectionData
 import ConnectionDomain
+import BundleData
+import BundleDomain
 import GrepCore
 import ItemData
 import ItemDomain
@@ -31,6 +33,7 @@ private final class TabsDependency: LoggedInDependency, TerminalDependency, Arch
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let bundleRepository: any BundleRepository
     let reachability: any ReachabilitySource
     let clipboard: any ClipboardPort = FakeClipboard()
     let files: any FilePort = FakeFilePort()
@@ -47,6 +50,7 @@ private final class TabsDependency: LoggedInDependency, TerminalDependency, Arch
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        bundleRepository = BundleRepositoryImpl(httpTransport: observed)
         reachability = observed
         archiveRepository = ArchiveRepositoryImpl(authService: authService, httpTransport: httpTransport, deviceTime: .system)
         settingsRepository = SettingsRepositoryImpl(authService: authService, httpTransport: httpTransport)
