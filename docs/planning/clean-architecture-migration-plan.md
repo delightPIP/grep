@@ -50,4 +50,5 @@
 | 2 | Bundle(`BundleRepository`) | #384 | 끝 |
 | 2 | Search(`SearchRepository`·`SavedSearchRepository`), `/health`를 `ReachabilitySource.checkReachability`로 | #385 | 끝 |
 | 2 | Item: 열기·고치기(`ItemRepository`) | #386 | 끝 |
-| 2 | Item: 가져오기·샘플(`ImportRepository`·`SampleRepository`) | — | 진행 중 |
+| 2 | Item: 가져오기·샘플(`ImportRepository`·`SampleRepository`) | #389 | 끝 |
+| 2 | Item: 저장(`SaveRepository`). 저장 타입을 `GrepDomain`으로, 플랫폼 어댑터는 별칭으로 그대로 | — | 진행 중 |

@@ -30,7 +30,7 @@ let package = Package(
         .testTarget(name: "GrepDomainTests", dependencies: ["GrepDomain"], path: "Domain/Tests"),
         .target(name: "GrepCore", dependencies: [ribs, ribsChannel, "GrepDomain"], path: "Ports/Sources"),
         .testTarget(name: "GrepCoreTests", dependencies: ["GrepCore"], path: "Tests"),
-        .target(name: "GrepData", dependencies: ["GrepCore"], path: "Data/Sources"),
+        .target(name: "GrepData", dependencies: ["GrepCore", "GrepDomain"], path: "Data/Sources"),
         .target(name: "GrepCoreTesting", dependencies: [ribs, "GrepCore"], path: "Testing/Sources"),
         .testTarget(name: "GrepDataTests", dependencies: ["GrepData", "GrepCore", "GrepCoreTesting"], path: "Data/Tests"),
         .target(name: "AccountDomain", dependencies: ["GrepDomain"], path: "Domain/Account/Sources"),

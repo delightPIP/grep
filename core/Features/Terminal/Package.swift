@@ -58,7 +58,7 @@ let package = Package(
         ),
         .target(
             name: "TerminalSave",
-            dependencies: [core("GrepCore"), core("GrepData"), core("ItemDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
+            dependencies: [core("GrepCore"), core("ItemDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
             path: "TerminalSave/Sources"
         ),
         .target(

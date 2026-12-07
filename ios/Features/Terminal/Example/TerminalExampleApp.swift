@@ -102,6 +102,7 @@ final class TerminalExampleHarness: TerminalListener, TerminalDependency {
     @ObservationIgnored let httpTransport: any HTTPTransport = ExampleTerminalTransport()
     @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
     @ObservationIgnored let trashRepository: any TrashRepository = FakeTrashRepository()
+    @ObservationIgnored let saveRepository: any SaveRepository = FakeSaveRepository()
     @ObservationIgnored let sampleRepository: any SampleRepository = FakeSampleRepository()
     @ObservationIgnored let importRepository: any ImportRepository = FakeImportRepository()
     @ObservationIgnored let itemRepository: any ItemRepository = FakeItemRepository()
