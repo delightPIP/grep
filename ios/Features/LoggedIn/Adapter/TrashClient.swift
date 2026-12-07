@@ -1,6 +1,6 @@
 import Foundation
 import GrepCore
-import GrepData
+import ItemDomain
 
 /// 휴지통 요청 실패 이유(COM-010). 보관함 목록은 core `Archive` RIB이 받으므로 지금은 휴지통만 쓴다.
 public enum ArchiveLoadFailure: Equatable, Sendable {
@@ -64,20 +64,20 @@ public protocol TrashClient: AnyObject {
     func empty() async -> TrashEmptyOutcome
 }
 
-/// `/items/trash`·`/items/restore`를 부른다. 요청과 응답 해석은 코어 `TrashAPI`(GrepData)가 한다.
+/// 코어 `TrashRepository`로 휴지통을 읽고 고친다. 토큰은 여기서 받는다.
 @MainActor
 public final class HTTPTrashClient: TrashClient {
     private let authService: any AuthService
-    private let httpTransport: any HTTPTransport
+    private let trashRepository: any TrashRepository
 
-    public init(authService: any AuthService, httpTransport: any HTTPTransport) {
+    public init(authService: any AuthService, trashRepository: any TrashRepository) {
         self.authService = authService
-        self.httpTransport = httpTransport
+        self.trashRepository = trashRepository
     }
 
     public func loadPage(limit: Int, cursor: String?) async -> TrashPageOutcome {
         guard let token = try? await authService.accessToken() else { return .sessionExpired }
-        switch await TrashAPI.list(limit: limit, cursor: cursor, transport: httpTransport, accessToken: token) {
+        switch await trashRepository.list(limit: limit, cursor: cursor, accessToken: token) {
         case .page(let total, let items, let nextCursor):
             let entries = items.map { TrashListEntry(item: $0.item, daysLeft: $0.daysLeft) }
             return .page(total: total, entries: entries, nextCursor: nextCursor)
@@ -89,7 +89,7 @@ public final class HTTPTrashClient: TrashClient {
 
     public func restore(numbers: [Int]) async -> TrashRestoreOutcome {
         guard let token = try? await authService.accessToken() else { return .sessionExpired }
-        switch await TrashAPI.restore(numbers: numbers, transport: httpTransport, accessToken: token) {
+        switch await trashRepository.restore(numbers: numbers, accessToken: token) {
         case .moved(let items): return .restored(numbers: items.map(\.number))
         case .notFound(let missing): return .notFound(numbers: missing)
         case .sessionExpired: return .sessionExpired
@@ -100,7 +100,7 @@ public final class HTTPTrashClient: TrashClient {
 
     public func empty() async -> TrashEmptyOutcome {
         guard let token = try? await authService.accessToken() else { return .sessionExpired }
-        switch await TrashAPI.empty(transport: httpTransport, accessToken: token) {
+        switch await trashRepository.empty(accessToken: token) {
         case .emptied(let count): return .emptied(count: count)
         case .sessionExpired: return .sessionExpired
         case .failed(let reason): return .failed(ArchiveLoadFailure(reason))

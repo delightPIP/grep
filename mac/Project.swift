@@ -26,7 +26,7 @@ let platformTarget: Target = .target(
     dependencies: [
         ios("GrepPlatform"),
         .package(product: "GrepCore"),
-        .package(product: "GrepData"),
+        .package(product: "ItemDomain"),
         .package(product: "DesktopDomain"),
     ],
     settings: swiftSettings
@@ -45,6 +45,7 @@ let platformTestsTarget: Target = .target(
         .package(product: "GrepCore"),
         .package(product: "GrepCoreTesting"),
         .package(product: "DesktopDomain"),
+        .package(product: "ItemData"),
     ],
     settings: swiftSettings
 )
@@ -110,6 +111,7 @@ let appTarget: Target = .target(
         ios("FeatureLoggedInUI"),
         .package(product: "GrepAppRoot"),
         .package(product: "GrepCore"),
+        .package(product: "ItemData"),
         .package(product: "RIBs"),
         .package(product: "RIBsSwiftUI"),
         .package(product: "DesktopDomain"),

@@ -9,6 +9,7 @@ import FeatureTerminalInterface
 import Foundation
 import GrepAppRoot
 import GrepCore
+import ItemData
 import GrepPlatform
 import Observation
 import RIBs
@@ -118,7 +119,9 @@ private struct LoggedInTabWrapper: View {
         )
         self._model = State(initialValue: model)
         self._trashModel = State(
-            initialValue: TrashScreenModel(client: HTTPTrashClient(authService: authService, httpTransport: httpTransport))
+            initialValue: TrashScreenModel(client: HTTPTrashClient(
+                authService: authService, trashRepository: TrashRepositoryImpl(httpTransport: httpTransport)
+            ))
         )
     }
 

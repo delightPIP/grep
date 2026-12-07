@@ -3,6 +3,7 @@ import DesktopData
 import DesktopDomain
 import FeatureMacMole
 import GrepMacPlatform
+import ItemData
 import RIBsSwiftUI
 import SwiftUI
 
@@ -48,7 +49,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 
         let authService = launcher.authService
         let dropSaver = MacDropSaver(
-            transport: launcher.httpTransport,
+            saveRepository: SaveRepositoryImpl(httpTransport: launcher.httpTransport),
             accessToken: { try? await authService.accessToken() },
             uploader: URLSessionFileUploader()
         )
