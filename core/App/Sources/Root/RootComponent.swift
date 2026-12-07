@@ -12,6 +12,8 @@ import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalInterface
 import GrepCore
+import HandoffData
+import HandoffDomain
 import SearchData
 import SearchDomain
 import BundleData
@@ -37,6 +39,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let handoffRepository: any HandoffRepository
     let saveRepository: any SaveRepository
     let sampleRepository: any SampleRepository
     let importRepository: any ImportRepository
@@ -64,6 +67,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        handoffRepository = HandoffRepositoryImpl(httpTransport: observed, eventTransport: platform.httpTransport)
         saveRepository = SaveRepositoryImpl(httpTransport: observed)
         sampleRepository = SampleRepositoryImpl(httpTransport: observed)
         importRepository = ImportRepositoryImpl(httpTransport: observed)

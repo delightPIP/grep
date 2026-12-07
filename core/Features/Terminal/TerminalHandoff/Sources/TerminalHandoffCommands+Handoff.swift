@@ -1,7 +1,6 @@
 import TerminalDomain
 import GrepCore
-import GrepData
-import TerminalData
+import HandoffDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -30,7 +29,7 @@ extension TerminalHandoffCommands {
         }
         run(typed: typed) { [weak self] token in
             guard let self else { return }
-            let outcome = await HandoffAPI.compose(bundle: argument, transport: httpTransport, accessToken: token)
+            let outcome = await handoffRepository.compose(bundle: argument, accessToken: token)
             guard !Task.isCancelled else { return }
             await finishHandoff(
                 outcome, typed: typed, accessToken: token, clearsSelection: false, method: nil, bundle: argument
@@ -48,10 +47,10 @@ extension TerminalHandoffCommands {
         typed: String,
         accessToken: String,
         clearsSelection: Bool = false,
-        method: EventsAPI.Method = .pipe
+        method: HandoffMethod = .pipe
     ) async {
         let numbers = refs.map(\.number)
-        let outcome = await HandoffAPI.compose(numbers: numbers, transport: httpTransport, accessToken: accessToken)
+        let outcome = await handoffRepository.compose(numbers: numbers, accessToken: accessToken)
         guard !Task.isCancelled else { return }
         await finishHandoff(
             outcome.resolvingKinds(from: refs),
@@ -61,11 +60,11 @@ extension TerminalHandoffCommands {
 
     /// `method`가 nil이면 이벤트를 보내지 않는다. `bundle`은 `넘기기 <묶음>`의 이름.
     private func finishHandoff(
-        _ outcome: HandoffAPI.Outcome,
+        _ outcome: HandoffOutcome,
         typed: String,
         accessToken: String,
         clearsSelection: Bool,
-        method: EventsAPI.Method?,
+        method: HandoffMethod?,
         bundle: String? = nil
     ) async {
         switch outcome {
@@ -86,12 +85,7 @@ extension TerminalHandoffCommands {
                 guard let method, !copiedNumbers.isEmpty else { return }
                 startTask { [weak self] in
                     guard let self else { return }
-                    await EventsAPI.reportHandoffCopied(
-                        numbers: copiedNumbers,
-                        method: method,
-                        transport: rawTransport,
-                        accessToken: accessToken
-                    )
+                    await handoffRepository.reportCopied(numbers: copiedNumbers, method: method, accessToken: accessToken)
                 }
             // 넘길 글을 펼쳐 직접 복사하게 한다(COM-008 규칙 6).
             case false:

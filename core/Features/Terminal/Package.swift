@@ -3,7 +3,6 @@ import PackageDescription
 
 // 터미널 화면 피처(commands 2절, ADR-0015, ADR-0017). MusicSearch `Features/<피처>`와 같은 배치.
 //   Shared/Domain      TerminalDomain      줄·상태 값, 명령 해석기
-//   Shared/Data        TerminalData        터미널만 쓰는 서버 API(넘기기·이벤트)
 //   Shared/CommandKit  TerminalCommandKit  명령 모듈 계약(TerminalContext·TerminalCommand)과 공통 부모
 //   Terminal<명령>     TerminalSave·TerminalBrowse·TerminalHandoff·TerminalCollections·TerminalConnections 명령 모듈
 //   TerminalMain       FeatureTerminalInterface(화면 계약) · FeatureTerminal(RIB) · FeatureTerminalTesting(가짜) · 테스트
@@ -29,36 +28,31 @@ let package = Package(
             path: "Shared/Domain/Tests"
         ),
         .target(
-            name: "TerminalData",
-            dependencies: [core("GrepCore"), core("GrepData"), "TerminalDomain"],
-            path: "Shared/Data/Sources"
-        ),
-        .target(
             name: "TerminalCommandKit",
-            dependencies: [core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain"],
+            dependencies: [core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain"],
             path: "Shared/CommandKit/Sources"
         ),
         .target(
             name: "TerminalBrowse",
-            dependencies: [core("GrepCore"), core("ItemDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
+            dependencies: [core("GrepCore"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
             path: "TerminalBrowse/Sources"
         ),
         .target(
             name: "TerminalCollections",
             dependencies: [
-                core("GrepCore"), core("ItemDomain"), core("SearchDomain"), core("BundleDomain"),
+                core("GrepCore"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"),
                 "TerminalDomain", "TerminalCommandKit",
             ],
             path: "TerminalCollections/Sources"
         ),
         .target(
             name: "TerminalHandoff",
-            dependencies: [core("GrepCore"), core("GrepData"), core("SearchDomain"), "TerminalDomain", "TerminalData", "TerminalCommandKit"],
+            dependencies: [core("GrepCore"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
             path: "TerminalHandoff/Sources"
         ),
         .target(
             name: "TerminalSave",
-            dependencies: [core("GrepCore"), core("ItemDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
+            dependencies: [core("GrepCore"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
             path: "TerminalSave/Sources"
         ),
         .target(
@@ -70,7 +64,7 @@ let package = Package(
             name: "TerminalCommandKitTesting",
             dependencies: [
                 core("GrepCore"), core("GrepCoreTesting"), core("ConnectionDomain"), core("ConnectionTesting"),
-                core("ItemDomain"), core("SearchDomain"), core("ItemTesting"), core("SearchTesting"), core("BundleDomain"), core("BundleTesting"),
+                core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("ItemTesting"), core("HandoffTesting"), core("SearchTesting"), core("BundleDomain"), core("BundleTesting"),
                 "TerminalDomain", "TerminalCommandKit",
             ],
             path: "Shared/CommandKit/Testing"
@@ -79,14 +73,14 @@ let package = Package(
             name: "TerminalSaveTests",
             dependencies: [
                 "TerminalSave", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
-                core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"),
+                core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"), core("HandoffDomain"),
             ],
             path: "TerminalSave/Tests"
         ),
         .testTarget(
             name: "TerminalBrowseTests",
             dependencies: [
-                "TerminalBrowse", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting", core("SearchDomain"), core("ItemDomain"),
+                "TerminalBrowse", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting", core("SearchDomain"), core("ItemDomain"), core("HandoffDomain"),
                 core("GrepCore"), core("GrepCoreTesting"),
             ],
             path: "TerminalBrowse/Tests"
@@ -102,7 +96,7 @@ let package = Package(
         .testTarget(
             name: "TerminalCollectionsTests",
             dependencies: [
-                "TerminalCollections", core("ItemDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
+                "TerminalCollections", core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
                 core("GrepCore"), core("GrepCoreTesting"),
             ],
             path: "TerminalCollections/Tests"
@@ -117,13 +111,13 @@ let package = Package(
         ),
         .target(
             name: "FeatureTerminalInterface",
-            dependencies: [ribs, core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain"],
+            dependencies: [ribs, core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain"],
             path: "Interface"
         ),
         .target(
             name: "FeatureTerminal",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepData"), core("ConnectionDomain"), core("ItemDomain"), core("SearchDomain"), core("BundleDomain"),
+                ribs, core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"),
                 "TerminalDomain", "TerminalCommandKit", "FeatureTerminalInterface",
                 "TerminalBrowse", "TerminalCollections", "TerminalConnections", "TerminalHandoff", "TerminalSave",
             ],
@@ -138,7 +132,7 @@ let package = Package(
             name: "FeatureTerminalTests",
             dependencies: [
                 ribs, core("GrepCore"), core("GrepCoreTesting"), core("GrepData"),
-                core("ConnectionDomain"), core("ConnectionData"), core("ItemDomain"), core("SearchDomain"), core("ItemData"), core("SearchData"),
+                core("ConnectionDomain"), core("ConnectionData"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("ItemData"), core("HandoffData"), core("SearchData"),
                 core("BundleDomain"), core("BundleData"),
                 "TerminalDomain", "FeatureTerminalInterface", "FeatureTerminal", "FeatureTerminalTesting",
             ],

@@ -1,6 +1,5 @@
 import GrepCore
-import GrepData
-import TerminalData
+import HandoffDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -23,7 +22,7 @@ extension HandoffResult {
     }
 }
 
-extension HandoffAPI.Outcome {
+extension HandoffOutcome {
     func resolvingKinds(from known: [ItemRef]) -> Self {
         guard case .composed(let result) = self else { return self }
         return .composed(result.resolvingKinds(from: known))

@@ -56,6 +56,7 @@ let exampleExtraDependencies: [String: [TargetDependency]] = [
         .package(product: "ItemDomain"), .package(product: "ItemTesting"),
         .package(product: "BundleDomain"), .package(product: "BundleTesting"),
         .package(product: "SearchDomain"), .package(product: "SearchTesting"),
+        .package(product: "HandoffDomain"), .package(product: "HandoffTesting"),
     ],
 ]
 
@@ -155,6 +156,8 @@ let loggedInExampleTarget: Target = .target(
         .package(product: "BundleTesting"),
         .package(product: "SearchDomain"),
         .package(product: "SearchTesting"),
+        .package(product: "HandoffDomain"),
+        .package(product: "HandoffTesting"),
         .package(product: "FeatureArchiveInterface"),
         .package(product: "FeatureSettingsInterface"),
     ],

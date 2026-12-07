@@ -19,6 +19,8 @@ import BundleData
 import BundleDomain
 import SearchData
 import SearchDomain
+import HandoffData
+import HandoffDomain
 import GrepCore
 import ItemData
 import ItemDomain
@@ -35,6 +37,7 @@ private final class TabsDependency: LoggedInDependency, TerminalDependency, Arch
     let accountRepository: any AccountRepository
     let connectionRepository: any ConnectionRepository
     let trashRepository: any TrashRepository
+    let handoffRepository: any HandoffRepository
     let saveRepository: any SaveRepository
     let sampleRepository: any SampleRepository
     let importRepository: any ImportRepository
@@ -58,6 +61,7 @@ private final class TabsDependency: LoggedInDependency, TerminalDependency, Arch
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)
+        handoffRepository = HandoffRepositoryImpl(httpTransport: observed, eventTransport: httpTransport)
         saveRepository = SaveRepositoryImpl(httpTransport: observed)
         sampleRepository = SampleRepositoryImpl(httpTransport: observed)
         importRepository = ImportRepositoryImpl(httpTransport: observed)

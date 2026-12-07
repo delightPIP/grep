@@ -5,6 +5,7 @@ import Foundation
 #endif
 import BundleDomain
 import SearchDomain
+import HandoffDomain
 import ConnectionDomain
 import ItemDomain
 @_exported import GrepCore
@@ -14,11 +15,12 @@ import RIBs
 @MainActor
 public protocol TerminalDependency: Dependency {
     var authService: any AuthService { get }
-    var httpTransport: any HTTPTransport { get }
     /// `연결`·`연결 끊기`(ACC-002).
     var connectionRepository: any ConnectionRepository { get }
     /// `버리기`·`되살리기`·`휴지통`(ARC-008).
     var trashRepository: any TrashRepository { get }
+    /// 넘길 글과 복사 측정 이벤트
+    var handoffRepository: any HandoffRepository { get }
     /// 자료 저장
     var saveRepository: any SaveRepository { get }
     /// 샘플 저장
