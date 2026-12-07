@@ -5,15 +5,11 @@ import Foundation
 #endif
 
 import GrepCore
+import GrepDomain
 
 /// 자료 API(api/openapi.yaml `saveItem`). 응답 해석까지만 하고 화면은 모른다.
 public enum ItemsAPI {
-    public enum SaveRequest: Equatable {
-        case link(url: String)
-        case text(String)
-        /// `POST /uploads`로 받은 자리에 올린 파일.
-        case file(uploadID: String)
-    }
+    public typealias SaveRequest = GrepDomain.SaveRequest
 
     public enum UploadOutcome: Equatable {
         /// 이 URL로 바이트를 올린 뒤 `uploadID`로 저장한다.
@@ -23,16 +19,7 @@ public enum ItemsAPI {
         case cancelled
     }
 
-    public enum SaveOutcome: Equatable {
-        case saved(ItemSummary)
-        /// COM-001: 같은 자료가 있어 새로 만들지 않았다.
-        case duplicate(ItemSummary)
-        /// COM-001 규칙 7: 같은 자료가 휴지통에 있다.
-        case inTrash(ItemSummary)
-        case sessionExpired
-        case failed(SaveFailure)
-        case cancelled
-    }
+    public typealias SaveOutcome = GrepDomain.SaveOutcome
 
     /// `GET /items/lookup` 결과(COM-003 규칙 5).
     public enum LinkLookupOutcome: Equatable {
@@ -104,7 +91,18 @@ public enum ItemsAPI {
         accessToken: String,
         idempotencyKey: UUID
     ) async -> SaveOutcome {
-        let headers = ["Idempotency-Key": idempotencyKey.uuidString.lowercased()]
+        await Self.save(save, transport: transport, accessToken: accessToken, idempotencyKey: idempotencyKey.uuidString)
+    }
+
+    /// [idempotencyKey]는 소문자로 바꿔 보낸다.
+    @MainActor
+    public static func save(
+        _ save: SaveRequest,
+        transport: any HTTPTransport,
+        accessToken: String,
+        idempotencyKey: String
+    ) async -> SaveOutcome {
+        let headers = ["Idempotency-Key": idempotencyKey.lowercased()]
         switch await post(path, body: saveBody(save), headers: headers, transport: transport, accessToken: accessToken) {
         case .success(let response): return outcome(of: response)
         case .failure(.cancelled): return .cancelled

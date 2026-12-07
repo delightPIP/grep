@@ -4,7 +4,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import GrepCore
-import GrepData
+import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
 
@@ -40,7 +40,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     }
 
     /// [relayID]가 있으면 두더지 창이 넘긴 것이라 결과를 `finishedDrops`에 낸다(#336).
-    private func keep(_ request: ItemsAPI.SaveRequest, typed: String, relayID: String? = nil) {
+    private func keep(_ request: SaveRequest, typed: String, relayID: String? = nil) {
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         let key = retryableSave.flatMap { $0.typed == typed ? $0.key : nil } ?? UUID()
         retryableSave = nil
@@ -54,9 +54,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 expire()
                 return
             }
-            let outcome = await ItemsAPI.save(
-                request, transport: httpTransport, accessToken: token, idempotencyKey: key
-            )
+            let outcome = await saveRepository.save(request, idempotencyKey: key.uuidString, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .saved, .duplicate, .inTrash, .failed:
@@ -127,11 +125,11 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 return
             }
             let items = dropped.map { file in
-                SaveBatch.Item.file(name: file.name, size: file.size) { [files] url in
+                SaveBatchItem.file(name: file.name, size: file.size) { [files] url in
                     await Self.upload(file.id, to: url, files: files)
                 }
             }
-            let outcome = await SaveBatch.save(items, transport: httpTransport, accessToken: token) { index, outcome in
+            let outcome = await saveRepository.save(items, accessToken: token) { index, outcome in
                 handled = index + 1
                 return showDropped(dropped[index], outcome)
             }
@@ -154,7 +152,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     }
 
     /// 놓은 파일 하나의 결과를 줄로 찍는다. false면 남은 파일을 저장하지 않는다.
-    private func showDropped(_ file: DroppedFile, _ outcome: ItemsAPI.SaveOutcome) -> Bool {
+    private func showDropped(_ file: DroppedFile, _ outcome: SaveOutcome) -> Bool {
         // 북마크 파일이면 `가져오기`에 쓰려고 놓지 않는다(#172).
         let suggestsImport = !Task.isCancelled && Self.suggestsImport(outcome)
         if !suggestsImport { files.releaseLater(file.id) }
@@ -173,7 +171,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     }
 
     /// 놓은 파일 바이트를 서명 URL에 올린다.
-    private static func upload(_ fileID: String, to url: String, files: any FilePort) async -> SaveBatch.UploadResult {
+    private static func upload(_ fileID: String, to url: String, files: any FilePort) async -> SaveUploadResult {
         do {
             try await files.upload(fileID, to: url)
             return .uploaded
@@ -188,7 +186,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     }
 
     /// 서버가 자료를 가진 결과(새로 저장, 이미 있음, 휴지통에 있음)를 줄로 찍는다.
-    private func showStored(_ outcome: ItemsAPI.SaveOutcome) {
+    private func showStored(_ outcome: SaveOutcome) {
         switch outcome {
         case .saved(let item):
             // shortcut: /me 응답과 순서가 엇갈리면 한 건 어긋날 수 있다. 상태줄 갱신을 정하는 #60에서 맞춘다.

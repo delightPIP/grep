@@ -189,5 +189,6 @@
 | 186 | 2026-12-07 | [터미널 열기·고치기를 Item Repository로 옮기기](186-terminal-item-repository.md) |
 | 187 | 2026-12-07 | [LoggedOut 실패 알림 테스트의 간헐 실패 고치기](187-loggedout-flaky-test.md) |
 | 188 | 2026-12-07 | [터미널 가져오기·샘플을 Repository로 옮기기](188-terminal-import-sample-repository.md) |
+| 189 | 2026-12-07 | [터미널 저장을 SaveRepository로 옮기기](189-terminal-save-repository.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

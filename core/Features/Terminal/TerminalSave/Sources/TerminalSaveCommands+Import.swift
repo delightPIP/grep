@@ -1,6 +1,5 @@
 import TerminalDomain
 import GrepCore
-import GrepData
 import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
@@ -89,7 +88,7 @@ extension TerminalSaveCommands {
     private static let bookmarkExtensions: Set<String> = ["html", "htm"]
 
     /// 저장 결과가 받지 않는 형식이고 확장자가 `html`·`htm`이면 `가져오기`를 제안한다.
-    static func suggestsImport(_ outcome: ItemsAPI.SaveOutcome) -> Bool {
+    static func suggestsImport(_ outcome: SaveOutcome) -> Bool {
         guard case .failed(.unsupportedFormat(let fileExtension)) = outcome else { return false }
         return bookmarkExtensions.contains(fileExtension.lowercased())
     }

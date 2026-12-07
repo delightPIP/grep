@@ -16,6 +16,7 @@ open class TerminalCommandBase {
     public let rawTransport: any HTTPTransport
     public let connectionRepository: any ConnectionRepository
     public let trashRepository: any TrashRepository
+    public let saveRepository: any SaveRepository
     public let sampleRepository: any SampleRepository
     public let importRepository: any ImportRepository
     public let itemRepository: any ItemRepository
@@ -33,6 +34,7 @@ open class TerminalCommandBase {
         rawTransport = context.rawTransport
         connectionRepository = context.connectionRepository
         trashRepository = context.trashRepository
+        saveRepository = context.saveRepository
         sampleRepository = context.sampleRepository
         importRepository = context.importRepository
         itemRepository = context.itemRepository
