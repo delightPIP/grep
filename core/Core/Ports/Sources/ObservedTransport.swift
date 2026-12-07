@@ -20,3 +20,11 @@ public final class ObservedTransport: HTTPTransport {
         }
     }
 }
+
+/// 요청이 서버에 닿았는지 알림을 받을 곳을 붙이는 자리(COM-010). 조립이 Repository에 넘긴 `ObservedTransport`를 화면에 이 계약으로만 보인다.
+@MainActor
+public protocol ReachabilitySource: AnyObject {
+    var onReachabilityObserved: ((_ isReachable: Bool) -> Void)? { get set }
+}
+
+extension ObservedTransport: ReachabilitySource {}

@@ -1,11 +1,15 @@
+import AccountDomain
+import ConnectionDomain
 import GrepCore
 import RIBs
 
 @MainActor
 public protocol LoggedInDependency: Dependency {
     var authService: any AuthService { get }
-    /// `GET /me`를 보낸다.
-    var httpTransport: any HTTPTransport { get }
+    var accountRepository: any AccountRepository { get }
+    var connectionRepository: any ConnectionRepository { get }
+    /// 두 Repository의 요청이 서버에 닿았는지. 터미널의 `연결 끊김` 표시에 넣는다(COM-010 규칙 3).
+    var reachability: any ReachabilitySource { get }
 }
 
 /// 만료 때 입력줄에 치던 줄과, 그 줄을 친 계정(접근 토큰의 `sub`).

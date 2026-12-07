@@ -1,4 +1,8 @@
+import AccountData
+import AccountDomain
 import ArchiveData
+import ConnectionData
+import ConnectionDomain
 import FeatureArchiveInterface
 import FeatureLoggedIn
 import FeatureLoggedInInterface
@@ -24,6 +28,9 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
     let shareFailures: any ShareFailureInbox
     let archiveRepository: any ArchiveRepository
     let settingsRepository: any SettingsRepository
+    let accountRepository: any AccountRepository
+    let connectionRepository: any ConnectionRepository
+    let reachability: any ReachabilitySource
 
     init(platform: PlatformServices) {
         authService = platform.authService
@@ -38,6 +45,11 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
             authService: platform.authService, httpTransport: platform.httpTransport, deviceTime: platform.deviceTime
         )
         settingsRepository = SettingsRepositoryImpl(authService: platform.authService, httpTransport: platform.httpTransport)
+        // `/me`·연결 알림이 서버에 닿았는지를 LoggedIn이 터미널 연결 끊김 표시에 넣는다(COM-010 규칙 3).
+        let observed = ObservedTransport(base: platform.httpTransport)
+        accountRepository = AccountRepositoryImpl(httpTransport: observed)
+        connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
+        reachability = observed
         super.init()
     }
 }

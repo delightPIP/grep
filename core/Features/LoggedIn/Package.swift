@@ -23,11 +23,15 @@ let package = Package(
         .package(path: "../Settings"),
     ],
     targets: [
-        .target(name: "FeatureLoggedInInterface", dependencies: [ribs, core("GrepCore")], path: "Interface"),
+        .target(
+            name: "FeatureLoggedInInterface",
+            dependencies: [ribs, core("GrepCore"), core("AccountDomain"), core("ConnectionDomain")],
+            path: "Interface"
+        ),
         .target(
             name: "FeatureLoggedIn",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepData"), "FeatureLoggedInInterface",
+                ribs, core("GrepCore"), core("AccountDomain"), core("ConnectionDomain"), "FeatureLoggedInInterface",
                 terminal("FeatureTerminalInterface"), archive("FeatureArchiveInterface"), settings("FeatureSettingsInterface"),
             ],
             path: "Sources"
@@ -40,7 +44,7 @@ let package = Package(
         .testTarget(
             name: "FeatureLoggedInTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"),
+                ribs, core("GrepCore"), core("GrepCoreTesting"), core("AccountData"), core("ConnectionData"),
                 "FeatureLoggedInInterface", "FeatureLoggedIn", "FeatureLoggedInTesting",
                 terminal("FeatureTerminalInterface"), terminal("FeatureTerminal"), terminal("FeatureTerminalTesting"),
                 archive("FeatureArchiveInterface"), archive("FeatureArchive"), archive("FeatureArchiveTesting"),
