@@ -3,7 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import ArchiveData
+import SearchData
 import FeatureArchiveInterface
 import FeatureArchiveTesting
 import GrepCore

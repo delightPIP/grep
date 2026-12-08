@@ -69,10 +69,10 @@ let package = Package(
         .target(name: "SearchData", dependencies: ["SearchDomain", "GrepCore", "GrepData"], path: "Data/Search/Sources"),
         .testTarget(
             name: "SearchDataTests",
-            dependencies: ["SearchData", "SearchDomain", "GrepCore", "GrepCoreTesting"],
+            dependencies: ["SearchData", "SearchDomain", "GrepCore", "GrepData", "GrepCoreTesting"],
             path: "Data/Search/Tests"
         ),
-        .target(name: "SearchTesting", dependencies: ["SearchDomain"], path: "Testing/Search/Sources"),
+        .target(name: "SearchTesting", dependencies: ["SearchDomain", "GrepDomain"], path: "Testing/Search/Sources"),
         .target(name: "HandoffDomain", dependencies: ["GrepDomain"], path: "Domain/Handoff/Sources"),
         .target(name: "HandoffData", dependencies: ["HandoffDomain", "GrepCore", "GrepData"], path: "Data/Handoff/Sources"),
         .testTarget(

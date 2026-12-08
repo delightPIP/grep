@@ -48,7 +48,6 @@ let package = Package(
                 "FeatureLoggedInInterface", "FeatureLoggedIn", "FeatureLoggedInTesting",
                 terminal("FeatureTerminalInterface"), terminal("FeatureTerminal"), terminal("FeatureTerminalTesting"),
                 archive("FeatureArchiveInterface"), archive("FeatureArchive"), archive("FeatureArchiveTesting"),
-                archive("ArchiveData"),
                 settings("FeatureSettingsInterface"), settings("FeatureSettings"), settings("FeatureSettingsTesting"),
                 settings("SettingsData"),
             ],

@@ -1,4 +1,4 @@
-import ArchiveDomain
+import SearchDomain
 import GrepCore
 
 // 보관함 칸의 화면 계약 JSON. 원본은 `web/support/view-state.ts`의 `ArchiveState`다.

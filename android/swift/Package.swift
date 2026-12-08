@@ -65,7 +65,7 @@ let package = Package(
                 "GrepAndroid", "GrepAndroidSupport", ribsAndroid, ribsChannel,
                 core("GrepCore"), core("GrepDomain"), core("ItemData"), core("GrepAppRoot"),
                 // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
-                core("TerminalDomain"), core("ArchiveDomain"), core("SettingsDomain"),
+                core("TerminalDomain"), core("SearchDomain"), core("SettingsDomain"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
             }

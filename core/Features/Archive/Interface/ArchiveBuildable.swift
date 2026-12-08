@@ -1,10 +1,10 @@
-import ArchiveDomain
+import SearchDomain
 import GrepCore
 import RIBs
 
 @MainActor
 public protocol ArchiveDependency: Dependency {
-    /// 보관함이 받는 값. 조립 쪽이 `ArchiveRepositoryImpl`(ArchiveData)을 넣는다.
+    /// 보관함이 받는 값. 조립 쪽이 `ArchiveRepositoryImpl`(SearchData)을 넣는다.
     var archiveRepository: any ArchiveRepository { get }
 }
 
