@@ -35,6 +35,29 @@ struct SaveRepositoryImplTests {
         #expect(transport.requests.first?.path == "/items")
         #expect(transport.requests.first?.headers["Idempotency-Key"] == "abc-1")
     }
+
+    @Test func 파일을올릴때_업로드자리를받으면_올릴주소와업로드번호를돌려주는지() async {
+        // given
+        let repository = SaveRepositoryImpl(httpTransport: transport)
+        let result = UploadSlotBox()
+
+        // when
+        let task = Task {
+            result.outcome = await repository.createUpload(fileName: "a.pdf", size: 10, accessToken: "tok")
+        }
+        await runCurrent()
+        transport.respond(json: #"{"uploadId":"up-1","uploadUrl":"https://storage.example/up-1"}"#)
+        await task.value
+
+        // then
+        #expect(result.outcome == .created(uploadID: "up-1", uploadURL: "https://storage.example/up-1"))
+        #expect(transport.requests.first?.path == "/uploads")
+    }
+}
+
+@MainActor
+private final class UploadSlotBox {
+    var outcome: UploadSlotOutcome = .cancelled
 }
 
 /// 결과가 `Sendable`이 아니라 `Task.value`로 꺼낼 수 없어 여기에 받아 둔다.

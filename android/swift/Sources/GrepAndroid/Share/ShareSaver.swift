@@ -1,9 +1,9 @@
 import Foundation
 import GrepCore
-import GrepData
+import ItemDomain
 
 // 다른 앱의 공유로 받은 자료 저장(#220, ADR-AND-001). WorkManager 작업자가 한 건씩 부른다.
-// 요청과 응답 해석은 core `ItemsAPI`가 하고, 같은 링크 판정(COM-001)·형식 판정(COM-004)은 서버가 한다.
+// 요청과 응답 해석은 core `SaveRepository`가 하고, 같은 링크 판정(COM-001)·형식 판정(COM-004)은 서버가 한다.
 
 /// 공유로 받은 것 한 건. 파일은 작업자가 앱 캐시에 복사해 `FilePort`에 등록한 이름표(`id`)로 넘긴다.
 public enum ShareSaveRequest: Equatable, Sendable {
@@ -29,19 +29,19 @@ public enum ShareSaveOutcome: Equatable, Sendable {
 @MainActor
 public final class ShareSaver {
     private let authService: any AuthService
-    private let httpTransport: any HTTPTransport
+    private let saveRepository: any SaveRepository
     private let files: any FilePort
 
-    public init(authService: any AuthService, httpTransport: any HTTPTransport, files: any FilePort) {
+    public init(authService: any AuthService, saveRepository: any SaveRepository, files: any FilePort) {
         self.authService = authService
-        self.httpTransport = httpTransport
+        self.saveRepository = saveRepository
         self.files = files
     }
 
     /// `idempotencyKey`는 대기열에 넣을 때 한 번 만든 값이다. 다시 올려도 같은 키라 서버가 두 번 저장하지 않는다.
     public func save(_ request: ShareSaveRequest, idempotencyKey: UUID) async -> ShareSaveOutcome {
         guard let token = try? await authService.accessToken() else { return .notSignedIn }
-        let save: ItemsAPI.SaveRequest
+        let save: SaveRequest
         switch request {
         case .link(let url):
             save = .link(url: url)
@@ -53,7 +53,7 @@ public final class ShareSaver {
             case .stopped(let outcome): return outcome
             }
         }
-        let outcome = await ItemsAPI.save(save, transport: httpTransport, accessToken: token, idempotencyKey: idempotencyKey)
+        let outcome = await saveRepository.save(save, idempotencyKey: idempotencyKey.uuidString, accessToken: token)
         return Self.outcome(of: outcome)
     }
 
@@ -64,7 +64,7 @@ public final class ShareSaver {
 
     /// 업로드 자리 받기 → 서명 URL로 올리기(터미널 파일 저장과 같은 차례).
     private func upload(fileID: String, name: String, size: Int, accessToken: String) async -> UploadStep {
-        switch await ItemsAPI.createUpload(fileName: name, size: size, transport: httpTransport, accessToken: accessToken) {
+        switch await saveRepository.createUpload(fileName: name, size: size, accessToken: accessToken) {
         case .created(let uploadID, let uploadURL):
             do {
                 try await files.upload(fileID, to: uploadURL)
@@ -78,7 +78,7 @@ public final class ShareSaver {
         }
     }
 
-    static func outcome(of save: ItemsAPI.SaveOutcome) -> ShareSaveOutcome {
+    static func outcome(of save: SaveOutcome) -> ShareSaveOutcome {
         switch save {
         case .saved(let item): .saved(item)
         case .duplicate(let item): .duplicate(item)

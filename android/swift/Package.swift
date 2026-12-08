@@ -49,7 +49,7 @@ let package = Package(
             name: "GrepAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "GrepAndroidSupport",
-                core("GrepCore"), core("GrepCoreTesting"), core("GrepData"), core("GrepAppRoot"),
+                core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"), core("GrepAppRoot"),
                 core("FeatureLoggedInInterface"), core("FeatureLoggedIn"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
@@ -63,7 +63,7 @@ let package = Package(
             name: "GrepBridge",
             dependencies: [
                 "GrepAndroid", "GrepAndroidSupport", ribsAndroid, ribsChannel,
-                core("GrepCore"), core("GrepDomain"), core("GrepAppRoot"),
+                core("GrepCore"), core("GrepDomain"), core("ItemData"), core("GrepAppRoot"),
                 // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
                 core("TerminalDomain"), core("ArchiveDomain"), core("SettingsDomain"),
             ] + features.flatMap { name -> [Target.Dependency] in
@@ -74,7 +74,7 @@ let package = Package(
             name: "GrepAndroidTests",
             // 채널 코덱·포트 프록시를 쓰려고 GrepBridge를 가져온다.
             dependencies: [
-                "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel, core("GrepCore"), core("GrepCoreTesting"),
+                "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel, core("GrepCore"), core("GrepCoreTesting"), core("ItemData"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")] }
         ),

@@ -2,9 +2,10 @@ import Foundation
 import GrepCore
 import GrepCoreTesting
 @testable import GrepPlatform
+import ItemData
 import Testing
 
-/// 대기열 한 칸을 core `ItemsAPI`로 저장하는 `CoreShareSaver`(#204). 같은 링크 판정은 서버가 한다(COM-001).
+/// 대기열 한 칸을 core `SaveRepository`로 저장하는 `CoreShareSaver`(#204). 같은 링크 판정은 서버가 한다(COM-001).
 @MainActor
 struct CoreShareSaverTests {
     private let item = #"{"number":1,"kind":"link","title":"t","source":"example.com","status":"ready","tags":[],"savedAt":"2026-11-26T05:03:00Z"}"#
@@ -19,7 +20,7 @@ struct CoreShareSaverTests {
         uploader: UploaderStub = UploaderStub()
     ) -> CoreShareSaver {
         CoreShareSaver(
-            transport: transport,
+            saveRepository: SaveRepositoryImpl(httpTransport: transport),
             accessToken: { token },
             fileDirectory: FileManager.default.temporaryDirectory,
             uploader: uploader
@@ -117,7 +118,7 @@ struct CoreShareSaverOwnerTests {
     @Test func 다른계정이넣은칸일때_저장하면_보내지않고거절하는지() async {
         // given
         let transport = TransportStub(responses: [])
-        let saver = CoreShareSaver(transport: transport, accessToken: { fakeAccessToken(subject: "user-b") }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
+        let saver = CoreShareSaver(saveRepository: SaveRepositoryImpl(httpTransport: transport), accessToken: { fakeAccessToken(subject: "user-b") }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
         let entry = ShareQueueEntry(payload: .link(url: "https://example.com/a"), ownerSubject: "user-a")
 
         // when
@@ -134,7 +135,7 @@ struct CoreShareSaverFailureReasonTests {
     @Test func 연결이끊겼을때_저장하면_칸별로실패이유를기억하는지() async {
         // given
         let transport = TransportStub(responses: [], error: .unreachable)
-        let saver = CoreShareSaver(transport: transport, accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
+        let saver = CoreShareSaver(saveRepository: SaveRepositoryImpl(httpTransport: transport), accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
         let entry = ShareQueueEntry(payload: .link(url: "https://example.com/a"))
 
         // when
@@ -157,7 +158,7 @@ struct CoreShareSaverDetailTests {
     func 서버가결과를돌려줄때_저장하면_그결과를칸별로기억하는지(result: String, expected: ShareSavedItem) async {
         // given
         let transport = TransportStub(responses: [HTTPResponse(status: 200, body: Array(#"{"result":"\#(result)","item":\#(item)}"#.utf8))])
-        let saver = CoreShareSaver(transport: transport, accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
+        let saver = CoreShareSaver(saveRepository: SaveRepositoryImpl(httpTransport: transport), accessToken: { "token" }, fileDirectory: FileManager.default.temporaryDirectory, uploader: UploaderStub())
         let entry = ShareQueueEntry(payload: .link(url: "https://example.com/a"))
 
         // when

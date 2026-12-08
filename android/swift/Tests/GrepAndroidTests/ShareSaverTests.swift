@@ -2,6 +2,7 @@ import Foundation
 @testable import GrepAndroid
 import GrepCore
 import GrepCoreTesting
+import ItemData
 import Testing
 
 @MainActor
@@ -12,7 +13,7 @@ struct ShareSaverTests {
     private func saver(token: String? = "tok", files: FakeFilePort = FakeFilePort())
         -> (ShareSaver, FakeHTTPTransport, FakeFilePort) {
         let transport = FakeHTTPTransport()
-        let saver = ShareSaver(authService: FakeAuthService(token: token), httpTransport: transport, files: files)
+        let saver = ShareSaver(authService: FakeAuthService(token: token), saveRepository: SaveRepositoryImpl(httpTransport: transport), files: files)
         return (saver, transport, files)
     }
 

@@ -90,7 +90,7 @@ let platformTarget: Target = .target(
     bundleId: "\(bundlePrefix).platform",
     deploymentTargets: sharedDeploymentTargets,
     sources: ["Platform/Sources/**"],
-    dependencies: [.package(product: "GrepCore"), .package(product: "GrepData")],
+    dependencies: [.package(product: "GrepCore"), .package(product: "ItemDomain")],
     settings: swiftSettings
 )
 
@@ -105,6 +105,7 @@ let platformTestsTarget: Target = .target(
         .target(name: "GrepPlatform"),
         .package(product: "GrepCore"),
         .package(product: "GrepCoreTesting"),
+        .package(product: "ItemData"),
     ],
     settings: swiftSettings
 )
@@ -249,6 +250,7 @@ let shareExtensionTarget: Target = .target(
         .target(name: "FeatureShareUI"),
         .target(name: "GrepPlatform"),
         .package(product: "GrepCore"),
+        .package(product: "ItemData"),
     ],
     settings: .settings(
         base: ["SWIFT_VERSION": "6.0"],

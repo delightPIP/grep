@@ -18,6 +18,15 @@ public enum SaveOutcome: Equatable, Sendable {
     case cancelled
 }
 
+/// 파일 업로드 자리 받기 결과(api/openapi.yaml `createUpload`).
+public enum UploadSlotOutcome: Equatable, Sendable {
+    /// 이 URL로 바이트를 올린 뒤 `uploadID`로 저장한다.
+    case created(uploadID: String, uploadURL: String)
+    case sessionExpired
+    case failed(SaveFailure)
+    case cancelled
+}
+
 /// 서명 URL에 파일 바이트를 올린 결과.
 public enum SaveUploadResult: Equatable, Sendable {
     case uploaded
