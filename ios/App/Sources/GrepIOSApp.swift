@@ -204,7 +204,7 @@ final class AppLauncher {
         guard let queue = FileShareQueue.appGroup() else { return nil }
         let transfer = BackgroundShareTransfer(baseURL: baseURL, bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true))
         let saver = CoreShareSaver(
-            transport: transfer,
+            saveRepository: SaveRepositoryImpl(httpTransport: transfer),
             accessToken: { try? await authService.accessToken() },
             fileDirectory: queue.directory,
             uploader: transfer

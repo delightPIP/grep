@@ -15,6 +15,10 @@ public final class SaveRepositoryImpl: SaveRepository {
         await ItemsAPI.save(request, transport: httpTransport, accessToken: accessToken, idempotencyKey: idempotencyKey)
     }
 
+    public func createUpload(fileName: String, size: Int, accessToken: String) async -> UploadSlotOutcome {
+        await ItemsAPI.createUpload(fileName: fileName, size: size, transport: httpTransport, accessToken: accessToken)
+    }
+
     public func save(
         _ items: [SaveBatchItem],
         accessToken: String,

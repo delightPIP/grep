@@ -11,13 +11,7 @@ import GrepDomain
 public enum ItemsAPI {
     public typealias SaveRequest = GrepDomain.SaveRequest
 
-    public enum UploadOutcome: Equatable {
-        /// 이 URL로 바이트를 올린 뒤 `uploadID`로 저장한다.
-        case created(uploadID: String, uploadURL: String)
-        case sessionExpired
-        case failed(SaveFailure)
-        case cancelled
-    }
+    public typealias UploadOutcome = GrepDomain.UploadSlotOutcome
 
     public typealias SaveOutcome = GrepDomain.SaveOutcome
 

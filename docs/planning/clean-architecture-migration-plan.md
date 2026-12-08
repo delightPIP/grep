@@ -39,7 +39,7 @@
 ## 진행
 
 - 도달 신호(COM-010): 조립이 `ObservedTransport` 하나를 Repository에 넘기고, 터미널이 `ReachabilitySource`로 받는다. 측정 이벤트는 표시에 넣지 않으려고 원래 전송으로 보낸다(`HandoffRepositoryImpl`의 `eventTransport`).
-- 2단계에 남은 것: iOS `CoreShareSaver`·Android `ShareSaver`(업로드 자리 받기 포함)를 `SaveRepository`로. 보관함·설정·데스크톱 피처의 `Shared/Data`(`ArchiveAPI`·`SettingsAPI`·`MoleLinkRepositoryImpl`)는 화면이 이미 Repository 뒤에 있어 3단계 재배치에서 영역 Data로 옮긴다.
+- 2단계 정리: 앱 코드는 `GrepData`를 import하지 않는다. 보관함·설정·데스크톱 피처의 `Shared/Data`(`ArchiveAPI`·`SettingsAPI`·`MoleLinkRepositoryImpl`)는 화면이 이미 Repository 뒤에 있어 3단계 재배치에서 영역 Data로 옮긴다.
 
 | 단계 | 영역 | PR | 상태 |
 |---|---|---|---|
@@ -53,4 +53,5 @@
 | 2 | Item: 가져오기·샘플(`ImportRepository`·`SampleRepository`) | #389 | 끝 |
 | 2 | Item: 저장(`SaveRepository`). 저장 타입을 `GrepDomain`으로, 플랫폼 어댑터는 별칭으로 그대로 | #390 | 끝 |
 | 2 | Handoff(`HandoffRepository`). `TerminalData` 삭제, 터미널 자체 전송 삭제 | #391 | 끝 |
-| 2 | 플랫폼: iOS·맥 휴지통(`HTTPTrashClient`), 맥 두더지 놓기(`MacDropSaver`) | — | 진행 중 |
+| 2 | 플랫폼: iOS·맥 휴지통(`HTTPTrashClient`), 맥 두더지 놓기(`MacDropSaver`) | #392 | 끝 |
+| 2 | 플랫폼: iOS·Android 공유 저장(`CoreShareSaver`·`ShareSaver`). `SaveRepository.createUpload` 추가 | — | 진행 중 |

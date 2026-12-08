@@ -2,7 +2,7 @@ import Foundation
 import GrepCore
 
 // 공유 확장 저장 대기열(#204, ADR-IOS-009 결정 3). 확장은 받은 자료를 넣기만 하고,
-// 앱(또는 확장의 백그라운드 전송)이 대기열을 비우며 core `ItemsAPI`로 저장한다.
+// 앱(또는 확장의 백그라운드 전송)이 대기열을 비우며 core `SaveRepository`로 저장한다.
 // 같은 링크 판정과 저장은 서버가 한다(COM-001). 다시 보내도 `idempotencyKey`가 같아 두 번 저장되지 않는다.
 
 /// 대기열 한 칸.

@@ -1,6 +1,6 @@
 import Foundation
 import GrepCore
-import GrepData
+import ItemDomain
 
 /// 서명 URL에 파일을 올리는 포트. 기본 구현은 백그라운드 `URLSession`(`BackgroundShareTransfer`)이다.
 @MainActor
@@ -9,11 +9,11 @@ public protocol ShareFileUploading: AnyObject {
     func upload(fileAt url: URL, to uploadURL: String) async -> Bool
 }
 
-/// 대기열 한 칸을 core `ItemsAPI`로 저장한다(#204). HTTP 요청은 core가 만든다(#196 규칙).
+/// 대기열 한 칸을 core `SaveRepository`로 저장한다(#204). HTTP 요청은 core가 만든다(#196 규칙).
 /// 링크·글은 `POST /items`, 파일은 `POST /uploads` → 서명 URL에 올리기 → `POST /items`(kind file).
 @MainActor
 public final class CoreShareSaver: ShareSaving {
-    private let transport: any HTTPTransport
+    private let saveRepository: any SaveRepository
     private let accessToken: @MainActor () async -> String?
     private let fileDirectory: URL
     private let uploader: any ShareFileUploading
@@ -23,12 +23,12 @@ public final class CoreShareSaver: ShareSaving {
     private var failures: [UUID: SaveFailure] = [:]
 
     public init(
-        transport: any HTTPTransport,
+        saveRepository: any SaveRepository,
         accessToken: @escaping @MainActor () async -> String?,
         fileDirectory: URL,
         uploader: any ShareFileUploading
     ) {
-        self.transport = transport
+        self.saveRepository = saveRepository
         self.accessToken = accessToken
         self.fileDirectory = fileDirectory
         self.uploader = uploader
@@ -58,7 +58,7 @@ public final class CoreShareSaver: ShareSaving {
     }
 
     private func saveFile(fileName: String, storedFileName: String, size: Int, entry: ShareQueueEntry, token: String) async -> ShareSaveResult {
-        switch await ItemsAPI.createUpload(fileName: fileName, size: size, transport: transport, accessToken: token) {
+        switch await saveRepository.createUpload(fileName: fileName, size: size, accessToken: token) {
         case .created(let uploadID, let uploadURL):
             let fileURL = fileDirectory.appendingPathComponent(storedFileName)
             guard await uploader.upload(fileAt: fileURL, to: uploadURL) else { return .retryLater }
@@ -72,8 +72,8 @@ public final class CoreShareSaver: ShareSaving {
         }
     }
 
-    private func save(_ request: ItemsAPI.SaveRequest, entry: ShareQueueEntry, token: String) async -> ShareSaveResult {
-        switch await ItemsAPI.save(request, transport: transport, accessToken: token, idempotencyKey: entry.idempotencyKey) {
+    private func save(_ request: SaveRequest, entry: ShareQueueEntry, token: String) async -> ShareSaveResult {
+        switch await saveRepository.save(request, idempotencyKey: entry.idempotencyKey.uuidString, accessToken: token) {
         case .saved(let item):
             details[entry.id] = .saved(number: item.number, title: item.title, source: item.source)
             return .done
