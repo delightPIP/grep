@@ -1,3 +1,4 @@
+@_exported import ItemDomain
 import GrepDomain
 
 /// 두더지가 뜬 데스크톱. 카드 문구만 다르다(DSK-001 맥 문구).
@@ -19,13 +20,6 @@ public struct MoleStatus: Equatable, Sendable {
 
 /// 놓은 것(또는 복사한 링크 담기)을 저장한 결과(DSK-002). core 저장 묶음 결과(`SaveTally`)와 같은 것이다(#336).
 public typealias MoleDropResult = SaveTally
-
-/// 이미 저장한 링크 찾기 결과(COM-003 규칙 5). 확인을 못 하면 `unknown`이고 그래도 묻는다.
-public enum MoleLinkLookup: Equatable, Sendable {
-    case saved
-    case notSaved
-    case unknown
-}
 
 /// 카드 버튼을 누르면 할 일.
 public enum MoleCardAction: Equatable, Sendable {

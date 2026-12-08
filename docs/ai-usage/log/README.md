@@ -195,5 +195,6 @@
 | 192 | 2026-12-08 | [공유 저장을 SaveRepository로 옮기기](192-share-saver-repository.md) |
 | 193 | 2026-12-08 | [보관함 Shared를 Search 영역으로 옮기기](193-archive-shared-to-search.md) |
 | 194 | 2026-12-08 | [설정 Shared를 Account 영역으로 옮기기](194-settings-shared-to-account.md) |
+| 195 | 2026-12-08 | [데스크톱 Shared 나누어 옮기기](195-desktop-shared-split.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

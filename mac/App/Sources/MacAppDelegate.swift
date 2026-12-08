@@ -1,6 +1,5 @@
 import AppKit
-import DesktopData
-import DesktopDomain
+import FeatureDesktop
 import FeatureMacMole
 import GrepMacPlatform
 import ItemData

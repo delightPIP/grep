@@ -27,7 +27,7 @@ let platformTarget: Target = .target(
         ios("GrepPlatform"),
         .package(product: "GrepCore"),
         .package(product: "ItemDomain"),
-        .package(product: "DesktopDomain"),
+        .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
 )
@@ -44,7 +44,7 @@ let platformTestsTarget: Target = .target(
         ios("GrepPlatform"),
         .package(product: "GrepCore"),
         .package(product: "GrepCoreTesting"),
-        .package(product: "DesktopDomain"),
+        .package(product: "FeatureDesktop"),
         .package(product: "ItemData"),
     ],
     settings: swiftSettings
@@ -61,7 +61,7 @@ let moleTarget: Target = .target(
         .target(name: "GrepMacPlatform"),
         ios("FeatureTerminalUI"),
         .package(product: "GrepCore"),
-        .package(product: "DesktopDomain"),
+        .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
 )
@@ -77,7 +77,7 @@ let moleTestsTarget: Target = .target(
         .target(name: "FeatureMacMole"),
         .package(product: "GrepCore"),
         .package(product: "GrepCoreTesting"),
-        .package(product: "DesktopDomain"),
+        .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
 )
@@ -114,8 +114,7 @@ let appTarget: Target = .target(
         .package(product: "ItemData"),
         .package(product: "RIBs"),
         .package(product: "RIBsSwiftUI"),
-        .package(product: "DesktopDomain"),
-        .package(product: "DesktopData"),
+        .package(product: "FeatureDesktop"),
         .package(product: "FeatureArchiveInterface"),
         .package(product: "FeatureSettingsInterface"),
         .package(product: "FeatureLoggedOutInterface"),

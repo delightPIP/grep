@@ -1,4 +1,4 @@
-import DesktopDomain
+import FeatureDesktop
 import FeatureTerminalUI
 import GrepMacPlatform
 import SwiftUI
