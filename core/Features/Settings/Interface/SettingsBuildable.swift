@@ -1,10 +1,10 @@
 import GrepCore
-import SettingsDomain
+import AccountDomain
 import RIBs
 
 @MainActor
 public protocol SettingsDependency: Dependency {
-    /// 설정이 받는 값. 조립 쪽이 `SettingsRepositoryImpl`(SettingsData)을 넣는다.
+    /// 설정이 받는 값. 조립 쪽이 `SettingsRepositoryImpl`(AccountData)을 넣는다.
     var settingsRepository: any SettingsRepository { get }
 }
 

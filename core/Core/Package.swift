@@ -17,7 +17,7 @@ let package = Package(
     platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
         "GrepDomain", "GrepCore", "GrepData", "GrepCoreTesting",
-        "AccountDomain", "AccountData", "ConnectionDomain", "ConnectionData", "ConnectionTesting",
+        "AccountDomain", "AccountData", "AccountTesting", "ConnectionDomain", "ConnectionData", "ConnectionTesting",
         "ItemDomain", "ItemData", "ItemTesting",
         "BundleDomain", "BundleData", "BundleTesting",
         "SearchDomain", "SearchData", "SearchTesting",
@@ -41,6 +41,7 @@ let package = Package(
             dependencies: ["AccountData", "GrepCore", "GrepCoreTesting"],
             path: "Data/Account/Tests"
         ),
+        .target(name: "AccountTesting", dependencies: ["AccountDomain", "GrepDomain"], path: "Testing/Account/Sources"),
         .target(name: "ConnectionDomain", dependencies: ["GrepDomain"], path: "Domain/Connection/Sources"),
         .target(name: "ConnectionData", dependencies: ["ConnectionDomain", "GrepCore", "GrepData"], path: "Data/Connection/Sources"),
         .testTarget(

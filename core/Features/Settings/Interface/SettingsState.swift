@@ -1,4 +1,4 @@
-@_exported import SettingsDomain
+@_exported import AccountDomain
 import GrepCore
 
 /// 설정 탭의 상태(#168). 설정을 처음 열 때 채운다.

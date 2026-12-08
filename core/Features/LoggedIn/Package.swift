@@ -49,7 +49,6 @@ let package = Package(
                 terminal("FeatureTerminalInterface"), terminal("FeatureTerminal"), terminal("FeatureTerminalTesting"),
                 archive("FeatureArchiveInterface"), archive("FeatureArchive"), archive("FeatureArchiveTesting"),
                 settings("FeatureSettingsInterface"), settings("FeatureSettings"), settings("FeatureSettingsTesting"),
-                settings("SettingsData"),
             ],
             path: "Tests"
         ),

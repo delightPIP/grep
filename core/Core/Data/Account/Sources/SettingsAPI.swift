@@ -1,4 +1,4 @@
-import SettingsDomain
+import AccountDomain
 import GrepCore
 import GrepData
 

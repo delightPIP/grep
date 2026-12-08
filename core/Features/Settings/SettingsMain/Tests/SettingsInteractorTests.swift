@@ -3,8 +3,8 @@ import FeatureSettingsTesting
 import GrepCore
 import GrepCoreTesting
 import RIBs
-import SettingsDomain
-import SettingsSharedTesting
+import AccountDomain
+import AccountTesting
 import Testing
 
 @testable import FeatureSettings

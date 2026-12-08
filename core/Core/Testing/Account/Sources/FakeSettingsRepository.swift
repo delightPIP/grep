@@ -1,5 +1,5 @@
 import GrepDomain
-import SettingsDomain
+import AccountDomain
 
 /// 정한 결과를 돌려주고 부른 횟수를 세는 `SettingsRepository`.
 @MainActor
