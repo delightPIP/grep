@@ -8,6 +8,7 @@ import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import GrepAppRoot
 import GrepCore
+import ItemData
 import RIBs
 import RIBsSwiftUI
 import SwiftUI
@@ -103,7 +104,9 @@ private struct MacLoggedInTabWrapper: View {
         )
         self._model = State(initialValue: model)
         self._trashModel = State(
-            initialValue: TrashScreenModel(client: HTTPTrashClient(authService: authService, httpTransport: httpTransport))
+            initialValue: TrashScreenModel(client: HTTPTrashClient(
+                authService: authService, trashRepository: TrashRepositoryImpl(httpTransport: httpTransport)
+            ))
         )
     }
 

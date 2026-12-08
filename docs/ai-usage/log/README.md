@@ -191,5 +191,6 @@
 | 188 | 2026-12-07 | [터미널 가져오기·샘플을 Repository로 옮기기](188-terminal-import-sample-repository.md) |
 | 189 | 2026-12-07 | [터미널 저장을 SaveRepository로 옮기기](189-terminal-save-repository.md) |
 | 190 | 2026-12-07 | [터미널 넘기기를 HandoffRepository로 옮기기](190-terminal-handoff-repository.md) |
+| 191 | 2026-12-07 | [iOS·맥 휴지통과 두더지 놓기를 Repository로 옮기기](191-platform-trash-drop-repository.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

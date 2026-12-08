@@ -38,9 +38,8 @@
 
 ## 진행
 
-- iOS `ios/Features/LoggedIn/Adapter/TrashClient.swift`는 아직 `TrashAPI`를 직접 부르고 같은 이름의 결과 타입(`TrashPageOutcome` 등)을 따로 둔다. 플랫폼 어댑터도 Repository를 받도록 2단계 끝에 옮긴다.
 - 도달 신호(COM-010): 조립이 `ObservedTransport` 하나를 Repository에 넘기고, 터미널이 `ReachabilitySource`로 받는다. 측정 이벤트는 표시에 넣지 않으려고 원래 전송으로 보낸다(`HandoffRepositoryImpl`의 `eventTransport`).
-- 2단계에 남은 것: 보관함·설정·데스크톱 피처의 `Shared/Data`(`ArchiveAPI`·`SettingsAPI`·`MoleLinkRepositoryImpl`)를 영역 Data로, iOS·맥·Android 어댑터(`TrashClient`·`CoreShareSaver`·`MacDropSaver`·`ShareSaver`)를 Repository로.
+- 2단계에 남은 것: iOS `CoreShareSaver`·Android `ShareSaver`(업로드 자리 받기 포함)를 `SaveRepository`로. 보관함·설정·데스크톱 피처의 `Shared/Data`(`ArchiveAPI`·`SettingsAPI`·`MoleLinkRepositoryImpl`)는 화면이 이미 Repository 뒤에 있어 3단계 재배치에서 영역 Data로 옮긴다.
 
 | 단계 | 영역 | PR | 상태 |
 |---|---|---|---|
@@ -53,4 +52,5 @@
 | 2 | Item: 열기·고치기(`ItemRepository`) | #386 | 끝 |
 | 2 | Item: 가져오기·샘플(`ImportRepository`·`SampleRepository`) | #389 | 끝 |
 | 2 | Item: 저장(`SaveRepository`). 저장 타입을 `GrepDomain`으로, 플랫폼 어댑터는 별칭으로 그대로 | #390 | 끝 |
-| 2 | Handoff(`HandoffRepository`). `TerminalData` 삭제, 터미널 자체 전송 삭제 | — | 진행 중 |
+| 2 | Handoff(`HandoffRepository`). `TerminalData` 삭제, 터미널 자체 전송 삭제 | #391 | 끝 |
+| 2 | 플랫폼: iOS·맥 휴지통(`HTTPTrashClient`), 맥 두더지 놓기(`MacDropSaver`) | — | 진행 중 |

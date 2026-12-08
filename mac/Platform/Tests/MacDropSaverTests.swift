@@ -3,6 +3,7 @@ import Foundation
 import GrepCore
 import GrepMacPlatform
 import GrepPlatform
+import ItemData
 import Testing
 
 @MainActor
@@ -20,7 +21,9 @@ struct MacDropSaverTests {
     }
 
     private func makeSaver(_ transport: QueuedTransport, token: String? = "token") -> MacDropSaver {
-        MacDropSaver(transport: transport, accessToken: { token }, uploader: AcceptingUploader())
+        MacDropSaver(
+            saveRepository: SaveRepositoryImpl(httpTransport: transport), accessToken: { token }, uploader: AcceptingUploader()
+        )
     }
 
     private func temporaryFile(named name: String, bytes: Int) throws -> URL {
