@@ -1,6 +1,6 @@
 import AccountData
 import AccountDomain
-import ArchiveData
+import SearchData
 import ConnectionData
 import ConnectionDomain
 import FeatureArchiveInterface
@@ -14,7 +14,6 @@ import FeatureTerminalInterface
 import GrepCore
 import HandoffData
 import HandoffDomain
-import SearchData
 import SearchDomain
 import BundleData
 import BundleDomain

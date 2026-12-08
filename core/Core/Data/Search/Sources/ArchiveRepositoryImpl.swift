@@ -1,4 +1,4 @@
-import ArchiveDomain
+import SearchDomain
 import GrepCore
 import GrepData
 

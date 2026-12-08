@@ -1,4 +1,4 @@
-import ArchiveDomain
+import SearchDomain
 import FeatureArchiveInterface
 import GrepCore
 import RIBs

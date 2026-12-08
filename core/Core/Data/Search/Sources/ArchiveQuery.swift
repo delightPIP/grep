@@ -3,7 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import ArchiveDomain
+import SearchDomain
 import GrepCore
 import GrepData
 

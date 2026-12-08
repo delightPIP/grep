@@ -1,4 +1,4 @@
-import ArchiveData
+import SearchData
 import FeatureArchive
 import FeatureArchiveInterface
 import FeatureArchiveTesting
@@ -17,7 +17,6 @@ import ConnectionData
 import ConnectionDomain
 import BundleData
 import BundleDomain
-import SearchData
 import SearchDomain
 import HandoffData
 import HandoffDomain

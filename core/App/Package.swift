@@ -25,7 +25,7 @@ let package = Package(
             name: "GrepAppRoot",
             dependencies: [
                 ribs, core("GrepCore"), core("AccountData"), core("ConnectionData"), core("ItemData"), core("HandoffData"), core("SearchData"), core("BundleData"),
-                feature("Archive", "ArchiveData"), feature("Settings", "SettingsData"),
+                feature("Settings", "SettingsData"),
             ]
                 + features.flatMap {
                     [feature($0.package, "Feature\($0.name)Interface"), feature($0.package, "Feature\($0.name)")]

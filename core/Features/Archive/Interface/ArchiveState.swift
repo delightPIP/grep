@@ -1,4 +1,4 @@
-@_exported import ArchiveDomain
+@_exported import SearchDomain
 import GrepCore
 
 /// 보관함 탭의 상태(#168, ARC-007). 필드 이름의 원본은 `web/support/view-state.ts`의 `ArchiveState`.

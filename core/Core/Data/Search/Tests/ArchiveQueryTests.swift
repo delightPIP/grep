@@ -3,12 +3,12 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import ArchiveDomain
+import SearchDomain
 import GrepCore
 import GrepData
 import Testing
 
-@testable import ArchiveData
+@testable import SearchData
 
 /// #168 보관함 거르기를 요청으로 바꾸기(ARC-007).
 struct ArchiveQueryTests {

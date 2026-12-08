@@ -1,5 +1,5 @@
-import ArchiveDomain
-import ArchiveSharedTesting
+import SearchDomain
+import SearchTesting
 import FeatureArchiveInterface
 import FeatureArchiveTesting
 import GrepCore

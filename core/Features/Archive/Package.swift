@@ -1,11 +1,9 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// 보관함 탭 피처(#168, ARC-007). MusicSearch `Features/Archive`와 같은 배치.
-//   Shared/Domain  ArchiveDomain   보관함 값(거르기·자동 묶음)과 ArchiveRepository 계약
-//   Shared/Data    ArchiveData     ArchiveRepository 구현(서버 API, 거르기 → 요청)
-//   Shared/Testing ArchiveSharedTesting  가짜 ArchiveRepository
-//   ArchiveMain    FeatureArchiveInterface(화면 계약) · FeatureArchive(RIB) · FeatureArchiveTesting(가짜) · 테스트
+// 보관함 탭 피처(#168, ARC-007). 값·Repository는 core `Search` 영역(SearchDomain·SearchData·SearchTesting)에 있다(ADR-0029).
+//   Interface    FeatureArchiveInterface(화면 계약)
+//   ArchiveMain  FeatureArchive(RIB) · FeatureArchiveTesting(가짜) · 테스트
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
@@ -13,7 +11,7 @@ func core(_ name: String) -> Target.Dependency { .product(name: name, package: "
 let package = Package(
     name: "FeatureArchive",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: ["ArchiveDomain", "ArchiveData", "ArchiveSharedTesting", "FeatureArchiveInterface", "FeatureArchive", "FeatureArchiveTesting"].map {
+    products: ["FeatureArchiveInterface", "FeatureArchive", "FeatureArchiveTesting"].map {
         .library(name: $0, targets: [$0])
     },
     dependencies: [
@@ -21,30 +19,14 @@ let package = Package(
         .package(path: "../../Core"),
     ],
     targets: [
-        .target(name: "ArchiveDomain", dependencies: [core("GrepDomain")], path: "Shared/Domain/Sources"),
-        .target(
-            name: "ArchiveData",
-            dependencies: ["ArchiveDomain", core("GrepCore"), core("GrepData")],
-            path: "Shared/Data/Sources"
-        ),
-        .target(
-            name: "ArchiveSharedTesting",
-            dependencies: ["ArchiveDomain", core("GrepDomain")],
-            path: "Shared/Testing/Sources"
-        ),
-        .testTarget(
-            name: "ArchiveDataTests",
-            dependencies: ["ArchiveData", "ArchiveDomain", core("GrepCore")],
-            path: "Shared/Data/Tests"
-        ),
         .target(
             name: "FeatureArchiveInterface",
-            dependencies: [ribs, core("GrepCore"), "ArchiveDomain"],
+            dependencies: [ribs, core("GrepCore"), core("SearchDomain")],
             path: "Interface"
         ),
         .target(
             name: "FeatureArchive",
-            dependencies: [ribs, core("GrepCore"), "ArchiveDomain", "FeatureArchiveInterface"],
+            dependencies: [ribs, core("GrepCore"), core("SearchDomain"), "FeatureArchiveInterface"],
             path: "ArchiveMain/Sources"
         ),
         .target(
@@ -56,7 +38,7 @@ let package = Package(
             name: "FeatureArchiveTests",
             dependencies: [
                 ribs, core("GrepCore"), core("GrepCoreTesting"),
-                "ArchiveDomain", "ArchiveData", "ArchiveSharedTesting", "FeatureArchiveInterface", "FeatureArchive",
+                core("SearchDomain"), core("SearchData"), core("SearchTesting"), "FeatureArchiveInterface", "FeatureArchive",
                 "FeatureArchiveTesting",
             ],
             path: "ArchiveMain/Tests"

@@ -3,13 +3,13 @@ import enum RIBsChannel.JSONValue
 import protocol RIBsChannel.ChannelFeature
 import enum RIBsChannel.ShellCallResult
 import protocol RIBsChannel.ShellCallError
-import ArchiveDomain
 import FeatureArchiveInterface
 import FeatureLoggedOutInterface
 import FeatureSettingsInterface
 import FeatureTerminalInterface
 import GrepCore
 import GrepDomain
+import SearchDomain
 import SettingsDomain
 import TerminalDomain
 
