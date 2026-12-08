@@ -49,7 +49,7 @@ let package = Package(
             dependencies: [
                 ribs, ribsChannel, javaScriptKit, "GrepWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
-                core("GrepCore"), core("GrepDomain"), core("GrepAppRoot"), core("DesktopDomain"), core("DesktopData"),
+                core("GrepCore"), core("GrepDomain"), core("GrepAppRoot"), core("FeatureDesktop"), core("ItemData"),
                 // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
                 core("TerminalDomain"), core("SearchDomain"), core("AccountDomain"),
             ] + features.flatMap { name -> [Target.Dependency] in

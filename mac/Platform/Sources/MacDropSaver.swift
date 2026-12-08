@@ -1,4 +1,4 @@
-import DesktopDomain
+import FeatureDesktop
 import Foundation
 import GrepCore
 import ItemDomain

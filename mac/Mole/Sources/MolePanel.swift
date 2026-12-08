@@ -1,5 +1,5 @@
 import AppKit
-import DesktopDomain
+import FeatureDesktop
 import GrepMacPlatform
 import SwiftUI
 

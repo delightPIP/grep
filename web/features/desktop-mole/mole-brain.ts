@@ -1,5 +1,5 @@
 // 두더지 판단 통로(ADR-0020). 두더지 화면은 소식을 보내고 받은 카드를 그리기만 한다. 판단이 어디서 도는지는 모른다.
-// 웹(Windows)에서는 늘 숨은 채 떠 있는 빠른 창의 core(`moleHandle`, Swift `DesktopDomain`)가 판단하고 BroadcastChannel로 돌려준다.
+// 웹(Windows)에서는 늘 숨은 채 떠 있는 빠른 창의 core(`moleHandle`, Swift `FeatureDesktop`)가 판단하고 BroadcastChannel로 돌려준다.
 // 두더지 창에 core Wasm을 또 싣지 않기 위해서다. 통로 구현만 바꾸면 판단을 다른 곳으로 옮길 수 있다.
 import type { SaveFailure } from "../../support/view-state";
 import type { RelayChannel } from "./drop-relay";

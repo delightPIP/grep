@@ -1,6 +1,6 @@
-import DesktopDomain
 import GrepCore
 import GrepData
+import ItemDomain
 
 /// 이미 저장한 링크를 서버에 묻는다(api/openapi.yaml `lookupLink`, COM-003 규칙 5).
 @MainActor

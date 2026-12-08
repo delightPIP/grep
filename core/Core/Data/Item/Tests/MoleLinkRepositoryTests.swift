@@ -1,7 +1,7 @@
-import DesktopData
-import DesktopDomain
 import GrepCore
 import GrepCoreTesting
+import ItemData
+import ItemDomain
 import Testing
 
 /// #336 1부: `GET /items/lookup`(openapi `lookupLink`, COM-003 규칙 5).

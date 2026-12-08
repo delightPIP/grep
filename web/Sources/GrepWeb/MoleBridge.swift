@@ -1,7 +1,7 @@
-import DesktopData
-import DesktopDomain
+import FeatureDesktop
 import GrepAppRoot
 import GrepCore
+import ItemData
 import JavaScriptKit
 
 // 두더지 판단(ADR-0020)을 JS로 내보낸다. 빠른 창의 웹 앱이 두더지 창이 보낸 소식을 넘기고, 카드와 할 일을 받아 되돌려 보낸다.

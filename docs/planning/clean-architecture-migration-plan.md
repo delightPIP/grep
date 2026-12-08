@@ -16,12 +16,11 @@
 | 영역 | 지금 API |
 |---|---|
 | `Account` | `MeAPI`, `SettingsAPI.account` |
-| `Item` | `ItemsAPI`, `ItemDetailAPI`, `ReviseAPI`, `SamplesAPI`, `ImportAPI`, `TrashAPI` |
+| `Item` | `ItemsAPI`, `ItemDetailAPI`, `ReviseAPI`, `SamplesAPI`, `ImportAPI`, `TrashAPI`, Desktop `MoleLinkRepositoryImpl`(`/items/lookup`) |
 | `Search` | `BrowseAPI`, `SavedSearchAPI`, `ArchiveAPI`·`ArchiveQuery` |
 | `Bundle` | `BundleAPI` |
 | `Connection` | `ConnectionsAPI`, `ConnectionNoticesAPI` |
 | `Handoff` | `HandoffAPI`, `EventsAPI` |
-| `MoleLink` | Desktop `MoleLinkRepositoryImpl` |
 
 기술 Infrastructure: `Network`(`HTTPTransport`, `ObservedTransport`, JSON 변환), `Clipboard`, `File`, `Time`(`Sleeper`, `DeviceTime`), `History`(`HistoryStore`), `Auth`(`AuthService`).
 
@@ -56,4 +55,5 @@
 | 2 | 플랫폼: iOS·맥 휴지통(`HTTPTrashClient`), 맥 두더지 놓기(`MacDropSaver`) | #392 | 끝 |
 | 2 | 플랫폼: iOS·Android 공유 저장(`CoreShareSaver`·`ShareSaver`). `SaveRepository.createUpload` 추가 | #393 | 끝 |
 | 3 | Search: 보관함 `Shared`(`ArchiveDomain`·`ArchiveData`·`ArchiveSharedTesting`)를 `SearchDomain`·`SearchData`·`SearchTesting`으로 | #394 | 끝 |
-| 3 | Account: 설정 `Shared`(`SettingsDomain`·`SettingsData`·`SettingsSharedTesting`)를 `AccountDomain`·`AccountData`·`AccountTesting`(새 모듈)으로 | — | 진행 중 |
+| 3 | Account: 설정 `Shared`(`SettingsDomain`·`SettingsData`·`SettingsSharedTesting`)를 `AccountDomain`·`AccountData`·`AccountTesting`(새 모듈)으로 | #395 | 끝 |
+| 3 | Desktop: 링크 확인(`MoleLinkRepository`·구현)을 Item 영역으로, 두더지 판단(`DesktopDomain`)을 `Features/Desktop/Sources`(`FeatureDesktop`)로. `DesktopData` 삭제 | — | 진행 중 |

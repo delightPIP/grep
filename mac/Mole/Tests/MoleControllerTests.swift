@@ -1,4 +1,4 @@
-import DesktopDomain
+import FeatureDesktop
 import FeatureMacMole
 import GrepCore
 import GrepCoreTesting
