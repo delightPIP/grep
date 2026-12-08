@@ -22,7 +22,7 @@ CONTRACTS=(
   --core-dir ../core/Features/Terminal/Shared/Domain/Sources
   --core-dir ../core/Core/Domain/Search/Sources
   --core-dir ../core/Features/Archive/Interface
-  --core-dir ../core/Features/Settings/Shared/Domain
+  --core-dir ../core/Core/Domain/Account/Sources
   --core-dir ../core/Features/Settings/Interface
 )
 generate() {

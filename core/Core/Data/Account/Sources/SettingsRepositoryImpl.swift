@@ -1,6 +1,6 @@
 import GrepCore
 import GrepData
-import SettingsDomain
+import AccountDomain
 
 /// `SettingsRepository`를 서버 API로 채운다.
 @MainActor

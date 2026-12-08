@@ -20,7 +20,6 @@ import BundleDomain
 import ItemData
 import ItemDomain
 import RIBs
-import SettingsData
 
 /// 피처 Dependency를 모두 채운다.
 final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependency, TerminalDependency,

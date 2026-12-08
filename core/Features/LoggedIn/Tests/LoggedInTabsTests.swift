@@ -5,13 +5,12 @@ import FeatureArchiveTesting
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
 import FeatureSettings
-import SettingsData
+import AccountData
 import FeatureSettingsInterface
 import FeatureSettingsTesting
 import FeatureTerminal
 import FeatureTerminalInterface
 import FeatureTerminalTesting
-import AccountData
 import AccountDomain
 import ConnectionData
 import ConnectionDomain

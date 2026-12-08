@@ -1,5 +1,5 @@
 import FeatureSettingsInterface
-import SettingsData
+import AccountData
 import FeatureSettingsTesting
 import GrepCore
 import GrepCoreTesting
