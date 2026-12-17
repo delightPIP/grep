@@ -9,6 +9,8 @@ enum class ApiErrorCode(val value: String, val status: Int) {
 	SESSION_EXPIRED("session_expired", 401),
 	INVALID_REQUEST("invalid_request", 400),
 	FILE_TOO_LARGE("file_too_large", 413),
+	TEXT_TOO_LARGE("text_too_large", 413),
+	IMPORT_TOO_LARGE("import_too_large", 413),
 	UNSUPPORTED_FORMAT("unsupported_format", 415),
 	NOT_FOUND("not_found", 404),
 	INVALID_BUNDLE_NAME("invalid_bundle_name", 400),

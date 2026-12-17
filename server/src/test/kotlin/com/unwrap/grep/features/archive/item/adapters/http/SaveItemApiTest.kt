@@ -242,6 +242,25 @@ class SaveItemApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `붙여넣은글이2MB를넘을때_저장하면_413과글크기를주고저장하지않는지`() {
+		// given: COM-005 값. 글 본문 2MB까지
+		val token = newUser()
+		val bytes = 2 * 1024 * 1024 + 1
+		val text = "a".repeat(bytes)
+
+		// when
+		val result = saveItem(token, """{"kind":"text","text":"$text"}""")
+
+		// then
+		result.andExpect {
+			status { isPayloadTooLarge() }
+			jsonPath("$.code") { value("text_too_large") }
+			jsonPath("$.bytes") { value(bytes) }
+		}
+		assertEquals(0, countItems(token))
+	}
+
+	@Test
 	fun `받는형식의파일일때_저장하면_파일이름을제목으로형식을출처로저장하는지`() {
 		// given
 		val token = newUser()

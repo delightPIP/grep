@@ -3,6 +3,7 @@ package com.unwrap.grep.features.archive.item.domain
 import com.unwrap.grep.features.archive.api.ItemSaveListener
 import com.unwrap.grep.shared.kernel.ApiErrorCode
 import com.unwrap.grep.shared.kernel.ApiProblem
+import com.unwrap.grep.shared.kernel.ContentLimits
 import org.springframework.transaction.support.TransactionTemplate
 import java.security.MessageDigest
 import java.time.Clock
@@ -48,6 +49,7 @@ class SaveItemService(
 	}
 
 	private fun saveText(userId: UUID, key: UUID, command: SaveItemCommand.Text): SaveOutcome {
+		ContentLimits.requireText(command.text)
 		val item = NewItem(
 			userId = userId, kind = ItemKind.TEXT, title = ItemTitles.forText(command.text), source = null,
 			idempotencyKey = key, textBody = command.text,

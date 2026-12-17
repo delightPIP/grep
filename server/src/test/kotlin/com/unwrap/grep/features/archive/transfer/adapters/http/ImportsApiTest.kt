@@ -64,6 +64,24 @@ class ImportsApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `북마크파일이8MB를넘을때_가져오면_413과파일크기를주고시작하지않는지`() {
+		// given: COM-005 값. 북마크 파일 8MB까지. 아이콘이 든 파일처럼 링크 하나에 군더더기가 길다
+		val token = newUser()
+		val html = bookmarks("https://example.com/a") + "<!--" + "a".repeat(8 * 1024 * 1024) + "-->"
+
+		// when
+		val result = start(token, html)
+
+		// then
+		result.andExpect {
+			status { isPayloadTooLarge() }
+			jsonPath("$.code") { value("import_too_large") }
+			jsonPath("$.bytes") { value(html.toByteArray().size) }
+		}
+		assertEquals(0, countItems(token))
+	}
+
+	@Test
 	fun `200건을넘는북마크일때_가져오면_앞200건만가져오고넘친수를overLimit로주는지`() {
 		// given
 		val token = newUser()

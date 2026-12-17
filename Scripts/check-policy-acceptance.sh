@@ -128,6 +128,8 @@ if server_tests:
     check_invariants("Server", "COM-005 크기 상한", server_text, [
         ("COM-005 요청 본문 256KB", r"RequestBodyLimitFilter\.MAX_BODY_BYTES\)\.isEqualTo\(256 \* 1024\)"),
         ("COM-005 링크 주소 2,048바이트", r"assertEquals\(2048,\s*LinkNormalizer\.MAX_LINK_BYTES\)"),
+        ("COM-005 글 본문 2MB", r"assertEquals\(2 \* 1024 \* 1024,\s*ContentLimits\.TEXT_BYTES\)"),
+        ("COM-005 북마크 파일 8MB", r"assertEquals\(8 \* 1024 \* 1024,\s*ContentLimits\.IMPORT_HTML_BYTES\)"),
     ])
 
 if violations:

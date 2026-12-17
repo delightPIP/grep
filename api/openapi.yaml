@@ -6,7 +6,7 @@ info:
     클라이언트(웹·iOS·Android)와 서버의 유일한 계약이다(ADR-0001).
     서버는 오류 코드만 돌려주고, 사용자에게 보이는 문구는 클라이언트가 정책 원문(docs/policies)을 쓴다.
     사용자 ID는 접근 토큰에서만 읽는다. 요청 본문이나 주소의 사용자 ID는 받지 않는다(COM-006 규칙 1).
-    요청 본문은 256KB까지 받는다(COM-005 값). 넘으면 `invalid_request`다. `POST /items`와 `POST /imports`는 이 상한 밖이다.
+    요청 본문은 256KB까지 받는다(COM-005 값). 넘으면 `invalid_request`다. `POST /items`와 `POST /imports`는 글 2MB·북마크 파일 8MB 상한을 따로 쓴다.
 servers:
   - url: http://localhost:8080
 security:
@@ -106,7 +106,13 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
         "413":
-          $ref: "#/components/responses/FileTooLarge"
+          description: |
+            파일이 크기 상한(20MB, COM-004 규칙 8)을 넘었으면 `file_too_large`(`fileName`·`bytes`).
+            글이 2MB(COM-005 값)를 넘었으면 `text_too_large`(`bytes`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "415":
           $ref: "#/components/responses/UnsupportedFormat"
   /uploads:
@@ -673,6 +679,12 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "413":
+          description: 북마크 파일이 8MB(COM-005 값)를 넘었다(`import_too_large`). `bytes`를 함께 준다
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /imports/{id}:
     get:
       operationId: getImport
@@ -849,6 +861,8 @@ components:
             - session_expired
             - invalid_request
             - file_too_large
+            - text_too_large
+            - import_too_large
             - unsupported_format
             - not_found
             - invalid_bundle_name
@@ -869,7 +883,7 @@ components:
         bytes:
           type: integer
           minimum: 0
-          description: "`file_too_large`일 때"
+          description: "`file_too_large`·`text_too_large`·`import_too_large`일 때. 넘은 것의 크기"
         fileExtension:
           type: string
           description: "`unsupported_format`일 때. 점 없이(`zip`)"
@@ -898,6 +912,7 @@ components:
             text:
               type: string
               minLength: 1
+              description: UTF-8로 2MB까지(COM-005 값). 넘으면 `text_too_large`
         - type: object
           required: [kind, uploadId]
           properties:
@@ -1290,7 +1305,7 @@ components:
         html:
           type: string
           minLength: 1
-          description: 브라우저가 내보낸 북마크 HTML(Netscape 형식) 전체
+          description: 브라우저가 내보낸 북마크 HTML(Netscape 형식) 전체. UTF-8로 8MB까지(COM-005 값), 넘으면 `import_too_large`
     ImportStatus:
       type: object
       required: [id, state, total, done, saved, skipped, failed, overLimit, failedUrls]
