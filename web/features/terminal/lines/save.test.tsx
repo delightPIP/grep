@@ -44,6 +44,44 @@ describe("LoggedInView", () => {
       expect(shown).not.toContain("· 요약 생성 중");
     });
 
+    it("저장한자료의처리가끝났을때_화면을그리면_요약생성중자리에한줄요약을보이는지", () => {
+      // given
+      const done = item({ status: "ready", listSummary: "카페 3곳이 텀블러 할인을 늘렸다" });
+      const lines: LoggedInState["lines"] = [KEEP, { kind: "saved", item: done }];
+
+      // when
+      const shown = shownOutput(lines);
+
+      // then
+      expect(shown.slice(1)).toEqual([
+        "✓ 저장됨  카페 텀블러 할인, 올겨울 캠페인 늘었다 (팀 가상 기사)",
+        "카페 3곳이 텀블러 할인을 늘렸다",
+      ]);
+    });
+
+    it("저장한링크의본문을못가져왔을때_화면을그리면_요약생성중자리에이유와제목링크만저장을보이는지", () => {
+      // given
+      const blocked = item({ status: "blocked", blockedReason: "login_required" });
+      const lines: LoggedInState["lines"] = [KEEP, { kind: "saved", item: blocked }];
+
+      // when
+      const shown = shownOutput(lines);
+
+      // then
+      expect(shown[2]).toBe("! 본문 못 가져옴: 로그인 필요  제목·링크만 저장");
+    });
+
+    it("저장한자료의처리가실패했을때_화면을그리면_요약생성중자리에요약못만듦을보이는지", () => {
+      // given
+      const lines: LoggedInState["lines"] = [KEEP, { kind: "saved", item: item({ status: "failed" }) }];
+
+      // when
+      const shown = shownOutput(lines);
+
+      // then
+      expect(shown[2]).toBe("! 요약 못 만듦  제목·출처만 넘김");
+    });
+
     it("이미저장된링크일때_화면을그리면_기존번호와그자료목록행과고르기안내를보이는지", () => {
       // given
       const saved = item({ status: "ready", listSummary: "카페 3곳이 텀블러 할인을 늘렸다", tags: ["텀블러"] });

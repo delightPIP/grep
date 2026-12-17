@@ -5,7 +5,7 @@ import { BUNDLE_NAME_RULE, BundleAddedLines, BundleListLines, BundleViewLines } 
 import { BinEmptyConfirmLines, BundleDeleteConfirmLines, ConfirmAnswer, DropConfirmLines, HandoffConfirmLines, SignOutEverywhereConfirmLines } from "./lines/confirm";
 import { CONNECTION_END_REASON, ConnectionListLines } from "./lines/connection";
 import { ItemDetailLines } from "./lines/detail";
-import { CommandFailedLines, GuideLines, PICK_EXAMPLE, SamplesSavedLines, UnknownCommandLines, WelcomeLines } from "./lines/guide";
+import { AboutLine, CommandFailedLines, GuideLines, PICK_EXAMPLE, SamplesSavedLines, UnknownCommandLines, WelcomeLines } from "./lines/guide";
 import { HandedOffLines, HandoffFailedLines, PickedLines } from "./lines/handoff";
 import { ImportFinishedLines, ImportTooLargeLine } from "./lines/import";
 import { ListLines } from "./lines/list";
@@ -37,6 +37,13 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
       if (line.command === "peek") return <Line tone="error">번호 없음  예: 열기 131</Line>;
       // ARC-012 사용자 문구.
       if (line.command === "gather") return <Line tone="error">검색어 없음  예: 찾아두기 텀블러 캠페인</Line>;
+      // ARC-001 사용자 문구 `번호 없음  예: <명령> 131`.
+      if (line.command === "drop" || line.command === "revive" || line.command === "revise") {
+        return <Line tone="error">{`번호 없음  예: ${COMMAND_LABEL[line.command]} 131`}</Line>;
+      }
+      // 묶음에서 번호가 빠지는 경우는 `묶음 <이름> 빼기`뿐이다(ARC-003 규칙 7).
+      if (line.command === "pack") return <Line tone="error">{"번호 없음  예: 묶음 <이름> 빼기 131"}</Line>;
+      // shortcut: 넘기기·연결 끊기·설명의 빠진 인자 문구는 정책에 낱말이 없다. 정해지면 더한다(#333).
       return null;
     case "missingTag":
       // ARC-002 사용자 문구.
@@ -94,6 +101,8 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
       return <WelcomeLines />;
     case "guide":
       return <GuideLines />;
+    case "about":
+      return <AboutLine command={line.command} />;
     case "handoffConfirm":
       return <HandoffConfirmLines total={line.total} />;
     case "cancelled":

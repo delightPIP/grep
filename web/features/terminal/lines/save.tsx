@@ -1,7 +1,8 @@
 // 담기 줄 렌더러.
 import { megabytes } from "../format/size";
 import { textTitle, withSource } from "../format/title";
-import { isProcessing, ListRow } from "./list";
+import { statusText } from "./detail";
+import { ListRow, readySummary } from "./list";
 import { CommandChip, Plain, useLimits } from "../parts";
 import type { ItemSummary, SaveFailure, SaveRecovery } from "../../../support/view-state";
 import { Line } from "../../../ui/grep";
@@ -39,9 +40,23 @@ export function SavedLines({ item }: { item: ItemSummary }) {
       <Line tone="ok">
         {item.kind === "text" ? `저장됨 (글)  ${textTitle(item.title)}` : `저장됨  ${withSource(item)}`}
       </Line>
-      {isProcessing(item) && <Plain dim>· 요약 생성 중</Plain>}
+      <SavedResult item={item} />
     </>
   );
+}
+
+/** ARC-005 규칙 10. `· 요약 생성 중` 자리에 처리 결과를 둔다(끝나면 흐린 한 줄 요약, 막히거나 실패하면 그 문구). */
+function SavedResult({ item }: { item: ItemSummary }) {
+  const status = statusText(item);
+  if (status !== null) {
+    return (
+      <div className={`gt-line gt-${status.tone}`}>
+        <span className="gt-line-text">{status.text}</span>
+      </div>
+    );
+  }
+  const summary = readySummary(item);
+  return summary === null ? null : <Plain dim>{summary}</Plain>;
 }
 
 export function AlreadySavedLines({ item }: { item: ItemSummary }) {
