@@ -215,5 +215,6 @@
 | 212 | 2026-12-17 | [Android의 본문 못 가져옴 이유, 빠진 자료 경고, 모든 기기 로그아웃 문구 고치기](212-android-blocked-reason-removed-count-signout-notice.md) |
 | 213 | 2026-12-17 | [iOS의 빠진 인자 오류 줄과 빠진 자료 경고 그리기](213-ios-missing-argument-removed-count.md) |
 | 214 | 2026-12-17 | [링크 HTML을 문서가 밝힌 문자 인코딩으로 읽기](214-server-html-meta-charset.md) |
+| 215 | 2026-12-17 | [맥 플랫폼 테스트가 바뀌면 정책 합격 기준 검사 돌리기](215-ci-docs-filter-mac-tests.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

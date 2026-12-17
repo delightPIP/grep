@@ -61,7 +61,7 @@ jobs:
               - *all
               - 'core/**'
               - 'android/**'
-            # 정책 합격 기준 검사가 읽는 테스트(데스크톱·웹 폭 경계·서버)도 바뀌면 돈다.
+            # 정책 합격 기준 검사가 읽는 테스트(데스크톱·맥 플랫폼·웹 폭 경계·서버)도 바뀌면 돈다.
             docs:
               - *all
               - 'docs/**'
@@ -71,6 +71,7 @@ jobs:
               - 'web/features/desktop-mole/**'
               - 'web/features/logged-in/layout.test.tsx'
               - 'core/Features/Desktop/**'
+              - 'mac/Platform/Tests/**'
               - 'server/src/test/**'
             desktop:
               - *all
