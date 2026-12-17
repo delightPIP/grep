@@ -197,5 +197,6 @@
 | 194 | 2026-12-08 | [설정 Shared를 Account 영역으로 옮기기](194-settings-shared-to-account.md) |
 | 195 | 2026-12-08 | [데스크톱 Shared 나누어 옮기기](195-desktop-shared-split.md) |
 | 196 | 2026-12-17 | [고치기가 바뀐 칸만 보내게 하기](196-revise-send-changed-fields.md) |
+| 197 | 2026-12-17 | [Android 로그아웃이 이 기기만 끊게 하기](197-android-logout-scope.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
