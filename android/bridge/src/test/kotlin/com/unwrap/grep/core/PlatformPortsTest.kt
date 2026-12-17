@@ -154,7 +154,7 @@ class PlatformPortsTest {
     )
 }
 
-private class InMemorySessionStorage(
+internal class InMemorySessionStorage(
     private var current: StoredSession?,
 ) : AuthSessionStorage {
     override fun load(): StoredSession? = current
