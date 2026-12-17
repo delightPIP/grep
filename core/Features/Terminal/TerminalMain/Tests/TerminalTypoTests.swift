@@ -45,6 +45,23 @@ struct TerminalTypoTests {
         #expect(fixture.listener.signOutRequestCount == 0)
     }
 
+    @Test func 오타제안이떠있을때_글자를쳤다가지우고빈엔터를치면_제안을실행하지않는지() async {
+        // given: commands.md 입력 받아 주기. 다른 글자를 치면 제안은 사라진다
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("찻기 결제")
+        await fixture.send(.inputChanged(text: "ㅊ"))
+        await fixture.send(.inputChanged(text: ""))
+        let linesBeforeEnter = fixture.state.lines
+
+        // when
+        await fixture.submit("")
+
+        // then
+        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.state.lines == linesBeforeEnter)
+    }
+
     @Test func 영문명령오타를쳤을때_가까운영문명령을제안하는지() async {
         // given
         let fixture = TerminalFixture()

@@ -158,7 +158,10 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
 
     func handle(_ action: TerminalViewAction) {
         switch action {
-        case .inputChanged(let text): update(viewState.with(input: text))
+        case .inputChanged(let text):
+            // commands.md 입력 받아 주기: 다른 글자를 치면 제안은 사라진다. 빈 글은 친 것이 아니라서 지우지 않는다.
+            if !text.trimmingWhitespace().isEmpty { pendingSuggestion = nil }
+            update(viewState.with(input: text))
         case .submitted(let text): submit(text)
         case .pasted(let text): save.paste(text)
         case .filesDropped(let dropped): save.drop(dropped)
