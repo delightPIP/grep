@@ -199,6 +199,25 @@ class TerminalFeatureLineDecoderTest {
     }
 
     @Test
+    fun 넘기기와연결끊기와설명에받을것이없을때_디코드하면_빠진것과예시가나오는지() {
+        // given: commands 6절 "빠진 인자"
+        val cases = listOf(
+            "handoff" to "선택한 자료 없음  예: 고르기 131",
+            "plug" to "번호 없음  예: 연결 끊기 1",
+            "about" to "명령 없음  예: 설명 찾기",
+        )
+        val lines = cases.joinToString(",") { (command, _) -> """{"kind":"missingArgument","command":"$command"}""" }
+
+        // when
+        val state = decodeTerminalState("""{"limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},"lines":[$lines]}""")
+
+        // then
+        val shown = state.blocks.single().entries.map { it as TextLine }
+        assertEquals(cases.map { it.second }, shown.map { it.emphasis })
+        assertEquals(listOf(TerminalTone.ERROR), shown.map { it.tone }.distinct())
+    }
+
+    @Test
     fun 본문못가져온링크자료일때_자세히보기를디코드하면_이유마다상태문구가나오는지() {
         // given: 이유 값은 서버 낱말 그대로 온다(`login_required` 등)
         val reasons = listOf(
