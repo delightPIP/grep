@@ -7,6 +7,7 @@ import { ArchiveEnteredHead, ArchiveHome, isArchiveHome } from "./archive-sectio
 import { ImageGrid, SelectionBar } from "./archive-selection";
 import type { Layout } from "../logged-in/layout";
 import { ItemDetailLines } from "../terminal/lines/detail";
+import { OutputLine } from "../terminal/output-line";
 import { ListRow } from "../terminal/lines/list";
 import { ChipContext, MoreChip, Plain, type TerminalChips } from "../terminal/parts";
 
@@ -17,6 +18,21 @@ function latestDetail(lines: TerminalLine[], number: number): ItemDetail | null 
     if (line.kind === "itemDetail" && line.detail.item.number === number) return line.detail;
   }
   return null;
+}
+
+/**
+ * 마지막 `열기 <번호>`가 자세히 보기 없이 끝났으면 그 블록의 줄들(`✗ 없는 번호` 등). 아직 답이 없으면 빈 목록.
+ * Android `openFailureLines`와 같은 규칙이다.
+ */
+const isOpenPrompt = (line: TerminalLine, number: number) => line.kind === "prompt" && line.text.trim() === `열기 ${number}`;
+
+function openFailure(lines: TerminalLine[], number: number): TerminalLine[] {
+  let asked = lines.length - 1;
+  while (asked >= 0 && !isOpenPrompt(lines[asked], number)) asked -= 1;
+  if (asked < 0) return [];
+  const next = lines.findIndex((line, index) => index > asked && line.kind === "prompt");
+  const block = lines.slice(asked + 1, next < 0 ? undefined : next);
+  return block.some((line) => line.kind === "itemDetail") ? [] : block;
 }
 
 /** shortcut: `· 불러오는 중`·`✗ 불러오기 안 됨`·`다시 시도`는 iOS 보관함 탭 문구를 따랐다. 정책 문구가 생기면 바꾼다. */
@@ -41,11 +57,14 @@ function ListStatus({ archive, onRetry }: { archive: ArchiveState; onRetry: () =
  */
 function DetailPane({
   detail,
+  failure,
   backButton,
   onClose,
   onEscape,
 }: {
   detail: ItemDetail | null;
+  /** 자세히 보기가 없을 때 대신 보일 실패 줄. 비어 있으면 `· 여는 중`. */
+  failure: TerminalLine[];
   backButton?: ReactNode;
   onClose?: () => void;
   onEscape?: () => void;
@@ -70,7 +89,10 @@ function DetailPane({
           닫기
         </button>
       )}
-      {detail === null ? <Plain dim>· 여는 중</Plain> : <ItemDetailLines key={detail.item.number} detail={detail} />}
+      {detail !== null && <ItemDetailLines key={detail.item.number} detail={detail} />}
+      {detail === null && failure.length === 0 && <Plain dim>· 여는 중</Plain>}
+      {detail === null &&
+        failure.map((line, index) => <OutputLine key={index} line={line} failed={false} savedInBlock={false} />)}
     </section>
   );
 }
@@ -110,6 +132,7 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
   const isWide = layout === "sidebar";
   const closeDetail = useCallback(() => setOpened(null), []);
   const detail = opened === null ? null : latestDetail(lines, opened);
+  const failure = opened === null || detail !== null ? [] : openFailure(lines, opened);
 
   if (!isWide && opened !== null) {
     const back = (
@@ -119,7 +142,7 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
     );
     return (
       <ChipContext.Provider value={detailChips}>
-        <DetailPane detail={detail} backButton={back} onEscape={closeDetail} />
+        <DetailPane detail={detail} failure={failure} backButton={back} onEscape={closeDetail} />
       </ChipContext.Provider>
     );
   }
@@ -153,7 +176,7 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
       </section>
       {isWide && opened !== null && (
         <ChipContext.Provider value={detailChips}>
-          <DetailPane detail={detail} onClose={closeDetail} onEscape={closeDetail} />
+          <DetailPane detail={detail} failure={failure} onClose={closeDetail} onEscape={closeDetail} />
         </ChipContext.Provider>
       )}
     </div>

@@ -261,6 +261,32 @@ describe("LoggedInView", () => {
       expect(onFilesDrop).not.toHaveBeenCalled();
     });
 
+    it("고치기칸이열렸을때_칸에글을붙여넣으면_새자료로저장하지않고칸에두는지", () => {
+      // given
+      const { onPaste } = renderView({ revising: { number: 131, title: "옛 제목", summary: "" } });
+      const field = screen.getByRole("textbox", { name: "제목" });
+
+      // when
+      const notPrevented = fireEvent.paste(field, clipboard("https://example.com/a"));
+
+      // then
+      expect(onPaste).not.toHaveBeenCalled();
+      expect(notPrevented).toBe(true);
+    });
+
+    it("고치기칸이열렸을때_칸에이미지를붙여넣으면_파일로저장하지않는지", () => {
+      // given
+      const { onFilesDrop } = renderView({ revising: { number: 131, title: "옛 제목", summary: "" } });
+      const field = screen.getByRole("textbox", { name: "제목" });
+      const image = new File(["png"], "capture.png", { type: "image/png" });
+
+      // when
+      fireEvent.paste(field, { clipboardData: { getData: () => "", files: [image] } });
+
+      // then
+      expect(onFilesDrop).not.toHaveBeenCalled();
+    });
+
     it("파일을끌어올때_화면을그리면_놓으면저장과받는형식을보이는지", () => {
       // given
       const { container } = renderView();

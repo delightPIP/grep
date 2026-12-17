@@ -1,6 +1,6 @@
 // 로그인 뒤 화면. 폭에 따라 사이드바·아이콘 레일·하단 탭으로 터미널·보관함·설정을 오간다(COM-011, MOB-001).
 // 순수 뷰: 받은 상태만 그린다. 탭·폭·자세히 보기 칸은 뷰 상태이고, 세 화면은 늘 붙여 둬 폭·탭이 바뀌어도 상태가 남는다.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TerminalLine } from "../../support/view-state";
 import { ArchiveScreen } from "../archive/archive";
 import { ArchiveSidebar } from "../archive/archive-sections";
@@ -68,6 +68,16 @@ export function LoggedInView(props: LoggedInViewProps) {
   // 보관함·설정은 처음 열 때 붙이고, 그 뒤로는 떼지 않는다(보던 위치가 남게).
   const [opened, setOpened] = useState<ReadonlySet<Tab>>(() => new Set(["terminal"]));
 
+  const terminalPane = useRef<HTMLDivElement>(null);
+  const shownTab = useRef(tab);
+  // 터미널로 돌아오면 초점을 입력줄(고치기 칸이 열려 있으면 그 칸)로 옮긴다. 누른 탭 버튼에 남으면 붙여 넣기와 엔터가 입력줄에 닿지 않는다.
+  // 화면 키보드가 올라오는 기기에서는 옮기지 않는다.
+  useEffect(() => {
+    const isBack = shownTab.current !== "terminal" && tab === "terminal";
+    shownTab.current = tab;
+    if (isBack && !isTouchDevice()) terminalPane.current?.querySelector<HTMLInputElement>(".gt-field-input, .gt-input-field")?.focus();
+  }, [tab]);
+
   function show(next: Tab) {
     setTab(next);
     setOpened((prev) => (prev.has(next) ? prev : new Set([...prev, next])));
@@ -123,6 +133,7 @@ export function LoggedInView(props: LoggedInViewProps) {
       {layout !== "tabs" && nav}
       <div className="gt-shell-content">
         <div
+          ref={terminalPane}
           className="gt-pane"
           hidden={tab !== "terminal"}
           onFocus={(event) => setTyping(event.target instanceof HTMLInputElement && isTouchDevice())}
