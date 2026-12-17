@@ -53,7 +53,7 @@ function ListStatus({ archive, onRetry }: { archive: ArchiveState; onRetry: () =
 }
 
 /**
- * [onClose]가 있으면 `닫기` 칩을 보인다(넓은 폭). [onEscape]는 Esc로 닫기다. 좁은 폭은 `‹ 보관함`과 같은 뒤로 가기다.
+ * [onClose]가 있으면 `닫기` 칩을 보인다(넓은 폭). [onEscape]는 Esc로 닫기다. 좁은 폭은 새 화면이라 뒤로 가기지만 버튼 이름은 같은 `닫기`다(규칙 14).
  */
 function DetailPane({
   detail,
@@ -137,7 +137,7 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
   if (!isWide && opened !== null) {
     const back = (
       <button type="button" className="gt-chip gt-back" onClick={() => setOpened(null)}>
-        ‹ 보관함
+        닫기
       </button>
     );
     return (

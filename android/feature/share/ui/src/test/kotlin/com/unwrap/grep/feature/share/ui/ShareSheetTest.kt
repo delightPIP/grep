@@ -68,7 +68,7 @@ class ShareSheetTest {
     fun 공유한글이2MB를넘어거절됐을때_시트를만들면_COM005문구로상한과글크기를보이는지() {
         // given & when & then
         assertEquals(
-            ShareLine(ShareTone.ERROR, "저장 안 됨: 2MB 넘음 (글 · 2.2MB)  긴 글"),
+            ShareLine(ShareTone.ERROR, "저장 안 됨: 2MB 넘음 (글 · 2.2MB)"),
             shareSheetContent(listOf(ShareRowState.Failed("긴 글", ShareFailure("textTooLarge", bytes = 2_306_867L)))).headline,
         )
     }
@@ -77,11 +77,11 @@ class ShareSheetTest {
     fun 형식이나크기로거절됐을때_시트를만들면_COM004문구그대로인지() {
         // given & when & then
         assertEquals(
-            ShareLine(ShareTone.ERROR, "저장 안 됨: 20MB 넘음 (a.pdf · 24MB)  a.pdf"),
+            ShareLine(ShareTone.ERROR, "저장 안 됨: 20MB 넘음 (a.pdf · 24MB)"),
             shareSheetContent(listOf(ShareRowState.Failed("a.pdf", ShareFailure("tooLarge", "a.pdf", 25_165_824L)))).headline,
         )
         assertEquals(
-            ShareLine(ShareTone.ERROR, "저장 안 됨: 받지 않는 형식 (.zip)  a.zip"),
+            ShareLine(ShareTone.ERROR, "저장 안 됨: 받지 않는 형식 (.zip)"),
             shareSheetContent(listOf(ShareRowState.Failed("a.zip", ShareFailure("unsupportedFormat", fileExtension = "zip")))).headline,
         )
     }

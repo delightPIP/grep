@@ -58,7 +58,7 @@ struct TerminalHandoffConfirmView: View {
             VStack(spacing: 6) {
                 ForEach(choices) { choice in
                     Button {
-                        onSubmit(choice.command)
+                        onSubmit(choice.input)
                     } label: {
                         HStack(spacing: 8) {
                             Text(choice.command)

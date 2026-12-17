@@ -107,6 +107,19 @@ class TerminalStateDecoderTest {
     }
 
     @Test
+    fun 넘기기5건초과확인일때_디코드하면_취소선택지는빈입력을보내는지() {
+        // given: 낱말 `취소`를 보내면 core가 `· 취소됨` 뒤 그 낱말을 명령으로 실행해 `없는 명령: 취소`가 붙는다(COM-007 규칙 5·6)
+        val json = """{"limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},"lines":[{"kind":"handoffConfirm","total":23}]}"""
+
+        // when
+        val confirm = decodeTerminalState(json).blocks.single().entries.single() as TerminalEntryUi.HandoffConfirm
+
+        // then
+        assertEquals(listOf("앞10", "전부", ""), confirm.choices.map { it.input })
+        assertEquals(listOf("앞10", "전부", "취소"), confirm.choices.map { it.command })
+    }
+
+    @Test
     fun 넘길때지운자료가있었을때_디코드하면_빠진자료건수를싣는지() {
         // given: ARC-003 규칙 10
         val json = """

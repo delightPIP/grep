@@ -303,7 +303,8 @@ private fun decodeLineEntries(
                 val first = limits.handoffFirstPage
                 if (total > first) add(TerminalChoiceUi(command = "앞$first", label = "앞 ${first}건만"))
                 add(TerminalChoiceUi(command = "전부", label = "${total}건 전부"))
-                add(TerminalChoiceUi(command = "취소", label = "그 외 입력"))
+                // 낱말 `취소`를 보내면 core가 취소 뒤 그 낱말을 명령으로 실행한다. 빈 입력이면 `· 취소됨`만 남는다(COM-007 규칙 5·6).
+                add(TerminalChoiceUi(command = "취소", label = "그 외 입력", input = ""))
             }
             listOf(
                 TerminalEntryUi.HandoffConfirm(

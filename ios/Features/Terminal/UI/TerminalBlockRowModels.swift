@@ -30,10 +30,13 @@ public struct TerminalChoiceItem: Equatable, Sendable, Identifiable {
     public var id: String { command }
     public let command: String
     public let label: String
+    /// 눌렀을 때 터미널에 보내는 입력. 따로 주지 않으면 보이는 낱말(`command`)과 같다.
+    public let input: String
 
-    public init(command: String, label: String) {
+    public init(command: String, label: String, input: String? = nil) {
         self.command = command
         self.label = label
+        self.input = input ?? command
     }
 }
 
