@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 이하(minSdk 28). 로그인 토큰과 터미널 기록은 자동 백업에 싣지 않는다. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="grep_auth_session.xml" />
+    <exclude domain="sharedpref" path="grep_history_store.xml" />
+</full-backup-content>
