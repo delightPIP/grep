@@ -340,4 +340,79 @@ final class LoggedInTests {
         #expect(signOutsBeforeRevoke == 0)
         #expect(auth.signOutCount == 1)
     }
+
+    /// `로그아웃 모든기기`를 치고 확인까지 끝낸다. 연결 끊기 요청이 답을 기다린다.
+    private func confirmSignOutEverywhere() async {
+        await send(.submitted(text: "로그아웃 모든기기"))
+        transport.respond(json: #"{"mcpUrl":"https://grep.example/mcp","connections":[]}"#)
+        await runCurrent()
+        await send(.submitted(text: "로그아웃"))
+    }
+
+    private static func signOutFailed(_ reason: CommandFailure) -> TerminalViewState.Line {
+        .commandFailed(command: .signOut, reason: reason, retry: "로그아웃 모든기기")
+    }
+
+    @Test func 로그아웃모든기기를확인했을때_연결끊기가서버에닿지못하면_로그아웃하지않고실패를알리는지() async {
+        // given: 하나라도 끊지 못하면 멈추고 이 기기의 세션은 그대로 둔다(ACC-002 규칙 4)
+        await attachLoaded()
+        await confirmSignOutEverywhere()
+
+        // when
+        transport.respond(.failure(.unreachable))
+        await runCurrent()
+
+        // then
+        #expect(auth.signOutCount == 0)
+        #expect(listener.signOutCount == 0)
+        #expect(view.state?.lines.last == Self.signOutFailed(.disconnected))
+    }
+
+    @Test func 로그아웃모든기기를확인했을때_연결끊기가서버오류면_로그아웃하지않고실패를알리는지() async {
+        // given
+        await attachLoaded()
+        await confirmSignOutEverywhere()
+
+        // when
+        transport.respond(status: 500, json: #"{"code":"internal"}"#)
+        await runCurrent()
+
+        // then
+        #expect(auth.signOutCount == 0)
+        #expect(listener.signOutCount == 0)
+        #expect(view.state?.lines.last == Self.signOutFailed(.serverError))
+    }
+
+    @Test func 연결을모두끊었을때_전역로그아웃이실패하면_로그인화면으로가지않고실패를알리는지() async {
+        // given
+        await attachLoaded()
+        auth.signOutError = .unreachable
+        await confirmSignOutEverywhere()
+
+        // when
+        transport.respond(json: #"{"count":0}"#)
+        await runCurrent()
+
+        // then
+        #expect(listener.signOutCount == 0)
+        #expect(view.state?.lines.last == Self.signOutFailed(.disconnected))
+    }
+
+    @Test func 모든기기로그아웃이실패했을때_다시치고확인하면_처음부터다시하는지() async {
+        // given
+        await attachLoaded()
+        await confirmSignOutEverywhere()
+        transport.respond(.failure(.unreachable))
+        await runCurrent()
+
+        // when
+        await confirmSignOutEverywhere()
+        transport.respond(json: #"{"count":0}"#)
+        await runCurrent()
+
+        // then
+        #expect(transport.requests.filter { $0.path == "/connections/revoke-all" }.count == 2)
+        #expect(auth.signOutCount == 1)
+        #expect(listener.signOutCount == 1)
+    }
 }

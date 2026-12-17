@@ -7,6 +7,7 @@ public final class FakeConnectionRepository: ConnectionRepository {
     public var listOutcome: ConnectionOutcome<ConnectionList>
     public var endOutcome: ConnectionOutcome<EndedConnection>
     public var notices: [ConnectionNotice]
+    public var revokeAllOutcome: ConnectionOutcome<Int> = .success(0)
     public private(set) var endedNumbers: [Int] = []
     public private(set) var revokeAllCount = 0
 
@@ -29,5 +30,8 @@ public final class FakeConnectionRepository: ConnectionRepository {
 
     public func takeNotices(accessToken: String) async -> [ConnectionNotice] { notices }
 
-    public func revokeAll(accessToken: String) async { revokeAllCount += 1 }
+    public func revokeAll(accessToken: String) async -> ConnectionOutcome<Int> {
+        revokeAllCount += 1
+        return revokeAllOutcome
+    }
 }

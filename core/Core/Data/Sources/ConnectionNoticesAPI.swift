@@ -5,11 +5,10 @@ import Foundation
 #endif
 import GrepCore
 
-/// 그렙을 열 때·모든 기기 로그아웃 때 부르는 연결 API(api/openapi.yaml `takeConnectionNotices`·`endAllConnections`).
-/// 둘 다 실패해도 화면 흐름을 막지 않으므로 결과는 성공 여부만 본다.
+/// 그렙을 열 때 부르는 연결 API(api/openapi.yaml `takeConnectionNotices`).
+/// 실패해도 화면 흐름을 막지 않으므로 결과는 성공 여부만 본다.
 public enum ConnectionNoticesAPI {
     private static let noticesPath = "/connections/notices"
-    private static let revokeAllPath = "/connections/revoke-all"
     private static let successStatuses = 200..<300
 
     private struct NoticesBody: Decodable {
@@ -23,12 +22,6 @@ public enum ConnectionNoticesAPI {
               successStatuses.contains(response.status),
               let body = try? JSONDecoder().decode(NoticesBody.self, from: Data(response.body)) else { return [] }
         return body.ended
-    }
-
-    /// 모든 AI 도구 연결을 끊는다(ACC-002 규칙 4). 실패해도 부른 쪽은 전역 로그아웃을 이어 간다.
-    @MainActor
-    public static func revokeAll(transport: any HTTPTransport, accessToken: String) async {
-        _ = await post(revokeAllPath, transport: transport, accessToken: accessToken)
     }
 
     @MainActor

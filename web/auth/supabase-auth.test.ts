@@ -517,4 +517,29 @@ describe("supabase AuthService signOut", () => {
     // then
     expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
+
+  it("로그인한상태일때_모든기기에서로그아웃하면_서버의모든세션을끊게하는지", async () => {
+    // given
+    const { deps, auth } = makeDeps();
+    const service = createSupabaseAuthService(deps);
+
+    // when
+    await service.signOutEverywhere?.();
+
+    // then
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "global" });
+  });
+
+  it("모든기기로그아웃이서버에서실패했을때_부르면_성공으로끝내지않고실패를올리는지", async () => {
+    // given: supabase-js는 전역 로그아웃이 실패하면 세션을 남기고 error를 돌려준다(ACC-002 규칙 4)
+    const { deps, auth } = makeDeps();
+    vi.mocked(auth.signOut).mockResolvedValue({ error: { name: "AuthRetryableFetchError", message: "Failed to fetch" } } as never);
+    const service = createSupabaseAuthService(deps);
+
+    // when
+    const result = service.signOutEverywhere?.();
+
+    // then
+    await expect(result).rejects.toThrow();
+  });
 });

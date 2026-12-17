@@ -64,15 +64,51 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         isSigningOut = true
         startTask { [weak self] in
             guard let self else { return }
-            // 토큰이 있으면 AI 도구 연결부터 끊는다. 끊지 못해도 이 기기는 로그아웃한다(ACC-002 규칙 4·5).
-            if let token = try? await authService.accessToken() {
-                await connectionRepository.revokeAll(accessToken: token)
+            // AI 도구 연결과 갱신 토큰을 차례로 끊는다. 하나라도 끊지 못하면 멈추고 실패로 알린다.
+            // 이 기기의 세션은 그대로 두어 다시 칠 수 있게 한다(ACC-002 규칙 4).
+            let token: String?
+            do {
+                token = try await authService.accessToken()
+            } catch {
+                failSignOutEverywhere(.disconnected)
+                return
             }
             guard !Task.isCancelled else { return }
-            try? await authService.signOutEverywhere()
+            guard let token else {
+                isSigningOut = false
+                expire(input: "")
+                return
+            }
+            switch await connectionRepository.revokeAll(accessToken: token) {
+            case .success, .notFound:
+                break
+            case .failed(let reason):
+                failSignOutEverywhere(reason)
+                return
+            case .sessionExpired:
+                isSigningOut = false
+                expire(input: "")
+                return
+            case .cancelled:
+                isSigningOut = false
+                return
+            }
+            guard !Task.isCancelled else { return }
+            do {
+                try await authService.signOutEverywhere()
+            } catch {
+                // 인증 계층은 닿지 못한 것만 알려 준다(`AuthServiceError`).
+                failSignOutEverywhere(.disconnected)
+                return
+            }
             guard !Task.isCancelled else { return }
             listener?.didSignOutEverywhere()
         }
+    }
+
+    private func failSignOutEverywhere(_ reason: CommandFailure) {
+        isSigningOut = false
+        terminal?.showSignOutEverywhereFailed(reason)
     }
 
     func didExpire(input: String) {
