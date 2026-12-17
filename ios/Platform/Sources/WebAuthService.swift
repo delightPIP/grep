@@ -35,6 +35,10 @@ public final class WebAuthService: AuthService {
     let urlSession: URLSession
     let now: @MainActor () -> Date
     private var inFlightSignIn: Task<SignInResult, Never>?
+    /// 진행 중인 갱신. 갱신 요청은 한 번에 하나만 보내고 나머지는 그 결과를 기다린다.
+    private var inFlightRefresh: Task<String?, Never>?
+    /// 로그인·로그아웃마다 올린다. 그 전에 시작한 갱신의 응답은 버린다.
+    var sessionGeneration = 0
 
     public init(
         configuration: Configuration,
@@ -66,12 +70,14 @@ public final class WebAuthService: AuthService {
     }
 
     public func signOut() async throws(AuthServiceError) {
+        sessionGeneration += 1
         sessionStore.clear()
     }
 
     /// ACC-002 규칙 4·5: 서버의 모든 갱신 토큰을 끊고 이 기기는 바로 로그아웃한다(웹 `signOut({ scope: "global" })`과 같음).
     /// 서버에 닿지 못해도 이 기기 세션은 지운다. 다른 기기는 접근 토큰이 만료될 때(최대 1시간) 로그아웃된다.
     public func signOutEverywhere() async throws(AuthServiceError) {
+        sessionGeneration += 1
         defer { sessionStore.clear() }
         guard let session = sessionStore.load(),
               var components = URLComponents(
@@ -100,7 +106,16 @@ public final class WebAuthService: AuthService {
             sessionStore.clear()
             return nil
         }
-        return await refreshAccessToken(refreshToken: refreshToken, fallbackToken: session.accessToken)
+        if let existing = inFlightRefresh {
+            return await existing.value
+        }
+        let task = Task { @MainActor [weak self] () -> String? in
+            guard let self else { return nil }
+            defer { self.inFlightRefresh = nil }
+            return await self.refreshAccessToken(refreshToken: refreshToken, fallbackToken: session.accessToken)
+        }
+        inFlightRefresh = task
+        return await task.value
     }
 
     private func performSignIn(_ provider: AuthProvider) async -> SignInResult {

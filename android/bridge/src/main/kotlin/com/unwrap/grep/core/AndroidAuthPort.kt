@@ -126,6 +126,12 @@ class AndroidAuthPort(
 
     private var pendingSignIn: PendingSignIn? = null
 
+    /** 진행 중인 갱신을 기다리는 답. 갱신 요청은 한 번에 하나만 보낸다. 메인 스레드에서만 만진다. */
+    private var refreshWaiters: MutableList<(ShellResult<String?, AuthServiceError>) -> Unit>? = null
+
+    /** 로그인·로그아웃마다 올린다. 그 전에 시작한 갱신의 응답은 버린다. */
+    private var sessionGeneration = 0
+
     override fun signIn(provider: AuthProvider, reply: (ShellResult<SignInResult, AuthServiceError>) -> Unit) {
         if (!config.isConfigured) return reply(ShellResult.Success(SignInResult.Failed(reason = SignInFailureReason.Denied)))
         val verifier = generateCodeVerifier()
@@ -164,6 +170,7 @@ class AndroidAuthPort(
             postToMain {
                 result.fold(
                     onSuccess = { session ->
+                        sessionGeneration++
                         storage.save(session)
                         pending.finish(SignInResult.Success)
                     },
@@ -197,6 +204,7 @@ class AndroidAuthPort(
 
     private fun signOut(scope: String, reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
         val existing = storage.load()
+        sessionGeneration++
         storage.clear()
         AuthEvents.onSignedOut?.invoke()
         if (existing == null || !config.isConfigured) return reply(ShellResult.Success(Unit))
@@ -215,13 +223,57 @@ class AndroidAuthPort(
             storage.clear()
             return reply(ShellResult.Success(null))
         }
+        refreshWaiters?.let { waiting ->
+            waiting += reply
+            return
+        }
+        val waiters = mutableListOf(reply)
+        refreshWaiters = waiters
+        val generation = sessionGeneration
         executor.submit {
-            val refreshed = runCatching { refreshSession(session.refreshToken) }.getOrNull()
+            val outcome = refresh(session.refreshToken)
             postToMain {
-                if (refreshed != null) storage.save(refreshed) else storage.clear()
-                reply(ShellResult.Success(refreshed?.accessToken))
+                refreshWaiters = null
+                val token = when {
+                    // 갱신하는 사이 로그아웃했거나 다시 로그인했다. 늦게 온 응답으로 세션을 바꾸지 않는다.
+                    generation != sessionGeneration -> storage.load()?.accessToken
+                    outcome is RefreshOutcome.Refreshed -> {
+                        storage.save(outcome.session)
+                        outcome.session.accessToken
+                    }
+                    outcome is RefreshOutcome.Rejected -> {
+                        storage.clear()
+                        null
+                    }
+                    // 일시적으로 갱신하지 못했다. 세션을 남기고 마지막 토큰을 돌려준다(iOS와 같다).
+                    else -> session.accessToken
+                }
+                waiters.forEach { it(ShellResult.Success(token)) }
             }
         }
+    }
+
+    private sealed interface RefreshOutcome {
+        data class Refreshed(val session: StoredSession) : RefreshOutcome
+
+        /** 서버가 갱신 토큰을 거절했다. 로그인 만료다(ACC-001 규칙 6). */
+        data object Rejected : RefreshOutcome
+
+        /** 연결 끊김, 시간 초과, 5xx, 429·408, 읽지 못한 응답. 다음 요청 때 다시 갱신한다. */
+        data object Unavailable : RefreshOutcome
+    }
+
+    private fun refresh(refreshToken: String): RefreshOutcome = try {
+        RefreshOutcome.Refreshed(refreshSession(refreshToken))
+    } catch (e: AuthDeniedException) {
+        val status = e.status
+        if (status != null && status in 400..499 && status !in RETRYABLE_STATUSES) {
+            RefreshOutcome.Rejected
+        } else {
+            RefreshOutcome.Unavailable
+        }
+    } catch (e: Exception) {
+        RefreshOutcome.Unavailable
     }
 
     fun shutdown() {
@@ -268,7 +320,7 @@ class AndroidAuthPort(
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val text = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
             if (status !in 200..299) {
-                throw AuthDeniedException("Auth request failed with status $status")
+                throw AuthDeniedException("Auth request failed with status $status", status)
             }
             return if (text.isBlank()) JSONObject() else JSONObject(text)
         } finally {
@@ -291,13 +343,14 @@ class AndroidAuthPort(
         else -> SignInFailureReason.Disconnected
     }
 
-    private class AuthDeniedException(message: String) : Exception(message)
+    private class AuthDeniedException(message: String, val status: Int? = null) : Exception(message)
 
     companion object {
         private const val CANCEL_GRACE_MILLIS = 1_500L
         private const val REFRESH_LEEWAY_SECONDS = 30L
         private const val DEFAULT_EXPIRES_IN_SECONDS = 3_600L
         private const val TIMEOUT_MILLIS = 10_000
+        private val RETRYABLE_STATUSES = setOf(408, 429)
         private const val LOGOUT_SCOPE_LOCAL = "local"
         private const val LOGOUT_SCOPE_GLOBAL = "global"
 
