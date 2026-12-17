@@ -18,7 +18,7 @@ const BLOCKED_REASON_LABEL: Record<BlockedReason, string> = {
 };
 
 /** ARC-005 처리 상태 문구. 파일 이유(COM-004)에는 `제목·링크만 저장`을 붙이지 않는다. ready면 null. */
-function statusText(item: ItemSummary): { tone: "hint" | "warn"; text: string } | null {
+export function statusText(item: ItemSummary): { tone: "hint" | "warn"; text: string } | null {
   if (isProcessing(item)) return { tone: "hint", text: "· 요약 생성 중" };
   if (item.status === "failed") return { tone: "warn", text: "! 요약 못 만듦  제목·출처만 넘김" };
   if (item.status !== "blocked" || item.blockedReason === null) return null;

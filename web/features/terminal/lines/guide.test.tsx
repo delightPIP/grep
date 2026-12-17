@@ -207,6 +207,31 @@ describe("LoggedInView", () => {
     });
   });
 
+  describe("명령 설명·빠진 번호(#333, commands 3절·ARC-001 사용자 문구)", () => {
+    it("설명찾기를쳤을때_화면을그리면_명령이름과설명한줄을보이는지", () => {
+      // given
+      // when
+      const shown = shownOutput([{ kind: "prompt", text: "설명 찾기" }, { kind: "about", command: "seek" }]);
+
+      // then
+      expect(shown.slice(1)).toEqual(["· 찾기  검색어·#태그 검색  예: 찾기 결제 #sdk"]);
+    });
+
+    it.each([
+      ["버리기", "drop", "✗ 번호 없음  예: 버리기 131"],
+      ["되살리기", "revive", "✗ 번호 없음  예: 되살리기 131"],
+      ["고치기", "revise", "✗ 번호 없음  예: 고치기 131"],
+      ["묶음 결제조사 빼기", "pack", "✗ 번호 없음  예: 묶음 <이름> 빼기 131"],
+    ] as const)("%s를번호없이쳤을때_화면을그리면_번호없음과예시를보이는지", (typed, command, expected) => {
+      // given
+      // when
+      const shown = shownOutput([{ kind: "prompt", text: typed }, { kind: "missingArgument", command, sub: null }]);
+
+      // then
+      expect(shown.slice(1)).toEqual([expected]);
+    });
+  });
+
   describe("폴더 안내(#137, ARC-007 규칙 11)", () => {
     it("폴더를만들려할때_화면을그리면_묶음이폴더역할이라는안내와명령칩을보이는지", () => {
       // given

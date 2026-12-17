@@ -16,6 +16,11 @@ function rowSummary(item: ItemSummary): string | null {
   // shortcut: `고치기`는 데모 범위 명령이 아니어서 칩(입력줄에 찍기) 대신 글자로만 둔다. 고치기가 들어오면 칩으로.
   if (item.status === "blocked") return `! 본문 못 가져옴 → 고치기 ${item.number}`;
   if (item.status === "failed") return "! 요약 못 만듦  제목·출처만 넘김";
+  return readySummary(item);
+}
+
+/** 끝난 자료의 한 줄 요약. 일부만 읽은 자료는 그 사정을 뒤에 붙인다. */
+export function readySummary(item: ItemSummary): string | null {
   if (item.listSummary === null) return null;
   return item.partialNote ? `${item.listSummary} (${item.partialNote})` : item.listSummary;
 }
