@@ -152,4 +152,20 @@ class LinkNormalizerTest {
 		assertEquals(fromKorean?.value, fromPunycode?.value)
 		assertEquals("한글.com", fromKorean?.host)
 	}
+
+	@Test
+	fun `주소가2048바이트를넘을때_정규화하면_링크로보지않는지`() {
+		// given: COM-005 값. 2,048바이트까지 받는다
+		val prefix = "https://example.com/"
+		val atLimit = prefix + "a".repeat(LinkNormalizer.MAX_LINK_BYTES - prefix.length)
+		val overLimit = atLimit + "a"
+		val koreanOverLimit = prefix + "가".repeat(LinkNormalizer.MAX_LINK_BYTES / 3)
+
+		// when
+		val results = listOf(normalized(atLimit), normalized(overLimit), normalized(koreanOverLimit))
+
+		// then
+		assertEquals(listOf(atLimit, null, null), results)
+		assertEquals(2048, LinkNormalizer.MAX_LINK_BYTES)
+	}
 }
