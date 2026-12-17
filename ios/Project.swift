@@ -182,6 +182,22 @@ let loggedInAdapterTestsTarget: Target = .target(
     settings: swiftSettings
 )
 
+let loggedOutAdapterTestsTarget: Target = .target(
+    name: "FeatureLoggedOutAdapterTests",
+    destinations: .iOS,
+    product: .unitTests,
+    bundleId: "\(bundlePrefix).feature.loggedout.adapter.tests",
+    deploymentTargets: deploymentTargets,
+    sources: ["Features/LoggedOut/Tests/**"],
+    dependencies: [
+        .target(name: "FeatureLoggedOutAdapter"),
+        .target(name: "FeatureLoggedOutUI"),
+        .package(product: "GrepCore"),
+        .package(product: "FeatureLoggedOutInterface"),
+    ],
+    settings: swiftSettings
+)
+
 let terminalAdapterTestsTarget: Target = .target(
     name: "FeatureTerminalAdapterTests",
     destinations: .iOS,
@@ -324,6 +340,7 @@ let allTargets: [Target] =
         loggedInAdapterTarget,
         loggedInExampleTarget,
         loggedInAdapterTestsTarget,
+        loggedOutAdapterTestsTarget,
         terminalAdapterTestsTarget,
         platformTarget,
         platformTestsTarget,

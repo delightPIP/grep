@@ -8,6 +8,19 @@ public enum LoggedOutNoticeKind: Equatable, Sendable {
     case failed(reason: String)
     case expired
     case signedOut
+    /// 모든 기기에서 로그아웃했다(ACC-002).
+    case signedOutEverywhere
+
+    /// 알림 줄의 굵은 글(ACC-001·ACC-002 사용자 문구).
+    var headline: String {
+        switch self {
+        case .cancelled: "로그인 취소됨"
+        case .failed: "로그인 실패:"
+        case .expired: "로그인 만료"
+        case .signedOut: "로그아웃됨"
+        case .signedOutEverywhere: "모든 기기 로그아웃됨"
+        }
+    }
 }
 
 public enum LoggedOutProviderChoice: Equatable, Sendable {
@@ -177,25 +190,25 @@ public struct LoggedOutView: View {
             return (
                 "✗",
                 palette.danger,
-                Text("로그인 취소됨").bold().foregroundStyle(palette.danger)
+                Text(notice.headline).bold().foregroundStyle(palette.danger)
             )
         case .failed(let reason):
             return (
                 "✗",
                 palette.danger,
-                Text("로그인 실패:").bold().foregroundStyle(palette.danger) + Text(" \(reason)")
+                Text(notice.headline).bold().foregroundStyle(palette.danger) + Text(" \(reason)")
             )
         case .expired:
             return (
                 "!",
                 palette.notice,
-                Text("로그인 만료").bold().foregroundStyle(palette.notice) + Text(" → 다시 로그인")
+                Text(notice.headline).bold().foregroundStyle(palette.notice) + Text(" → 다시 로그인")
             )
-        case .signedOut:
+        case .signedOut, .signedOutEverywhere:
             return (
                 "✓",
                 palette.prompt,
-                Text("로그아웃됨").bold()
+                Text(notice.headline).bold()
             )
         }
     }
