@@ -54,7 +54,8 @@ public struct TerminalViewState: Equatable, Sendable {
         case unknownCommand(name: String, suggestion: String? = nil)
         /// 빠진 인자(`✗ 검색어 없음  예: …` 등). 문구는 명령마다 뷰가 정책 원문으로 고른다.
         /// `sub`는 하위 명령(`고르기 빼기`면 `.unpick`, 예시 `예: 고르기 빼기 131`, #154).
-        case missingArgument(command: CommandName, sub: MissingArgumentSub? = nil)
+        /// `suggestion`은 대신 쓸 명령이다. 시점만 친 `찾기 오늘`이면 `최근 오늘`이고 뷰는 `→ 최근 오늘`을 덧붙인다(commands 3절).
+        case missingArgument(command: CommandName, sub: MissingArgumentSub? = nil, suggestion: String? = nil)
         /// `찾기 #`처럼 `#` 뒤가 비었다. `✗ 태그 없음  예: 찾기 #결제`(ARC-002).
         case missingTag
         /// `✓ 저장됨  <제목> (<출처>)` 뒤에 `· 요약 생성 중`(ARC-005). 글이면 `✓ 저장됨 (글)  <제목>`.

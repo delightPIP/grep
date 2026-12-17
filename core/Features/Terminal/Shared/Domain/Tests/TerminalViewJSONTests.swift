@@ -24,7 +24,8 @@ struct TerminalViewJSONTests {
     /// 줄 종류마다 하나 이상. 줄 종류를 더하면 여기에도 더한다.
     private static let everyLine: [TerminalViewState.Line] = [
         .prompt(text: "찾기 pay"), .unknownCommand(name: "찻기", suggestion: "찾기"), .unknownCommand(name: "x"),
-        .missingArgument(command: .seek), .missingArgument(command: .pick, sub: .unpick), .missingTag,
+        .missingArgument(command: .seek), .missingArgument(command: .pick, sub: .unpick),
+        .missingArgument(command: .seek, suggestion: "최근 오늘"), .missingTag,
         .saved(item: item), .alreadySaved(item: item), .inTrash(number: 3),
         .saveFailed(reason: .disconnected, recovery: .inputKept), .saveFailed(reason: .timedOut, recovery: .retry(command: "담기 글")),
         .saveFailed(reason: .serverError, recovery: .file(name: "a.hwp")), .saveFailed(reason: .unsupportedFormat(fileExtension: "hwp"), recovery: .inputKept),

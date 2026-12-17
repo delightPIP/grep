@@ -231,7 +231,7 @@ describe("LoggedInView", () => {
     it("찾아두기에검색어가없을때_화면을그리면_검색어없음과예를보이는지", () => {
       // given
       // when
-      const shown = shownBlock("찾아두기 ", { kind: "missingArgument", command: "gather", sub: null });
+      const shown = shownBlock("찾아두기 ", { kind: "missingArgument", command: "gather", sub: null, suggestion: null });
 
       // then
       expect(shown).toEqual(["✗ 검색어 없음  예: 찾아두기 텀블러 캠페인"]);

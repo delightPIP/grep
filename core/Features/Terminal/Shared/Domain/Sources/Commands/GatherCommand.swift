@@ -40,7 +40,8 @@ public enum GatherCommand {
         switch SeekCommand.parse(query, now: now) {
         case .query(let search, _): return .save(query: query, search: search)
         case .missingTag: return .missingTag
-        case .missingArgument: return .missingArgument
+        // 시점으로 끝나는 검색어는 위에서 먼저 걸러 여기 오지 않는다.
+        case .missingArgument, .periodOnly: return .missingArgument
         }
     }
 }

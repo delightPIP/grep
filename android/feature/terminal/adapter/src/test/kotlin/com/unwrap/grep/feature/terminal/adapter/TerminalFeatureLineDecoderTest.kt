@@ -218,6 +218,22 @@ class TerminalFeatureLineDecoderTest {
     }
 
     @Test
+    fun 시점만붙여찾았을때_디코드하면_검색어없음뒤에최근명령칩이나오는지() {
+        // given: 시점만으로는 찾지 않고 `최근 <시점>`으로 안내한다(commands 3절)
+        val line = """{"kind":"missingArgument","command":"seek","sub":null,"suggestion":"최근 오늘"}"""
+
+        // when
+        val state = decodeTerminalState("""{"limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},"lines":[$line]}""")
+
+        // then
+        val entries = state.blocks.single().entries
+        assertEquals("검색어 없음  예: 찾기 결제", (entries[0] as TextLine).emphasis)
+        val hint = entries[1] as TerminalEntryUi.ChipLine
+        assertEquals("→ ", hint.prefix)
+        assertEquals(listOf("최근 오늘"), hint.chips.map { it.command })
+    }
+
+    @Test
     fun 본문못가져온링크자료일때_자세히보기를디코드하면_이유마다상태문구가나오는지() {
         // given: 이유 값은 서버 낱말 그대로 온다(`login_required` 등)
         val reasons = listOf(

@@ -184,6 +184,19 @@ final class TerminalSeekTests {
         #expect(transport.requests.isEmpty)
     }
 
+    @Test(arguments: [("찾기 오늘", "최근 오늘"), ("찾기 지난주", "최근 지난주"), ("seek 3주전", "최근 3주전")])
+    func 터미널화면일때_시점만붙여찾으면_요청없이검색어없음과최근안내를그리는지(typed: String, suggestion: String) async {
+        // given: 시점만으로는 찾지 않는다. 그 기간 자료는 `최근 <시점>`이 보여 준다(commands 3절)
+        await attachLoaded()
+
+        // when
+        await send(.submitted(text: typed))
+
+        // then
+        #expect(state.lines == [.prompt(text: typed), .missingArgument(command: .seek, suggestion: suggestion)])
+        #expect(transport.requests.isEmpty)
+    }
+
     @Test(arguments: ["찾기 #", "찾기 결제 #"])
     func 터미널화면일때_태그이름없이샵만치면_요청없이태그없음줄을그리는지(typed: String) async {
         // given

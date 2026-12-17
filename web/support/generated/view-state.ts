@@ -169,7 +169,7 @@ export type ShareFailureNotice = {
 export type TerminalViewStateLine =
   | { kind: "prompt"; text: string }
   | { kind: "unknownCommand"; name: string; suggestion: string | null }
-  | { kind: "missingArgument"; command: CommandName; sub: MissingArgumentSub | null }
+  | { kind: "missingArgument"; command: CommandName; sub: MissingArgumentSub | null; suggestion: string | null }
   | { kind: "missingTag" }
   | { kind: "saved"; item: ItemSummary }
   | { kind: "alreadySaved"; item: ItemSummary }

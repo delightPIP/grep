@@ -35,9 +35,12 @@ extension TerminalStateMapper {
                 .chipLine(prefix: "→ ", chips: [TerminalChip(label: $0, command: $0)], suffix: "?", tone: nil)
             } ?? .chipLine(prefix: "→ 명령 목록: ", chips: [TerminalChip(label: "도움말", command: "도움말")], suffix: "", tone: nil)
             return [.status(tone: .error, boldPrefix: "없는 명령:", body: " \(name)"), hint]
-        case .missingArgument(let command, let sub):
+        case .missingArgument(let command, let sub, let suggestion):
             guard let body = missingArgumentText(command, isUnpick: sub == .unpick) else { return [] }
-            return [.status(tone: .error, boldPrefix: nil, body: body)]
+            let error: TerminalOutputBlockLine = .status(tone: .error, boldPrefix: nil, body: body)
+            // 시점만 친 `찾기 오늘`이면 대신 쓸 `최근 오늘`을 칩으로 덧붙인다(commands 3절).
+            guard let suggestion else { return [error] }
+            return [error, .chipLine(prefix: "→ ", chips: [TerminalChip(label: suggestion, command: suggestion)], suffix: "", tone: nil)]
         case .missingTag:
             return [.status(tone: .error, boldPrefix: nil, body: "태그 없음  예: 찾기 #결제")]
         case .cancelled:

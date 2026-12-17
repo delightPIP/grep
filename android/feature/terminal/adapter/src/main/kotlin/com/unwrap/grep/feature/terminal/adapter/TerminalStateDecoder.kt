@@ -158,7 +158,12 @@ private fun decodeLineEntries(
                 "about" -> "명령 없음  예: 설명 찾기"
                 else -> return emptyList()
             }
-            listOf(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", message))
+            // 시점만 친 `찾기 오늘`이면 대신 쓸 `최근 오늘`을 칩으로 덧붙인다(commands 3절).
+            val suggestion = line.optString("suggestion").takeIf { line.has("suggestion") && !line.isNull("suggestion") && it.isNotEmpty() }
+            listOfNotNull(
+                TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", message),
+                suggestion?.let { TerminalEntryUi.ChipLine(prefix = "→ ", chips = listOf(chip(it))) },
+            )
         }
         "missingTag" -> listOf(
             TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "태그 없음  예: 찾기 #결제"),
