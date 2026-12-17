@@ -93,6 +93,8 @@ public protocol TerminalHandle: AnyObject {
     func observeReachability(_ isReachable: Bool)
     /// 그렙을 열 때 받은, 모르는 사이 끊긴 AI 도구 연결(ACC-002 규칙 11). 한 번만 넘긴다.
     func showConnectionNotices(_ notices: [ConnectionNotice])
+    /// 확인까지 끝낸 `로그아웃 모든기기`가 실패했다. `✗ 로그아웃 안 됨: <이유>`와 다시 칠 명령을 찍는다(ACC-002 규칙 4).
+    func showSignOutEverywhereFailed(_ reason: CommandFailure)
 }
 
 /// 붙일 Router와, 붙인 뒤 값을 넘길 손잡이.

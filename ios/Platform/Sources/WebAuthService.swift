@@ -28,6 +28,9 @@ public final class WebAuthService: AuthService {
     }
 
     private static let refreshLeeway: TimeInterval = 30
+    private static let successStatuses = 200..<300
+    /// 로그아웃 요청에서 이미 끝난 세션으로 보는 응답(supabase-js `signOut`과 같음).
+    private static let endedSessionStatuses: Set<Int> = [401, 403, 404]
 
     let configuration: Configuration
     private let webSession: any AuthWebSessionRunner
@@ -74,27 +77,36 @@ public final class WebAuthService: AuthService {
         sessionStore.clear()
     }
 
-    /// ACC-002 규칙 4·5: 서버의 모든 갱신 토큰을 끊고 이 기기는 바로 로그아웃한다(웹 `signOut({ scope: "global" })`과 같음).
-    /// 서버에 닿지 못해도 이 기기 세션은 지운다. 다른 기기는 접근 토큰이 만료될 때(최대 1시간) 로그아웃된다.
+    /// ACC-002 규칙 4·5: 서버의 모든 갱신 토큰을 끊은 뒤에 이 기기를 로그아웃한다(웹 `signOut({ scope: "global" })`과 같음).
+    /// 끊지 못하면 이 기기 세션을 그대로 두고 실패를 올려, 다시 칠 수 있게 한다.
+    /// 다른 기기는 접근 토큰이 만료될 때(최대 1시간) 로그아웃된다.
     public func signOutEverywhere() async throws(AuthServiceError) {
-        sessionGeneration += 1
-        defer { sessionStore.clear() }
-        guard let session = sessionStore.load(),
-              var components = URLComponents(
-                  url: configuration.supabaseURL.appending(path: "auth/v1/logout"),
-                  resolvingAgainstBaseURL: false
-              ) else {
+        guard let session = sessionStore.load() else {
+            sessionGeneration += 1
+            sessionStore.clear()
             return
         }
+        guard var components = URLComponents(
+            url: configuration.supabaseURL.appending(path: "auth/v1/logout"),
+            resolvingAgainstBaseURL: false
+        ) else {
+            throw .unreachable
+        }
         components.queryItems = [URLQueryItem(name: "scope", value: "global")]
-        guard let url = components.url else { return }
+        guard let url = components.url else { throw .unreachable }
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = URLSessionHTTPTransport.defaultTimeout
         request.setValue(configuration.publishableKey, forHTTPHeaderField: "apikey")
         request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
-        _ = try? await urlSession.data(for: request)
+        let reply = try? await urlSession.data(for: request)
+        guard let status = (reply?.1 as? HTTPURLResponse)?.statusCode,
+              Self.successStatuses.contains(status) || Self.endedSessionStatuses.contains(status) else {
+            throw .unreachable
+        }
+        sessionGeneration += 1
+        sessionStore.clear()
     }
 
     public func accessToken() async throws(AuthServiceError) -> String? {

@@ -111,6 +111,20 @@ if os.path.isfile(layout_test):
         ("COM-011 1008은 사이드바", r"\[1008,\s*\"sidebar\"\]"),
     ])
 
+# 모든 기기 로그아웃 실패(ACC-002 규칙 4): 끊지 못하면 로그아웃하지 않고 실패 줄과 다시 칠 명령을 둔다.
+logged_in_tests = glob.glob(os.path.join(root, "core", "Features", "LoggedIn", "Tests", "*.swift"))
+connection_line_test = os.path.join(root, "web", "features", "terminal", "lines", "connection.test.tsx")
+if logged_in_tests:
+    audited_platforms.append("Core")
+    check_invariants("Core", "ACC-002 모든 기기 로그아웃 실패", read_all(logged_in_tests), [
+        ("ACC-002 규칙 4 실패 줄과 다시 칠 명령", r"commandFailed\(command: \.signOut, reason: reason, retry: \"로그아웃 모든기기\"\)"),
+        ("ACC-002 규칙 4 끊지 못하면 로그아웃하지 않음", r"연결끊기가서버에닿지못하면_로그아웃하지않고실패를알리는지.{0,600}auth\.signOutCount == 0"),
+    ])
+if os.path.isfile(connection_line_test):
+    check_invariants("Web", "ACC-002 모든 기기 로그아웃 실패", read_all([connection_line_test]), [
+        ("ACC-002 실패 문구", r"✗ 로그아웃 안 됨: \$\{word\}.{0,40}→ 다시: 로그아웃 모든기기"),
+    ])
+
 # 서버(ARC-008 휴지통 30일, COM-004 파일 20MB, ARC-006 가져오기 전체 30초).
 server_tests = glob.glob(os.path.join(root, "server", "src", "test", "kotlin", "**", "*.kt"), recursive=True)
 if server_tests:

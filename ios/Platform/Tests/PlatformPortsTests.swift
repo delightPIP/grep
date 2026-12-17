@@ -399,9 +399,36 @@ struct PlatformPortsTests {
         #expect(store.session == nil)
     }
 
-    @Test func 서버에닿지못할때_signOutEverywhere를호출하면_이기기세션은지우는지() async throws {
-        // given
-        StubURLProtocol.reset(reply: .failure(.notConnectedToInternet))
+    @Test(arguments: [StubURLProtocol.Reply.failure(.notConnectedToInternet), .response(status: 500, body: Data())])
+    func 서버가끊지못했을때_signOutEverywhere를호출하면_실패를올리고이기기세션을남기는지(reply: StubURLProtocol.Reply) async {
+        // given: 끊지 못하면 멈추고 이 기기의 세션은 그대로 둔다(ACC-002 규칙 4)
+        StubURLProtocol.reset(reply: reply)
+        let store = InMemorySessionStore(
+            session: AuthSession(accessToken: "acc-123", refreshToken: "ref-456", expiresAt: .distantFuture)
+        )
+        let service = WebAuthService(
+            configuration: .init(supabaseURL: URL(string: "https://auth.test")!, publishableKey: "pub-key"),
+            webSession: StubWebSessionRunner(),
+            sessionStore: store,
+            urlSession: StubURLProtocol.makeSession()
+        )
+
+        // when
+        var thrown: AuthServiceError?
+        do {
+            try await service.signOutEverywhere()
+        } catch {
+            thrown = error
+        }
+
+        // then
+        #expect(thrown == .unreachable)
+        #expect(store.session?.accessToken == "acc-123")
+    }
+
+    @Test func 접근토큰이이미거절될때_signOutEverywhere를호출하면_끝난것으로보고세션을지우는지() async throws {
+        // given: supabase-js와 같이 401·403·404는 이미 끝난 세션으로 본다
+        StubURLProtocol.reset(reply: .response(status: 401, body: Data()))
         let store = InMemorySessionStore(
             session: AuthSession(accessToken: "acc-123", refreshToken: "ref-456", expiresAt: .distantFuture)
         )

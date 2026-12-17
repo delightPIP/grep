@@ -199,8 +199,29 @@ class AndroidAuthPort(
     override fun signOut(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) = signOut(LOGOUT_SCOPE_LOCAL, reply)
 
     /** 계정의 모든 기기 세션을 끝낸다(ACC-002 규칙 4). */
-    override fun signOutEverywhere(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) =
-        signOut(LOGOUT_SCOPE_GLOBAL, reply)
+    /**
+     * 서버의 모든 갱신 토큰을 끊은 뒤에 이 기기의 세션을 지운다(ACC-002 규칙 4).
+     * 끊지 못하면 세션을 그대로 두고 실패로 답해, 다시 칠 수 있게 한다.
+     */
+    override fun signOutEverywhere(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
+        val existing = storage.load()
+        if (existing == null || !config.isConfigured) return signOut(LOGOUT_SCOPE_GLOBAL, reply)
+        executor.submit {
+            val revoked = runCatching { revokeSession(existing.accessToken, LOGOUT_SCOPE_GLOBAL) }
+                .recoverCatching { error ->
+                    // supabase-js `signOut`과 같이, 접근 토큰이 이미 거절되면 끝난 세션으로 본다.
+                    if ((error as? AuthDeniedException)?.status !in ENDED_SESSION_STATUSES) throw error
+                }
+                .isSuccess
+            postToMain {
+                if (!revoked) return@postToMain reply(ShellResult.Failure(AuthServiceError.Unreachable))
+                sessionGeneration++
+                storage.clear()
+                AuthEvents.onSignedOut?.invoke()
+                reply(ShellResult.Success(Unit))
+            }
+        }
+    }
 
     private fun signOut(scope: String, reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
         val existing = storage.load()
@@ -353,6 +374,9 @@ class AndroidAuthPort(
         private val RETRYABLE_STATUSES = setOf(408, 429)
         private const val LOGOUT_SCOPE_LOCAL = "local"
         private const val LOGOUT_SCOPE_GLOBAL = "global"
+
+        /** 로그아웃 요청에서 이미 끝난 세션으로 보는 응답(401·403·404). */
+        private val ENDED_SESSION_STATUSES = setOf(401, 403, 404)
 
         internal fun buildAuthorizeUrl(config: AuthConfig, provider: String, challenge: String): String {
             val base = config.supabaseUrl.trimEnd('/')

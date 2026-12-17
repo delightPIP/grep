@@ -28,6 +28,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     let authService: any AuthService
     /// ARC-005 규칙 10의 폴링 주기(08 6절 13번).
     private static let pollInterval: Duration = .seconds(2)
+    /// 실패했을 때 다시 칠 명령으로 보이는 글(ACC-002 사용자 문구).
+    private static let signOutEverywhereCommand = "로그아웃 모든기기"
     /// COM-010의 다시 연결 확인 주기(08 6절 14번).
     private static let healthInterval: Duration = .seconds(5)
 
@@ -238,6 +240,12 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     func showConnectionNotices(_ notices: [ConnectionNotice]) {
         guard !notices.isEmpty else { return }
         update(viewState.appending(lines: notices.map { .connectionEnded(client: $0.client, reason: $0.reason) }))
+    }
+
+    func showSignOutEverywhereFailed(_ reason: CommandFailure) {
+        update(viewState.appending(lines: [
+            .commandFailed(command: .signOut, reason: reason, retry: Self.signOutEverywhereCommand),
+        ]))
     }
 
     /// 자료가 바뀌었다(저장·버리기·되살리기·고치기, 묶음 넣기·빼기·지우기, 찾아두기·그 지우기). 부모가 열린 보관함을 다시 받게 한다.

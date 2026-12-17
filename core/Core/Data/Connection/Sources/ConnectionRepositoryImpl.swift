@@ -27,8 +27,8 @@ public final class ConnectionRepositoryImpl: ConnectionRepository {
         await ConnectionNoticesAPI.take(transport: httpTransport, accessToken: accessToken)
     }
 
-    public func revokeAll(accessToken: String) async {
-        await ConnectionNoticesAPI.revokeAll(transport: httpTransport, accessToken: accessToken)
+    public func revokeAll(accessToken: String) async -> ConnectionOutcome<Int> {
+        await ConnectionsAPI.revokeAll(transport: httpTransport, accessToken: accessToken).outcome { $0 }
     }
 }
 

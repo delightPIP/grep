@@ -18,12 +18,16 @@ class AndroidAuthPortSignOutTest {
     private lateinit var server: HttpServer
     private val logoutRequests = CopyOnWriteArrayList<String>()
 
+    /** 로그아웃 요청에 돌려줄 상태 코드. */
+    @Volatile
+    private var logoutStatus = 204
+
     @Before
     fun startServer() {
         server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/auth/v1/logout") { exchange ->
             logoutRequests += exchange.requestURI.toString()
-            exchange.sendResponseHeaders(204, -1)
+            exchange.sendResponseHeaders(logoutStatus, -1)
             exchange.close()
         }
         server.start()
@@ -68,6 +72,50 @@ class AndroidAuthPortSignOutTest {
         // then
         assertTrue(replied.await(5, TimeUnit.SECONDS))
         assertEquals(listOf("/auth/v1/logout?scope=global"), logoutRequests.toList())
+        assertEquals(ShellResult.Success(Unit), result)
+        assertEquals(null, storage.load())
+        port.shutdown()
+    }
+
+    @Test
+    fun 모든기기로그아웃을서버가받지못했을때_로그아웃하면_실패로답하고세션을남기는지() {
+        // given: 끊지 못하면 멈추고 이 기기의 세션은 그대로 둔다(ACC-002 규칙 4)
+        logoutStatus = 500
+        val storage = signedInStorage()
+        val port = port(storage)
+
+        // when
+        val replied = CountDownLatch(1)
+        var result: ShellResult<Unit, AuthServiceError>? = null
+        port.signOutEverywhere {
+            result = it
+            replied.countDown()
+        }
+
+        // then
+        assertTrue(replied.await(5, TimeUnit.SECONDS))
+        assertEquals(ShellResult.Failure(AuthServiceError.Unreachable), result)
+        assertEquals("tok-123", storage.load()?.accessToken)
+        port.shutdown()
+    }
+
+    @Test
+    fun 접근토큰이이미거절될때_모든기기로그아웃하면_끝난것으로보고세션을지우는지() {
+        // given: supabase-js와 같이 401·403·404는 이미 끝난 세션으로 본다
+        logoutStatus = 401
+        val storage = signedInStorage()
+        val port = port(storage)
+
+        // when
+        val replied = CountDownLatch(1)
+        var result: ShellResult<Unit, AuthServiceError>? = null
+        port.signOutEverywhere {
+            result = it
+            replied.countDown()
+        }
+
+        // then
+        assertTrue(replied.await(5, TimeUnit.SECONDS))
         assertEquals(ShellResult.Success(Unit), result)
         assertEquals(null, storage.load())
         port.shutdown()

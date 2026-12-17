@@ -138,5 +138,18 @@ describe("LoggedInView", () => {
       // then
       expect(shown[0]).toBe("! 로그아웃? 모든 기기 (다른 기기는 최대 1시간 뒤)");
     });
+
+    it.each([
+      ["disconnected", "연결 끊김"],
+      ["timedOut", "응답 없음"],
+      ["serverError", "서버 오류"],
+    ] as const)("모든기기로그아웃이실패했을때_화면을그리면_로그아웃안됨과다시칠명령을보이는지 (%s)", (reason, word) => {
+      // given: ACC-002 사용자 문구 "모든 기기 로그아웃 실패"
+      // when
+      const shown = shownBlock("로그아웃", { kind: "commandFailed", command: "signOut", reason, retry: "로그아웃 모든기기" });
+
+      // then
+      expect(shown).toEqual([`✗ 로그아웃 안 됨: ${word}`, "→ 다시: 로그아웃 모든기기"]);
+    });
   });
 });

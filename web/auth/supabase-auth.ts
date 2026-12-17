@@ -164,9 +164,11 @@ export function createSupabaseAuthService(deps: SupabaseAuthDeps): AuthService {
     },
 
     async signOutEverywhere() {
-      lastToken = null;
       // global은 서버의 모든 갱신 토큰을 끊는다(ACC-002 규칙 4). 다른 기기는 접근 토큰 만료 때(최대 1시간) 로그아웃된다.
-      await deps.auth.signOut({ scope: "global" });
+      // 끊지 못하면 supabase-js가 세션을 남기고 error를 돌려준다. 성공으로 끝내지 않고 올려, 코어가 실패로 알리게 한다.
+      const { error } = await deps.auth.signOut({ scope: "global" });
+      if (error) throw new Error("sign-out-everywhere failed");
+      lastToken = null;
     },
 
     async accessToken() {
