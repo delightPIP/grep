@@ -7,6 +7,19 @@ struct TerminalHandoffBlockView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // ARC-003 규칙 10. 웹과 같이 `복사됨` 앞에 둔다.
+            if result.removedCount > 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("!")
+                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.notice)
+                        .frame(width: 14, alignment: .leading)
+                    Text("빠진 자료 \(result.removedCount)건 (삭제됨)")
+                        .font(.system(size: 14, design: .monospaced))
+                        .foregroundStyle(palette.notice)
+                }
+            }
+
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("✓")
                     .font(.system(size: 14, weight: .bold, design: .monospaced))

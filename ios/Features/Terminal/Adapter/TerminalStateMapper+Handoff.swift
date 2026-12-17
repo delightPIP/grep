@@ -14,7 +14,8 @@ extension TerminalStateMapper {
                 items: result.items.map { TerminalItemRef(number: $0.number, title: $0.title) },
                 charCountText: TerminalTextFormat.charCount(result.charCount),
                 missingSummaryCount: result.missingSummaryCount,
-                text: result.text
+                text: result.text,
+                removedCount: result.removedCount
             ))]
         case .handoffFailed(let reason, let preview):
             return [.handoffFailed(

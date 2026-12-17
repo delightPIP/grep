@@ -35,17 +35,9 @@ extension TerminalStateMapper {
                 .chipLine(prefix: "→ ", chips: [TerminalChip(label: $0, command: $0)], suffix: "?", tone: nil)
             } ?? .chipLine(prefix: "→ 명령 목록: ", chips: [TerminalChip(label: "도움말", command: "도움말")], suffix: "", tone: nil)
             return [.status(tone: .error, boldPrefix: "없는 명령:", body: " \(name)"), hint]
-        case .missingArgument(let command, _):
-            switch command {
-            case .keep:
-                return [.status(tone: .error, boldPrefix: nil, body: "저장할 것 없음  예: 담기 https://…")]
-            case .seek:
-                return [.status(tone: .error, boldPrefix: nil, body: "검색어 없음  예: 찾기 결제")]
-            case .pick:
-                return [.status(tone: .error, boldPrefix: nil, body: "번호 없음  예: 고르기 131")]
-            default:
-                return []
-            }
+        case .missingArgument(let command, let sub):
+            guard let body = missingArgumentText(command, isUnpick: sub == .unpick) else { return [] }
+            return [.status(tone: .error, boldPrefix: nil, body: body)]
         case .missingTag:
             return [.status(tone: .error, boldPrefix: nil, body: "태그 없음  예: 찾기 #결제")]
         case .cancelled:
@@ -65,6 +57,22 @@ extension TerminalStateMapper {
             return [.status(tone: .ok, boldPrefix: nil, body: "연결됨")]
         default:
             return []
+        }
+    }
+
+    /// 빠진 인자 문구(commands 6절, ARC-001·ARC-011·ARC-012 사용자 문구). 웹 `output-line.tsx`와 같은 글이다.
+    private static func missingArgumentText(_ command: CommandName, isUnpick: Bool) -> String? {
+        switch command {
+        case .keep: "저장할 것 없음  예: 담기 https://…"
+        case .seek: "검색어 없음  예: 찾기 결제"
+        case .pick: isUnpick ? "번호 없음  예: 고르기 빼기 131" : "번호 없음  예: 고르기 131"
+        case .peek: "번호 없음  예: 열기 131"
+        case .gather: "검색어 없음  예: 찾아두기 텀블러 캠페인"
+        case .drop, .revive, .revise: "번호 없음  예: \(TerminalTextFormat.commandLabel(command)) 131"
+        // 묶음에서 번호가 빠지는 경우는 `묶음 <이름> 빼기`뿐이다(ARC-003 규칙 7).
+        case .pack: "번호 없음  예: 묶음 <이름> 빼기 131"
+        // shortcut: 넘기기·연결 끊기·설명의 빠진 인자 문구는 정책에 낱말이 없다. 정해지면 더한다(#333).
+        default: nil
         }
     }
 
