@@ -138,6 +138,7 @@ if server_tests:
     ])
     check_invariants("Server", "ARC-006 링크 가져오기", server_text, [
         ("ARC-006 전체 30초", r"ofSeconds\(30\),\s*HttpLinkFetcher\.TOTAL_TIMEOUT"),
+        ("ARC-006 글 링크 인코딩 CP949", r"x-windows-949.{0,200}PlainText\.decode\(bytes, headerCharset = null\).{0,120}assertEquals\(text, read\)"),
     ])
     check_invariants("Server", "COM-005 크기 상한", server_text, [
         ("COM-005 요청 본문 256KB", r"RequestBodyLimitFilter\.MAX_BODY_BYTES\)\.isEqualTo\(256 \* 1024\)"),

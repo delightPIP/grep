@@ -224,5 +224,6 @@
 | 221 | 2026-12-17 | [모든 기기 로그아웃이 실패하면 멈추고 알리기](221-sign-out-everywhere-failure.md) |
 | 222 | 2026-12-17 | [iOS·mac 로그인 화면에 모든 기기 로그아웃 알림 두기](222-ios-signed-out-everywhere-notice.md) |
 | 223 | 2026-12-17 | [따옴표로 감싼 검색 낱말의 따옴표 벗기기](223-search-quoted-word.md) |
+| 224 | 2026-12-17 | [헤더 없는 글 링크를 UTF-8, 안 되면 CP949로 읽기](224-link-text-charset.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
