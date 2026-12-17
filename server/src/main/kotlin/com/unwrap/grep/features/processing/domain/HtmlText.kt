@@ -1,11 +1,14 @@
 package com.unwrap.grep.features.processing.domain
 
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import org.jsoup.nodes.Node
 import org.jsoup.nodes.TextNode
 import org.jsoup.select.NodeTraversor
 import org.jsoup.select.NodeVisitor
+import java.io.ByteArrayInputStream
+import java.nio.charset.Charset
 
 /** 가져온 HTML에서 제목과 읽을 글만 꺼낸다. */
 data class HtmlPage(val title: String?, val text: String)
@@ -20,8 +23,19 @@ object HtmlText {
 	private val SPACES = Regex("[ \\t\\u00A0]+")
 	private val BLANK_LINES = Regex("\\n\\s*\\n+")
 
-	fun parse(html: String): HtmlPage {
-		val doc = Jsoup.parse(html)
+	/**
+	 * 가져온 바이트를 읽는다. [headerCharset]은 응답 헤더가 밝힌 문자 인코딩 이름이다.
+	 * 헤더에 없거나 모르는 이름이면 jsoup이 문서의 `<meta charset>`(또는 BOM)을 따르고, 그것도 없으면 UTF-8로 읽는다.
+	 * 헤더 없이 문서만 EUC-KR이라고 밝힌 페이지가 깨진 글로 요약되지 않게 한다.
+	 */
+	fun parse(bytes: ByteArray, headerCharset: String?): HtmlPage {
+		val known = headerCharset?.takeIf { name -> runCatching { Charset.isSupported(name) }.getOrDefault(false) }
+		return extract(Jsoup.parse(ByteArrayInputStream(bytes), known, ""))
+	}
+
+	fun parse(html: String): HtmlPage = extract(Jsoup.parse(html))
+
+	private fun extract(doc: Document): HtmlPage {
 		val title = doc.selectFirst("meta[property=og:title]")?.attr("content")?.let(::oneLine)
 			?: oneLine(doc.title())
 		doc.select(DROP).remove()

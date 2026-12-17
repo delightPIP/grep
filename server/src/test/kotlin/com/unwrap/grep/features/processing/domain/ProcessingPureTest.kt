@@ -102,6 +102,47 @@ class ProcessingPureTest {
 	}
 
 	@Test
+	fun `헤더에문자인코딩이없고문서가EUCKR이라밝혔을때_꺼내면_문서가밝힌인코딩으로읽는지`() {
+		// given
+		val html = """<html><head><meta charset="euc-kr"><title>결제 안내</title></head><body><p>카드 결제 본문</p></body></html>"""
+		val bytes = html.toByteArray(charset("EUC-KR"))
+
+		// when
+		val page = HtmlText.parse(bytes, headerCharset = null)
+
+		// then
+		assertEquals("결제 안내", page.title)
+		assertEquals("카드 결제 본문", page.text)
+	}
+
+	@Test
+	fun `헤더가문자인코딩을밝혔을때_꺼내면_헤더의인코딩으로읽는지`() {
+		// given
+		val html = """<html><head><title>결제 안내</title></head><body><p>카드 결제 본문</p></body></html>"""
+		val bytes = html.toByteArray(charset("EUC-KR"))
+
+		// when
+		val page = HtmlText.parse(bytes, headerCharset = "euc-kr")
+
+		// then
+		assertEquals("결제 안내", page.title)
+		assertEquals("카드 결제 본문", page.text)
+	}
+
+	@Test
+	fun `헤더의문자인코딩이모르는이름이고문서도밝히지않았을때_꺼내면_UTF8로읽는지`() {
+		// given
+		val html = """<html><head><title>결제 안내</title></head><body><p>카드 결제 본문</p></body></html>"""
+
+		// when
+		val page = HtmlText.parse(html.toByteArray(Charsets.UTF_8), headerCharset = "x-none")
+
+		// then
+		assertEquals("결제 안내", page.title)
+		assertEquals("카드 결제 본문", page.text)
+	}
+
+	@Test
 	fun `메뉴와바닥글이있고본문영역이있을때_꺼내면_본문영역글만남기는지`() {
 		// given
 		val html = """
