@@ -9,6 +9,7 @@ data class NormalizedLink(val value: String, val host: String)
 
 /**
  * COM-001 값 표대로 링크 주소를 정규화한다. http·https가 아니거나 호스트가 없으면 null(클라이언트가 글로 보낸다).
+ * 주소가 [MAX_LINK_BYTES]를 넘어도 null이다(COM-005 값). 같은 링크 판정 색인이 긴 값을 받지 못한다.
  * 값 표에 없는 부분(포트, 경로 대소문자, 퍼센트 인코딩)은 건드리지 않는다. 사용자 정보(`user@`)는 버린다.
  * 한글 도메인은 정규화 주소에서 퍼니코드(`xn--`)로 맞춰, 한글로 붙이든 퍼니코드로 붙이든 같은 링크로 본다. 출처 호스트는 한글로 보인다.
  */
@@ -17,7 +18,11 @@ object LinkNormalizer {
 	private const val TRACKING_PREFIX = "utm_"
 	private const val SHORT_YOUTUBE_HOST = "youtu.be"
 
+	/** UTF-8 바이트. 영문·숫자 주소면 글자 수와 같다. */
+	const val MAX_LINK_BYTES = 2048
+
 	fun normalize(raw: String): NormalizedLink? {
+		if (raw.trim().toByteArray().size > MAX_LINK_BYTES) return null
 		val uri = try {
 			URI(IdnUrls.toAsciiHost(raw.trim()))
 		} catch (_: URISyntaxException) {

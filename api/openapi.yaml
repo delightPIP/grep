@@ -6,6 +6,7 @@ info:
     클라이언트(웹·iOS·Android)와 서버의 유일한 계약이다(ADR-0001).
     서버는 오류 코드만 돌려주고, 사용자에게 보이는 문구는 클라이언트가 정책 원문(docs/policies)을 쓴다.
     사용자 ID는 접근 토큰에서만 읽는다. 요청 본문이나 주소의 사용자 ID는 받지 않는다(COM-006 규칙 1).
+    요청 본문은 256KB까지 받는다(COM-005 값). 넘으면 `invalid_request`다. `POST /items`와 `POST /imports`는 이 상한 밖이다.
 servers:
   - url: http://localhost:8080
 security:
@@ -886,6 +887,8 @@ components:
             url:
               type: string
               format: uri
+              maxLength: 2048
+              description: UTF-8로 2,048바이트까지(COM-005 값). 넘으면 `invalid_request`
         - type: object
           required: [kind, text]
           properties:
