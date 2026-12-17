@@ -192,6 +192,41 @@ struct TerminalHistoryTests {
         #expect(fixture.state.lines == waiting.lines + [.cancelled])
     }
 
+    @Test(arguments: [
+        TerminalViewState.Line.dropConfirm(total: 3),
+        .binEmptyConfirm(total: 12),
+        .signOutEverywhereConfirm(connectionCount: 2),
+        .bundleDeleteConfirm(name: "pay", itemCount: 3),
+        .savedSearchDeleteConfirm(query: "텀블러"),
+        .disconnectConfirm(number: 1, client: "Claude"),
+    ])
+    func 넘기기가아닌확인을기다리다끊긴기록이있을때_터미널을열면_취소된것으로보는지(confirm: TerminalViewState.Line) async {
+        // given: COM-009 규칙 4, COM-007 규칙 7. 기다리던 확인은 종류와 상관없이 취소된 것이다
+        let waiting = Snapshot(lines: [.prompt(text: "친 명령"), confirm], input: "", selection: [])
+        let fixture = Fixture(history: Self.record(waiting))
+
+        // when
+        await fixture.attach()
+
+        // then
+        #expect(fixture.state.lines == waiting.lines + [.cancelled])
+    }
+
+    @Test func 확인에답한기록이있을때_터미널을열면_취소줄을덧붙이지않는지() async {
+        // given
+        let answered = Snapshot(
+            lines: [.prompt(text: "버리기 5"), .dropConfirm(total: 1), .prompt(text: "버리기"), .dropped(items: [])],
+            input: "", selection: []
+        )
+        let fixture = Fixture(history: Self.record(answered))
+
+        // when
+        await fixture.attach()
+
+        // then
+        #expect(fixture.state.lines == answered.lines)
+    }
+
     @Test func 더보기가남은목록의기록이있을때_터미널을열면_이어받을수없는더보기를빼는지() async {
         // given
         let query = SearchQuery(text: "pay", words: "pay", tags: [])

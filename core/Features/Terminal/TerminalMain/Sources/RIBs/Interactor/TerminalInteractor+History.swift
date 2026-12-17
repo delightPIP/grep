@@ -53,14 +53,23 @@ extension TerminalInteractor {
 
     /// 마지막 확인 줄 뒤에 답(명령 줄)도 취소도 없으면 아직 기다리던 것이다.
     private static func isWaitingForAnswer(_ lines: [TerminalViewState.Line]) -> Bool {
-        guard let asked = lines.lastIndex(where: { if case .handoffConfirm = $0 { true } else { false } }) else {
-            return false
-        }
+        guard let asked = lines.lastIndex(where: isConfirmQuestion) else { return false }
         return !lines[asked...].contains { line in
             switch line {
             case .prompt, .cancelled: true
             default: false
             }
+        }
+    }
+
+    /// 답을 기다리는 확인 줄(COM-007). 기다리던 상태는 메모리에만 있어 되살린 뒤에는 답을 받지 못한다.
+    private static func isConfirmQuestion(_ line: TerminalViewState.Line) -> Bool {
+        switch line {
+        case .handoffConfirm, .dropConfirm, .binEmptyConfirm, .signOutEverywhereConfirm, .bundleDeleteConfirm,
+             .savedSearchDeleteConfirm, .disconnectConfirm:
+            true
+        default:
+            false
         }
     }
 
