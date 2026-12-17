@@ -24,6 +24,18 @@ class LoggedOutDecodeTest {
     }
 
     @Test
+    fun 브리지가로그아웃두가지를넘겼을때_해석하면_이기기와모든기기를가르는지() {
+        // given
+        // when
+        val here = decodeLoggedOutNotice("signedOut", null)
+        val everywhere = decodeLoggedOutNotice("signedOutEverywhere", null)
+
+        // then
+        assertEquals(LoggedOutNoticeUi.SignedOut, here)
+        assertEquals(LoggedOutNoticeUi.SignedOutEverywhere, everywhere)
+    }
+
+    @Test
     fun 브리지가안내없음을넘겼을때_해석하면_null을돌려주는지() {
         // given
         val kind: String? = null

@@ -127,6 +127,11 @@ private fun decodeLineEntries(
                 // ARC-011·ARC-012 사용자 문구.
                 "peek" -> "번호 없음  예: 열기 131"
                 "gather" -> "검색어 없음  예: 찾아두기 텀블러 캠페인"
+                // ARC-001 사용자 문구 `번호 없음  예: <명령> 131`.
+                "drop", "revive", "revise" -> "번호 없음  예: ${commandLabel(line.optString("command"))} 131"
+                // 묶음에서 번호가 빠지는 경우는 `묶음 <이름> 빼기`뿐이다(ARC-003 규칙 7).
+                "pack" -> "번호 없음  예: 묶음 <이름> 빼기 131"
+                // shortcut: 넘기기·연결 끊기·설명의 빠진 인자 문구는 정책에 낱말이 없다. 정해지면 더한다(#333).
                 else -> return emptyList()
             }
             listOf(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", message))
@@ -250,6 +255,7 @@ private fun decodeLineEntries(
                     items = items,
                     missingSummaryCount = missing,
                     previewText = text,
+                    removedCount = handoff.optInt("removedCount", 0),
                 ),
             )
         }

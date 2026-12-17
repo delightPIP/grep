@@ -178,6 +178,53 @@ class TerminalFeatureLineDecoderTest {
     }
 
     @Test
+    fun 번호를받는명령을번호없이쳤을때_디코드하면_번호없음과예시가나오는지() {
+        // given: ARC-001 사용자 문구 `번호 없음  예: <명령> 131`
+        val cases = listOf(
+            "drop" to "번호 없음  예: 버리기 131",
+            "revive" to "번호 없음  예: 되살리기 131",
+            "revise" to "번호 없음  예: 고치기 131",
+            "pack" to "번호 없음  예: 묶음 <이름> 빼기 131",
+        )
+
+        val lines = cases.joinToString(",") { (command, _) -> """{"kind":"missingArgument","command":"$command"}""" }
+
+        // when
+        val state = decodeTerminalState("""{"limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},"lines":[$lines]}""")
+
+        // then
+        val shown = state.blocks.single().entries.map { it as TextLine }
+        assertEquals(cases.map { it.second }, shown.map { it.emphasis })
+        assertEquals(listOf(TerminalTone.ERROR), shown.map { it.tone }.distinct())
+    }
+
+    @Test
+    fun 본문못가져온링크자료일때_자세히보기를디코드하면_이유마다상태문구가나오는지() {
+        // given: 이유 값은 서버 낱말 그대로 온다(`login_required` 등)
+        val reasons = listOf(
+            "login_required" to "로그인 필요",
+            "access_denied" to "접근 거부",
+            "disallowed_url" to "열지 않는 주소",
+            "no_text" to "글자 없음",
+        )
+
+        reasons.forEach { (reason, label) ->
+            val blocked = """
+                {"kind":"itemDetail","detail":{"item":{"number":3,"kind":"link","title":"a","source":"example.com",
+                 "status":"blocked","blockedReason":"$reason","tags":[],"savedAt":"2026-11-26T05:03:00Z"},
+                 "url":"https://example.com/a","handoffSummary":null,"allTags":[],"bundles":[],"bodyLength":null,"body":null,
+                 "bodyFromImage":false,"originalUrl":null,"previewUrl":null}}
+            """.trimIndent()
+
+            // when
+            val entry = entries(blocked).single() as TerminalEntryUi.ItemDetail
+
+            // then
+            assertEquals(label, entry.noBodyReason)
+        }
+    }
+
+    @Test
     fun 본문못가져온파일자료일때_자세히보기를디코드하면_상태와본문없음이유가나오는지() {
         // given
         val blocked = """

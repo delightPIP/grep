@@ -45,6 +45,16 @@ internal fun HandedOffBlock(
     var expanded by rememberSaveable(entry.previewText) { mutableStateOf(false) }
 
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // ARC-003 규칙 10. 웹과 같이 `복사됨` 앞에 둔다.
+        if (entry.removedCount > 0) {
+            TerminalTextLine(
+                TerminalEntryUi.TextLine(
+                    tone = TerminalTone.WARN,
+                    symbol = "!",
+                    emphasis = "빠진 자료 ${entry.removedCount}건 (삭제됨)",
+                ),
+            )
+        }
         TerminalTextLine(
             TerminalEntryUi.TextLine(
                 tone = TerminalTone.OK,

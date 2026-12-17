@@ -24,8 +24,8 @@ internal fun decodeLoggedOutNotice(noticeKind: String?, failureReason: String?):
         LoggedOutNoticeUi.Failed(reason)
     }
     "expired" -> LoggedOutNoticeUi.Expired
-    // shortcut: 모든 기기 로그아웃(#93 계약)은 Android 화면 이슈(#113)에서 따로 그린다. 그때까지 로그아웃됨으로 보인다
-    "signedOut", "signedOutEverywhere" -> LoggedOutNoticeUi.SignedOut
+    "signedOut" -> LoggedOutNoticeUi.SignedOut
+    "signedOutEverywhere" -> LoggedOutNoticeUi.SignedOutEverywhere
     else -> null
 }
 

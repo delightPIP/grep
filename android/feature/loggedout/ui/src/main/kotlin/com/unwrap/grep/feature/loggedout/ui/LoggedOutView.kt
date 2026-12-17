@@ -56,12 +56,13 @@ enum class SignInFailureReasonUi(val label: String) {
     DENIED("권한 거부"),
 }
 
-/** 로그인 화면 안내 한 줄(ACC-001 사용자 문구 원문). */
+/** 로그인 화면 안내 한 줄(ACC-001·ACC-002 사용자 문구 원문). */
 sealed interface LoggedOutNoticeUi {
     data object Cancelled : LoggedOutNoticeUi
     data class Failed(val reason: SignInFailureReasonUi) : LoggedOutNoticeUi
     data object Expired : LoggedOutNoticeUi
     data object SignedOut : LoggedOutNoticeUi
+    data object SignedOutEverywhere : LoggedOutNoticeUi
 }
 
 enum class NoticeTone { OK, WARN, ERROR }
@@ -81,6 +82,7 @@ fun formatLoggedOutNotice(notice: LoggedOutNoticeUi): FormattedNotice = when (no
     is LoggedOutNoticeUi.Failed -> FormattedNotice(NoticeTone.ERROR, "✗", "로그인 실패:", " ${notice.reason.label}")
     LoggedOutNoticeUi.Expired -> FormattedNotice(NoticeTone.WARN, "!", "로그인 만료", " → 다시 로그인")
     LoggedOutNoticeUi.SignedOut -> FormattedNotice(NoticeTone.OK, "✓", "로그아웃됨", "")
+    LoggedOutNoticeUi.SignedOutEverywhere -> FormattedNotice(NoticeTone.OK, "✓", "모든 기기 로그아웃됨", "")
 }
 
 object LoggedOutTags {
