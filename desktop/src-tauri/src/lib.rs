@@ -73,11 +73,15 @@ pub fn run() {
         .expect("그렙 데스크톱을 시작하지 못함");
 }
 
-/// 웹 주소. 개발 중에는 `GREP_WEB_URL=http://localhost:5173/`로 로컬 웹을 띄울 수 있다.
+/// 웹 주소. 개발 빌드에서만 `GREP_WEB_URL=http://localhost:5173/`로 로컬 웹을 띄울 수 있다.
+/// 배포 빌드는 환경 변수를 읽지 않는다. 읽으면 환경 변수 하나로 두더지 창에 다른 사이트를 띄울 수 있다.
 /// 두더지 창 권한(capabilities/default.json `remote`)에 없는 주소면 창을 끌어 옮길 수 없다.
 fn web_url() -> tauri::Url {
-    let raw = std::env::var("GREP_WEB_URL").unwrap_or_else(|_| WEB_URL.to_string());
-    raw.parse().unwrap_or_else(|_| WEB_URL.parse().expect("WEB_URL은 올바른 주소"))
+    #[cfg(debug_assertions)]
+    if let Some(url) = std::env::var("GREP_WEB_URL").ok().and_then(|raw| raw.parse().ok()) {
+        return url;
+    }
+    WEB_URL.parse().expect("WEB_URL은 올바른 주소")
 }
 
 /// 상주 두더지 창(DSK-001). 두더지와 옆 카드 자리를 합친 크기로 고정하고, 빈 곳은 클릭이 지나가게 한다(card.rs). 웹의 `/mole.html`을 띄워 두더지 그림·동작을 웹과 한 벌로 쓰고,
