@@ -44,7 +44,7 @@ private struct LoggedOutContent: View {
 
     var body: some View {
         LoggedOutView(
-            notice: model.state.notice.map(Self.mapNotice),
+            notice: model.state.notice.map(LoggedOutNoticeKind.init),
             isSigningIn: model.state.isSigningIn
         ) { choice in
             let provider: AuthProvider = switch choice {
@@ -55,20 +55,26 @@ private struct LoggedOutContent: View {
         }
     }
 
-    private static func mapNotice(_ notice: LoggedOutViewState.Notice) -> LoggedOutNoticeKind {
+}
+
+extension LoggedOutNoticeKind {
+    /// 코어 알림을 순수 뷰가 그릴 값으로 푼다.
+    init(_ notice: LoggedOutViewState.Notice) {
         switch notice {
         case .cancelled:
-            return .cancelled
+            self = .cancelled
         case .failed(let reason):
-            return .failed(reason: mapFailureReason(reason))
+            self = .failed(reason: Self.failureReasonLabel(reason))
         case .expired:
-            return .expired
-        case .signedOut, .signedOutEverywhere:
-            return .signedOut
+            self = .expired
+        case .signedOut:
+            self = .signedOut
+        case .signedOutEverywhere:
+            self = .signedOutEverywhere
         }
     }
 
-    private static func mapFailureReason(_ reason: SignInFailureReason) -> String {
+    private static func failureReasonLabel(_ reason: SignInFailureReason) -> String {
         switch reason {
         case .disconnected: "연결 끊김"
         case .timedOut: "응답 없음"
