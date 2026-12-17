@@ -3,6 +3,7 @@ package com.unwrap.grep.feature.terminal.adapter
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi.ChipLine
 import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi.TextLine
+import com.unwrap.grep.feature.terminal.ui.TerminalTone
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -211,6 +212,29 @@ class TerminalFeatureLineDecoderTest {
         assertEquals(listOf("찾아둠: 결제  0건", "맞는 자료가 저장되면 모임"), texts(saved))
         val plain = connections.filterIsInstance<TerminalEntryUi.PlainLine>().map { it.text }
         assertTrue(plain.contains("1  Claude  연결 11/20  읽음 11/21"))
+    }
+
+    @Test
+    fun 북마크파일이8MB를넘었을때_디코드하면_상한과파일크기와나눠서다시칩이나오는지() {
+        // given & when: COM-005 값
+        val result = entries("""{"kind":"importTooLarge","bytes":10171187,"limitMegabytes":8}""")
+
+        // then
+        val line = result.single() as TerminalEntryUi.ChipLine
+        assertEquals("가져오기 안 됨: 8MB 넘음 (9.7MB)  → 나눠서 다시: ", line.prefix)
+        assertEquals(listOf("가져오기"), line.chips.map { it.command })
+        assertEquals(TerminalTone.ERROR, line.tone)
+    }
+
+    @Test
+    fun 공유한글이2MB를넘어실패했을때_디코드하면_COM005문구로상한과글크기가나오는지() {
+        // given & when
+        val result = entries(
+            """{"kind":"shareFailed","items":[{"name":"긴 글","reason":{"kind":"textTooLarge","bytes":2306867,"limitMegabytes":2}}]}""",
+        )
+
+        // then
+        assertEquals("긴 글 · 2MB 넘음 (글 · 2.2MB)", (result[1] as TerminalEntryUi.PlainLine).text)
     }
 
     @Test

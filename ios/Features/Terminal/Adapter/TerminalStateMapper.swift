@@ -179,7 +179,7 @@ public enum TerminalStateMapper {
             return mapShareFailures(notices)
         case .itemDetail, .oneNumberOnly:
             return mapDetailLine(line, pickedNumbers: pickedNumbers)
-        case .importPrompt, .importProgress, .importFinished, .importSuggest:
+        case .importPrompt, .importProgress, .importFinished, .importTooLarge, .importSuggest:
             return mapImportLine(line)
         }
     }

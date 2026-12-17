@@ -168,13 +168,17 @@ private fun manyContent(rows: List<ShareRowState>, footer: String?): ShareSheetC
     )
 }
 
-/** COM-004·COM-010 실패 문구. `20MB 넘음 (a.pdf · 24MB)`, `받지 않는 형식 (.zip)`. */
+/** COM-004·COM-005·COM-010 실패 문구. `20MB 넘음 (a.pdf · 24MB)`, `2MB 넘음 (글 · 2.2MB)`, `받지 않는 형식 (.zip)`. */
 fun shareFailureText(failure: ShareFailure): String = when (failure.reason) {
     "disconnected" -> "연결 끊김"
     "timedOut" -> "응답 없음"
     "tooLarge" -> {
         val detail = listOfNotNull(failure.fileName, failure.bytes?.let(::megabytes)).joinToString(" · ")
         if (detail.isEmpty()) "${UPLOAD_LIMIT_MEGABYTES}MB 넘음" else "${UPLOAD_LIMIT_MEGABYTES}MB 넘음 ($detail)"
+    }
+    "textTooLarge" -> {
+        val detail = listOfNotNull("글", failure.bytes?.let(::megabytes)).joinToString(" · ")
+        "${TEXT_LIMIT_MEGABYTES}MB 넘음 ($detail)"
     }
     "unsupportedFormat" -> failure.fileExtension?.takeIf { it.isNotEmpty() }?.let { "받지 않는 형식 (.$it)" } ?: "받지 않는 형식"
     "missingFile" -> "파일을 읽지 못함"
@@ -189,6 +193,9 @@ private fun megabytes(bytes: Long): String {
 
 /** COM-004 규칙 8 업로드 상한. */
 private const val UPLOAD_LIMIT_MEGABYTES = 20
+
+/** COM-005 값: 글 본문 크기 상한(core `ContentLimits.textMegabytes`와 같은 값). */
+private const val TEXT_LIMIT_MEGABYTES = 2
 
 private const val AUTO_CLOSE_FOOTER = "→ 2초 뒤 닫힘 · 시트에 손대면 멈춤"
 private const val STAYS_OPEN_FOOTER = "→ 닫기를 누를 때까지 열림"

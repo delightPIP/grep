@@ -38,6 +38,7 @@ public enum ItemsAPI {
     private static let uploadsPath = "/uploads"
     private static let unauthorizedStatus = 401
     private static let tooLargeStatus = 413
+    private static let textTooLargeCode = "text_too_large"
     private static let unsupportedFormatStatus = 415
     private static let successStatuses = 200..<300
     private static let sessionExpiredCode = "session_expired"
@@ -208,11 +209,14 @@ public enum ItemsAPI {
             && decode(ErrorBody.self, from: response.body)?.code == sessionExpiredCode
     }
 
-    /// 2xx 밖의 응답. 파일 크기·형식 거절(COM-004)만 이유를 살리고 나머지는 `서버 오류`다.
+    /// 2xx 밖의 응답. 파일 크기·형식 거절(COM-004)과 글 크기 거절(COM-005)만 이유를 살리고 나머지는 `서버 오류`다.
     private static func rejection(of response: HTTPResponse) -> SaveFailure {
         let error = decode(ErrorBody.self, from: response.body)
         switch response.status {
         case tooLargeStatus:
+            if error?.code == textTooLargeCode, let bytes = error?.bytes {
+                return .textTooLarge(bytes: bytes, limitMegabytes: ContentLimits.textMegabytes)
+            }
             if let fileName = error?.fileName, let bytes = error?.bytes {
                 return .tooLarge(fileName: fileName, bytes: bytes)
             }

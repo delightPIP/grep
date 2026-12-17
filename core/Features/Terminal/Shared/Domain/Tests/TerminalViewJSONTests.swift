@@ -29,6 +29,8 @@ struct TerminalViewJSONTests {
         .saveFailed(reason: .disconnected, recovery: .inputKept), .saveFailed(reason: .timedOut, recovery: .retry(command: "담기 글")),
         .saveFailed(reason: .serverError, recovery: .file(name: "a.hwp")), .saveFailed(reason: .unsupportedFormat(fileExtension: "hwp"), recovery: .inputKept),
         .saveFailed(reason: .tooLarge(fileName: "b.pdf", bytes: 30_000_000), recovery: .file(name: "b.pdf")),
+        .saveFailed(reason: .textTooLarge(bytes: 2_200_000, limitMegabytes: 2), recovery: .inputKept),
+        .importTooLarge(bytes: 9_700_000, limitMegabytes: 8),
         .recentList(items: [item], hasMore: true), .recentList(items: [], hasMore: false, total: 4, period: period),
         .searchResult(query: query, total: 23, items: [item], hasMore: false, period: period, isSavedSearch: true),
         .searchResult(query: query, total: 1, items: [item], hasMore: true),

@@ -16,7 +16,7 @@ extension TerminalViewState.Line {
             .handoff
         case .unknownCommand, .missingArgument, .missingTag, .saveFailed, .notFound, .invalidNumber,
              .handoffFailed, .commandFailed, .bundleNotFound, .notInBundle, .bundleNameInvalid, .oneNumberOnly,
-             .savedSearchPeriod, .savedSearchTooLong, .savedSearchNotFound, .connectionNotFound:
+             .savedSearchPeriod, .savedSearchTooLong, .savedSearchNotFound, .connectionNotFound, .importTooLarge:
             .error
         case .prompt, .alreadySaved, .inTrash, .recentList, .picked, .handoffConfirm, .cancelled, .welcome,
              .guide, .about, .reconnected, .dropConfirm, .dropped, .revived, .binList, .binEmptyConfirm,

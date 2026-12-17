@@ -533,6 +533,12 @@ private func encodeSaveFailure(_ value: SaveFailure) -> JSONValue {
             "fileName": .string(fileName),
             "bytes": bridgeInt32(bytes),
         ])
+    case .textTooLarge(let bytes, let limitMegabytes):
+        return .object([
+            "kind": .string("textTooLarge"),
+            "bytes": bridgeInt32(bytes),
+            "limitMegabytes": bridgeInt32(limitMegabytes),
+        ])
     }
 }
 
@@ -551,6 +557,11 @@ private func decodeSaveFailure(_ json: JSONValue) throws -> SaveFailure {
         return .tooLarge(
             fileName: try (try bridgeField(map, "fileName")).bridgeString(),
             bytes: Int(try (try bridgeField(map, "bytes")).bridgeInteger(Int32.self))
+        )
+    case "textTooLarge":
+        return .textTooLarge(
+            bytes: Int(try (try bridgeField(map, "bytes")).bridgeInteger(Int32.self)),
+            limitMegabytes: Int(try (try bridgeField(map, "limitMegabytes")).bridgeInteger(Int32.self))
         )
     default: throw BridgeJSONError.unknownCase(kind)
     }
@@ -1096,6 +1107,12 @@ private func encodeTerminalViewStateLine(_ value: TerminalViewState.Line) -> JSO
             "overLimit": bridgeInt32(overLimit),
             "failedUrls": .array(failedUrls.map { item in .string(item) }),
         ])
+    case .importTooLarge(let bytes, let limitMegabytes):
+        return .object([
+            "kind": .string("importTooLarge"),
+            "bytes": bridgeInt32(bytes),
+            "limitMegabytes": bridgeInt32(limitMegabytes),
+        ])
     case .importSuggest(let fileName):
         return .object([
             "kind": .string("importSuggest"),
@@ -1378,6 +1395,11 @@ private func decodeTerminalViewStateLine(_ json: JSONValue) throws -> TerminalVi
             failed: Int(try (try bridgeField(map, "failed")).bridgeInteger(Int32.self)),
             overLimit: Int(try (try bridgeField(map, "overLimit")).bridgeInteger(Int32.self)),
             failedUrls: try (try bridgeField(map, "failedUrls")).bridgeArray().map { item in try item.bridgeString() }
+        )
+    case "importTooLarge":
+        return .importTooLarge(
+            bytes: Int(try (try bridgeField(map, "bytes")).bridgeInteger(Int32.self)),
+            limitMegabytes: Int(try (try bridgeField(map, "limitMegabytes")).bridgeInteger(Int32.self))
         )
     case "importSuggest":
         return .importSuggest(

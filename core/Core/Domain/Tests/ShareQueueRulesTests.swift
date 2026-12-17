@@ -9,7 +9,10 @@ struct ShareQueueRulesTests {
         #expect(ShareQueueRules.isRetryable(failure))
     }
 
-    @Test(arguments: [SaveFailure.unsupportedFormat(fileExtension: "zip"), .tooLarge(fileName: "a.mp4", bytes: 30_000_000)])
+    @Test(arguments: [
+        SaveFailure.unsupportedFormat(fileExtension: "zip"), .tooLarge(fileName: "a.mp4", bytes: 30_000_000),
+        .textTooLarge(bytes: 2_200_000, limitMegabytes: 2),
+    ])
     func 형식이나크기거절일때_다시올리지않는지(failure: SaveFailure) {
         // when / then
         #expect(!ShareQueueRules.isRetryable(failure))

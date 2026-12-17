@@ -47,6 +47,10 @@ extension TerminalSaveCommands {
                 showImportFailure(.serverError)
             case .failed(let reason):
                 showImportFailure(reason)
+            case .tooLarge(let bytes):
+                update(viewState.appending(lines: [
+                    .importTooLarge(bytes: bytes, limitMegabytes: ContentLimits.importMegabytes),
+                ]))
             case .sessionExpired:
                 expire()
             case .cancelled:
@@ -73,7 +77,8 @@ extension TerminalSaveCommands {
                 }
             case .failed:
                 continue
-            case .notFound, .cancelled:
+            // 크기 거절은 시작할 때만 온다. 진행을 묻다가 받으면 더 묻지 않는다.
+            case .notFound, .cancelled, .tooLarge:
                 return
             case .sessionExpired:
                 expire()

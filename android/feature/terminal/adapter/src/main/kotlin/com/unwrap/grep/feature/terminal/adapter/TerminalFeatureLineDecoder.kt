@@ -127,6 +127,14 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>, limits
             PlainLine("  다른 명령을 쳐도 계속됨", dim = true),
         )
         "importFinished" -> importFinished(line, limits)
+        "importTooLarge" -> listOf(
+            ChipLine(
+                prefix = "가져오기 안 됨: ${line.optInt("limitMegabytes")}MB 넘음 " +
+                    "(${TerminalFormat.formatMegabytes(line.optInt("bytes"))})  → 나눠서 다시: ",
+                chips = listOf(chip("가져오기")),
+                tone = TerminalTone.ERROR,
+            ),
+        )
         "importSuggest" -> listOf(ChipLine(prefix = "→ 북마크 파일이면: ", chips = listOf(chip("가져오기"))))
         else -> null
     }
@@ -308,11 +316,12 @@ private fun shareFailedEntries(line: JSONObject, limits: TerminalLimits): List<T
         }
 }
 
-/** core `SaveFailure` 문구(COM-004·COM-010). 저장 실패 줄과 같다. */
+/** core `SaveFailure` 문구(COM-004·COM-005·COM-010). 저장 실패 줄과 같다. */
 private fun saveFailureText(reason: JSONObject, limits: TerminalLimits): String = when (reason.optString("kind")) {
     "disconnected" -> "연결 끊김"
     "timedOut" -> "응답 없음"
     "unsupportedFormat" -> "받지 않는 형식 (.${reason.optString("fileExtension")})"
     "tooLarge" -> "${limits.uploadMaxMegabytes}MB 넘음 (${reason.optString("fileName")} · ${TerminalFormat.formatMegabytes(reason.optInt("bytes"))})"
+    "textTooLarge" -> "${reason.optInt("limitMegabytes")}MB 넘음 (글 · ${TerminalFormat.formatMegabytes(reason.optInt("bytes"))})"
     else -> "서버 오류"
 }

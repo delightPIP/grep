@@ -46,6 +46,8 @@
 | :--- | :--- | :--- | :--- |
 | AI 처리 한도에 닿음 | 없음 | `! 오늘 AI 처리 한도 초과. 저장됨, 요약 없음` | 없음 |
 | 북마크 상한 초과 | 없음 | `! 가져옴 200건 · 건너뜀 N건 (한 번에 200건)` | 없음 |
+| 글이 2MB를 넘음 | 없음 | `✗ 저장 안 됨: 2MB 넘음 (글 · <크기>)` | 없음 |
+| 북마크 파일이 8MB를 넘음 | 없음 | `✗ 가져오기 안 됨: 8MB 넘음 (<크기>)  → 나눠서 다시: 가져오기` | 없음 |
 
 ## 근거
 
@@ -62,6 +64,7 @@
 | 자동 테스트 | 하루 처리 상한째 자료까지 처리되고 그다음부터 `failed`가 되는지. 저장은 계속 되는지 |
 | 자동 테스트 | 본문이 256KB를 넘는 요청을 컨트롤러에 넘기지 않는지, 256KB는 받는지(`RequestBodyLimitFilterTest`). 2,048바이트를 넘는 주소를 링크로 보지 않는지(`LinkNormalizerTest`) |
 | 자동 테스트 | 글이 2MB, 북마크 파일이 8MB와 같으면 받고 넘으면 413과 크기를 주는지(`ContentLimitsTest`, `SaveItemApiTest`, `ImportsApiTest`) |
+| 자동 테스트 | 서버가 `text_too_large`·`import_too_large`로 답하면 위 문구가 나오는지(core `TerminalTests`·`TerminalImportTests`, 웹 `save.test.tsx`·`import.test.tsx`, iOS `TerminalImportMapperTests`, Android `TerminalFeatureLineDecoderTest`·`ShareSheetTest`) |
 
 ## 비고
 
@@ -77,3 +80,4 @@
 | 2026-11-30 | 규칙 7 추가: 데스크톱 설치 파일은 유료 코드 서명을 하지 않음(맥 PO 결정 #331 11번, Windows 개발 결정 #282). 정책 상태는 검토 중(개발자 확인 대기) 그대로 |
 | 2026-12-17 | 값: 요청 본문 256KB, 링크 주소 2,048바이트 추가(개발자 결정, #404) |
 | 2026-12-17 | 값: 글 본문 2MB, 북마크 파일 8MB 추가(개발자 결정, #404) |
+| 2026-12-17 | 사용자 문구: 글 2MB·북마크 파일 8MB를 넘었을 때의 문구 추가(개발자 결정, #404) |

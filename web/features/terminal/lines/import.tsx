@@ -1,4 +1,5 @@
 // 가져오기 줄 렌더러.
+import { megabytes } from "../format/size";
 import { CommandChip, Plain, useLimits } from "../parts";
 import { Line } from "../../../ui/grep";
 
@@ -23,5 +24,15 @@ export function ImportFinishedLines({ saved, skipped, failed, overLimit, failedU
         </Line>
       )}
     </>
+  );
+}
+
+/** COM-005 값: 북마크 파일 크기 상한을 넘어 가져오기를 시작하지 않았다. */
+export function ImportTooLargeLine({ bytes, limitMegabytes }: { bytes: number; limitMegabytes: number }) {
+  return (
+    <Line tone="error">
+      {`가져오기 안 됨: ${limitMegabytes}MB 넘음 (${megabytes(bytes)})  → 나눠서 다시: `}
+      <CommandChip command="가져오기" />
+    </Line>
   );
 }
