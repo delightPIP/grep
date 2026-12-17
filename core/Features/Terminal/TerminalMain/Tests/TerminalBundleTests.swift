@@ -168,6 +168,19 @@ struct TerminalBundleTests {
         #expect(fixture.state.lines.last == .notInBundle(name: "pay", numbers: [99]))
     }
 
+    @Test func 묶음에없는번호를뺄때_서버가404로거부하면_없는번호가아니라묶음에없음줄을찍는지() async {
+        // given: 서버와 계약(openapi)은 not_in_bundle을 404로 준다
+        let fixture = TerminalFixture()
+        await fixture.attach()
+
+        // when
+        await fixture.submit("묶음 pay 빼기 99")
+        await fixture.respond(status: 404, json: #"{"code":"not_in_bundle","numbers":[99]}"#)
+
+        // then
+        #expect(fixture.state.lines.last == .notInBundle(name: "pay", numbers: [99]))
+    }
+
     @Test func 빼기뒤번호가없을때_실행하면_요청없이빠진인자줄을찍는지() async {
         // given
         let fixture = TerminalFixture()

@@ -180,7 +180,8 @@ public enum BundleAPI {
         switch response.status {
         case notFoundStatus:
             guard let numbers = body?.numbers, !numbers.isEmpty else { return .bundleNotFound }
-            return .notFound(numbers: numbers)
+            // 서버와 계약(openapi)은 `not_in_bundle`을 404로 준다. 번호만 보면 `없는 번호`와 섞인다.
+            return body?.code == "not_in_bundle" ? .notInBundle(numbers: numbers) : .notFound(numbers: numbers)
         case badRequestStatus:
             switch body?.code {
             case "invalid_bundle_name":

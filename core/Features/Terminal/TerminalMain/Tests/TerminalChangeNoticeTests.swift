@@ -49,6 +49,83 @@ struct TerminalChangeNoticeTests {
         #expect(fixture.listener.itemsChangedCount == 1)
     }
 
+    @Test func 묶음에서뺐을때_서버가남은건수를주면_자료가바뀌었다고알리는지() async {
+        // given
+        await fixture.attach()
+        await fixture.submit("묶음 pay 빼기 140")
+
+        // when
+        await fixture.respond(json: #"{"count":4}"#)
+
+        // then
+        #expect(fixture.listener.itemsChangedCount == 1)
+    }
+
+    @Test func 묶음을지우기로확인했을때_지워지면_자료가바뀌었다고알리는지() async {
+        // given
+        await fixture.attach()
+        await fixture.submit("묶음 pay 지우기")
+        await fixture.respond(json: #"{"name":"pay","total":3,"items":[],"nextCursor":null}"#)
+        await fixture.submit("지우기")
+
+        // when
+        await fixture.respond(status: 204, json: "")
+
+        // then
+        #expect(fixture.listener.itemsChangedCount == 1)
+    }
+
+    @Test func 찾아두기를쳤을때_새로찾아두면_자료가바뀌었다고알리는지() async {
+        // given
+        await fixture.attach()
+        await fixture.submit("찾아두기 텀블러")
+
+        // when
+        await fixture.respond(status: 201, json: #"{"query":"텀블러","count":1}"#)
+
+        // then
+        #expect(fixture.listener.itemsChangedCount == 1)
+    }
+
+    @Test func 찾아둔검색을지우기로확인했을때_지워지면_자료가바뀌었다고알리는지() async {
+        // given
+        await fixture.attach()
+        await fixture.submit("찾아두기 텀블러 지우기")
+        await fixture.submit("지우기")
+
+        // when
+        await fixture.respond(status: 204, json: "")
+
+        // then
+        #expect(fixture.listener.itemsChangedCount == 1)
+    }
+
+    @Test func 고치기로태그를뗐을때_고쳐지면_자료가바뀌었다고알리는지() async {
+        // given
+        await fixture.attach(itemCount: 5)
+        await fixture.submit("고치기 5 -#광고")
+
+        // when
+        await fixture.respond(json: Fixture.json(Fixture.item(5)))
+
+        // then
+        #expect(fixture.listener.itemsChangedCount == 1)
+    }
+
+    @Test func 고치기로제목을바꿨을때_고쳐지면_자료가바뀌었다고알리는지() async {
+        // given
+        await fixture.attach(itemCount: 5)
+        await fixture.submit("고치기 5")
+        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(5)]))
+        await fixture.send(.reviseSubmitted(number: 5, title: "새 제목", summary: "새 요약"))
+
+        // when
+        await fixture.respond(json: Fixture.json(Fixture.item(5)))
+
+        // then
+        #expect(fixture.listener.itemsChangedCount == 1)
+    }
+
     @Test func 연결끊기를확인했을때_끊기면_연결이바뀌었다고알리는지() async {
         // given
         await fixture.attach()
