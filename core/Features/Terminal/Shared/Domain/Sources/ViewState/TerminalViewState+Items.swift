@@ -11,6 +11,12 @@ extension TerminalViewState {
             .filter { seen.insert($0).inserted }
     }
 
+    /// 열어 둔 자세히 보기의 자료가 처리 중이면 그 번호. 처리가 끝날 때까지 다시 받는다(ARC-011 규칙 9).
+    public var processingDetailNumber: Int? {
+        guard let item = openedDetail?.item, item.status == .received || item.status == .processing else { return nil }
+        return item.number
+    }
+
     /// 자료를 든 모든 줄에서 번호가 같은 자료를 새 값으로 바꾼다. 줄을 더 찍지 않는다(ARC-005 규칙 10).
     public func replacingItems(with fresh: [ItemSummary]) -> TerminalViewState {
         let byNumber = Dictionary(fresh.map { ($0.number, $0) }) { first, _ in first }

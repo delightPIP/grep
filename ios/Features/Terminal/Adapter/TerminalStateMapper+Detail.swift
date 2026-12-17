@@ -17,7 +17,7 @@ extension TerminalStateMapper {
     }
 
     /// ARC-011 규칙 6 차례: 출처 → 저장 → 상태 → 요약 → 태그 → 묶음 → 본문 → 원본 → 다음 명령. 값이 없는 줄은 뺀다.
-    private static func itemDetail(_ detail: ItemDetail, isPicked: Bool) -> TerminalItemDetailPresentation {
+    static func itemDetail(_ detail: ItemDetail, isPicked: Bool) -> TerminalItemDetailPresentation {
         let item = detail.item
         var rows = [
             TerminalDetailRow(label: "출처", value: detailSource(detail), linkUrl: item.kind == .link ? detail.url : nil),

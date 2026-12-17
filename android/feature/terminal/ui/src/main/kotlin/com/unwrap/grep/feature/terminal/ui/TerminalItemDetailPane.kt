@@ -3,8 +3,9 @@ package com.unwrap.grep.feature.terminal.ui
 import androidx.compose.runtime.Composable
 
 /**
- * 터미널 밖(보관함 자세히 보기 칸, #223)에서 쓰는 자세히 보기. 터미널 상태에서 그 번호의 마지막 `itemDetail` 줄을 찾아
- * 터미널과 같은 모양으로 그린다(웹 `latestDetail`). 처리가 끝나 다시 온 줄이 있으면 그것이 마지막이다.
+ * 터미널 밖(보관함 자세히 보기 칸, #223)에서 쓰는 자세히 보기. core가 열어 둔 자세히 보기가 그 번호면 그것을,
+ * 아니면 그 번호의 마지막 `itemDetail` 줄을 터미널과 같은 모양으로 그린다(웹 `latestDetail`).
+ * 열어 둔 자세히 보기는 처리가 끝나면 새로 온다(ARC-011 규칙 9).
  * 아직 줄이 오지 않았으면 `· 여는 중`. 칩을 누르면 `onCommand(명령)`을 부른다.
  */
 @Composable
@@ -23,9 +24,9 @@ fun TerminalItemDetailPane(state: TerminalUiState, number: Int, onCommand: (Stri
     ItemDetailBlock(entry = detail, onChip = { onCommand(it.command) })
 }
 
-/** 그 번호의 마지막 자세히 보기 줄. 없으면 null. */
+/** 열어 둔 자세히 보기가 그 번호면 그것, 아니면 그 번호의 마지막 자세히 보기 줄. 없으면 null. */
 internal fun latestItemDetail(state: TerminalUiState, number: Int): TerminalEntryUi.ItemDetail? =
-    state.blocks.asReversed().asSequence()
+    state.openedDetail?.takeIf { it.number == number } ?: state.blocks.asReversed().asSequence()
         .flatMap { it.entries.asReversed().asSequence() }
         .filterIsInstance<TerminalEntryUi.ItemDetail>()
         .firstOrNull { it.number == number }

@@ -48,6 +48,7 @@ export function LoggedInView(props: LoggedInViewProps) {
     archive,
     settings,
     lines,
+    openedDetail,
     input,
     selection,
     revising,
@@ -147,6 +148,7 @@ export function LoggedInView(props: LoggedInViewProps) {
               layout={layout}
               archive={archive}
               lines={lines}
+              openedDetail={openedDetail}
               selection={selection}
               onRun={run}
               onInsert={insertInTerminal}

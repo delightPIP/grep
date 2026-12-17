@@ -35,6 +35,7 @@ afterEach(() => {
 function terminalState(lines: TerminalLine[]): TerminalViewState {
   return {
     finishedDrops: [],
+    openedDetail: null,
     itemCount: 34,
     lines,
     input: "",

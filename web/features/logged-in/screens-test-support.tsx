@@ -95,6 +95,7 @@ export function renderView(state: Partial<LoggedInViewProps> = {}) {
   const props: LoggedInViewProps = {
     itemCount: 34,
     lines: [],
+    openedDetail: null,
     input: "",
     selection: [],
     processingCount: 0,

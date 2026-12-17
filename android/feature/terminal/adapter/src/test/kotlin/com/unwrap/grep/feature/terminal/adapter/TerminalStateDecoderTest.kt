@@ -120,6 +120,29 @@ class TerminalStateDecoderTest {
     }
 
     @Test
+    fun 열어둔자세히보기가있을때_디코드하면_출력줄과따로그값을싣는지() {
+        // given: 출력 줄은 처리 중인 채로 남고 열어 둔 자세히 보기는 처리가 끝난 값이다(ARC-011 규칙 9)
+        fun detail(status: String, summary: String) =
+            """{"item":{"number":7,"kind":"link","title":"결제 가이드","source":"a.com","status":"$status","tags":[],"savedAt":"2026-11-26T05:03:00Z"},
+               "url":null,"handoffSummary":$summary,"allTags":[],"bundles":[],"bodyLength":null,"body":null,"bodyFromImage":false,
+               "originalUrl":null,"previewUrl":null}"""
+        val json = """{"limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},
+            "lines":[{"kind":"itemDetail","detail":${detail("processing", "null")}}],
+            "openedDetail":${detail("ready", "\"끝난 요약\"")}}"""
+
+        // when
+        val state = decodeTerminalState(json)
+
+        // then
+        val line = state.blocks.single().entries.single() as TerminalEntryUi.ItemDetail
+        assertEquals(listOf("· 요약 생성 중"), line.rows.filter { it.label == "상태" }.map { it.value })
+        val opened = state.openedDetail
+        assertEquals(7, opened?.number)
+        assertEquals(emptyList<String>(), opened?.rows.orEmpty().filter { it.label == "상태" }.map { it.value })
+        assertEquals(true, opened?.rows.orEmpty().any { it.value.contains("끝난 요약") })
+    }
+
+    @Test
     fun 넘길때지운자료가있었을때_디코드하면_빠진자료건수를싣는지() {
         // given: ARC-003 규칙 10
         val json = """

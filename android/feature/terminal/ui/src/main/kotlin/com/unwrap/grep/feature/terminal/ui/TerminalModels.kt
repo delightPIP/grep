@@ -205,6 +205,11 @@ data class TerminalUiState(
     val input: String = "",
     val selection: List<TerminalItemRefUi> = emptyList(),
     val blocks: List<TerminalBlockUi> = emptyList(),
+    /**
+     * core가 마지막으로 연 자료의 자세히 보기. 처리 중이면 끝날 때까지 새로 온다(ARC-011 규칙 9).
+     * 출력 블록의 자세히 보기는 연 때 모습 그대로라, 보관함의 자세히 보기 칸은 이 값을 먼저 본다.
+     */
+    val openedDetail: TerminalEntryUi.ItemDetail? = null,
     /** 땅굴 두더지에 틀 동작(#234). core가 아직 정하지 않았으면 null. */
     val mole: TerminalMoleCue? = null,
     /** 열린 `고치기` 편집 칸. 없으면 null. */

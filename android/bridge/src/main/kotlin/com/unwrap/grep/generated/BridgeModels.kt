@@ -1800,7 +1800,8 @@ data class TerminalViewState(
     val revising: Revising?,
     val mole: Mole?,
     val limits: TerminalLimits,
-    val finishedDrops: List<FinishedDrop>
+    val finishedDrops: List<FinishedDrop>,
+    val openedDetail: ItemDetail?
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("itemCount", itemCount ?: JSONObject.NULL)
@@ -1813,6 +1814,7 @@ data class TerminalViewState(
         put("mole", mole?.let { v0 -> v0.toJson() } ?: JSONObject.NULL)
         put("limits", limits.toJson())
         put("finishedDrops", JSONArray().apply { finishedDrops.forEach { x0 -> put(x0.toJson()) } })
+        put("openedDetail", openedDetail?.let { v0 -> v0.toJson() } ?: JSONObject.NULL)
     }
 
     companion object {
@@ -1826,7 +1828,8 @@ data class TerminalViewState(
             revising = json.opt("revising").let { v0 -> if (bridgeIsNull(v0)) null else Revising.fromJson(v0 as JSONObject) },
             mole = json.opt("mole").let { v0 -> if (bridgeIsNull(v0)) null else Mole.fromJson(v0 as JSONObject) },
             limits = TerminalLimits.fromJson(json.opt("limits") as JSONObject),
-            finishedDrops = (json.opt("finishedDrops") as JSONArray).let { a0 -> List(a0.length()) { i0 -> FinishedDrop.fromJson(a0.get(i0) as JSONObject) } }
+            finishedDrops = (json.opt("finishedDrops") as JSONArray).let { a0 -> List(a0.length()) { i0 -> FinishedDrop.fromJson(a0.get(i0) as JSONObject) } },
+            openedDetail = json.opt("openedDetail").let { v0 -> if (bridgeIsNull(v0)) null else ItemDetail.fromJson(v0 as JSONObject) }
         )
     }
 }

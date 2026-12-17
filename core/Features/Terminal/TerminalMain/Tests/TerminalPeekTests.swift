@@ -38,6 +38,121 @@ struct TerminalPeekTests {
         #expect(fixture.state.selection == [TerminalFixture.ref(7)])
     }
 
+    // MARK: 열어 둔 자세히 보기(ARC-011 규칙 9)
+
+    private static func detailJSON(_ item: ItemSummary, summary: String?) -> String {
+        let handoff = summary.map { "\"\($0)\"" } ?? "null"
+        return """
+            {"item":\(TerminalFixture.json(item)),"handoffSummary":\(handoff),"allTags":[],"bundles":[],\
+            "bodyLength":null,"body":null,"bodyFromImage":false,"originalUrl":null,"previewUrl":null,"url":null}
+            """
+    }
+
+    private static func detail(_ item: ItemSummary, summary: String?) -> ItemDetail {
+        ItemDetail(
+            item: item, url: nil, handoffSummary: summary, allTags: [], bundles: [], bodyLength: nil, body: nil,
+            bodyFromImage: false, originalUrl: nil, previewUrl: nil
+        )
+    }
+
+    private static let waiting = TerminalFixture.item(131, status: .processing, summary: nil)
+    private static let done = TerminalFixture.item(131, status: .ready, summary: "끝난 요약")
+
+    @Test func 번호하나로열때_서버가자세히보기를주면_열어둔자세히보기에도같은값을두는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach()
+
+        // when
+        await fixture.submit("열기 131")
+        await fixture.respond(json: Self.detailJSON)
+
+        // then
+        #expect(fixture.state.openedDetail == Self.detail)
+    }
+
+    @Test func 처리중인자료를열어뒀을때_2초가지나면_그자료의자세히보기를다시묻는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("열기 131")
+        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
+        let requestCount = fixture.transport.requests.count
+
+        // when
+        await fixture.fakeSleeper.advance(by: .seconds(2))
+
+        // then
+        #expect(fixture.transport.requests.count == requestCount + 1)
+        #expect(fixture.transport.requests.last?.path == "/items/131")
+    }
+
+    @Test func 처리중인자료를열어뒀을때_끝난자세히보기가오면_열어둔것만바꾸고출력줄은연때모습으로두는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("열기 131")
+        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
+        await fixture.fakeSleeper.advance(by: .seconds(2))
+
+        // when
+        await fixture.respond(json: Self.detailJSON(Self.done, summary: "넘길 요약"))
+
+        // then
+        #expect(fixture.state.openedDetail == Self.detail(Self.done, summary: "넘길 요약"))
+        #expect(fixture.state.lines.last == .itemDetail(detail: Self.detail(Self.waiting, summary: nil)))
+    }
+
+    @Test func 열어둔자료의처리가끝났을때_2초가또지나도_다시묻지않는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("열기 131")
+        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
+        await fixture.fakeSleeper.advance(by: .seconds(2))
+        await fixture.respond(json: Self.detailJSON(Self.done, summary: "넘길 요약"))
+        let requestCount = fixture.transport.requests.count
+
+        // when
+        await fixture.fakeSleeper.advance(by: .seconds(4))
+
+        // then
+        #expect(fixture.transport.requests.count == requestCount)
+    }
+
+    @Test func 처리가끝난자료를열어뒀을때_2초가지나도_다시묻지않는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("열기 131")
+        await fixture.respond(json: Self.detailJSON)
+        let requestCount = fixture.transport.requests.count
+
+        // when
+        await fixture.fakeSleeper.advance(by: .seconds(4))
+
+        // then
+        #expect(fixture.transport.requests.count == requestCount)
+    }
+
+    @Test func 처리중인자료를열어뒀을때_그자료가지워졌으면_열어둔자세히보기를비우고그만묻는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("열기 131")
+        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
+        await fixture.fakeSleeper.advance(by: .seconds(2))
+
+        // when
+        await fixture.respond(status: 404, json: #"{"code":"not_found","numbers":[131]}"#)
+        let requestCount = fixture.transport.requests.count
+        await fixture.fakeSleeper.advance(by: .seconds(4))
+
+        // then
+        #expect(fixture.state.openedDetail == nil)
+        #expect(fixture.transport.requests.count == requestCount)
+    }
+
     @Test func 본문이없을때_열면_본문과글자수를nil로넘기는지() async {
         // given
         let fixture = TerminalFixture()
