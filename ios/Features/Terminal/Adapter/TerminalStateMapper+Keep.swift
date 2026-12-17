@@ -11,11 +11,8 @@ extension TerminalStateMapper {
             let headline = item.kind == .text
                 ? "저장됨 (글)  \(TerminalTextFormat.textTitle(item.title))"
                 : "저장됨  \(withSource(item))"
-            var result: [TerminalOutputBlockLine] = [.status(tone: .ok, boldPrefix: nil, body: headline)]
-            if isProcessing(item) {
-                result.append(.plain(text: "· 요약 생성 중", dim: true))
-            }
-            return result
+            let headlineLine: TerminalOutputBlockLine = .status(tone: .ok, boldPrefix: nil, body: headline)
+            return [headlineLine] + (savedResult(item).map { [$0] } ?? [])
         case .alreadySaved(let item):
             return [
                 .status(tone: .warn, boldPrefix: nil, body: "이미 저장됨 → \(item.number)번 (새로 만들지 않음)"),
@@ -41,6 +38,26 @@ extension TerminalStateMapper {
             return "\(item.title) (\(source))"
         }
         return item.title
+    }
+
+    /// ARC-005 규칙 10. 담기 줄 아래 `· 요약 생성 중` 자리에 처리 결과를 둔다.
+    /// 끝나면 흐린 한 줄 요약, 본문을 못 가져오거나 실패하면 그 문구다. 보일 것이 없으면 nil.
+    private static func savedResult(_ item: ItemSummary) -> TerminalOutputBlockLine? {
+        if isProcessing(item) { return .plain(text: "· 요약 생성 중", dim: true) }
+        if item.status == .failed {
+            return .status(tone: .warn, boldPrefix: nil, body: "요약 못 만듦  제목·출처만 넘김")
+        }
+        if item.status == .blocked {
+            guard let reason = item.blockedReason else { return nil }
+            // 파일 이유(COM-004)에는 `제목·링크만 저장`을 붙이지 않는다.
+            let tail = item.kind == .link ? "  제목·링크만 저장" : ""
+            return .status(tone: .warn, boldPrefix: nil, body: "본문 못 가져옴: \(blockedReasonLabel(reason))\(tail)")
+        }
+        guard let summary = item.listSummary else { return nil }
+        if let partial = item.partialNote, !partial.isEmpty {
+            return .plain(text: "\(summary) (\(partial))", dim: true)
+        }
+        return .plain(text: summary, dim: true)
     }
 
     static func failureText(_ reason: SaveFailure) -> String {

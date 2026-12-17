@@ -110,6 +110,27 @@ private class MutableBlock(
     val entries: MutableList<TerminalEntryUi> = mutableListOf(),
 )
 
+/**
+ * ARC-005 규칙 10. 담기 줄 아래 `· 요약 생성 중` 자리에 처리 결과를 둔다.
+ * 끝나면 흐린 한 줄 요약, 본문을 못 가져오거나 실패하면 그 문구다. 보일 것이 없으면 null.
+ */
+private fun savedResultLine(item: JSONObject): TerminalEntryUi.TextLine? {
+    fun text(key: String) = item.optString(key).takeIf { item.has(key) && !item.isNull(key) && it.isNotEmpty() }
+    return when (item.optString("status")) {
+        "received", "processing" -> TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "요약 생성 중")
+        "failed" -> TerminalEntryUi.TextLine(TerminalTone.WARN, "!", "요약 못 만듦  제목·출처만 넘김")
+        "blocked" -> blockedReasonLabel(text("blockedReason"))?.let { reason ->
+            // 파일 이유(COM-004)에는 `제목·링크만 저장`을 붙이지 않는다.
+            val tail = if (item.optString("kind") == "link") "  제목·링크만 저장" else ""
+            TerminalEntryUi.TextLine(TerminalTone.WARN, "!", "본문 못 가져옴: $reason$tail")
+        }
+        else -> text("listSummary")?.let { summary ->
+            val partial = text("partialNote")
+            TerminalEntryUi.TextLine(TerminalTone.MUTED, "", if (partial != null) "$summary ($partial)" else summary)
+        }
+    }
+}
+
 private fun decodeLineEntries(
     line: JSONObject,
     pickedNumbers: Set<Int>,
@@ -144,18 +165,12 @@ private fun decodeLineEntries(
             val kind = item.optString("kind")
             val title = item.optString("title")
             val source = item.optString("source").takeIf { item.has("source") && !item.isNull("source") && it.isNotEmpty() }
-            val status = item.optString("status")
             val mainText = when {
                 kind == "text" -> "저장됨 (글)  ${TerminalFormat.formatTextTitle(title)}"
                 source != null -> "저장됨  $title ($source)"
                 else -> "저장됨  $title"
             }
-            buildList {
-                add(TerminalEntryUi.TextLine(TerminalTone.OK, "✓", mainText))
-                if (status == "received" || status == "processing") {
-                    add(TerminalEntryUi.TextLine(TerminalTone.MUTED, "·", "요약 생성 중"))
-                }
-            }
+            listOfNotNull(TerminalEntryUi.TextLine(TerminalTone.OK, "✓", mainText), savedResultLine(item))
         }
         "alreadySaved" -> {
             val itemObj = line.optJSONObject("item") ?: return emptyList()

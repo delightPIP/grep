@@ -109,7 +109,7 @@ extension TerminalStateMapper {
     }
 
     /// ARC-005·COM-004 이유 낱말(웹 `BLOCKED_REASON_LABEL`).
-    private static func blockedReasonLabel(_ reason: BlockedReason) -> String {
+    static func blockedReasonLabel(_ reason: BlockedReason) -> String {
         switch reason {
         case .loginRequired: "로그인 필요"
         case .accessDenied: "접근 거부"

@@ -216,5 +216,6 @@
 | 213 | 2026-12-17 | [iOS의 빠진 인자 오류 줄과 빠진 자료 경고 그리기](213-ios-missing-argument-removed-count.md) |
 | 214 | 2026-12-17 | [링크 HTML을 문서가 밝힌 문자 인코딩으로 읽기](214-server-html-meta-charset.md) |
 | 215 | 2026-12-17 | [맥 플랫폼 테스트가 바뀌면 정책 합격 기준 검사 돌리기](215-ci-docs-filter-mac-tests.md) |
+| 216 | 2026-12-17 | [Android·iOS 담기 줄에 처리 결과 두기](216-mobile-saved-result.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
