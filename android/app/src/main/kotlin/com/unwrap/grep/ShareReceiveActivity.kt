@@ -142,7 +142,8 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
                 if (tracked.value.isEmpty()) onNothing()
                 return@launch
             }
-            tracked.value = tracked.value + received.map(::track)
+            // 긴 글은 대기열에 넣을 때 캐시 파일로 쓰므로 IO에서 넣는다.
+            tracked.value = tracked.value + withContext(Dispatchers.IO) { received.map(::track) }
         }
     }
 
@@ -156,7 +157,9 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
         val owner = ShareAccount.current(app)
         // MOB-003 규칙 1: 로그인 전이면 저장하지 않고 대기열에도 넣지 않는다.
         if (config == null || owner == null) return flowOf(ShareRowState.NotSignedIn(shareItemLabel(item)))
-        val id = ShareQueue.enqueue(app, item, config, owner)
+        // 입력이 WorkManager 한도를 넘거나 캐시에 쓰지 못해도 죽지 않고 실패로 보인다(#400).
+        val id = runCatching { ShareQueue.enqueue(app, item, config, owner) }
+            .getOrElse { return flowOf(ShareRowState.Failed(shareItemLabel(item), ShareFailure("missingFile"))) }
         return combine(WorkManager.getInstance(app).getWorkInfoByIdFlow(id), offline) { info, isOffline ->
             shareRowState(item, info, waitingForNetwork = isOffline)
         }

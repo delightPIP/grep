@@ -24,7 +24,8 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val input = inputData
         val kind = input.getString(ShareQueue.KEY_KIND) ?: return Result.failure()
         val value = input.getString(ShareQueue.KEY_VALUE) ?: return Result.failure()
-        val cachedPath = if (kind == "file") value else null
+        val textInFile = kind == "text" && input.getBoolean(ShareQueue.KEY_TEXT_IN_FILE, false)
+        val cachedPath = if (kind == "file" || textInFile) value else null
         // MOB-003 규칙 7: 넣은 뒤 로그아웃했거나 다른 계정으로 바뀌었으면 지금 계정에 저장하지 않는다.
         val owner = input.getString(ShareQueue.KEY_OWNER)
         if (owner == null || ShareAccount.current(applicationContext) != owner) {
@@ -35,7 +36,12 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         } else {
             null
         }
-        val fileID = if (kind == "file") "share-$id" else value
+        val fileID = when {
+            kind == "file" -> "share-$id"
+            textInFile ->
+                ShareQueue.textValue(input) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)), cachedPath)
+            else -> value
+        }
 
         val json = withContext(Dispatchers.Main) {
             SwiftBridge.installPlatformPorts(
