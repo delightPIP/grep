@@ -25,6 +25,10 @@ import java.net.URI
 import java.net.URISyntaxException
 import java.net.UnknownHostException
 import java.time.Duration
+import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * ARC-006 공개 페이지 가져오기. 쿠키·인증 정보를 싣지 않고(규칙 2), 리디렉션은 직접 따라가며 주소마다 다시 검사한다(규칙 4).
@@ -35,12 +39,23 @@ import java.time.Duration
 class HttpLinkFetcher internal constructor(
 	private val resolve: (String) -> List<InetAddress>,
 	private val isPublic: (InetAddress) -> Boolean = AddressGuard::isPublic,
+	private val totalTimeout: Duration = TOTAL_TIMEOUT,
 ) : LinkFetcher {
 
 	@Autowired
 	constructor() : this({ host -> InetAddress.getAllByName(host).toList() })
 
 	override fun fetch(url: String): FetchResult {
+		val deadline = Deadline()
+		val watchdog = WATCHDOG.schedule(deadline::expire, totalTimeout.toMillis(), TimeUnit.MILLISECONDS)
+		try {
+			return fetch(url, deadline)
+		} finally {
+			watchdog.cancel(false)
+		}
+	}
+
+	private fun fetch(url: String, deadline: Deadline): FetchResult {
 		var current = parse(url) ?: return FetchResult.Blocked(DISALLOWED)
 		val pinned = PinnedDns()
 		client(pinned).use { client ->
@@ -50,6 +65,7 @@ class HttpLinkFetcher internal constructor(
 					is Checked.Allowed -> pinned.pin(current.host, checked.addresses)
 				}
 				val get = request(current)
+				if (!deadline.track(get)) return FetchResult.Transient("timeout")
 				val step = try {
 					// 읽고 나면 연결을 끊는다. 남은 본문(상한 넘는 본문, 리디렉션 본문)을 끝까지 받지 않는다.
 					client.executeOpen(RoutingSupport.determineHost(get), get, null).use { response ->
@@ -62,7 +78,8 @@ class HttpLinkFetcher internal constructor(
 				} catch (e: InterruptedIOException) {
 					return FetchResult.Transient("timeout")
 				} catch (e: IOException) {
-					return FetchResult.Transient("io: ${e.javaClass.simpleName}")
+					// 마감에 끊긴 요청은 소켓 닫힘 같은 IOException으로도 온다.
+					return FetchResult.Transient(if (deadline.isExpired) "timeout" else "io: ${e.javaClass.simpleName}")
 				}
 				when (step) {
 					is Step.Done -> return step.result
@@ -71,6 +88,28 @@ class HttpLinkFetcher internal constructor(
 			}
 		}
 		return FetchResult.Failed("too many redirects")
+	}
+
+	/**
+	 * 가져오기 전체 마감(ARC-006 값, #401). 감시 타이머가 다른 스레드에서 [expire]를 불러 진행 중인 요청을 끊는다.
+	 * 읽기 사이 대기 상한만으로는 조금씩 오래 이어지는 응답을 끊지 못한다.
+	 */
+	private class Deadline {
+		private val expired = AtomicBoolean(false)
+		private val current = AtomicReference<HttpGet?>()
+
+		val isExpired: Boolean get() = expired.get()
+
+		/** 끊을 요청을 등록한다. 이미 마감이 지났으면 false다. */
+		fun track(get: HttpGet): Boolean {
+			current.set(get)
+			return !expired.get()
+		}
+
+		fun expire() {
+			expired.set(true)
+			current.get()?.cancel()
+		}
 	}
 
 	private sealed interface Step {
@@ -186,15 +225,20 @@ class HttpLinkFetcher internal constructor(
 
 	companion object {
 		/**
-		 * ARC-006 값(개발자 값): 연결 5초, 응답 10초, 본문 2MB, 리디렉션 5번.
-		 * 응답 10초는 바이트 사이 대기 상한이다(Apache HttpClient에는 요청 전체 상한이 없다).
+		 * ARC-006 값(개발자 값): 연결 5초, 응답 10초, 전체 30초, 본문 2MB, 리디렉션 5번.
+		 * 응답 10초는 바이트 사이 대기 상한이다. Apache HttpClient에는 요청 전체 상한이 없어 [Deadline]으로 끊는다.
+		 * 전체 30초는 리디렉션을 따라간 시간을 모두 합친 값이다. 이름 풀이(DNS)에 걸린 시간은 끊지 못한다.
 		 */
 		val CONNECT_TIMEOUT: Duration = Duration.ofSeconds(5)
 		val REQUEST_TIMEOUT: Duration = Duration.ofSeconds(10)
+		val TOTAL_TIMEOUT: Duration = Duration.ofSeconds(30)
 		const val MAX_BYTES = 2 * 1024 * 1024
 		const val MAX_REDIRECTS = 5
 		const val DISALLOWED = "disallowed_url"
 		private const val USER_AGENT = "grep-fetcher/0.1"
 		private val CHARSET = Regex("(?i)charset\\s*=\\s*([^;\\s]+)")
+		private val WATCHDOG = ScheduledThreadPoolExecutor(1) { task ->
+			Thread(task, "link-fetch-deadline").apply { isDaemon = true }
+		}.apply { removeOnCancelPolicy = true }
 	}
 }

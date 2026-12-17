@@ -5,6 +5,7 @@ import com.unwrap.grep.features.processing.domain.AddressGuard
 import com.unwrap.grep.features.processing.domain.FetchResult
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.time.Duration
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -21,7 +22,9 @@ class HttpLinkFetcherTest {
 	private val loopback = InetAddress.getByName("127.0.0.1")
 	private val privateAddress = InetAddress.getByName("10.0.0.5")
 	private val rebindLookups = AtomicInteger()
-	private val fetcher = HttpLinkFetcher(
+	private val fetcher = fetcher()
+
+	private fun fetcher(totalTimeout: Duration = HttpLinkFetcher.TOTAL_TIMEOUT) = HttpLinkFetcher(
 		resolve = { host ->
 			when (host) {
 				"localhost" -> listOf(loopback)
@@ -32,6 +35,7 @@ class HttpLinkFetcherTest {
 			}
 		},
 		isPublic = { it == loopback || AddressGuard.isPublic(it) },
+		totalTimeout = totalTimeout,
 	)
 
 	private fun url(path: String) = "http://localhost:${server.address.port}$path"
@@ -55,11 +59,67 @@ class HttpLinkFetcherTest {
 		route("/gone", 404)
 		route("/broken", 503)
 		route("/big", 200, "text/plain", ByteArray(HttpLinkFetcher.MAX_BYTES + 10) { 'a'.code.toByte() })
+		// 머리는 바로 주고 본문을 0.1초에 1바이트씩 3초 동안 흘린다. 읽기 사이 대기 상한(10초)에는 걸리지 않는다.
+		server.createContext("/drip") { exchange ->
+			exchange.sendResponseHeaders(200, 0)
+			runCatching {
+				exchange.responseBody.use { body ->
+					repeat(30) {
+						body.write('a'.code)
+						body.flush()
+						Thread.sleep(100)
+					}
+				}
+			}
+		}
+		// 2초 뒤에야 머리를 준다. 응답 대기 상한(10초)에는 걸리지 않는다.
+		server.createContext("/slow-headers") { exchange ->
+			Thread.sleep(2_000)
+			runCatching {
+				exchange.sendResponseHeaders(200, -1)
+				exchange.close()
+			}
+		}
 		server.start()
 	}
 
 	@AfterTest
 	fun stop() = server.stop(0)
+
+	@Test
+	fun `전체마감시간은_ARC006값30초인지`() {
+		assertEquals(Duration.ofSeconds(30), HttpLinkFetcher.TOTAL_TIMEOUT)
+	}
+
+	@Test
+	fun `본문이조금씩오래이어질때_가져오면_전체마감시간에끊고다시시도로두는지`() {
+		// given
+		val slow = fetcher(totalTimeout = Duration.ofMillis(500))
+
+		// when
+		val started = System.nanoTime()
+		val result = slow.fetch(url("/drip"))
+		val elapsed = Duration.ofNanos(System.nanoTime() - started)
+
+		// then
+		assertEquals(FetchResult.Transient("timeout"), result)
+		assertTrue(elapsed < Duration.ofMillis(1_500), "elapsed $elapsed")
+	}
+
+	@Test
+	fun `응답머리가늦게올때_가져오면_전체마감시간에끊고다시시도로두는지`() {
+		// given
+		val slow = fetcher(totalTimeout = Duration.ofMillis(500))
+
+		// when
+		val started = System.nanoTime()
+		val result = slow.fetch(url("/slow-headers"))
+		val elapsed = Duration.ofNanos(System.nanoTime() - started)
+
+		// then
+		assertEquals(FetchResult.Transient("timeout"), result)
+		assertTrue(elapsed < Duration.ofMillis(1_500), "elapsed $elapsed")
+	}
 
 	@Test
 	fun `공개페이지로리디렉션될때_가져오면_따라가서HTML과charset을주는지`() {

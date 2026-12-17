@@ -111,7 +111,7 @@ if os.path.isfile(layout_test):
         ("COM-011 1008은 사이드바", r"\[1008,\s*\"sidebar\"\]"),
     ])
 
-# 서버(ARC-008 휴지통 30일, COM-004 파일 20MB).
+# 서버(ARC-008 휴지통 30일, COM-004 파일 20MB, ARC-006 가져오기 전체 30초).
 server_tests = glob.glob(os.path.join(root, "server", "src", "test", "kotlin", "**", "*.kt"), recursive=True)
 if server_tests:
     audited_platforms.append("Server")
@@ -121,6 +121,9 @@ if server_tests:
     ])
     check_invariants("Server", "COM-004 받는 파일", server_text, [
         ("COM-004 20MB 넘음", r"20MB"),
+    ])
+    check_invariants("Server", "ARC-006 링크 가져오기", server_text, [
+        ("ARC-006 전체 30초", r"ofSeconds\(30\),\s*HttpLinkFetcher\.TOTAL_TIMEOUT"),
     ])
 
 if violations:
