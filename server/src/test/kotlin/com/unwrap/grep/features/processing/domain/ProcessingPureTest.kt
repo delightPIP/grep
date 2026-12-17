@@ -1,5 +1,6 @@
 package com.unwrap.grep.features.processing.domain
 
+import java.net.Inet6Address
 import java.net.InetAddress
 import java.net.URI
 import kotlin.test.Test
@@ -15,6 +16,38 @@ class ProcessingPureTest {
 		// given
 		val blocked = listOf("127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.0.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "::1", "fd00::1", "fe80::1")
 		val allowed = listOf("93.184.216.34", "8.8.8.8", "2606:4700::1111")
+
+		// when
+		val blockedResults = blocked.map { AddressGuard.isPublic(InetAddress.getByName(it)) }
+		val allowedResults = allowed.map { AddressGuard.isPublic(InetAddress.getByName(it)) }
+
+		// then
+		assertTrue(blockedResults.none { it }, "blocked: ${blocked.zip(blockedResults)}")
+		assertTrue(allowedResults.all { it })
+	}
+
+	@Test
+	fun `IPv4를담은IPv6주소일때_검사하면_담긴주소로다시판정하는지`() {
+		// given: NAT64(64:ff9b::/96)는 뒤 4바이트가 IPv4다
+		val blocked = listOf("64:ff9b::7f00:1", "64:ff9b::a9fe:a9fe", "64:ff9b::a01:203", "64:ff9b::6440:1")
+		val allowed = listOf("64:ff9b::5db8:d822")
+		val mappedLoopback = Inet6Address.getByAddress(null, ByteArray(10) + byteArrayOf(-1, -1, 127, 0, 0, 1), -1)
+
+		// when
+		val blockedResults = blocked.map { AddressGuard.isPublic(InetAddress.getByName(it)) }
+		val allowedResults = allowed.map { AddressGuard.isPublic(InetAddress.getByName(it)) }
+
+		// then
+		assertTrue(blockedResults.none { it }, "blocked: ${blocked.zip(blockedResults)}")
+		assertTrue(allowedResults.all { it })
+		assertFalse(AddressGuard.isPublic(mappedLoopback))
+	}
+
+	@Test
+	fun `전환용이거나예약된IPv6대역일때_검사하면_막는지`() {
+		// given: 6to4, Teredo, 문서용, 폐기용, NAT64 로컬용
+		val blocked = listOf("2002:7f00:1::1", "2001:0:4136:e378:8000:63bf:3fff:fdd2", "2001:db8::1", "100::1", "64:ff9b:1::1")
+		val allowed = listOf("2001:4860:4860::8888", "2606:4700::1111")
 
 		// when
 		val blockedResults = blocked.map { AddressGuard.isPublic(InetAddress.getByName(it)) }

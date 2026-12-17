@@ -201,5 +201,6 @@
 | 198 | 2026-12-17 | [Android에서 긴 글을 공유해도 대기열에 들어가게 하기](198-android-share-long-text.md) |
 | 199 | 2026-12-17 | [링크 가져오기에 전체 마감 30초 두기](199-link-fetch-total-deadline.md) |
 | 200 | 2026-12-17 | [Android 로그인 토큰과 터미널 기록을 백업에서 빼기](200-android-exclude-auth-from-backup.md) |
+| 202 | 2026-12-17 | [링크 주소 검사에 IPv6 전환·예약 대역 넣기](202-link-address-guard-ipv6.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
