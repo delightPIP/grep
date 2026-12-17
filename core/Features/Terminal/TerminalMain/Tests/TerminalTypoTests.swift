@@ -24,6 +24,27 @@ struct TerminalTypoTests {
         #expect(fixture.transport.requests.first?.path.hasPrefix("/items/search?") == true)
     }
 
+    @Test func 오타제안이떠있을때_글을붙여넣고빈엔터를치면_오래된제안을실행하지않는지() async {
+        // given: commands.md 입력 받아 주기. 다른 입력이 오면 제안은 사라진다
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("로그아우")
+        let suggested = fixture.state.lines.last == .unknownCommand(name: "로그아우", suggestion: "로그아웃")
+        await fixture.send(.pasted(text: "https://example.com/a"))
+        await fixture.respond(status: 201, json: #"{"result":"saved","item":\#(TerminalFixture.json(TerminalFixture.item(35)))}"#)
+        let requestsBeforeEnter = fixture.transport.requests.count
+        let linesBeforeEnter = fixture.state.lines
+
+        // when
+        await fixture.submit("")
+
+        // then
+        #expect(suggested)
+        #expect(fixture.transport.requests.count == requestsBeforeEnter)
+        #expect(fixture.state.lines == linesBeforeEnter)
+        #expect(fixture.listener.signOutRequestCount == 0)
+    }
+
     @Test func 영문명령오타를쳤을때_가까운영문명령을제안하는지() async {
         // given
         let fixture = TerminalFixture()

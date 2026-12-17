@@ -215,6 +215,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
 
     func beginUserInput() {
         inputSequence += 1
+        // 붙여 넣기·파일 놓기도 다른 입력이다. 남겨 두면 뒤의 빈 엔터가 오래된 제안을 실행한다.
+        pendingSuggestion = nil
         cancelPendingConfirmations()
     }
 
@@ -235,7 +237,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         update(viewState.appending(lines: notices.map { .connectionEnded(client: $0.client, reason: $0.reason) }))
     }
 
-    /// 자료가 바뀌었다(저장·버리기·되살리기·묶음 넣기). 부모가 열린 보관함을 다시 받게 한다.
+    /// 자료가 바뀌었다(저장·버리기·되살리기·고치기, 묶음 넣기·빼기·지우기, 찾아두기·그 지우기). 부모가 열린 보관함을 다시 받게 한다.
     func notifyItemsChanged() {
         listener?.didChangeItems()
     }

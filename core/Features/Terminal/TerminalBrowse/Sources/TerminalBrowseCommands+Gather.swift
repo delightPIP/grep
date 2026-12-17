@@ -57,6 +57,7 @@ extension TerminalBrowseCommands {
             switch outcome {
             case .success:
                 update(viewState.appending(lines: [.savedSearchDeleted(query: pending.query)]))
+                notifyItemsChanged()
             case .notFound:
                 update(viewState.appending(lines: [.savedSearchNotFound(query: pending.query)]))
             case .rejected:
@@ -107,6 +108,7 @@ extension TerminalBrowseCommands {
                 update(viewState.appending(lines: [
                     .searchSaved(query: saved.query, total: saved.count, already: saved.already),
                 ]))
+                if !saved.already { notifyItemsChanged() }
                 if pipesToHandoff {
                     await searchThenHandOff(search, period: nil, typed: typed, sequence: sequence, accessToken: token)
                 } else {

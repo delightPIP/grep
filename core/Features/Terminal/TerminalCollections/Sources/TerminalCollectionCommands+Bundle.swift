@@ -42,6 +42,7 @@ extension TerminalCollectionCommands {
             let outcome = await bundleRepository.delete(name: pending.name, accessToken: token)
             guard !Task.isCancelled else { return }
             show(outcome, name: pending.name, typed: typed) { _ in .bundleDeleted(name: pending.name) }
+            if case .success = outcome { notifyItemsChanged() }
         }
     }
 
@@ -99,6 +100,7 @@ extension TerminalCollectionCommands {
             )
             guard !Task.isCancelled else { return }
             show(outcome, name: name, typed: typed) { .bundleUnpicked(name: name, remaining: $0) }
+            if case .success = outcome { notifyItemsChanged() }
         }
     }
 

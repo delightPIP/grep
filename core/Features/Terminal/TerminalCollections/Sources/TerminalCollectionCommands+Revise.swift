@@ -86,6 +86,7 @@ extension TerminalCollectionCommands {
                         .with(selection: nextSelection)
                         .appending(lines: [.revised(item: item)])
                 )
+                notifyItemsChanged()
             case .notFound:
                 update(viewState.appending(lines: [.notFound(numbers: [number])]))
             case .failed(let reason):
@@ -148,6 +149,7 @@ extension TerminalCollectionCommands {
             switch outcome {
             case .revised(let item):
                 update(viewState.replacingItems(with: [item]).appending(lines: [.tagsRemoved(item: item, tags: tags)]))
+                notifyItemsChanged()
             case .notFound:
                 update(viewState.appending(lines: [.notFound(numbers: [number])]))
             case .failed(let reason):
