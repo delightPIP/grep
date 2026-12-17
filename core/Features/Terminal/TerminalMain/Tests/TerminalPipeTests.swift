@@ -82,6 +82,18 @@ struct TerminalPipeTests {
         #expect(fixture.transport.requests.isEmpty)
     }
 
+    @Test func 터미널화면일때_시점만붙인찾기를이어쓰면_요청없이검색어없음과최근안내를그리는지() async {
+        // given
+        await fixture.attach()
+
+        // when
+        await fixture.submit("찾기 오늘 | 넘기기")
+
+        // then
+        #expect(fixture.state.lines == [.prompt(text: "찾기 오늘 | 넘기기"), .missingArgument(command: .seek, suggestion: "최근 오늘")])
+        #expect(fixture.transport.requests.isEmpty)
+    }
+
     // MARK: 건수별 동작(COM-008 규칙 1~3)
 
     @Test func 이어쓴찾기를기다릴때_5건이오면_묻지않고결과순서로복사하는지() async {

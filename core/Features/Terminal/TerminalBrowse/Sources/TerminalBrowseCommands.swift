@@ -62,6 +62,9 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
         switch parsed {
         case .missingArgument:
             update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .seek)]).with(input: ""))
+        case .periodOnly(let suggestion):
+            let line: TerminalViewState.Line = .missingArgument(command: .seek, suggestion: suggestion)
+            update(viewState.appending(lines: [.prompt(text: typed), line]).with(input: ""))
         case .missingTag:
             update(viewState.appending(lines: [.prompt(text: typed), .missingTag]).with(input: ""))
         case .query(let query, let period):

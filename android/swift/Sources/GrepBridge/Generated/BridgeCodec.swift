@@ -792,11 +792,12 @@ private func encodeTerminalViewStateLine(_ value: TerminalViewState.Line) -> JSO
             "name": .string(name),
             "suggestion": (suggestion).map { item in .string(item) } ?? .null,
         ])
-    case .missingArgument(let command, let sub):
+    case .missingArgument(let command, let sub, let suggestion):
         return .object([
             "kind": .string("missingArgument"),
             "command": encodeCommandName(command),
             "sub": (sub).map { item in encodeMissingArgumentSub(item) } ?? .null,
+            "suggestion": (suggestion).map { item in .string(item) } ?? .null,
         ])
     case .missingTag: return .object(["kind": .string("missingTag")])
     case .saved(let item):
@@ -1137,7 +1138,8 @@ private func decodeTerminalViewStateLine(_ json: JSONValue) throws -> TerminalVi
     case "missingArgument":
         return .missingArgument(
             command: try decodeCommandName((try bridgeField(map, "command"))),
-            sub: try (map["sub"] ?? .null).bridgeNonNull.map { item in try decodeMissingArgumentSub(item) }
+            sub: try (map["sub"] ?? .null).bridgeNonNull.map { item in try decodeMissingArgumentSub(item) },
+            suggestion: try (map["suggestion"] ?? .null).bridgeNonNull.map { item in try item.bridgeString() }
         )
     case "missingTag": return .missingTag
     case "saved":

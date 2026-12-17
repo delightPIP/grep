@@ -255,7 +255,7 @@ describe("LoggedInView", () => {
     it("열기에번호가없을때_화면을그리면_번호없음과예를보이는지", () => {
       // given
       // when
-      const shown = shownOutput([{ kind: "prompt", text: "열기" }, { kind: "missingArgument", command: "peek", sub: null }]);
+      const shown = shownOutput([{ kind: "prompt", text: "열기" }, { kind: "missingArgument", command: "peek", sub: null, suggestion: null }]);
 
       // then
       expect(shown.slice(1)).toEqual(["✗ 번호 없음  예: 열기 131"]);

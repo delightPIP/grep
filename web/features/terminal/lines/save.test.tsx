@@ -215,7 +215,7 @@ describe("LoggedInView", () => {
       // given
       const lines: LoggedInState["lines"] = [
         { kind: "prompt", text: "담기" },
-        { kind: "missingArgument", command: "keep", sub: null },
+        { kind: "missingArgument", command: "keep", sub: null, suggestion: null },
       ];
 
       // when
@@ -229,7 +229,7 @@ describe("LoggedInView", () => {
       // given
       const lines: LoggedInState["lines"] = [
         { kind: "prompt", text: "찾기" },
-        { kind: "missingArgument", command: "seek", sub: null },
+        { kind: "missingArgument", command: "seek", sub: null, suggestion: null },
       ];
 
       // when

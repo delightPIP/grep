@@ -27,8 +27,20 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
     case "missingArgument":
       // 다른 명령의 빠진 인자 문구는 그 명령의 실행 이슈에서 더한다.
       if (line.command === "keep") return <Line tone="error">저장할 것 없음  예: 담기 https://…</Line>;
-      // commands 6절 "빠진 인자".
-      if (line.command === "seek") return <Line tone="error">검색어 없음  예: 찾기 결제</Line>;
+      // commands 6절 "빠진 인자". 시점만 친 `찾기 오늘`이면 대신 쓸 `최근 오늘`을 칩으로 덧붙인다(commands 3절).
+      if (line.command === "seek") {
+        return (
+          <>
+            <Line tone="error">검색어 없음  예: 찾기 결제</Line>
+            {line.suggestion && (
+              <Plain>
+                {"→ "}
+                <CommandChip command={line.suggestion} />
+              </Plain>
+            )}
+          </>
+        );
+      }
       // ARC-001 사용자 문구.
       // #154 `고르기 빼기`를 번호 없이 치면 빼기 예시.
       if (line.command === "pick" && line.sub === "unpick") return <Line tone="error">번호 없음  예: 고르기 빼기 131</Line>;

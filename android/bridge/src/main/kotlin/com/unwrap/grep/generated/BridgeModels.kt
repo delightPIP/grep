@@ -745,12 +745,14 @@ sealed interface TerminalViewStateLine {
     }
     data class MissingArgument(
         val command: CommandName,
-        val sub: MissingArgumentSub?
+        val sub: MissingArgumentSub?,
+        val suggestion: String?
     ) : TerminalViewStateLine {
         override fun toJson(): JSONObject = JSONObject().apply {
             put("kind", "missingArgument")
             put("command", command.rawValue)
             put("sub", sub?.let { v0 -> v0.rawValue } ?: JSONObject.NULL)
+            put("suggestion", suggestion ?: JSONObject.NULL)
         }
     }
     data object MissingTag : TerminalViewStateLine {
@@ -1298,7 +1300,7 @@ sealed interface TerminalViewStateLine {
         fun fromJson(json: JSONObject): TerminalViewStateLine = when (val kind = json.getString("kind")) {
             "prompt" -> Prompt(text = (json.opt("text") as String))
             "unknownCommand" -> UnknownCommand(name = (json.opt("name") as String), suggestion = json.opt("suggestion").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) })
-            "missingArgument" -> MissingArgument(command = CommandName.fromJsonValue((json.opt("command") as String)), sub = json.opt("sub").let { v0 -> if (bridgeIsNull(v0)) null else MissingArgumentSub.fromJsonValue((v0 as String)) })
+            "missingArgument" -> MissingArgument(command = CommandName.fromJsonValue((json.opt("command") as String)), sub = json.opt("sub").let { v0 -> if (bridgeIsNull(v0)) null else MissingArgumentSub.fromJsonValue((v0 as String)) }, suggestion = json.opt("suggestion").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) })
             "missingTag" -> MissingTag
             "saved" -> Saved(item = ItemSummary.fromJson(json.opt("item") as JSONObject))
             "alreadySaved" -> AlreadySaved(item = ItemSummary.fromJson(json.opt("item") as JSONObject))

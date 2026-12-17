@@ -10,6 +10,8 @@ public enum SeekCommand {
         case query(SearchQuery, period: Period?)
         /// 인자가 없다. `✗ 검색어 없음`
         case missingArgument
+        /// 시점 낱말만 있다(`찾기 오늘`). 시점만으로는 찾지 않고 대신 쓸 명령(`최근 오늘`)을 안내한다(commands 3절).
+        case periodOnly(suggestion: String)
         /// `#` 뒤에 태그 이름이 없다. `✗ 태그 없음  예: 찾기 #결제`(ARC-002)
         case missingTag
     }
@@ -28,6 +30,8 @@ public enum SeekCommand {
         if let last = tokens.last, last.first != tagPrefix, let parsed = PeriodParser.parse(last, now: now) {
             period = parsed
             tokens.removeLast()
+            // 서버는 검색어와 태그가 둘 다 없는 찾기를 받지 않는다(api/openapi.yaml `GET /items/search`).
+            guard !tokens.isEmpty else { return .periodOnly(suggestion: "최근 " + last) }
         }
 
         let tags = tokens.filter { $0.first == tagPrefix }.map { String($0.dropFirst()) }

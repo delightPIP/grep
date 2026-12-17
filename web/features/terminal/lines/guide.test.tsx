@@ -225,7 +225,7 @@ describe("LoggedInView", () => {
     ] as const)("%s를번호없이쳤을때_화면을그리면_번호없음과예시를보이는지", (typed, command, expected) => {
       // given
       // when
-      const shown = shownOutput([{ kind: "prompt", text: typed }, { kind: "missingArgument", command, sub: null }]);
+      const shown = shownOutput([{ kind: "prompt", text: typed }, { kind: "missingArgument", command, sub: null, suggestion: null }]);
 
       // then
       expect(shown.slice(1)).toEqual([expected]);
@@ -238,10 +238,25 @@ describe("LoggedInView", () => {
     ] as const)("%s만쳐서받을것이없을때_화면을그리면_빠진것과예시를보이는지", (typed, command, expected) => {
       // given
       // when
-      const shown = shownOutput([{ kind: "prompt", text: typed }, { kind: "missingArgument", command, sub: null }]);
+      const shown = shownOutput([{ kind: "prompt", text: typed }, { kind: "missingArgument", command, sub: null, suggestion: null }]);
 
       // then
       expect(shown.slice(1)).toEqual([expected]);
+    });
+  });
+
+  describe("시점만 친 찾기(commands 3절)", () => {
+    it("시점만붙여찾았을때_화면을그리면_검색어없음뒤에최근명령칩을보이는지", () => {
+      // given
+      // when
+      const shown = shownOutput([
+        { kind: "prompt", text: "찾기 오늘" },
+        { kind: "missingArgument", command: "seek", sub: null, suggestion: "최근 오늘" },
+      ]);
+
+      // then
+      expect(shown.slice(1)).toEqual(["✗ 검색어 없음  예: 찾기 결제", "→ 최근 오늘"]);
+      expect(screen.getByRole("button", { name: "최근 오늘" })).toBeTruthy();
     });
   });
 

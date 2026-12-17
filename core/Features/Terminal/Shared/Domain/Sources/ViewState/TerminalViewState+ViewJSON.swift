@@ -114,8 +114,10 @@ extension TerminalViewState.Line: ViewJSONConvertible {
         case .prompt(let text): .kind("prompt", ["text": .string(text)])
         case .unknownCommand(let name, let suggestion):
             .kind("unknownCommand", ["name": .string(name), "suggestion": .optional(suggestion)])
-        case .missingArgument(let command, let sub):
-            .kind("missingArgument", ["command": .string(command.viewName), "sub": .optional(sub?.rawValue)])
+        case .missingArgument(let command, let sub, let suggestion):
+            .kind("missingArgument", [
+                "command": .string(command.viewName), "sub": .optional(sub?.rawValue), "suggestion": .optional(suggestion),
+            ])
         case .missingTag: .kind("missingTag")
         case .saved(let item): .kind("saved", ["item": item.viewJSON])
         case .alreadySaved(let item): .kind("alreadySaved", ["item": item.viewJSON])
@@ -240,8 +242,9 @@ extension TerminalViewState.Line: ViewJSONConvertible {
             guard let name = str("name"), let suggestion = j.optionalString("suggestion") else { return nil }
             self = .unknownCommand(name: name, suggestion: suggestion)
         case "missingArgument":
-            guard let command = command("command"), let sub = j.optionalString("sub") else { return nil }
-            self = .missingArgument(command: command, sub: sub.flatMap(MissingArgumentSub.init(rawValue:)))
+            guard let command = command("command"), let sub = j.optionalString("sub"),
+                  let suggestion = j.optionalString("suggestion") else { return nil }
+            self = .missingArgument(command: command, sub: sub.flatMap(MissingArgumentSub.init(rawValue:)), suggestion: suggestion)
         case "missingTag": self = .missingTag
         case "saved":
             guard let item = item("item") else { return nil }
