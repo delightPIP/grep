@@ -43,7 +43,10 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
       }
       // 묶음에서 번호가 빠지는 경우는 `묶음 <이름> 빼기`뿐이다(ARC-003 규칙 7).
       if (line.command === "pack") return <Line tone="error">{"번호 없음  예: 묶음 <이름> 빼기 131"}</Line>;
-      // shortcut: 넘기기·연결 끊기·설명의 빠진 인자 문구는 정책에 낱말이 없다. 정해지면 더한다(#333).
+      // commands 6절 "빠진 인자". 넘기기는 고른 자료가 없을 때, 연결은 `끊기` 뒤에 번호가 없을 때, 설명은 명령 이름이 없을 때다.
+      if (line.command === "handoff") return <Line tone="error">선택한 자료 없음  예: 고르기 131</Line>;
+      if (line.command === "plug") return <Line tone="error">번호 없음  예: 연결 끊기 1</Line>;
+      if (line.command === "about") return <Line tone="error">명령 없음  예: 설명 찾기</Line>;
       return null;
     case "missingTag":
       // ARC-002 사용자 문구.

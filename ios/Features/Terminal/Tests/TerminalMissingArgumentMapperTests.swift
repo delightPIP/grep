@@ -13,6 +13,9 @@ struct TerminalMissingArgumentMapperTests {
         (CommandName.revive, "번호 없음  예: 되살리기 131"),
         (CommandName.revise, "번호 없음  예: 고치기 131"),
         (CommandName.pack, "번호 없음  예: 묶음 <이름> 빼기 131"),
+        (CommandName.handoff, "선택한 자료 없음  예: 고르기 131"),
+        (CommandName.plug, "번호 없음  예: 연결 끊기 1"),
+        (CommandName.about, "명령 없음  예: 설명 찾기"),
     ])
     func 인자를빠뜨린명령일때_매핑하면_명령별오류줄을만드는지(command: CommandName, expected: String) {
         // given

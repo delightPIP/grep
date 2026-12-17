@@ -230,6 +230,19 @@ describe("LoggedInView", () => {
       // then
       expect(shown.slice(1)).toEqual([expected]);
     });
+
+    it.each([
+      ["넘기기", "handoff", "✗ 선택한 자료 없음  예: 고르기 131"],
+      ["연결 끊기", "plug", "✗ 번호 없음  예: 연결 끊기 1"],
+      ["설명", "about", "✗ 명령 없음  예: 설명 찾기"],
+    ] as const)("%s만쳐서받을것이없을때_화면을그리면_빠진것과예시를보이는지", (typed, command, expected) => {
+      // given
+      // when
+      const shown = shownOutput([{ kind: "prompt", text: typed }, { kind: "missingArgument", command, sub: null }]);
+
+      // then
+      expect(shown.slice(1)).toEqual([expected]);
+    });
   });
 
   describe("폴더 안내(#137, ARC-007 규칙 11)", () => {
