@@ -32,6 +32,53 @@ struct TerminalReviseTests {
         #expect(fixture.state.lines.contains(.revised(item: updated)))
     }
 
+    @Test func 고치기편집중일때_제목만바꿔제출하면_요약은보내지않는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 5)
+        await fixture.submit("고치기 5")
+        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, summary: "원래 요약")]))
+
+        // when
+        await fixture.send(.reviseSubmitted(number: 5, title: "새 제목", summary: "원래 요약"))
+
+        // then
+        #expect(fixture.transport.requests.last?.method == .patch)
+        #expect(fixture.transport.requests.last?.body == #"{"title":"새 제목"}"#)
+    }
+
+    @Test func 고치기편집중일때_요약만바꿔제출하면_제목은보내지않는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 5)
+        await fixture.submit("고치기 5")
+        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, summary: "원래 요약")]))
+
+        // when
+        await fixture.send(.reviseSubmitted(number: 5, title: "자료 5", summary: "직접 쓴 요약"))
+
+        // then
+        #expect(fixture.transport.requests.last?.method == .patch)
+        #expect(fixture.transport.requests.last?.body == #"{"summary":"직접 쓴 요약"}"#)
+    }
+
+    @Test func 고치기편집중일때_아무칸도안바꾸고제출하면_요청없이취소됨을찍는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 5)
+        await fixture.submit("고치기 5")
+        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, summary: "원래 요약")]))
+        let requestsBefore = fixture.transport.requests.count
+
+        // when
+        await fixture.send(.reviseSubmitted(number: 5, title: "자료 5", summary: "원래 요약"))
+
+        // then
+        #expect(fixture.transport.requests.count == requestsBefore)
+        #expect(fixture.state.revising == nil)
+        #expect(fixture.state.lines.contains(.cancelled))
+    }
+
     @Test func 고치기편집중일때_취소하면_편집상태를닫고취소됨을찍는지() async {
         // given
         let fixture = TerminalFixture()
