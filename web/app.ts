@@ -11,10 +11,14 @@ import { browserClipboard } from "./support/browser-clipboard";
 import { BrowserFilePort } from "./support/browser-file-port";
 import { fetchHTTPTransport } from "./support/fetch-transport";
 import { localHistoryStore } from "./support/local-history-store";
+import { guardStrayDrops } from "./support/stray-drop-guard";
 import { applyStoredTheme } from "./support/theme-store";
 
 // Wasm을 받기 전에 적용해 로그인 화면이 다른 테마로 잠깐 보이지 않게 한다(COM-012 규칙 4).
 applyStoredTheme();
+
+// 보관함·설정·사이드바·로그인 화면처럼 놓을 곳이 아닌 데 파일을 놓아도 브라우저가 그 파일을 열지 않게 한다.
+guardStrayDrops();
 
 // 데스크톱 빠른 창에서 아무도 처리하지 않은 Esc는 창 닫기로 두더지 창에 알린다(DSK-003 규칙 3). 브라우저에서는 받는 쪽이 없다.
 const desktopControl = broadcastControlChannel();

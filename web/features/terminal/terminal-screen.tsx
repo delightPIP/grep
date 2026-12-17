@@ -93,6 +93,8 @@ function useMoleCue(action: MoleCue["action"] | undefined, seq: number | undefin
 
 const carriesFiles =(event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
 
+const isTextField = (target: EventTarget) => target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement;
+
 export function TerminalScreen({
   itemCount,
   lines,
@@ -133,6 +135,8 @@ export function TerminalScreen({
   };
 
   function handlePaste(event: ClipboardEvent) {
+    // 고치기 칸처럼 다른 글 칸에 붙여 넣은 것은 그 칸의 몫이다. 가로채면 칸에는 안 붙고 새 자료로 저장된다.
+    if (event.target !== inputRef.current && isTextField(event.target)) return;
     const text = event.clipboardData.getData("text");
     // 글 없이 이미지(캡처·이미지 복사)만 있으면 끌어 놓기와 같이 파일로 저장한다(#277, 기획서 F1).
     // 이미지는 입력줄에 칠 수 없으니 명령을 치던 중이어도 저장하고, 치던 글자는 그대로 둔다. 글과 같이 있으면 글이 먼저다.

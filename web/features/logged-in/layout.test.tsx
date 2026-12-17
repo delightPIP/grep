@@ -78,6 +78,36 @@ describe("폭별 배치(COM-011)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("보관함에서_터미널로_돌아왔을때_초점을_보면_입력줄에_있는지", () => {
+    // given: 누른 탭 버튼에 초점이 남으면 붙여 넣기와 엔터가 입력줄에 닿지 않는다
+    setWidth(800);
+    renderView({ archive: ARCHIVE });
+    fireEvent.click(navItem("보관함"));
+    navItem("터미널").focus();
+
+    // when
+    fireEvent.click(navItem("터미널"));
+
+    // then
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "명령 입력" }));
+  });
+
+  it("터치_기기에서_보관함에서_터미널로_돌아왔을때_초점을_보면_입력줄로_옮기지_않는지", () => {
+    // given: 초점을 주면 화면 키보드가 올라온다
+    setWidth(800);
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)" }));
+    renderView({ archive: ARCHIVE });
+    fireEvent.click(navItem("보관함"));
+    navItem("터미널").focus();
+
+    // when
+    fireEvent.click(navItem("터미널"));
+
+    // then
+    expect(document.activeElement).toBe(navItem("터미널"));
+    vi.unstubAllGlobals();
+  });
+
   it("마우스_기기의_좁은_창에서_입력줄에_초점이_있을때_하단_탭을_보면_그대로인지", () => {
     // given
     setWidth(400);

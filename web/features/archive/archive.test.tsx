@@ -129,6 +129,32 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(onSubmit).toHaveBeenCalledWith("고르기 빼기 7");
   });
 
+  it("보관함에서_연_자료가_없는_번호로_끝났을때_자세히_보기_칸을_보면_여는_중_대신_실패_줄을_보이는지", () => {
+    // given
+    const { rerender } = openArchive({}, 1200);
+    fireEvent.click(screen.getByRole("button", { name: "자료 7" }));
+
+    // when
+    rerender({ archive: ARCHIVE, lines: [{ kind: "prompt", text: "열기 7" }, { kind: "notFound", numbers: [7] }] });
+
+    // then
+    const pane = screen.getByRole("region", { name: "자세히 보기 칸" });
+    expect(pane.textContent).toContain("없는 번호: 7");
+    expect(pane.textContent).not.toContain("여는 중");
+  });
+
+  it("보관함에서_연_자료의_답이_아직_없을때_자세히_보기_칸을_보면_여는_중인지", () => {
+    // given
+    const { rerender } = openArchive({}, 1200);
+    fireEvent.click(screen.getByRole("button", { name: "자료 7" }));
+
+    // when
+    rerender({ archive: ARCHIVE, lines: [{ kind: "prompt", text: "열기 7" }] });
+
+    // then
+    expect(screen.getByRole("region", { name: "자세히 보기 칸" }).textContent).toContain("여는 중");
+  });
+
   it("자세히_보기_칸이_열렸을때_Esc를_누르면_칸만_닫고_다른_곳이_또_받지_않게_처리했다고_표시하는지", () => {
     // given: 데스크톱 빠른 창은 아무도 처리하지 않은 Esc로 창을 닫는다(DSK-003 규칙 3)
     const { rerender } = openArchive({}, 1200);
