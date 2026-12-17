@@ -198,5 +198,6 @@
 | 195 | 2026-12-08 | [데스크톱 Shared 나누어 옮기기](195-desktop-shared-split.md) |
 | 196 | 2026-12-17 | [고치기가 바뀐 칸만 보내게 하기](196-revise-send-changed-fields.md) |
 | 197 | 2026-12-17 | [Android 로그아웃이 이 기기만 끊게 하기](197-android-logout-scope.md) |
+| 198 | 2026-12-17 | [Android에서 긴 글을 공유해도 대기열에 들어가게 하기](198-android-share-long-text.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
