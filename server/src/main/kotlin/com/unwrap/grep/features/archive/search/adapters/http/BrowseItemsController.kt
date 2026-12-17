@@ -9,6 +9,7 @@ import com.unwrap.grep.features.archive.search.domain.BrowseItemsService
 import com.unwrap.grep.features.archive.search.domain.SavedRange
 import com.unwrap.grep.features.archive.search.domain.SavedSearchService
 import com.unwrap.grep.features.archive.search.domain.SearchQuery
+import com.unwrap.grep.features.archive.search.domain.SearchTerms
 import com.unwrap.grep.shared.kernel.ApiProblem
 import com.unwrap.grep.shared.kernel.CURRENT_USER_ID
 import org.springframework.web.bind.annotation.GetMapping
@@ -72,7 +73,7 @@ class BrowseItemsController(
 		@RequestParam(required = false) from: String?,
 		@RequestParam(required = false) to: String?,
 	): SearchPageResponse {
-		val words = q?.split(WHITESPACE)?.filter { it.isNotEmpty() }?.distinct().orEmpty()
+		val words = q?.let(SearchTerms::words).orEmpty()
 		val tags = tag.orEmpty().map { it.trim().ifEmpty { invalid("tag must not be empty") }.lowercase() }.distinct()
 		if (words.isEmpty() && tags.isEmpty()) invalid("q or tag is required")
 		val page = browse.search(userId, SearchQuery(words, tags, savedRange(from, to)), beforeNumber(cursor), pageSizeOf(limit))
@@ -118,10 +119,6 @@ class BrowseItemsController(
 	private fun positiveLong(value: String): Long? = value.toLongOrNull()?.takeIf { it >= 1 }
 
 	private fun invalid(detail: String): Nothing = throw ApiProblem.invalidRequest(detail)
-
-	private companion object {
-		val WHITESPACE = Regex("\\s+")
-	}
 }
 
 private const val DEFAULT_LIMIT = 10
