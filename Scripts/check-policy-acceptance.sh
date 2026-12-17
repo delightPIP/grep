@@ -89,6 +89,7 @@ if mole_tests or rust_sources:
     check_invariants("Desktop", "DSK 데스크톱 두더지", desktop_tests, [
         ("DSK-001 값 숨기기 1시간", r"HIDE_FOR.{0,120}(60\s*\*\s*60|3600)"),
         ("DSK-002 로그 카드 3초", r"3초"),
+        ("DSK-002 결과 대기 놓은 개수 × 90초", r"advanceTimersByTime\(2 \* 90_000 - 1\).{0,300}saved: 2"),
         ("DSK-003 기본 단축키", r"QUICK_SHORTCUT.{0,120}CommandOrControl\+Shift\+G"),
         ("DSK-003 맥 기본 단축키 ⌃⇧G", r"kVK_ANSI_G.{0,80}controlKey\s*\|\s*shiftKey"),
         ("DSK-001 맥 문구 메뉴 막대", r"메뉴 막대에서 끌 수 있다"),

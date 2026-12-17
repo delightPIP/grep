@@ -5,8 +5,11 @@ import type { FinishedDrop, SaveFailure } from "../../support/view-state";
 export const DROP_CHANNEL = "grep-desktop-drop";
 /** 받는 쪽(로그인한 빠른 창)이 이 안에 받았다고 답하지 않으면 쓸 수 없다고 본다. */
 const ACK_TIMEOUT_MS = 2500;
-/** 코어 결과를 기다리는 최대 시간. 큰 파일 업로드를 생각해 넉넉히 둔다. */
-const RESULT_TIMEOUT_MS = 30000;
+/**
+ * 놓은 것 하나마다 코어 결과를 기다리는 시간(DSK-002 값 `결과 대기`). 코어는 하나씩 차례로 저장하고,
+ * 파일 하나에 길게는 80초(올릴 주소 10초, 올리기 60초, 자료 만들기 10초)를 쓴다. 그보다 길어야 저장 중에 끊기지 않는다.
+ */
+const RESULT_TIMEOUT_PER_ITEM_MS = 90_000;
 
 export type DropItem = { kind: "files"; files: File[] } | { kind: "text"; text: string };
 /** [alreadyNumbers]는 이미 저장된 자료 번호, [failures]는 실패한 것마다의 이유(DSK-002 카드 문구에 쓴다). */
@@ -114,7 +117,7 @@ export class DropReceiver {
       timer: setTimeout(() => {
         const failures: SaveFailure[] = Array.from({ length: expected }, () => ({ kind: "timedOut" }));
         this.#reply(pending, { kind: "done", saved: 0, already: 0, inTrash: 0, failed: expected, alreadyNumbers: [], failures });
-      }, RESULT_TIMEOUT_MS),
+      }, expected * RESULT_TIMEOUT_PER_ITEM_MS),
     };
     this.#pending.push(pending);
     if (request.item.kind === "files") this.sink.files(request.id, request.item.files);
