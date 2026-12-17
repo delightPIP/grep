@@ -85,7 +85,7 @@ internal fun TerminalBlockItem(
                 )
                 is TerminalEntryUi.HandoffConfirm -> HandoffConfirmBlock(
                     entry = entry,
-                    onChoice = { onSubmit(it.command) },
+                    onChoice = { onSubmit(it.input) },
                 )
                 TerminalEntryUi.Welcome -> WelcomeBlock(
                     shareGuideDismissed = shareGuideDismissed,

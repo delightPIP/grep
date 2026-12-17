@@ -32,9 +32,11 @@ data class TerminalItemRowUi(
     val isPicked: Boolean,
 )
 
+/** [command]는 버튼에 보이는 낱말, [input]은 눌렀을 때 터미널에 보내는 입력이다. */
 data class TerminalChoiceUi(
     val command: String,
     val label: String,
+    val input: String = command,
 )
 
 data class TerminalGuideRowUi(

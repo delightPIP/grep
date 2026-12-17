@@ -225,7 +225,9 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     // then
     expect(screen.queryByRole("region", { name: "보관함" })).toBeNull();
     expect(screen.getByRole("region", { name: "자세히 보기" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "‹ 보관함" }));
+    // ARC-011 규칙 14: 버튼 이름은 어느 폭에서나 `닫기`다. 돌아갈 곳 이름을 쓰지 않는다.
+    expect(screen.queryByRole("button", { name: "‹ 보관함" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(screen.getByRole("region", { name: "보관함" })).toBeTruthy();
   });
 

@@ -142,13 +142,21 @@ private fun singleContent(row: ShareRowState, footer: String?): ShareSheetConten
         footer,
     )
     is ShareRowState.Failed -> ShareSheetContent(
-        ShareLine(ShareTone.ERROR, "저장 안 됨: ${shareFailureText(row.failure)}  ${row.label}"),
+        ShareLine(ShareTone.ERROR, failedHeadline(row)),
         emptyList(),
         footer,
     )
     // 로그인 안 됨·대기·저장 중은 [shareSheetContent]에서 먼저 처리한다.
     is ShareRowState.NotSignedIn, is ShareRowState.Waiting, is ShareRowState.Saving ->
         ShareSheetContent(ShareLine(ShareTone.PLAIN, row.label), emptyList(), footer)
+}
+
+/** 형식·크기 거절은 COM-004·COM-005 문구 그대로다(MOB-003 사용자 문구). 그 문구가 이미 이름을 담아 뒤에 이름을 붙이지 않는다. */
+private val REJECTED_REASONS = setOf("tooLarge", "textTooLarge", "unsupportedFormat")
+
+private fun failedHeadline(row: ShareRowState.Failed): String {
+    val reason = "저장 안 됨: ${shareFailureText(row.failure)}"
+    return if (row.failure.reason in REJECTED_REASONS) reason else "$reason  ${row.label}"
 }
 
 /** 여러 건(MOB-003 규칙 5): `✓ 저장됨 N건` / `링크 2 · 이미지 1 · 이미 저장됨 1건 · 실패 1건`. */
