@@ -60,4 +60,17 @@ class LoggedOutNoticeFormatTest {
         assertEquals(NoticeTone.OK, formatted.tone)
         assertEquals("✓ 로그아웃됨", formatted.fullText)
     }
+
+    @Test
+    fun 모든기기로그아웃상태일때_안내문구를만들면_성공톤과ACC002원문으로나오는지() {
+        // given
+        val notice = LoggedOutNoticeUi.SignedOutEverywhere
+
+        // when
+        val formatted = formatLoggedOutNotice(notice)
+
+        // then
+        assertEquals(NoticeTone.OK, formatted.tone)
+        assertEquals("✓ 모든 기기 로그아웃됨", formatted.fullText)
+    }
 }

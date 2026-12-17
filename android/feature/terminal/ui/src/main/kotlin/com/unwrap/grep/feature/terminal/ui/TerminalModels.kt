@@ -136,6 +136,8 @@ sealed interface TerminalEntryUi {
         val items: List<TerminalItemRefUi>,
         val missingSummaryCount: Int,
         val previewText: String,
+        /** 넘길 때 이미 지워져 빠진 자료 수(ARC-003 규칙 10). */
+        val removedCount: Int = 0,
     ) : TerminalEntryUi
 
     data class HandoffFailed(

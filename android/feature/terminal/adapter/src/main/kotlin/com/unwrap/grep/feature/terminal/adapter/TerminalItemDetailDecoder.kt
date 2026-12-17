@@ -7,13 +7,13 @@ import com.unwrap.grep.feature.terminal.ui.TerminalEntryUi
 import com.unwrap.grep.feature.terminal.ui.TerminalFormat
 import org.json.JSONObject
 
-/** ARC-005·COM-004 `본문 못 가져옴: <이유>`의 이유 낱말. 키는 api 값이다. */
+/** ARC-005·COM-004 `본문 못 가져옴: <이유>`의 이유 낱말. 키는 서버 낱말 그대로다(`BlockedReason`의 값). */
 private fun blockedReasonLabel(reason: String?): String? = when (reason) {
-    "loginRequired" -> "로그인 필요"
-    "accessDenied" -> "접근 거부"
-    "disallowedURL" -> "열지 않는 주소"
+    "login_required" -> "로그인 필요"
+    "access_denied" -> "접근 거부"
+    "disallowed_url" -> "열지 않는 주소"
     "encrypted" -> "암호 걸린 PDF"
-    "noText" -> "글자 없음"
+    "no_text" -> "글자 없음"
     else -> null
 }
 

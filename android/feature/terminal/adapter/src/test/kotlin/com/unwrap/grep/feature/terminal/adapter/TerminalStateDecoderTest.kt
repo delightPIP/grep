@@ -75,6 +75,67 @@ class TerminalStateDecoderTest {
     }
 
     @Test
+    fun 넘길때지운자료가있었을때_디코드하면_빠진자료건수를싣는지() {
+        // given: ARC-003 규칙 10
+        val json = """
+            {
+              "input": "",
+              "isOffline": false,
+              "itemCount": 14,
+              "processingCount": 0,
+              "selection": [],
+              "limits": {"handoffInstant": 5, "handoffFirstPage": 10, "importMax": 200, "uploadMaxMegabytes": 20},
+              "lines": [
+                {"kind": "prompt", "text": "넘기기 결제조사"},
+                {"kind": "handedOff", "result": {
+                  "items": [{"number": 131, "title": "웹훅 정책"}],
+                  "charCount": 1248,
+                  "missingSummaryCount": 0,
+                  "removedCount": 2,
+                  "text": "미리보기 본문"
+                }}
+              ]
+            }
+        """.trimIndent()
+
+        // when
+        val handedOff = decodeTerminalState(json).blocks[0].entries.single() as TerminalEntryUi.HandedOff
+
+        // then
+        assertEquals(2, handedOff.removedCount)
+    }
+
+    @Test
+    fun 넘길때지운자료가없었을때_디코드하면_빠진자료건수가0인지() {
+        // given
+        val json = """
+            {
+              "input": "",
+              "isOffline": false,
+              "itemCount": 14,
+              "processingCount": 0,
+              "selection": [],
+              "limits": {"handoffInstant": 5, "handoffFirstPage": 10, "importMax": 200, "uploadMaxMegabytes": 20},
+              "lines": [
+                {"kind": "prompt", "text": "넘기기"},
+                {"kind": "handedOff", "result": {
+                  "items": [{"number": 131, "title": "웹훅 정책"}],
+                  "charCount": 1248,
+                  "missingSummaryCount": 0,
+                  "text": "미리보기 본문"
+                }}
+              ]
+            }
+        """.trimIndent()
+
+        // when
+        val handedOff = decodeTerminalState(json).blocks[0].entries.single() as TerminalEntryUi.HandedOff
+
+        // then
+        assertEquals(0, handedOff.removedCount)
+    }
+
+    @Test
     fun 없는명령JSON이있을때_디코드하면_실패블록으로표시되는지() {
         // given
         val json = """
