@@ -51,6 +51,8 @@ internal fun shareFailuresViewJson(list: List<RememberedShareFailure>): String =
             "disconnected", "timedOut", "serverError" -> reason.put("kind", failure.reason)
             "unsupportedFormat" -> reason.put("kind", "unsupportedFormat").put("fileExtension", failure.fileExtension.orEmpty())
             "tooLarge" -> reason.put("kind", "tooLarge").put("fileName", failure.fileName ?: item.label).put("bytes", failure.bytes ?: 0L)
+            "textTooLarge" -> reason.put("kind", "textTooLarge").put("bytes", failure.bytes ?: 0L)
+                .put("limitMegabytes", TEXT_LIMIT_MEGABYTES)
             else -> reason.put("kind", "serverError")
         }
         put(JSONObject().put("name", item.label).put("reason", reason))
@@ -85,3 +87,6 @@ internal fun decodeFailures(json: String?): List<RememberedShareFailure> {
         )
     }
 }
+
+/** COM-005 값: 글 본문 크기 상한(core `ContentLimits.textMegabytes`와 같은 값). */
+private const val TEXT_LIMIT_MEGABYTES = 2

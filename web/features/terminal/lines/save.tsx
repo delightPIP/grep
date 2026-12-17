@@ -6,7 +6,7 @@ import { CommandChip, Plain, useLimits } from "../parts";
 import type { ItemSummary, SaveFailure, SaveRecovery } from "../../../support/view-state";
 import { Line } from "../../../ui/grep";
 
-/** ARC-005 이유 낱말과 COM-004 파일 문구. */
+/** ARC-005 이유 낱말과 COM-004 파일 문구, COM-005 글 크기 문구. */
 function failureText(reason: SaveFailure, uploadMaxMegabytes: number): string {
   switch (reason.kind) {
     case "disconnected":
@@ -19,6 +19,8 @@ function failureText(reason: SaveFailure, uploadMaxMegabytes: number): string {
       return `받지 않는 형식 (.${reason.fileExtension})`;
     case "tooLarge":
       return `${uploadMaxMegabytes}MB 넘음 (${reason.fileName} · ${megabytes(reason.bytes)})`;
+    case "textTooLarge":
+      return `${reason.limitMegabytes}MB 넘음 (글 · ${megabytes(reason.bytes)})`;
   }
 }
 

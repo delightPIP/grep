@@ -194,6 +194,7 @@ private fun decodeLineEntries(
                 "serverError" -> "서버 오류"
                 "unsupportedFormat" -> "받지 않는 형식 (.$fileExt)"
                 "tooLarge" -> "${limits.uploadMaxMegabytes}MB 넘음 ($fileName · ${TerminalFormat.formatMegabytes(bytes)})"
+                "textTooLarge" -> "${reasonObject.optInt("limitMegabytes")}MB 넘음 (글 · ${TerminalFormat.formatMegabytes(bytes)})"
                 else -> "오류"
             }
             val isNetworkFailure = failure == "disconnected" || failure == "timedOut" || failure == "serverError"

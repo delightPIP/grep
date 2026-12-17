@@ -42,5 +42,7 @@ public enum ImportOutcome: Equatable {
     case notFound
     case sessionExpired
     case failed(CommandFailure)
+    /// 북마크 파일이 크기 상한(COM-005 값)을 넘어 시작하지 않았다. 크기는 바이트.
+    case tooLarge(bytes: Int)
     case cancelled
 }

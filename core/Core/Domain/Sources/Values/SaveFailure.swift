@@ -11,4 +11,6 @@ public enum SaveFailure: Equatable, Sendable {
     case unsupportedFormat(fileExtension: String)
     /// `✗ 저장 안 됨: 20MB 넘음 (<파일 이름> · <크기>)`(COM-004 규칙 8). 크기는 바이트.
     case tooLarge(fileName: String, bytes: Int)
+    /// `✗ 저장 안 됨: 2MB 넘음 (글 · <크기>)`(COM-005 값). 크기는 바이트, 상한은 MB.
+    case textTooLarge(bytes: Int, limitMegabytes: Int)
 }

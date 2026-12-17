@@ -121,6 +121,9 @@ private extension SaveFailure {
         case "tooLarge":
             guard let name = json["fileName"]?.string, let bytes = json["bytes"]?.int else { return nil }
             self = .tooLarge(fileName: name, bytes: bytes)
+        case "textTooLarge":
+            guard let bytes = json["bytes"]?.int, let limit = json["limitMegabytes"]?.int else { return nil }
+            self = .textTooLarge(bytes: bytes, limitMegabytes: limit)
         default:
             return nil
         }

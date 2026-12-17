@@ -137,6 +137,24 @@ describe("LoggedInView", () => {
       expect(shown[1]).toBe("✗ 저장 안 됨: 20MB 넘음 (영상.mov · 30MB)");
     });
 
+    it("담은글이2MB를넘었을때_화면을그리면_COM005문구로상한과글크기를보이는지", () => {
+      // given
+      const lines: LoggedInState["lines"] = [
+        { kind: "prompt", text: "담기 아주 긴 글" },
+        {
+          kind: "saveFailed",
+          reason: { kind: "textTooLarge", bytes: 2_306_867, limitMegabytes: 2 },
+          recovery: { kind: "inputKept" },
+        },
+      ];
+
+      // when
+      const shown = shownOutput(lines);
+
+      // then
+      expect(shown[1]).toBe("✗ 저장 안 됨: 2MB 넘음 (글 · 2.2MB)  입력은 남겨 둠");
+    });
+
     it("놓은파일이받지않는형식일때_화면을그리면_COM004문구로확장자를보이는지", () => {
       // given
       const lines: LoggedInState["lines"] = [

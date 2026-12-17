@@ -157,6 +157,8 @@ extension SaveFailure: ViewJSONConvertible {
         case .serverError: .kind("serverError")
         case .unsupportedFormat(let fileExtension): .kind("unsupportedFormat", ["fileExtension": .string(fileExtension)])
         case .tooLarge(let fileName, let bytes): .kind("tooLarge", ["fileName": .string(fileName), "bytes": .int(bytes)])
+        case .textTooLarge(let bytes, let limitMegabytes):
+            .kind("textTooLarge", ["bytes": .int(bytes), "limitMegabytes": .int(limitMegabytes)])
         }
     }
 
@@ -171,6 +173,9 @@ extension SaveFailure: ViewJSONConvertible {
         case "tooLarge":
             guard let fileName = json["fileName"]?.string, let bytes = json["bytes"]?.int else { return nil }
             self = .tooLarge(fileName: fileName, bytes: bytes)
+        case "textTooLarge":
+            guard let bytes = json["bytes"]?.int, let limit = json["limitMegabytes"]?.int else { return nil }
+            self = .textTooLarge(bytes: bytes, limitMegabytes: limit)
         default: return nil
         }
     }

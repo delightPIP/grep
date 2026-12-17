@@ -211,6 +211,8 @@ extension TerminalViewState.Line: ViewJSONConvertible {
                 "saved": .int(saved), "skipped": .int(skipped), "failed": .int(failed), "overLimit": .int(overLimit),
                 "failedUrls": .strings(failedUrls),
             ])
+        case .importTooLarge(let bytes, let limitMegabytes):
+            .kind("importTooLarge", ["bytes": .int(bytes), "limitMegabytes": .int(limitMegabytes)])
         case .importSuggest(let fileName): .kind("importSuggest", ["fileName": .string(fileName)])
         }
     }
@@ -421,6 +423,9 @@ extension TerminalViewState.Line: ViewJSONConvertible {
             guard let saved = num("saved"), let skipped = num("skipped"), let failed = num("failed"),
                   let overLimit = num("overLimit"), let urls = j.strings("failedUrls") else { return nil }
             self = .importFinished(saved: saved, skipped: skipped, failed: failed, overLimit: overLimit, failedUrls: urls)
+        case "importTooLarge":
+            guard let bytes = num("bytes"), let limit = num("limitMegabytes") else { return nil }
+            self = .importTooLarge(bytes: bytes, limitMegabytes: limit)
         case "importSuggest":
             guard let fileName = str("fileName") else { return nil }
             self = .importSuggest(fileName: fileName)

@@ -37,6 +37,20 @@ class ShareAccountTest {
     }
 
     @Test
+    fun 글이2MB를넘어끝내실패한공유일때_core에넘길JSON을만들면_글크기와상한을싣는지() {
+        // given
+        val failures = listOf(RememberedShareFailure("긴 글", ShareFailure("textTooLarge", bytes = 2_306_867L)))
+
+        // when
+        val reason = org.json.JSONArray(shareFailuresViewJson(failures)).getJSONObject(0).getJSONObject("reason")
+
+        // then
+        assertEquals("textTooLarge", reason.getString("kind"))
+        assertEquals(2_306_867L, reason.getLong("bytes"))
+        assertEquals(2, reason.getInt("limitMegabytes"))
+    }
+
+    @Test
     fun 끝내실패한공유일때_core에넘길JSON을만들면_이름과SaveFailure모양인지() {
         // given
         val failures = listOf(

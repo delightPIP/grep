@@ -100,7 +100,8 @@ export type SaveFailure =
   | { kind: "timedOut" }
   | { kind: "serverError" }
   | { kind: "unsupportedFormat"; fileExtension: string }
-  | { kind: "tooLarge"; fileName: string; bytes: number };
+  | { kind: "tooLarge"; fileName: string; bytes: number }
+  | { kind: "textTooLarge"; bytes: number; limitMegabytes: number };
 
 export type SaveRecovery =
   | { kind: "inputKept" }
@@ -229,6 +230,7 @@ export type TerminalViewStateLine =
   | { kind: "importPrompt" }
   | { kind: "importProgress"; done: number; total: number }
   | { kind: "importFinished"; saved: number; skipped: number; failed: number; overLimit: number; failedUrls: string[] }
+  | { kind: "importTooLarge"; bytes: number; limitMegabytes: number }
   | { kind: "importSuggest"; fileName: string };
 
 export type Revising = {

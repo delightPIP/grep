@@ -107,7 +107,7 @@ public final class ShareSaver {
 
 /// 결과를 Kotlin 작업자가 읽는 JSON으로 바꾼다.
 /// `{"result":"saved"|"duplicate"|"inTrash"|"notSignedIn"|"sessionExpired"|"retry"|"failed"|"cancelled", ...}`
-/// 자료가 있으면 `number`·`title`·`kind`·`status`, 실패면 `reason`(`disconnected`·`timedOut`·`serverError`·`unsupportedFormat`·`tooLarge`).
+/// 자료가 있으면 `number`·`title`·`kind`·`status`, 실패면 `reason`(`disconnected`·`timedOut`·`serverError`·`unsupportedFormat`·`tooLarge`·`textTooLarge`).
 public enum ShareSaveEncoder {
     public static func encode(_ outcome: ShareSaveOutcome) -> String {
         let object: [String: Any]
@@ -141,6 +141,8 @@ public enum ShareSaveEncoder {
             fields["bytes"] = bytes
         case .unsupportedFormat(let fileExtension):
             fields["fileExtension"] = fileExtension
+        case .textTooLarge(let bytes, _):
+            fields["bytes"] = bytes
         case .disconnected, .timedOut, .serverError:
             break
         }
@@ -154,6 +156,7 @@ public enum ShareSaveEncoder {
         case .serverError: "serverError"
         case .unsupportedFormat: "unsupportedFormat"
         case .tooLarge: "tooLarge"
+        case .textTooLarge: "textTooLarge"
         }
     }
 }

@@ -111,6 +111,19 @@ struct TerminalImportTests {
         #expect(fixture.transport.requests.last?.path == "/uploads")
     }
 
+    @Test func 가져오기를시작할때_서버가8MB를넘었다고하면_파일크기와상한을넣은줄을찍는지() async {
+        // given: COM-005 값. 북마크 파일 8MB까지
+        let fixture = TerminalFixture()
+        await fixture.attach()
+
+        // when
+        await startImport(fixture)
+        await fixture.respond(status: 413, json: #"{"code":"import_too_large","bytes":9700000}"#)
+
+        // then
+        #expect(fixture.state.lines.last == .importTooLarge(bytes: 9_700_000, limitMegabytes: 8))
+    }
+
     @Test func 가져오기를시작할때_서버에닿지못하면_가져오기실패줄을찍는지() async {
         // given
         let fixture = TerminalFixture()

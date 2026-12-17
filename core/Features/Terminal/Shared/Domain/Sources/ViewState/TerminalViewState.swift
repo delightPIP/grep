@@ -163,6 +163,8 @@ public struct TerminalViewState: Equatable, Sendable {
         case importPrompt
         case importProgress(done: Int, total: Int)
         case importFinished(saved: Int, skipped: Int, failed: Int, overLimit: Int, failedUrls: [String])
+        /// `✗ 가져오기 안 됨: 8MB 넘음 (<크기>)`와 `→ 나눠서 다시: 가져오기`(COM-005 값). 크기는 바이트, 상한은 MB.
+        case importTooLarge(bytes: Int, limitMegabytes: Int)
         /// #172 받지 않는 형식 줄 다음 `→ 북마크 파일이면: 가져오기`. 끌어다 놓은 `html`·`htm` 파일의 이름.
         case importSuggest(fileName: String)
     }

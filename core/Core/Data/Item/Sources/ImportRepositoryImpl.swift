@@ -32,6 +32,7 @@ private extension ImportAPI.Outcome {
         case .notFound: .notFound
         case .sessionExpired: .sessionExpired
         case .failed(let reason): .failed(reason)
+        case .tooLarge(let bytes): .tooLarge(bytes: bytes)
         case .cancelled: .cancelled
         }
     }

@@ -120,6 +120,7 @@ struct MoleLogicTests {
         (.timedOut, "✗ 저장 안 됨: 응답 없음"),
         (.serverError, "✗ 저장 안 됨: 서버 오류"),
         (.tooLarge(fileName: "big.pdf", bytes: 31_457_280), "✗ 저장 안 됨: 20MB 넘음 (big.pdf · 30MB)"),
+        (.textTooLarge(bytes: 2_306_867, limitMegabytes: 2), "✗ 저장 안 됨: 2MB 넘음 (글 · 2.2MB)"),
     ])
     func 실패이유마다_카드첫줄을정책낱말로쓰는지(failure: SaveFailure, title: String) {
         // given / when

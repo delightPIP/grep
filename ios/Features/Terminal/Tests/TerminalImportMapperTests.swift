@@ -51,6 +51,29 @@ struct TerminalImportMapperTests {
         ])
     }
 
+    @Test func 북마크파일이8MB를넘었을때_매핑하면_상한과파일크기와나눠서다시칩을보이는지() {
+        // given / when: COM-005 값
+        let result = lines(.importTooLarge(bytes: 10_171_187, limitMegabytes: 8))
+
+        // then
+        #expect(result == [
+            .chipLine(
+                prefix: "가져오기 안 됨: 8MB 넘음 (9.7MB)  → 나눠서 다시: ",
+                chips: [TerminalChip(label: "가져오기", command: "가져오기")],
+                suffix: "",
+                tone: .error
+            ),
+        ])
+    }
+
+    @Test func 담은글이2MB를넘었을때_매핑하면_COM005문구로상한과글크기를보이는지() {
+        // given / when
+        let result = lines(.saveFailed(reason: .textTooLarge(bytes: 2_306_867, limitMegabytes: 2), recovery: .inputKept))
+
+        // then
+        #expect(result == [.status(tone: .error, boldPrefix: nil, body: "저장 안 됨: 2MB 넘음 (글 · 2.2MB)  입력은 남겨 둠")])
+    }
+
     @Test func 다가져왔을때_실패와상한초과가없으면_결과한줄만보이는지() {
         // given / when
         let result = lines(.importFinished(saved: 12, skipped: 0, failed: 0, overLimit: 0, failedUrls: []))

@@ -95,6 +95,15 @@ describe("LoggedInView", () => {
       ]);
     });
 
+    it("북마크파일이8MB를넘었을때_화면을그리면_상한과파일크기와나눠서다시를보이는지", () => {
+      // given
+      // when
+      const shown = shownBlock("가져오기", { kind: "importTooLarge", bytes: 10_171_187, limitMegabytes: 8 });
+
+      // then
+      expect(shown).toEqual(["✗ 가져오기 안 됨: 8MB 넘음 (9.7MB)  → 나눠서 다시: 가져오기"]);
+    });
+
     it("200건을넘었을때_가져오기칩을누르면_입력줄에찍기만하는지", () => {
       // given
       const { onInputChange, onSubmit } = renderView({ lines: [finished({ overLimit: 3 })] });

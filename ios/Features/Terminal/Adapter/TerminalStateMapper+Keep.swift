@@ -50,6 +50,7 @@ extension TerminalStateMapper {
         case .serverError: "서버 오류"
         case .unsupportedFormat(let ext): "받지 않는 형식 (.\(ext))"
         case .tooLarge(let fileName, let bytes): "\(TerminalLimits.current.uploadMaxMegabytes)MB 넘음 (\(fileName) · \(TerminalTextFormat.megabytes(bytes)))"
+        case .textTooLarge(let bytes, let limitMegabytes): "\(limitMegabytes)MB 넘음 (글 · \(TerminalTextFormat.megabytes(bytes)))"
         }
     }
 
@@ -61,7 +62,7 @@ extension TerminalStateMapper {
             switch reason {
             case .disconnected, .timedOut, .serverError:
                 return " (\(name))"
-            case .unsupportedFormat, .tooLarge:
+            case .unsupportedFormat, .tooLarge, .textTooLarge:
                 return ""
             }
         case .retry:

@@ -65,6 +65,15 @@ class ShareSheetTest {
     }
 
     @Test
+    fun 공유한글이2MB를넘어거절됐을때_시트를만들면_COM005문구로상한과글크기를보이는지() {
+        // given & when & then
+        assertEquals(
+            ShareLine(ShareTone.ERROR, "저장 안 됨: 2MB 넘음 (글 · 2.2MB)  긴 글"),
+            shareSheetContent(listOf(ShareRowState.Failed("긴 글", ShareFailure("textTooLarge", bytes = 2_306_867L)))).headline,
+        )
+    }
+
+    @Test
     fun 형식이나크기로거절됐을때_시트를만들면_COM004문구그대로인지() {
         // given & when & then
         assertEquals(

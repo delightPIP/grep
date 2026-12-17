@@ -460,6 +460,16 @@ sealed interface SaveFailure {
             put("bytes", bytes)
         }
     }
+    data class TextTooLarge(
+        val bytes: Int,
+        val limitMegabytes: Int
+    ) : SaveFailure {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "textTooLarge")
+            put("bytes", bytes)
+            put("limitMegabytes", limitMegabytes)
+        }
+    }
 
     companion object {
         fun fromJson(json: JSONObject): SaveFailure = when (val kind = json.getString("kind")) {
@@ -468,6 +478,7 @@ sealed interface SaveFailure {
             "serverError" -> ServerError
             "unsupportedFormat" -> UnsupportedFormat(fileExtension = (json.opt("fileExtension") as String))
             "tooLarge" -> TooLarge(fileName = (json.opt("fileName") as String), bytes = bridgeInteger(json.opt("bytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
+            "textTooLarge" -> TextTooLarge(bytes = bridgeInteger(json.opt("bytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), limitMegabytes = bridgeInteger(json.opt("limitMegabytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
             else -> error("Unknown SaveFailure kind: $kind")
         }
     }
@@ -1264,6 +1275,16 @@ sealed interface TerminalViewStateLine {
             put("failedUrls", JSONArray().apply { failedUrls.forEach { x0 -> put(x0) } })
         }
     }
+    data class ImportTooLarge(
+        val bytes: Int,
+        val limitMegabytes: Int
+    ) : TerminalViewStateLine {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "importTooLarge")
+            put("bytes", bytes)
+            put("limitMegabytes", limitMegabytes)
+        }
+    }
     data class ImportSuggest(
         val fileName: String
     ) : TerminalViewStateLine {
@@ -1338,6 +1359,7 @@ sealed interface TerminalViewStateLine {
             "importPrompt" -> ImportPrompt
             "importProgress" -> ImportProgress(done = bridgeInteger(json.opt("done"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), total = bridgeInteger(json.opt("total"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
             "importFinished" -> ImportFinished(saved = bridgeInteger(json.opt("saved"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), skipped = bridgeInteger(json.opt("skipped"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), failed = bridgeInteger(json.opt("failed"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), overLimit = bridgeInteger(json.opt("overLimit"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), failedUrls = (json.opt("failedUrls") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } })
+            "importTooLarge" -> ImportTooLarge(bytes = bridgeInteger(json.opt("bytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), limitMegabytes = bridgeInteger(json.opt("limitMegabytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
             "importSuggest" -> ImportSuggest(fileName = (json.opt("fileName") as String))
             else -> error("Unknown TerminalViewStateLine kind: $kind")
         }

@@ -9,7 +9,7 @@ public enum ShareQueueRules {
     public static func isRetryable(_ failure: SaveFailure) -> Bool {
         switch failure {
         case .disconnected, .timedOut, .serverError: true
-        case .unsupportedFormat, .tooLarge: false
+        case .unsupportedFormat, .tooLarge, .textTooLarge: false
         }
     }
 

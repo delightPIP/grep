@@ -7,7 +7,7 @@ import { CONNECTION_END_REASON, ConnectionListLines } from "./lines/connection";
 import { ItemDetailLines } from "./lines/detail";
 import { CommandFailedLines, GuideLines, PICK_EXAMPLE, SamplesSavedLines, UnknownCommandLines, WelcomeLines } from "./lines/guide";
 import { HandedOffLines, HandoffFailedLines, PickedLines } from "./lines/handoff";
-import { ImportFinishedLines } from "./lines/import";
+import { ImportFinishedLines, ImportTooLargeLine } from "./lines/import";
 import { ListLines } from "./lines/list";
 import { AlreadySavedLines, RevisedLines, SavedLines, SaveFailedLines } from "./lines/save";
 import { NoResultsLines, SavedSearchListLines, saveQueryFor, SearchResultLines, SearchSavedLines } from "./lines/search";
@@ -198,6 +198,8 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
           failedUrls={line.failedUrls}
         />
       );
+    case "importTooLarge":
+      return <ImportTooLargeLine bytes={line.bytes} limitMegabytes={line.limitMegabytes} />;
     // #134 찾아두기(ARC-012 사용자 문구)
     case "searchSaved":
       return <SearchSavedLines query={line.query} total={line.total} already={line.already} />;

@@ -544,6 +544,23 @@ final class TerminalTests {
         #expect(files.released == ["f1"])
     }
 
+    @Test func 글을담았을때_서버가2MB를넘었다고하면_글크기와상한을넣어실패로알리는지() async {
+        // given: COM-005 값. 글 본문 2MB까지
+        await attachLoaded()
+
+        // when
+        await send(.submitted(text: "담기 아주 긴 글"))
+        transport.respond(status: 413, json: #"{"code":"text_too_large","bytes":2200000}"#)
+        await runCurrent()
+
+        // then
+        guard case .saveFailed(let reason, _) = view.state?.lines.last else {
+            Issue.record("저장 실패 줄이 아님: \(String(describing: view.state?.lines.last))")
+            return
+        }
+        #expect(reason == .textTooLarge(bytes: 2_200_000, limitMegabytes: 2))
+    }
+
     @Test func 두파일을놓았을때_첫파일이20MB를넘으면_그파일만실패로알리고둘째는저장하는지() async {
         // given
         await attachLoaded()

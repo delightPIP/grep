@@ -33,6 +33,14 @@ extension TerminalStateMapper {
                 ))
             }
             return result
+        case .importTooLarge(let bytes, let limitMegabytes):
+            // COM-005 값: 북마크 파일 크기 상한을 넘어 시작하지 않았다. 나눠서 다시 치게 한다.
+            return [.chipLine(
+                prefix: "가져오기 안 됨: \(limitMegabytes)MB 넘음 (\(TerminalTextFormat.megabytes(bytes)))  → 나눠서 다시: ",
+                chips: [TerminalChip(label: "가져오기", command: "가져오기")],
+                suffix: "",
+                tone: .error
+            )]
         case .importSuggest:
             // 제안만 한다. 실수로 수백 건이 들어가지 않게 가져오기는 사용자가 친다(#172).
             return [.chipLine(prefix: "→ 북마크 파일이면: ", chips: [TerminalChip(label: "가져오기", command: "가져오기")], suffix: "", tone: nil)]
