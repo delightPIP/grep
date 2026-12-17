@@ -203,5 +203,6 @@
 | 200 | 2026-12-17 | [Android 로그인 토큰과 터미널 기록을 백업에서 빼기](200-android-exclude-auth-from-backup.md) |
 | 201 | 2026-12-17 | [일시적인 갱신 실패에는 세션을 남기기](201-refresh-keep-session-on-transient.md) |
 | 202 | 2026-12-17 | [링크 주소 검사에 IPv6 전환·예약 대역 넣기](202-link-address-guard-ipv6.md) |
+| 204 | 2026-12-17 | [데스크톱·맥 배포 빌드에서 개발용 주소 덮어쓰기 가리기](204-desktop-mac-debug-only-overrides.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

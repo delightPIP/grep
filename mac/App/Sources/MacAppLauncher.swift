@@ -37,9 +37,18 @@ final class MacAppLauncher {
         app.start(host: host)
     }
 
+    /// 개발 빌드에서만 `defaults write`로 서버·로그인 주소를 바꿔 볼 수 있다. 배포 빌드는 Info.plist 값만 쓴다.
+    private static func debugOverride(_ key: String) -> String? {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: key)
+        #else
+        return nil
+        #endif
+    }
+
     private static func resolveBaseURL() -> URL {
         let candidates = [
-            UserDefaults.standard.string(forKey: "grepBaseURL"),
+            debugOverride("grepBaseURL"),
             Bundle.main.object(forInfoDictionaryKey: "GREP_API_BASE_URL") as? String,
         ]
         for raw in candidates.compactMap({ $0 }) {
@@ -49,9 +58,9 @@ final class MacAppLauncher {
     }
 
     private static func resolveAuthService() -> any AuthService {
-        let urlString = UserDefaults.standard.string(forKey: "supabaseURL")
+        let urlString = debugOverride("supabaseURL")
             ?? (Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String)
-        let key = UserDefaults.standard.string(forKey: "supabasePublishableKey")
+        let key = debugOverride("supabasePublishableKey")
             ?? (Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String)
         if let urlString, let url = URL(string: urlString), let key, !key.isEmpty {
             return WebAuthService(configuration: .init(supabaseURL: url, publishableKey: key))
