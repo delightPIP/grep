@@ -6,6 +6,7 @@ import com.unwrap.grep.features.archive.item.domain.LinkNormalizer
 import com.unwrap.grep.features.archive.item.domain.NewItem
 import com.unwrap.grep.shared.kernel.ApiErrorCode
 import com.unwrap.grep.shared.kernel.ApiProblem
+import com.unwrap.grep.shared.kernel.ContentLimits
 import org.jsoup.Jsoup
 import org.slf4j.LoggerFactory
 import org.springframework.transaction.support.TransactionTemplate
@@ -69,6 +70,7 @@ class BookmarkImportService(
 
 	fun start(userId: UUID, html: String): ImportStatus {
 		if (html.isBlank()) throw ApiProblem.invalidRequest("html is required")
+		ContentLimits.requireImportHtml(html)
 		val bookmarks = BookmarkHtml.parse(html)
 		val taken = bookmarks.take(MAX_LINKS)
 		val status = imports.create(userId, taken.size, bookmarks.size - taken.size)

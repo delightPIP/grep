@@ -1,6 +1,7 @@
 package com.unwrap.grep.app
 
 import jakarta.servlet.http.HttpServletRequest
+import com.unwrap.grep.shared.kernel.ContentLimits
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -101,5 +102,50 @@ class RequestBodyLimitFilterTest {
 			assertThat(chain.request).describedAs(path).isNotNull()
 			assertThat(response.status).describedAs(path).isEqualTo(200)
 		}
+	}
+
+	@Test
+	fun `글저장본문이글상한의두배를넘을때_처리하면_읽지않고text_too_large로답하는지`() {
+		// given: JSON으로 싸면 글보다 커지므로 본문은 글 상한(2MB)의 두 배까지 읽는다
+		val envelope = 2 * ContentLimits.TEXT_BYTES
+		val response = MockHttpServletResponse()
+		val chain = MockFilterChain()
+
+		// when
+		filter.doFilter(declared("POST", "/items", envelope + 1), response, chain)
+
+		// then
+		assertThat(chain.request).isNull()
+		assertThat(response.status).isEqualTo(413)
+		assertThat(response.contentAsString).isEqualTo("""{"code":"text_too_large","bytes":${envelope + 1}}""")
+	}
+
+	@Test
+	fun `북마크가져오기본문이북마크상한의두배를넘을때_처리하면_읽지않고import_too_large로답하는지`() {
+		// given
+		val envelope = 2 * ContentLimits.IMPORT_HTML_BYTES
+		val response = MockHttpServletResponse()
+		val chain = MockFilterChain()
+
+		// when
+		filter.doFilter(declared("POST", "/imports", envelope + 1), response, chain)
+
+		// then
+		assertThat(chain.request).isNull()
+		assertThat(response.status).isEqualTo(413)
+		assertThat(response.contentAsString).isEqualTo("""{"code":"import_too_large","bytes":${envelope + 1}}""")
+	}
+
+	@Test
+	fun `글저장본문이글상한의두배와같을때_처리하면_넘기는지`() {
+		// given
+		val response = MockHttpServletResponse()
+		val chain = MockFilterChain()
+
+		// when
+		filter.doFilter(declared("POST", "/items", 2 * ContentLimits.TEXT_BYTES), response, chain)
+
+		// then
+		assertThat(chain.request).isNotNull()
 	}
 }
