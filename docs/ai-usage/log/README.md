@@ -208,5 +208,6 @@
 | 205 | 2026-12-17 | [글 본문 2MB, 북마크 파일 8MB 상한(서버)](205-text-import-size-caps-server.md) |
 | 206 | 2026-12-17 | [글 2MB·북마크 파일 8MB를 넘었을 때의 문구(클라이언트)](206-size-cap-wording-clients.md) |
 | 207 | 2026-12-17 | [core P3 세 건: 묶음에 없음 404, 오래된 오타 제안, 보관함 갱신 신호](207-core-p3-bundle-typo-archive-notice.md) |
+| 208 | 2026-12-17 | [기록을 되살릴 때 모든 확인 줄을 취소로 보기](208-restore-cancels-all-confirms.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
