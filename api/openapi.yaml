@@ -166,6 +166,7 @@ paths:
       parameters:
         - name: q
           in: query
+          description: 띄어쓰기로 나눈 검색어 낱말. 따옴표로 감싼 낱말(`"지난달"`)은 따옴표를 벗겨 그 낱말 자체를 찾는다
           schema:
             type: string
         - name: tag
