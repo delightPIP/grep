@@ -78,6 +78,7 @@ private fun decodeTerminalState(root: JSONObject): TerminalUiState {
         input = input,
         selection = selection,
         blocks = blocks.map { TerminalBlockUi(it.id, it.prompt, it.failed, it.entries) },
+        openedDetail = root.optJSONObject("openedDetail")?.let { decodeItemDetail(it, pickedNumbers) },
         mole = decodeMole(root.optJSONObject("mole")),
         revising = root.optJSONObject("revising")?.let {
             TerminalReviseUi(number = it.optInt("number"), title = it.optString("title"), summary = it.optString("summary"))

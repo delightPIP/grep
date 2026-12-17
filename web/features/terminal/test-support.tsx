@@ -6,7 +6,7 @@ import type { ItemSummary, LoggedInState, TerminalLimits } from "../../support/v
 /** 코어 `TerminalLimits.current`와 같은 값. 화면 테스트는 브리지 없이 그리므로 직접 넣는다. */
 export const TEST_LIMITS: TerminalLimits = { handoffInstant: 5, handoffFirstPage: 10, importMax: 200, uploadMaxMegabytes: 20 };
 /** 화면 테스트가 직접 props를 짤 때 채우는 기본값. 생성 타입(`generated/view-state.ts`)은 없는 값도 null로 받는다. */
-export const TERMINAL_DEFAULTS = { revising: null, mole: null, limits: TEST_LIMITS, archive: null, settings: null } as const;
+export const TERMINAL_DEFAULTS = { revising: null, mole: null, limits: TEST_LIMITS, archive: null, settings: null, openedDetail: null } as const;
 import { LoggedInView } from "../logged-in/view";
 
 export function renderView(state: Partial<LoggedInState> = {}) {
@@ -22,6 +22,7 @@ export function renderView(state: Partial<LoggedInState> = {}) {
     <LoggedInView
       itemCount={null}
       lines={[]}
+      openedDetail={null}
       input=""
       selection={[]}
       processingCount={0}

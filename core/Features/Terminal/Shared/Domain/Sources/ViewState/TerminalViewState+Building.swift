@@ -31,6 +31,12 @@ extension TerminalViewState {
         return next
     }
 
+    public func with(openedDetail: ItemDetail?) -> TerminalViewState {
+        var next = self
+        next.openedDetail = openedDetail
+        return next
+    }
+
     public func with(selection: [ItemRef]) -> TerminalViewState {
         var next = self
         next.selection = selection

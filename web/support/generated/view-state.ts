@@ -344,6 +344,7 @@ export type TerminalViewState = {
   mole: Mole | null;
   limits: TerminalLimits;
   finishedDrops: FinishedDrop[];
+  openedDetail: ItemDetail | null;
 };
 
 export type TerminalViewAction =

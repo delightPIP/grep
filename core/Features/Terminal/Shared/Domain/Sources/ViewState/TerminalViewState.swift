@@ -21,6 +21,9 @@ public struct TerminalViewState: Equatable, Sendable {
     public var limits: TerminalLimits
     /// 두더지 창이 넘긴 것의 저장 결과, 최근 [FinishedDrop.kept]건(#336). 화면에는 그리지 않는다.
     public var finishedDrops: [FinishedDrop]
+    /// 마지막으로 연 자료의 자세히 보기. 보관함의 자세히 보기 칸과 새 화면이 그린다.
+    /// 처리 중이면 끝날 때까지 새로 받아 바꾼다. 출력 줄 `.itemDetail`은 연 때 모습 그대로 둔다(ARC-011 규칙 9).
+    public var openedDetail: ItemDetail?
 
     public init(
         itemCount: Int? = nil,
@@ -32,7 +35,8 @@ public struct TerminalViewState: Equatable, Sendable {
         revising: Revising? = nil,
         mole: Mole? = nil,
         limits: TerminalLimits = .current,
-        finishedDrops: [FinishedDrop] = []
+        finishedDrops: [FinishedDrop] = [],
+        openedDetail: ItemDetail? = nil
     ) {
         self.itemCount = itemCount
         self.lines = lines
@@ -44,6 +48,7 @@ public struct TerminalViewState: Equatable, Sendable {
         self.mole = mole
         self.limits = limits
         self.finishedDrops = finishedDrops
+        self.openedDetail = openedDetail
     }
 
     /// 출력 한 줄. #31에서 쓰는 것만 둔다. 다른 이슈가 case를 더한다.

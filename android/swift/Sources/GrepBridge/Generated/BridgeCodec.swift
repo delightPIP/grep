@@ -1887,6 +1887,7 @@ func encodeTerminalViewState(_ value: TerminalViewState) -> JSONValue {
         "mole": (value.mole).map { item in encodeMole(item) } ?? .null,
         "limits": encodeTerminalLimits(value.limits),
         "finishedDrops": .array(value.finishedDrops.map { item in encodeFinishedDrop(item) }),
+        "openedDetail": (value.openedDetail).map { item in encodeItemDetail(item) } ?? .null,
     ])
 }
 
@@ -1902,7 +1903,8 @@ func decodeTerminalViewState(_ json: JSONValue) throws -> TerminalViewState {
         revising: try (map["revising"] ?? .null).bridgeNonNull.map { item in try decodeRevising(item) },
         mole: try (map["mole"] ?? .null).bridgeNonNull.map { item in try decodeMole(item) },
         limits: try decodeTerminalLimits((try bridgeField(map, "limits"))),
-        finishedDrops: try (try bridgeField(map, "finishedDrops")).bridgeArray().map { item in try decodeFinishedDrop(item) }
+        finishedDrops: try (try bridgeField(map, "finishedDrops")).bridgeArray().map { item in try decodeFinishedDrop(item) },
+        openedDetail: try (map["openedDetail"] ?? .null).bridgeNonNull.map { item in try decodeItemDetail(item) }
     )
 }
 

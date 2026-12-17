@@ -482,9 +482,10 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
 
     // MARK: 처리 중 자료 폴링(ARC-005 규칙 10)
 
-    /// 처리 중 자료가 화면에 있는 동안만 돈다. 실패해도 줄을 찍지 않고 다음 주기에 다시 묻는다.
+    /// 처리 중 자료가 화면에 있거나 열어 둔 자세히 보기가 처리 중인 동안만 돈다(ARC-011 규칙 9).
+    /// 실패해도 줄을 찍지 않고 다음 주기에 다시 묻는다.
     private func startPollingIfNeeded() {
-        guard !isPolling, viewState.processingCount > 0 else { return }
+        guard !isPolling, viewState.processingCount > 0 || viewState.processingDetailNumber != nil else { return }
         isPolling = true
         startTask { [weak self] in
             guard let self else { return }
@@ -493,10 +494,16 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
                 await sleeper.sleep(for: Self.pollInterval)
                 guard !Task.isCancelled else { return }
                 let numbers = viewState.processingNumbers(excluding: goneNumbers)
-                guard !numbers.isEmpty else { return }
+                let detailNumber = viewState.processingDetailNumber
+                guard !numbers.isEmpty || detailNumber != nil else { return }
                 // 끊겨 있으면 묻지 않는다. 다시 연결됐는지는 `/health`가 본다.
                 guard !viewState.isOffline else { continue }
-                guard await refreshStatuses(of: numbers) else { return }
+                if !numbers.isEmpty {
+                    guard await refreshStatuses(of: numbers) else { return }
+                }
+                if let detailNumber {
+                    guard await browse.refreshOpenedDetail(number: detailNumber) else { return }
+                }
             }
         }
     }

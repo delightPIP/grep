@@ -11,8 +11,12 @@ import { OutputLine } from "../terminal/output-line";
 import { ListRow } from "../terminal/lines/list";
 import { ChipContext, MoreChip, Plain, type TerminalChips } from "../terminal/parts";
 
-/** 열어 둔 자료의 가장 새 자세히 보기. 처리가 끝나 다시 온 줄이 있으면 그 줄을 그린다(ARC-011 규칙 9). */
-function latestDetail(lines: TerminalLine[], number: number): ItemDetail | null {
+/**
+ * 누른 자료의 자세히 보기. 코어가 처리 끝까지 새로 받아 주는 `openedDetail`이 그 자료면 그것을 그린다(ARC-011 규칙 9).
+ * 그사이 다른 자료를 열었으면 그 번호의 마지막 출력 줄을 그린다.
+ */
+function latestDetail(openedDetail: ItemDetail | null, lines: TerminalLine[], number: number): ItemDetail | null {
+  if (openedDetail?.item.number === number) return openedDetail;
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     const line = lines[index];
     if (line.kind === "itemDetail" && line.detail.item.number === number) return line.detail;
@@ -101,6 +105,8 @@ export type ArchiveScreenProps = {
   layout: Layout;
   archive: ArchiveState | null | undefined;
   lines: TerminalLine[];
+  /** 코어가 마지막으로 연 자료의 자세히 보기. 처리 중이면 끝날 때까지 새로 온다. */
+  openedDetail: ItemDetail | null;
   selection: ItemRef[];
   /** 명령을 화면을 옮기지 않고 실행한다(`열기 N`·`고르기 N`). */
   onRun: (command: string) => void;
@@ -116,7 +122,7 @@ export type ArchiveScreenProps = {
 const isImageFilter = (archive: ArchiveState) =>
   archive.filter.kind === "auto" && archive.filter.group === "format" && archive.filter.value === "image";
 
-export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInsert, onRunInTerminal, onSelect, onPeriod, onMore }: ArchiveScreenProps) {
+export function ArchiveScreen({ layout, archive, lines, openedDetail, selection, onRun, onInsert, onRunInTerminal, onSelect, onPeriod, onMore }: ArchiveScreenProps) {
   const [opened, setOpened] = useState<number | null>(null);
   const selected = new Set(selection.map((ref) => ref.number));
   // 목록: 제목은 `열기 N`으로 열고, 번호는 `고르기 N`을 바로 실행한다(ARC-011 규칙 4). 입력줄이 없는 화면이라 찍지 않고 실행한다.
@@ -131,7 +137,7 @@ export function ArchiveScreen({ layout, archive, lines, selection, onRun, onInse
   const detailChips: TerminalChips = { insert: onInsert, selected };
   const isWide = layout === "sidebar";
   const closeDetail = useCallback(() => setOpened(null), []);
-  const detail = opened === null ? null : latestDetail(lines, opened);
+  const detail = opened === null ? null : latestDetail(openedDetail, lines, opened);
   const failure = opened === null || detail !== null ? [] : openFailure(lines, opened);
 
   if (!isWide && opened !== null) {

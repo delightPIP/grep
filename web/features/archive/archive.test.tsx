@@ -143,6 +143,45 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(pane.textContent).not.toContain("여는 중");
   });
 
+  it("보관함에서_연_자료의_처리가_끝났을때_자세히_보기_칸을_보면_출력_줄은_그대로여도_끝난_내용을_그리는지", () => {
+    // given: 출력 줄은 연 때 모습으로 남고 코어가 열어 둔 자세히 보기만 새로 준다(ARC-011 규칙 9)
+    const waiting = { ...detail(7), item: { ...detail(7).item, status: "processing" as const, listSummary: null } };
+    const done = { ...detail(7), handoffSummary: "끝난 요약" };
+    const lines: TerminalLine[] = [{ kind: "prompt", text: "열기 7" }, { kind: "itemDetail", detail: waiting }];
+    const { rerender } = openArchive({}, 1200);
+    fireEvent.click(screen.getByRole("button", { name: "자료 7" }));
+    rerender({ archive: ARCHIVE, lines, openedDetail: waiting });
+    const before = screen.getByRole("region", { name: "자세히 보기 칸" }).textContent;
+
+    // when
+    rerender({ archive: ARCHIVE, lines, openedDetail: done });
+
+    // then
+    const pane = screen.getByRole("region", { name: "자세히 보기 칸" });
+    expect(before).toContain("요약 생성 중");
+    expect(pane.textContent).toContain("끝난 요약");
+    expect(pane.textContent).not.toContain("요약 생성 중");
+  });
+
+  it("보관함에서_다른_자료를_열어_뒀을때_자세히_보기_칸을_보면_누른_자료의_마지막_줄을_그리는지", () => {
+    // given: 열어 둔 자세히 보기는 8번이고 지금 누른 것은 7번이다
+    const other = { ...detail(8), handoffSummary: "8번 요약" };
+    const { rerender } = openArchive({}, 1200);
+    fireEvent.click(screen.getByRole("button", { name: "자료 7" }));
+
+    // when
+    rerender({
+      archive: ARCHIVE,
+      lines: [{ kind: "itemDetail", detail: { ...detail(7), handoffSummary: "7번 요약" } }],
+      openedDetail: other,
+    });
+
+    // then
+    const pane = screen.getByRole("region", { name: "자세히 보기 칸" });
+    expect(pane.textContent).toContain("7번 요약");
+    expect(pane.textContent).not.toContain("8번 요약");
+  });
+
   it("보관함에서_연_자료의_답이_아직_없을때_자세히_보기_칸을_보면_여는_중인지", () => {
     // given
     const { rerender } = openArchive({}, 1200);
