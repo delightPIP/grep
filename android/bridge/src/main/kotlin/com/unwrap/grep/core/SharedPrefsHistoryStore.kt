@@ -43,9 +43,10 @@ class SharedPrefsHistoryStore(
         reply(ShellResult.Success(Unit))
     }
 
-    private companion object {
+    companion object {
+        /** 이 이름의 저장소는 백업·기기 간 전송에서 뺀다(앱 `res/xml`의 규칙 파일, `BackupRulesTest`). */
         const val PREFS_NAME = "grep_history_store"
-        const val KEY_SUBJECT = "subject"
-        const val KEY_PAYLOAD = "payload"
+        private const val KEY_SUBJECT = "subject"
+        private const val KEY_PAYLOAD = "payload"
     }
 }

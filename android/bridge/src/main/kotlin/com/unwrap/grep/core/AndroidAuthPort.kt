@@ -89,11 +89,12 @@ class SharedPrefsAuthSessionStorage(
             .apply()
     }
 
-    private companion object {
+    companion object {
+        /** 이 이름의 저장소는 백업·기기 간 전송에서 뺀다(앱 `res/xml`의 규칙 파일, `BackupRulesTest`). */
         const val PREFS_NAME = "grep_auth_session"
-        const val KEY_ACCESS_TOKEN = "access_token"
-        const val KEY_REFRESH_TOKEN = "refresh_token"
-        const val KEY_EXPIRES_AT = "expires_at"
+        private const val KEY_ACCESS_TOKEN = "access_token"
+        private const val KEY_REFRESH_TOKEN = "refresh_token"
+        private const val KEY_EXPIRES_AT = "expires_at"
     }
 }
 
