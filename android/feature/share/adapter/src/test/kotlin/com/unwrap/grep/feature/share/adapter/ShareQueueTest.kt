@@ -2,9 +2,59 @@ package com.unwrap.grep.feature.share.adapter
 
 import com.unwrap.grep.feature.share.ui.ShareFailure
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class ShareQueueTest {
+    @get:Rule
+    val temp = TemporaryFolder()
+
+    private val config = ShareRuntimeConfig("https://api", "https://sb", "anon")
+
+    @Test
+    fun 한도를넘는긴글을넣을때_입력을만들면_본문은캐시파일에두고경로만싣는지() {
+        // given: 한글 5천 자는 UTF-8 15,000바이트로 WorkManager 입력 한도(10,240바이트)를 넘는다
+        val text = "가".repeat(5_000)
+
+        // when
+        val data = ShareQueue.inputData(ShareItem.Text(text), config, "key", "owner", cacheDir = temp.root)
+
+        // then
+        assertEquals("text", data.getString(ShareQueue.KEY_KIND))
+        assertEquals(true, data.getBoolean(ShareQueue.KEY_TEXT_IN_FILE, false))
+        assertEquals(text, File(data.getString(ShareQueue.KEY_VALUE)!!).readText())
+        assertEquals(text, ShareQueue.textValue(data))
+    }
+
+    @Test
+    fun 짧은글을넣을때_입력을만들면_본문을그대로싣고파일을만들지않는지() {
+        // given
+        val text = "짧은 메모"
+
+        // when
+        val data = ShareQueue.inputData(ShareItem.Text(text), config, "key", "owner", cacheDir = temp.root)
+
+        // then
+        assertEquals(text, data.getString(ShareQueue.KEY_VALUE))
+        assertEquals(text, ShareQueue.textValue(data))
+        assertEquals(emptyList<File>(), temp.root.walkTopDown().filter { it.isFile }.toList())
+    }
+
+    @Test
+    fun 긴글의캐시파일이사라졌을때_본문을읽으면_null인지() {
+        // given
+        val data = ShareQueue.inputData(ShareItem.Text("가".repeat(5_000)), config, "key", "owner", cacheDir = temp.root)
+        File(data.getString(ShareQueue.KEY_VALUE)!!).delete()
+
+        // when
+        val text = ShareQueue.textValue(data)
+
+        // then
+        assertEquals(null, text)
+    }
+
     @Test
     fun 다시시도상한은_MOB003값5회인지() {
         // core `ShareQueueRules.maxAttempts`와 같은 값(#336)

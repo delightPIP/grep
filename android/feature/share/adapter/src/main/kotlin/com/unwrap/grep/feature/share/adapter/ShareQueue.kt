@@ -8,6 +8,7 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -38,7 +39,7 @@ object ShareQueue {
      */
     fun enqueue(context: Context, item: ShareItem, config: ShareRuntimeConfig, owner: String): UUID {
         val request = OneTimeWorkRequestBuilder<ShareSaveWorker>()
-            .setInputData(inputData(item, config, idempotencyKey = UUID.randomUUID().toString(), owner = owner))
+            .setInputData(inputData(item, config, idempotencyKey = UUID.randomUUID().toString(), owner = owner, cacheDir = context.cacheDir))
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
             .addTag(TAG)
@@ -52,16 +53,29 @@ object ShareQueue {
         WorkManager.getInstance(context).cancelAllWorkByTag(TAG)
     }
 
-    /** 작업 입력. 멱등키는 넣을 때 한 번 만들고 다시 올릴 때도 같다. */
-    internal fun inputData(item: ShareItem, config: ShareRuntimeConfig, idempotencyKey: String, owner: String): Data {
+    /**
+     * 작업 입력. 멱등키는 넣을 때 한 번 만들고 다시 올릴 때도 같다.
+     * WorkManager 입력은 직렬화 크기가 10,240바이트를 넘으면 예외라, 긴 글은 파일처럼 캐시에 두고 경로만 싣는다(#400).
+     */
+    internal fun inputData(
+        item: ShareItem,
+        config: ShareRuntimeConfig,
+        idempotencyKey: String,
+        owner: String,
+        cacheDir: File,
+    ): Data {
+        val textFile = (item as? ShareItem.Text)
+            ?.takeIf { it.text.toByteArray(Charsets.UTF_8).size > INLINE_TEXT_MAX_BYTES }
+            ?.let { writeTextToCache(it.text, cacheDir) }
         val (kind, value, name, size) = when (item) {
             is ShareItem.Link -> ShareInput("link", item.url, "", 0L)
-            is ShareItem.Text -> ShareInput("text", item.text, "", 0L)
+            is ShareItem.Text -> ShareInput("text", textFile?.path ?: item.text, "", 0L)
             is ShareItem.File -> ShareInput("file", item.path, item.name, item.size)
         }
         return workDataOf(
             KEY_KIND to kind,
             KEY_VALUE to value,
+            KEY_TEXT_IN_FILE to (textFile != null),
             KEY_FILE_NAME to name,
             KEY_FILE_SIZE to size,
             KEY_IDEMPOTENCY to idempotencyKey,
@@ -73,11 +87,27 @@ object ShareQueue {
         )
     }
 
+    /** 글 입력의 본문. 긴 글은 캐시 파일에서 읽는다. 파일이 사라졌으면 null이다. */
+    internal fun textValue(input: Data): String? {
+        val value = input.getString(KEY_VALUE) ?: return null
+        if (!input.getBoolean(KEY_TEXT_IN_FILE, false)) return value
+        return runCatching { File(value).readText(Charsets.UTF_8) }.getOrNull()
+    }
+
+    private fun writeTextToCache(text: String, cacheDir: File): File {
+        val dir = File(cacheDir, ShareAccount.SHARE_CACHE_DIR).apply { mkdirs() }
+        return File(dir, "${UUID.randomUUID()}.txt").apply { writeText(text, Charsets.UTF_8) }
+    }
+
     private data class ShareInput(val kind: String, val value: String, val name: String, val size: Long)
 
     private const val BACKOFF_SECONDS = 30L
+
+    /** 이보다 큰 글은 입력에 싣지 않는다. 설정값·멱등키·이름표가 쓸 자리를 남긴다. */
+    private const val INLINE_TEXT_MAX_BYTES = 4_096
     internal const val KEY_KIND = "kind"
     internal const val KEY_VALUE = "value"
+    internal const val KEY_TEXT_IN_FILE = "textInFile"
     internal const val KEY_FILE_NAME = "fileName"
     internal const val KEY_FILE_SIZE = "fileSize"
     internal const val KEY_IDEMPOTENCY = "idempotencyKey"
