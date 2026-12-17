@@ -187,19 +187,23 @@ class AndroidAuthPort(
         }
     }
 
-    override fun signOut(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
+    /** 이 기기에서만 로그아웃한다(ACC-002 규칙 3). */
+    override fun signOut(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) = signOut(LOGOUT_SCOPE_LOCAL, reply)
+
+    /** 계정의 모든 기기 세션을 끝낸다(ACC-002 규칙 4). */
+    override fun signOutEverywhere(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) =
+        signOut(LOGOUT_SCOPE_GLOBAL, reply)
+
+    private fun signOut(scope: String, reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
         val existing = storage.load()
         storage.clear()
         AuthEvents.onSignedOut?.invoke()
         if (existing == null || !config.isConfigured) return reply(ShellResult.Success(Unit))
         executor.submit {
-            runCatching { revokeSession(existing.accessToken) }
+            runCatching { revokeSession(existing.accessToken, scope) }
             postToMain { reply(ShellResult.Success(Unit)) }
         }
     }
-
-    /** core 기본 동작과 같이 이 기기에서 로그아웃한다. */
-    override fun signOutEverywhere(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) = signOut(reply)
 
     override fun accessToken(reply: (ShellResult<String?, AuthServiceError>) -> Unit) {
         val session = storage.load() ?: return reply(ShellResult.Success(null))
@@ -240,8 +244,9 @@ class AndroidAuthPort(
         return parseSession(response)
     }
 
-    private fun revokeSession(accessToken: String) {
-        postAuthJson("/auth/v1/logout", "{}", bearerToken = accessToken)
+    /** Supabase는 `scope`가 없으면 `global`로 처리하므로 범위를 늘 적는다. */
+    private fun revokeSession(accessToken: String, scope: String) {
+        postAuthJson("/auth/v1/logout?scope=$scope", "{}", bearerToken = accessToken)
     }
 
     private fun postAuthJson(path: String, body: String, bearerToken: String?): JSONObject {
@@ -292,6 +297,8 @@ class AndroidAuthPort(
         private const val REFRESH_LEEWAY_SECONDS = 30L
         private const val DEFAULT_EXPIRES_IN_SECONDS = 3_600L
         private const val TIMEOUT_MILLIS = 10_000
+        private const val LOGOUT_SCOPE_LOCAL = "local"
+        private const val LOGOUT_SCOPE_GLOBAL = "global"
 
         internal fun buildAuthorizeUrl(config: AuthConfig, provider: String, challenge: String): String {
             val base = config.supabaseUrl.trimEnd('/')
