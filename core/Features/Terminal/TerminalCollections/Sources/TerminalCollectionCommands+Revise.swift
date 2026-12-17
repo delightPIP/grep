@@ -50,9 +50,10 @@ extension TerminalCollectionCommands {
     }
 
     public func submitRevise(number: Int, title: String, summary: String) {
-        let trimmedTitle = title.trimmingWhitespace()
-        let trimmedSummary = summary.trimmingWhitespace()
-        guard !trimmedTitle.isEmpty || !trimmedSummary.isEmpty else {
+        let opened = viewState.revising.flatMap { $0.number == number ? $0 : nil }
+        let changedTitle = Self.changed(title, from: opened?.title)
+        let changedSummary = Self.changed(summary, from: opened?.summary)
+        guard changedTitle != nil || changedSummary != nil else {
             cancelRevise()
             return
         }
@@ -68,8 +69,8 @@ extension TerminalCollectionCommands {
             }
             let outcome = await itemRepository.revise(
                 number: number,
-                title: trimmedTitle.isEmpty ? nil : trimmedTitle,
-                summary: trimmedSummary.isEmpty ? nil : trimmedSummary,
+                title: changedTitle,
+                summary: changedSummary,
                 removeTags: nil,
                 accessToken: token
             )
@@ -95,6 +96,13 @@ extension TerminalCollectionCommands {
                 break
             }
         }
+    }
+
+    /// 편집 칸을 열 때 값과 달라진 칸만 보낸다. 안 바꾼 칸을 보내면 서버가 그 값을 사용자가 고친 것으로 굳힌다(ARC-004).
+    private static func changed(_ value: String, from opened: String?) -> String? {
+        let trimmed = value.trimmingWhitespace()
+        guard !trimmed.isEmpty, trimmed != opened?.trimmingWhitespace() else { return nil }
+        return trimmed
     }
 
     public func cancelRevise() {
