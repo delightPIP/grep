@@ -8,17 +8,21 @@ public struct TerminalHandoffPresentation: Equatable, Sendable {
     public let charCountText: String
     public let missingSummaryCount: Int
     public let text: String
+    /// 넘길 때 이미 지워져 빠진 자료 수(ARC-003 규칙 10).
+    public let removedCount: Int
 
     public init(
         items: [TerminalItemRef],
         charCountText: String,
         missingSummaryCount: Int,
-        text: String
+        text: String,
+        removedCount: Int = 0
     ) {
         self.items = items
         self.charCountText = charCountText
         self.missingSummaryCount = missingSummaryCount
         self.text = text
+        self.removedCount = removedCount
     }
 }
 

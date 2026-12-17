@@ -213,5 +213,6 @@
 | 210 | 2026-12-17 | [웹의 붙여 넣기 가로채기, 밖에 놓은 파일, 탭 복귀 초점, 열기 실패 표시 고치기](210-web-paste-drop-focus-open-failure.md) |
 | 211 | 2026-12-17 | [글자를 치면 오타 제안 지우기](211-typo-suggestion-cleared-on-typing.md) |
 | 212 | 2026-12-17 | [Android의 본문 못 가져옴 이유, 빠진 자료 경고, 모든 기기 로그아웃 문구 고치기](212-android-blocked-reason-removed-count-signout-notice.md) |
+| 213 | 2026-12-17 | [iOS의 빠진 인자 오류 줄과 빠진 자료 경고 그리기](213-ios-missing-argument-removed-count.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
