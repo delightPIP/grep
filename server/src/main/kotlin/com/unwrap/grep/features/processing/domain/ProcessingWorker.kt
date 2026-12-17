@@ -6,7 +6,6 @@ import com.unwrap.grep.features.archive.api.ProcessingJob
 import com.unwrap.grep.features.archive.api.ProcessingOutcome
 import com.unwrap.grep.features.archive.api.ProcessingQueue
 import org.slf4j.LoggerFactory
-import java.nio.charset.Charset
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -108,7 +107,7 @@ class ProcessingWorker(
 					val page = HtmlText.parse(fetched.bytes, fetched.charset)
 					Read.Content(text = page.text, title = page.title, partialNote = partial)
 				}
-				"text/plain", "text/markdown" -> Read.Content(text = String(fetched.bytes, charset(fetched.charset)), partialNote = partial)
+				"text/plain", "text/markdown" -> Read.Content(text = PlainText.decode(fetched.bytes, fetched.charset), partialNote = partial)
 				"application/pdf" -> if (fetched.truncated) Read.Failed("pdf over size limit") else fromDocument(documents.pdf(fetched.bytes))
 				else -> Read.Failed("unsupported media type ${fetched.mediaType}")
 			}
@@ -147,9 +146,6 @@ class ProcessingWorker(
 
 	/** 넘기는 글은 앞부분만 보낸다. 넘치면 `본문 일부만 가져옴`을 붙인다. */
 	private fun forLlm(text: String): String = text.take(MAX_LLM_CHARS)
-
-	private fun charset(name: String?): Charset =
-		name?.let { runCatching { Charset.forName(it) }.getOrNull() } ?: Charsets.UTF_8
 
 	private fun startOfKoreanDay(now: Instant): Instant = LocalDate.ofInstant(now, KOREA).atStartOfDay(KOREA).toInstant()
 
