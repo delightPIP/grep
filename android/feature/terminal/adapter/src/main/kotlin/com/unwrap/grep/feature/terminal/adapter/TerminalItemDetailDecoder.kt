@@ -8,7 +8,7 @@ import com.unwrap.grep.feature.terminal.ui.TerminalFormat
 import org.json.JSONObject
 
 /** ARC-005·COM-004 `본문 못 가져옴: <이유>`의 이유 낱말. 키는 서버 낱말 그대로다(`BlockedReason`의 값). */
-private fun blockedReasonLabel(reason: String?): String? = when (reason) {
+internal fun blockedReasonLabel(reason: String?): String? = when (reason) {
     "login_required" -> "로그인 필요"
     "access_denied" -> "접근 거부"
     "disallowed_url" -> "열지 않는 주소"

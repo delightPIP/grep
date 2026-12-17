@@ -75,6 +75,38 @@ class TerminalStateDecoderTest {
     }
 
     @Test
+    fun 저장한자료의처리가끝났을때_디코드하면_요약생성중자리에처리결과가나오는지() {
+        // given: ARC-005 규칙 10. 끝나면 한 줄 요약, 막히거나 실패하면 그 문구
+        fun saved(fields: String) =
+            """{"kind":"saved","item":{"number":7,"kind":"link","title":"결제 가이드","source":"a.com",$fields,"tags":[],"savedAt":"2026-11-26T05:03:00Z"}}"""
+        val lines = listOf(
+            saved(""""status":"ready","listSummary":"카드 결제 흐름 정리""""),
+            saved(""""status":"blocked","blockedReason":"login_required""""),
+            saved(""""status":"failed""""),
+            saved(""""status":"processing""""),
+        ).joinToString(",")
+
+        // when
+        val state = decodeTerminalState("""{"limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},"lines":[$lines]}""")
+
+        // then
+        val shown = state.blocks.single().entries.map { it as TerminalEntryUi.TextLine }.map { "${it.symbol} ${it.emphasis}".trim() }
+        assertEquals(
+            listOf(
+                "✓ 저장됨  결제 가이드 (a.com)",
+                "카드 결제 흐름 정리",
+                "✓ 저장됨  결제 가이드 (a.com)",
+                "! 본문 못 가져옴: 로그인 필요  제목·링크만 저장",
+                "✓ 저장됨  결제 가이드 (a.com)",
+                "! 요약 못 만듦  제목·출처만 넘김",
+                "✓ 저장됨  결제 가이드 (a.com)",
+                "· 요약 생성 중",
+            ),
+            shown,
+        )
+    }
+
+    @Test
     fun 넘길때지운자료가있었을때_디코드하면_빠진자료건수를싣는지() {
         // given: ARC-003 규칙 10
         val json = """
