@@ -45,6 +45,7 @@ extension WebAuthService {
                 refreshToken: decoded.refreshToken,
                 expiresAt: now().addingTimeInterval(expiresIn)
             )
+            sessionGeneration += 1
             sessionStore.save(session)
             return .success
         } catch let urlError as URLError {
@@ -53,6 +54,8 @@ extension WebAuthService {
             return .failed(reason: .denied)
         }
     }
+
+    private static let retryableStatuses: Set<Int> = [408, 429]
 
     func refreshAccessToken(refreshToken: String, fallbackToken: String) async -> String? {
         guard var components = URLComponents(
@@ -71,32 +74,33 @@ extension WebAuthService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try? JSONSerialization.data(withJSONObject: ["refresh_token": refreshToken])
 
-        do {
-            let (data, response) = try await urlSession.data(for: request)
-            guard let http = response as? HTTPURLResponse else { return fallbackToken }
-            if (200..<300).contains(http.statusCode) {
-                guard let decoded = try? JSONDecoder().decode(TokenResponse.self, from: data) else {
-                    sessionStore.clear()
-                    return nil
-                }
-                let expiresIn = decoded.expiresIn ?? 3600
-                let updated = AuthSession(
-                    accessToken: decoded.accessToken,
-                    refreshToken: decoded.refreshToken ?? refreshToken,
-                    expiresAt: now().addingTimeInterval(expiresIn)
-                )
-                sessionStore.save(updated)
-                return updated.accessToken
-            }
-            if (500..<600).contains(http.statusCode) {
+        let generation = sessionGeneration
+        let result = try? await urlSession.data(for: request)
+        // 갱신하는 사이 로그아웃했거나 다시 로그인했다. 늦게 온 응답으로 세션을 바꾸지 않는다.
+        guard generation == sessionGeneration else { return sessionStore.load()?.accessToken }
+        // 연결 끊김·시간 초과는 일시적이다. 오프라인으로 처리하도록 마지막 토큰을 유지한다.
+        guard let (data, response) = result, let http = response as? HTTPURLResponse else { return fallbackToken }
+
+        if (200..<300).contains(http.statusCode) {
+            guard let decoded = try? JSONDecoder().decode(TokenResponse.self, from: data) else {
+                // 200인데 토큰이 아닌 응답(공용 와이파이 로그인 페이지 등)은 거절이 아니다. 세션을 남긴다.
                 return fallbackToken
             }
-            // 4xx: 갱신 토큰이 만료·거부됐다. 로그인 만료로 본다.
+            let expiresIn = decoded.expiresIn ?? 3600
+            let updated = AuthSession(
+                accessToken: decoded.accessToken,
+                refreshToken: decoded.refreshToken ?? refreshToken,
+                expiresAt: now().addingTimeInterval(expiresIn)
+            )
+            sessionStore.save(updated)
+            return updated.accessToken
+        }
+        if (400..<500).contains(http.statusCode), !Self.retryableStatuses.contains(http.statusCode) {
+            // 갱신 토큰이 만료·거부됐다. 로그인 만료로 본다(ACC-001 규칙 6).
             sessionStore.clear()
             return nil
-        } catch {
-            // 네트워크 문제로 갱신하지 못하면 오프라인으로 처리하도록 마지막 토큰을 유지한다.
-            return fallbackToken
         }
+        // 5xx와 요청 제한(429)·시간 초과(408)는 일시적이다. 세션을 남기고 다음 요청 때 다시 갱신한다.
+        return fallbackToken
     }
 }

@@ -254,6 +254,126 @@ struct PlatformPortsTests {
         #expect(store.session == nil)
     }
 
+    @Test func 접근토큰이만료됐을때_갱신서버가요청제한으로답하면_세션을남기고마지막토큰을돌려주는지() async throws {
+        // given
+        StubURLProtocol.reset(reply: .response(status: 429, body: Data()))
+        let now = Date(timeIntervalSince1970: 2000)
+        let store = InMemorySessionStore(
+            session: AuthSession(
+                accessToken: "old-token",
+                refreshToken: "old-refresh",
+                expiresAt: Date(timeIntervalSince1970: 1000)
+            )
+        )
+        let service = WebAuthService(
+            configuration: .init(supabaseURL: URL(string: "https://auth.test")!, publishableKey: "pub-key"),
+            webSession: StubWebSessionRunner(),
+            sessionStore: store,
+            urlSession: StubURLProtocol.makeSession(),
+            now: { now }
+        )
+
+        // when
+        let token = try await service.accessToken()
+
+        // then
+        #expect(token == "old-token")
+        #expect(store.session?.refreshToken == "old-refresh")
+    }
+
+    @Test func 접근토큰이만료됐을때_갱신응답을읽지못하면_세션을남기는지() async throws {
+        // given: 공용 와이파이 로그인 페이지처럼 200인데 토큰이 아닌 응답
+        StubURLProtocol.reset(reply: .response(status: 200, body: Data("<html>login</html>".utf8)))
+        let now = Date(timeIntervalSince1970: 2000)
+        let store = InMemorySessionStore(
+            session: AuthSession(
+                accessToken: "old-token",
+                refreshToken: "old-refresh",
+                expiresAt: Date(timeIntervalSince1970: 1000)
+            )
+        )
+        let service = WebAuthService(
+            configuration: .init(supabaseURL: URL(string: "https://auth.test")!, publishableKey: "pub-key"),
+            webSession: StubWebSessionRunner(),
+            sessionStore: store,
+            urlSession: StubURLProtocol.makeSession(),
+            now: { now }
+        )
+
+        // when
+        let token = try await service.accessToken()
+
+        // then
+        #expect(token == "old-token")
+        #expect(store.session?.refreshToken == "old-refresh")
+    }
+
+    @Test func 갱신이진행중일때_로그아웃하면_갱신응답이와도세션을되살리지않는지() async throws {
+        // given
+        StubURLProtocol.reset(reply: .held)
+        let store = InMemorySessionStore(session: Self.expiredSession)
+        let service = Self.refreshingService(store: store)
+        let refreshing = Task { try? await service.accessToken() }
+        try await Self.waitForRequests(1)
+
+        // when
+        try await service.signOut()
+        StubURLProtocol.release(status: 200, body: Self.refreshedTokenBody)
+        let token = await refreshing.value
+
+        // then
+        #expect(token == nil)
+        #expect(store.session == nil)
+    }
+
+    @Test func 갱신이진행중일때_토큰을또요청하면_갱신요청은한번만나가는지() async throws {
+        // given
+        StubURLProtocol.reset(reply: .held)
+        let store = InMemorySessionStore(session: Self.expiredSession)
+        let service = Self.refreshingService(store: store)
+        let first = Task { try? await service.accessToken() }
+        try await Self.waitForRequests(1)
+
+        // when
+        let second = Task { try? await service.accessToken() }
+        try await Task.sleep(for: .milliseconds(50))
+        StubURLProtocol.release(status: 200, body: Self.refreshedTokenBody)
+        let tokens = [await first.value, await second.value]
+
+        // then
+        #expect(tokens == ["new-token", "new-token"])
+        #expect(StubURLProtocol.requests.count == 1)
+    }
+
+    private static let expiredSession = AuthSession(
+        accessToken: "old-token",
+        refreshToken: "old-refresh",
+        expiresAt: Date(timeIntervalSince1970: 1000)
+    )
+
+    private static let refreshedTokenBody = Data(
+        #"{"access_token":"new-token","refresh_token":"new-refresh","expires_in":3600}"#.utf8
+    )
+
+    @MainActor
+    private static func refreshingService(store: InMemorySessionStore) -> WebAuthService {
+        let now = Date(timeIntervalSince1970: 2000)
+        return WebAuthService(
+            configuration: .init(supabaseURL: URL(string: "https://auth.test")!, publishableKey: "pub-key"),
+            webSession: StubWebSessionRunner(),
+            sessionStore: store,
+            urlSession: StubURLProtocol.makeSession(),
+            now: { now }
+        )
+    }
+
+    /// 요청이 [count]건 나갈 때까지 기다린다(최대 2초).
+    private static func waitForRequests(_ count: Int) async throws {
+        for _ in 0..<400 where StubURLProtocol.requests.count < count {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+    }
+
     @Test func 모든기기로그아웃을확인했을때_signOutEverywhere를호출하면_global로그아웃을보내고세션을지우는지() async throws {
         // given
         StubURLProtocol.reset(reply: .response(status: 204, body: Data()))

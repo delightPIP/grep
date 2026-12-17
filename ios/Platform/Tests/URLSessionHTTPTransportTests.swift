@@ -9,12 +9,15 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         case response(status: Int, body: Data)
         case failure(URLError.Code)
         case hang
+        /// `release`를 부를 때까지 응답을 미룬다.
+        case held
     }
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var currentReply: Reply = .hang
     nonisolated(unsafe) private static var recordedRequests: [URLRequest] = []
     nonisolated(unsafe) private static var recordedBodies: [Data] = []
+    nonisolated(unsafe) private static var heldLoads: [StubURLProtocol] = []
 
     static var reply: Reply {
         get { lock.withLock { currentReply } }
@@ -29,7 +32,26 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             currentReply = reply
             recordedRequests = []
             recordedBodies = []
+            heldLoads = []
         }
+    }
+
+    /// `held`로 미뤄 둔 요청에 응답한다.
+    static func release(status: Int, body: Data) {
+        let loads = lock.withLock { () -> [StubURLProtocol] in
+            defer { heldLoads = [] }
+            return heldLoads
+        }
+        for load in loads {
+            load.respond(status: status, body: body)
+        }
+    }
+
+    private func respond(status: Int, body: Data) {
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
     }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
@@ -55,17 +77,15 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         let activeReply = Self.lock.withLock { () -> Reply in
             Self.recordedRequests.append(request)
             Self.recordedBodies.append(body)
+            if case .held = Self.currentReply { Self.heldLoads.append(self) }
             return Self.currentReply
         }
         switch activeReply {
         case .response(let status, let data):
-            let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
-            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
-            client?.urlProtocol(self, didLoad: data)
-            client?.urlProtocolDidFinishLoading(self)
+            respond(status: status, body: data)
         case .failure(let code):
             client?.urlProtocol(self, didFailWithError: URLError(code))
-        case .hang:
+        case .hang, .held:
             break
         }
     }
