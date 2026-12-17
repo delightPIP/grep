@@ -105,7 +105,7 @@ class ProcessingWorker(
 			val partial = PARTIAL_BODY.takeIf { fetched.truncated }
 			when (fetched.mediaType) {
 				"text/html", "application/xhtml+xml" -> {
-					val page = HtmlText.parse(String(fetched.bytes, charset(fetched.charset)))
+					val page = HtmlText.parse(fetched.bytes, fetched.charset)
 					Read.Content(text = page.text, title = page.title, partialNote = partial)
 				}
 				"text/plain", "text/markdown" -> Read.Content(text = String(fetched.bytes, charset(fetched.charset)), partialNote = partial)

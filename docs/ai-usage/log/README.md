@@ -214,5 +214,6 @@
 | 211 | 2026-12-17 | [글자를 치면 오타 제안 지우기](211-typo-suggestion-cleared-on-typing.md) |
 | 212 | 2026-12-17 | [Android의 본문 못 가져옴 이유, 빠진 자료 경고, 모든 기기 로그아웃 문구 고치기](212-android-blocked-reason-removed-count-signout-notice.md) |
 | 213 | 2026-12-17 | [iOS의 빠진 인자 오류 줄과 빠진 자료 경고 그리기](213-ios-missing-argument-removed-count.md) |
+| 214 | 2026-12-17 | [링크 HTML을 문서가 밝힌 문자 인코딩으로 읽기](214-server-html-meta-charset.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
