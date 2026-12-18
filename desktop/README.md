@@ -18,5 +18,5 @@
 ## 개발
 
 - 빌드: `npm ci && npm run build`(Rust·Visual Studio C++ 빌드 도구 필요). 설치 파일은 `src-tauri/target/release/bundle/nsis/`
-- 개발 중 로컬 웹 띄우기: `GREP_WEB_URL=http://localhost:5173/`를 주고 실행(개발 빌드에서만 읽는다)
+- 개발 중 로컬 웹 띄우기: `GREP_WEB_URL=http://localhost:5173/`를 주고 `npm run dev`로 실행(개발 빌드에서만 읽는다). `npm run dev`는 `src-tauri/tauri.dev.conf.json`을 합쳐, 두더지 창이 로컬 주소에서도 앱 권한을 쓰게 한다. 배포 빌드에는 이 권한이 들어가지 않는다
 - 릴리스: `src-tauri/tauri.conf.json` 버전과 같은 `desktop-v<버전>` 태그를 올리면 Actions(`desktop-windows`)가 설치 파일을 빌드해 릴리스를 만듭니다

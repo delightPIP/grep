@@ -1,0 +1,10 @@
+{
+  "app": {
+    "security": {
+      "capabilities": [
+        "mole-web",
+        "mole-web-dev"
+      ]
+    }
+  }
+}
