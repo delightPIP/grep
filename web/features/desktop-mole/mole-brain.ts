@@ -47,8 +47,11 @@ export type MoleEffect = { kind: "saveText"; text: string } | { kind: "openQuick
 /** core `MoleOutput.viewJSON`. */
 export type MoleOutput = { card: MoleCardView | null; effects: MoleEffect[] };
 
-type ToBrain = { type: "event"; event: MoleEventMessage };
-type FromBrain = { type: "output"; output: MoleOutput };
+type ToBrain = { type: "event"; event: MoleEventMessage } | { type: "hello" };
+type FromBrain = { type: "output"; output: MoleOutput } | { type: "ready" };
+
+/** 앱이 시작할 때 한 번만 보내는 소식. 빠른 창 core가 뜨기 전에 오면 뜰 때까지 쥐고 있는다(DSK-001 규칙 8, DSK-003 규칙 4). */
+const KEPT_UNTIL_READY: ReadonlySet<MoleEventMessage["type"]> = new Set(["autostartEnabled", "shortcutFailed"]);
 
 /** 두더지 화면이 아는 통로. */
 export type MoleBrain = {
@@ -57,10 +60,28 @@ export type MoleBrain = {
   listen(listener: (output: MoleOutput) => void): () => void;
 };
 
-/** 두더지 창 쪽 통로 구현: 빠른 창에 묻는다. 빠른 창이 아직 없으면 답이 오지 않아 카드가 뜨지 않는다. */
+/**
+ * 두더지 창 쪽 통로 구현: 빠른 창에 묻는다. 빠른 창 core가 아직 없으면 답이 오지 않아 카드가 뜨지 않는다.
+ * 두더지 창은 Wasm이 없어 빠른 창 core보다 먼저 뜬다. 시작 소식만 core가 뜰 때까지 쥐고, 나머지(마우스 올림 등)는 그때의 일이라 그냥 보낸다.
+ */
 export function relayMoleBrain(channel: RelayChannel): MoleBrain {
+  let hostReady = false;
+  let kept: MoleEventMessage[] = [];
+  const post = (event: MoleEventMessage) => channel.post({ type: "event", event } satisfies ToBrain);
+  channel.listen((message) => {
+    if ((message as FromBrain)?.type !== "ready") return;
+    hostReady = true;
+    const waiting = kept;
+    kept = [];
+    waiting.forEach(post);
+  });
+  // 빠른 창 core가 먼저 떠 있으면 그쪽 알림은 이미 지나갔다. 물어서 답을 받는다.
+  channel.post({ type: "hello" } satisfies ToBrain);
   return {
-    send: (event) => channel.post({ type: "event", event } satisfies ToBrain),
+    send: (event) => {
+      if (!hostReady && KEPT_UNTIL_READY.has(event.type)) kept = [...kept, event];
+      else post(event);
+    },
     listen: (listener) =>
       channel.listen((message) => {
         const reply = message as FromBrain;
@@ -78,7 +99,13 @@ export class MoleBrainHost {
     channel.listen((message) => {
       const request = message as ToBrain;
       if (request?.type === "event") this.#run(request.event);
+      else if (request?.type === "hello") this.announce();
     });
+  }
+
+  /** core가 소식을 받을 수 있게 됐다고 두더지 창에 알린다. 두더지 창은 쥐고 있던 시작 소식을 이때 보낸다. */
+  announce(): void {
+    this.channel.post({ type: "ready" } satisfies FromBrain);
   }
 
   /** 빠른 창이 아는 자료 수·고른 수(DSK-001 규칙 9). 마우스 올림 카드 첫 줄에 쓴다. */

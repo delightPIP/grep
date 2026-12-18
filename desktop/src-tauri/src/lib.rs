@@ -11,8 +11,8 @@ mod settings;
 
 use hiding::Hiding;
 use settings::Settings;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
@@ -46,13 +46,13 @@ pub fn run() {
             let handle = app.handle().clone();
             let settings = Arc::new(Settings::load(&handle));
             let first_autostart = enable_autostart_once(&handle, &settings);
-            tell_mole_when_ready(&handle, first_autostart);
+            let shortcut_error = register_quick_shortcut(&handle);
+            tell_mole_when_ready(&handle, startup_notices(first_autostart, shortcut_error));
             let web = web_url();
             build_quick(&handle, &web)?;
             let mole = build_mole(&handle, &web)?;
             placement::restore_and_track(&handle, &mole);
             let _ = mole.show();
-            register_quick_shortcut(&handle);
             listen_open_quick(&handle);
             card::watch(&handle, MOLE);
             build_tray(&handle, settings.clone())?;
@@ -116,16 +116,14 @@ fn build_quick(app: &AppHandle, web: &tauri::Url) -> tauri::Result<()> {
     Ok(())
 }
 
-/// 등록에 실패하면(다른 앱이 쓰는 중 등) 두더지에게 알린다(DSK-003 규칙 4).
-fn register_quick_shortcut(app: &AppHandle) {
+/// 등록에 실패하면(다른 앱이 쓰는 중 등) 이유를 돌려준다. 두더지에게는 화면이 뜬 뒤에 알린다(DSK-003 규칙 4).
+fn register_quick_shortcut(app: &AppHandle) -> Option<String> {
     let result = app.global_shortcut().on_shortcut(QUICK_SHORTCUT, |app, _shortcut, event| {
         if event.state() == ShortcutState::Pressed {
             toggle_quick(app);
         }
     });
-    if let Err(error) = result {
-        let _ = app.emit_to(MOLE, "shortcut-failed", error.to_string());
-    }
+    result.err().map(|error| error.to_string())
 }
 
 /// 두더지 페이지가 보내는 소식으로 빠른 창을 다룬다.
@@ -215,14 +213,23 @@ fn enable_autostart_once(app: &AppHandle, settings: &Settings) -> bool {
     true
 }
 
+/// 앱이 시작하며 두더지에게 알릴 소식(이름, 내용).
+/// 첫 실행에서 켤 때 시작을 켰으면(DSK-001 규칙 8), 단축키를 등록하지 못했으면(DSK-003 규칙 4) 알린다.
+fn startup_notices(first_autostart: bool, shortcut_error: Option<String>) -> Vec<(&'static str, Option<String>)> {
+    let autostart = first_autostart.then_some(("autostart-enabled", None));
+    let shortcut = shortcut_error.map(|reason| ("shortcut-failed", Some(reason)));
+    autostart.into_iter().chain(shortcut).collect()
+}
+
 /// 두더지 화면이 듣기를 건 뒤(`mole-ready`) 미뤄 둔 소식을 보낸다. 창보다 앱 시작이 먼저라 바로 보내면 잃는다.
-/// 첫 실행에서 켤 때 시작을 켰으면 한 번 알린다(DSK-001 규칙 8). 화면을 다시 불러와도 또 알리지 않는다.
-fn tell_mole_when_ready(app: &AppHandle, first_autostart: bool) {
-    let pending = Arc::new(AtomicBool::new(first_autostart));
+/// 한 번만 보낸다. 화면을 다시 불러와도 또 알리지 않는다.
+fn tell_mole_when_ready(app: &AppHandle, notices: Vec<(&'static str, Option<String>)>) {
+    let pending = Mutex::new(notices);
     let handle = app.clone();
     app.listen_any("mole-ready", move |_event| {
-        if pending.swap(false, Ordering::SeqCst) {
-            let _ = handle.emit_to(MOLE, "autostart-enabled", ());
+        let notices = pending.lock().map(|mut held| std::mem::take(&mut *held)).unwrap_or_default();
+        for (name, payload) in notices {
+            let _ = handle.emit_to(MOLE, name, payload);
         }
     });
 }
@@ -301,6 +308,36 @@ mod tests {
     fn 숨기기시간은_1시간인지() {
         // given / when / then: DSK-001 값 숨기기 1시간
         assert_eq!(HIDE_FOR, Duration::from_secs(60 * 60));
+    }
+
+    #[test]
+    fn 단축키를등록하지못했을때_시작소식을만들면_이유와함께들어있는지() {
+        // given: DSK-003 규칙 4
+        let shortcut_error = Some("이미 쓰는 중".to_string());
+
+        // when
+        let notices = startup_notices(false, shortcut_error);
+
+        // then
+        assert_eq!(notices, vec![("shortcut-failed", Some("이미 쓰는 중".to_string()))]);
+    }
+
+    #[test]
+    fn 첫실행에서켤때시작을켰을때_시작소식을만들면_그소식이들어있는지() {
+        // given / when: DSK-001 규칙 8
+        let notices = startup_notices(true, None);
+
+        // then
+        assert_eq!(notices, vec![("autostart-enabled", None)]);
+    }
+
+    #[test]
+    fn 알릴일이없을때_시작소식을만들면_비어있는지() {
+        // given / when
+        let notices = startup_notices(false, None);
+
+        // then
+        assert!(notices.is_empty());
     }
 
     #[test]
