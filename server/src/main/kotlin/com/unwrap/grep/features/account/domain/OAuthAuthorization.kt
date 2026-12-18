@@ -58,7 +58,7 @@ open class OAuthService(
 		val uris = registration.redirectUris.distinct()
 		if (uris.isEmpty() || uris.size > MAX_REDIRECT_URIS) throw OAuthError("invalid_redirect_uri", "redirect_uris must have 1 to $MAX_REDIRECT_URIS entries")
 		uris.forEach { if (!isAllowedRedirect(it)) throw OAuthError("invalid_redirect_uri", "redirect_uri must be https or loopback http") }
-		val client = OAuthClient(ConnectionTokens.newClientId(), clientName(registration.clientName), uris)
+		val client = OAuthClient(ConnectionTokens.newClientId(), ClientName.clean(registration.clientName), uris)
 		clients.insert(client)
 		return client
 	}
@@ -110,12 +110,6 @@ open class OAuthService(
 
 	private fun invalidGrant() = OAuthError("invalid_grant", "authorization grant is invalid, expired or revoked")
 
-	/** 이름은 승인 화면·연결 목록에 그대로 보이므로 제어 문자를 빼고 줄인다. 화면에 넣을 때는 HTML 이스케이프한다. */
-	private fun clientName(raw: String?): String {
-		val cleaned = raw.orEmpty().filterNot { it.isISOControl() }.trim().take(MAX_NAME_CHARS)
-		return cleaned.ifEmpty { DEFAULT_CLIENT_NAME }
-	}
-
 	/** https, 또는 이 기기 안에서만 열리는 http(RFC 8252 7.3). 조각(#)은 받지 않는다(RFC 6749 3.1.2). */
 	private fun isAllowedRedirect(value: String): Boolean {
 		if (value.length > MAX_URI_CHARS) return false
@@ -130,10 +124,8 @@ open class OAuthService(
 
 	private companion object {
 		const val CODE_PREFIX = "gco_"
-		const val DEFAULT_CLIENT_NAME = "AI 도구"
 		const val MAX_REDIRECT_URIS = 5
 		const val MAX_URI_CHARS = 2000
-		const val MAX_NAME_CHARS = 60
 		val LOOPBACK_HOSTS = setOf("localhost", "127.0.0.1", "[::1]")
 	}
 }
