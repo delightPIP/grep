@@ -1,0 +1,19 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mole-web-dev",
+  "description": "개발 중 로컬 웹(Vite)을 띄울 때만 쓴다. 두더지 창에 mole-web과 같은 권한을 준다. tauri.conf.json의 capabilities에 없어 배포 빌드에는 들어가지 않고, tauri.dev.conf.json을 합쳐 실행할 때만 켜진다.",
+  "windows": [
+    "mole"
+  ],
+  "remote": {
+    "urls": [
+      "http://localhost:5173/*"
+    ]
+  },
+  "permissions": [
+    "core:window:allow-start-dragging",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit"
+  ]
+}

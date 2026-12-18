@@ -10,7 +10,10 @@
     "withGlobalTauri": true,
     "windows": [],
     "security": {
-      "csp": null
+      "csp": null,
+      "capabilities": [
+        "mole-web"
+      ]
     }
   },
   "bundle": {

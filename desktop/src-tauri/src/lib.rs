@@ -103,7 +103,7 @@ fn build_mole(app: &AppHandle, web: &tauri::Url) -> tauri::Result<tauri::Webview
 }
 
 /// 빠른 창(DSK-003, 420×548). 배포된 웹을 그대로 띄운다.
-/// 웹 로그인은 팝업(`window.open`)으로 하므로 팝업을 허용한다. 기본값은 막혀 있어 웹이 `권한 거부`로 끝난다.
+/// 웹 로그인은 팝업(`window.open`)으로 하므로 그 팝업은 허용한다. 기본값은 막혀 있어 웹이 `권한 거부`로 끝난다.
 fn build_quick(app: &AppHandle, web: &tauri::Url) -> tauri::Result<()> {
     WebviewWindowBuilder::new(app, QUICK, WebviewUrl::External(web.clone()))
         .title("grep")
@@ -111,10 +111,54 @@ fn build_quick(app: &AppHandle, web: &tauri::Url) -> tauri::Result<()> {
         .visible(false)
         // 웹 터미널이 끌어 놓기를 직접 받게 한다. 켜 두면 Tauri가 파일을 먼저 가져가 웹에 놓기 이벤트가 오지 않는다.
         .disable_drag_drop_handler()
-        .on_new_window(|_url, _features| NewWindowResponse::Allow)
+        .on_new_window(|url, _features| match new_window_target(&url) {
+            NewWindow::InApp => NewWindowResponse::Allow,
+            NewWindow::Browser => {
+                open_in_browser(&url);
+                NewWindowResponse::Deny
+            }
+            NewWindow::Blocked => NewWindowResponse::Deny,
+        })
         .build()?;
     Ok(())
 }
+
+/// 빠른 창이 열려는 새 창을 어디서 열지.
+#[derive(Debug, PartialEq)]
+enum NewWindow {
+    /// 앱 안의 팝업 창.
+    InApp,
+    /// 기본 브라우저.
+    Browser,
+    /// 열지 않는다.
+    Blocked,
+}
+
+/// 웹 로그인 팝업(`about:blank`으로 연 뒤 로그인 주소로 옮긴다, DSK-003 규칙 8)만 앱 안에서 연다.
+/// 그 밖의 웹 주소(저장한 자료의 원본 열기 등)는 기본 브라우저로 넘긴다. 앱 안 팝업에는 주소 표시줄이 없어 어느 사이트인지 알 수 없다.
+fn new_window_target(url: &tauri::Url) -> NewWindow {
+    match url.scheme() {
+        "about" if url.as_str() == "about:blank" => NewWindow::InApp,
+        "http" | "https" => NewWindow::Browser,
+        _ => NewWindow::Blocked,
+    }
+}
+
+/// 기본 브라우저로 연다. [new_window_target]이 http(s)로 가려낸 주소만 넘긴다.
+#[cfg(windows)]
+fn open_in_browser(url: &tauri::Url) {
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let wide = |text: &str| text.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let (verb, target) = (wide("open"), wide(url.as_str()));
+    // SAFETY: 두 문자열은 0으로 끝나고 이 호출 동안 살아 있다. 나머지 인자는 null을 받는다.
+    unsafe {
+        ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), target.as_ptr(), std::ptr::null(), std::ptr::null(), SW_SHOWNORMAL);
+    }
+}
+
+#[cfg(not(windows))]
+fn open_in_browser(_url: &tauri::Url) {}
 
 /// 등록에 실패하면(다른 앱이 쓰는 중 등) 이유를 돌려준다. 두더지에게는 화면이 뜬 뒤에 알린다(DSK-003 규칙 4).
 fn register_quick_shortcut(app: &AppHandle) -> Option<String> {
@@ -338,6 +382,35 @@ mod tests {
 
         // then
         assert!(notices.is_empty());
+    }
+
+    fn url(raw: &str) -> tauri::Url {
+        raw.parse().expect("테스트 주소")
+    }
+
+    #[test]
+    fn 로그인팝업을열려할때_새창을어디서열지정하면_앱안에서여는지() {
+        // given: 웹 로그인은 `window.open("about:blank", "grep-login")`으로 연다(DSK-003 규칙 8)
+        let popup = url("about:blank");
+
+        // when / then
+        assert_eq!(new_window_target(&popup), NewWindow::InApp);
+    }
+
+    #[test]
+    fn 저장한자료의원본링크를열려할때_새창을어디서열지정하면_기본브라우저로넘기는지() {
+        // given / when / then
+        assert_eq!(new_window_target(&url("https://example.com/a?b=1&c=2")), NewWindow::Browser);
+        assert_eq!(new_window_target(&url("http://example.com/")), NewWindow::Browser);
+    }
+
+    #[test]
+    fn 웹주소가아닌것을열려할때_새창을어디서열지정하면_열지않는지() {
+        // given / when / then: 파일·스크립트·다른 앱을 여는 주소
+        assert_eq!(new_window_target(&url("file:///C:/Windows/System32/calc.exe")), NewWindow::Blocked);
+        assert_eq!(new_window_target(&url("javascript:alert(1)")), NewWindow::Blocked);
+        assert_eq!(new_window_target(&url("ms-settings:privacy")), NewWindow::Blocked);
+        assert_eq!(new_window_target(&url("about:srcdoc")), NewWindow::Blocked);
     }
 
     #[test]
