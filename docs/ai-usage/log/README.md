@@ -228,5 +228,6 @@
 | 225 | 2026-12-17 | [두더지 놓기 결과 대기를 놓은 개수 × 90초로](225-mole-drop-result-wait.md) |
 | 226 | 2026-12-18 | [Android 화면을 에뮬레이터에 띄워 확인하며 고치기(여백, 커서, 탭 재진입)](226-android-device-check-insets-cursor.md) |
 | 227 | 2026-12-18 | [데스크톱 시작 알림(단축키 실패, 첫 실행)이 사라지지 않게](227-desktop-startup-notices.md) |
+| 228 | 2026-12-18 | [AI 도구 이름에서 보이지 않는 문자 빼기](228-oauth-client-name-invisible-chars.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
