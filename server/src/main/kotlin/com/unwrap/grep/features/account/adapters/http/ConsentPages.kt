@@ -20,11 +20,15 @@ object ConsentPages {
 		},
 	)
 
-	/** ARC-009 연결 승인 화면. 처음 포커스는 첫 버튼(`허용`)이다(05 ST-24). */
-	fun consent(client: String, account: String, requestId: String): String = page(
+	/**
+	 * ARC-009 연결 승인 화면. 처음 포커스는 첫 버튼(`허용`)이다(05 ST-24).
+	 * 도구 이름은 등록한 쪽이 정한 것이라, 승인 뒤 돌아갈 곳([returnHost])을 같이 보인다(규칙 9).
+	 */
+	fun consent(client: String, account: String, requestId: String, returnHost: String): String = page(
 		buildString {
 			append("<h1>그렙 연결</h1>")
 			append(line("${client}가 그렙 계정 ${account}에 연결하려고 함"))
+			append(line("  돌아갈 곳: $returnHost"))
 			append(line("이 도구는 보관함 전체를 검색하고 읽을 수 있음(읽기 전용). 읽어 간 내용은 그 도구 제공사의 정책을 따름"))
 			append("<form method=\"post\" action=\"/oauth/decision\" class=\"actions\">")
 			append("<input type=\"hidden\" name=\"request\" value=\"").append(escape(requestId)).append("\">")

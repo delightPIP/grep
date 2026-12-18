@@ -230,6 +230,7 @@
 | 227 | 2026-12-18 | [데스크톱 시작 알림(단축키 실패, 첫 실행)이 사라지지 않게](227-desktop-startup-notices.md) |
 | 228 | 2026-12-18 | [AI 도구 이름에서 보이지 않는 문자 빼기](228-oauth-client-name-invisible-chars.md) |
 | 229 | 2026-12-18 | [연결 승인 대기 요청이 가득 차도 새 요청을 막지 않기](229-pending-authorizations-evict-oldest.md) |
+| 230 | 2026-12-18 | [연결 승인 화면에 돌아갈 곳 보이기](230-consent-return-host.md) |
 | 231 | 2026-12-18 | [데스크톱 새 창을 로그인 팝업만 앱 안에서 열고, 개발용 권한을 배포 빌드에서 빼기](231-desktop-new-window-dev-capability.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

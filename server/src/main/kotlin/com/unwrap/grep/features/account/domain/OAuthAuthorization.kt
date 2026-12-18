@@ -32,7 +32,10 @@ data class AuthorizationRequest(
 	val redirectUri: String,
 	val codeChallenge: String,
 	val state: String?,
-)
+) {
+	/** 승인 뒤 돌아갈 주소의 호스트. 승인 화면에 보인다(ARC-009 규칙 9). 주소는 등록할 때 호스트가 있는지 확인했다. */
+	val returnHost: String get() = URI(redirectUri).host.lowercase()
+}
 
 /** OAuth 오류. [code]는 RFC 6749 5.2·RFC 7591 3.2.2의 `error` 값이다. */
 class OAuthError(val code: String, val description: String) : RuntimeException(description)

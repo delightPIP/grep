@@ -91,7 +91,7 @@ class ConsentController(
 	fun consent(@CookieValue(COOKIE, required = false) requestId: String?): ResponseEntity<String> {
 		val current = pending.find(requestId) ?: return html(HttpStatus.BAD_REQUEST, ConsentPages.expired())
 		val account = current.account ?: return html(HttpStatus.OK, ConsentPages.login(notice = null))
-		return html(HttpStatus.OK, ConsentPages.consent(current.request.client.name, account.label, current.id))
+		return html(HttpStatus.OK, ConsentPages.consent(current.request.client.name, account.label, current.id, current.request.returnHost))
 	}
 
 	/** 허용·거부. 폼의 요청 ID와 쿠키가 같아야 한다. 한 요청은 한 번만 결정한다. */
