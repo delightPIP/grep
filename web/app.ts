@@ -42,6 +42,7 @@ await startWithChannel(
   (exports, host) => {
     const brain = new MoleBrainHost(broadcastMoleChannel(), (event) => exports.moleHandle(event));
     exports.moleConnect({ send: (output) => brain.deliver(output) });
+    brain.announce();
     moleBrain = brain;
     exports.startGrepApp(host);
   },

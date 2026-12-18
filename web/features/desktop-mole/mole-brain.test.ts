@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { MoleBrainHost, type MoleEventMessage, type MoleOutput } from "./mole-brain";
+import { MoleBrainHost, relayMoleBrain, type MoleEventMessage, type MoleOutput } from "./mole-brain";
 import type { RelayChannel } from "./drop-relay";
 
 function pairedChannels(): [RelayChannel & { sent: unknown[] }, RelayChannel & { sent: unknown[] }] {
@@ -77,6 +77,87 @@ describe("두더지 판단을 빠른 창 core에 묻기(ADR-0020)", () => {
     // when
     mole.post({ type: "output", output: output("x") });
     mole.post("엉뚱한 것");
+
+    // then
+    expect(handle).not.toHaveBeenCalled();
+  });
+});
+
+describe("빠른 창 core가 뜨기 전에 온 시작 소식(DSK-001 규칙 8, DSK-003 규칙 4)", () => {
+  const reply = () => vi.fn((event: string) => JSON.stringify(output(JSON.parse(event).type)));
+
+  it("빠른창core가아직없을때_첫실행소식을보내면_core가뜬뒤에넘기고카드를받는지", () => {
+    // given
+    const [mole, quick] = pairedChannels();
+    const brain = relayMoleBrain(mole);
+    const cards: MoleOutput[] = [];
+    brain.listen((received) => cards.push(received));
+
+    // when: 두더지 창이 먼저 떠서 소식을 보내고, 빠른 창 core는 나중에 뜬다
+    brain.send({ type: "autostartEnabled" });
+    const handle = reply();
+    new MoleBrainHost(quick, handle).announce();
+
+    // then
+    expect(handle.mock.calls.map(([event]) => JSON.parse(event))).toEqual([{ type: "autostartEnabled" }]);
+    expect(cards).toEqual([output("autostartEnabled")]);
+  });
+
+  it("빠른창core가아직없을때_단축키실패소식을보내면_core가뜬뒤에넘기는지", () => {
+    // given
+    const [mole, quick] = pairedChannels();
+    const brain = relayMoleBrain(mole);
+
+    // when
+    brain.send({ type: "shortcutFailed", reason: "이미 쓰는 중" });
+    const handle = reply();
+    new MoleBrainHost(quick, handle).announce();
+
+    // then
+    expect(handle.mock.calls.map(([event]) => JSON.parse(event))).toEqual([
+      { type: "shortcutFailed", reason: "이미 쓰는 중" },
+    ]);
+  });
+
+  it("빠른창core가먼저떠있을때_두더지창이뜨면_시작소식을바로넘기는지", () => {
+    // given: 두더지 창만 다시 불러온 경우. 빠른 창의 알림은 이미 지나갔다
+    const [mole, quick] = pairedChannels();
+    const handle = reply();
+    new MoleBrainHost(quick, handle).announce();
+    const brain = relayMoleBrain(mole);
+
+    // when
+    brain.send({ type: "autostartEnabled" });
+
+    // then
+    expect(handle).toHaveBeenCalledTimes(1);
+  });
+
+  it("빠른창을다시불러왔을때_core가다시뜨면_넘긴소식을또넘기지않는지", () => {
+    // given
+    const [mole, quick] = pairedChannels();
+    const brain = relayMoleBrain(mole);
+    brain.send({ type: "autostartEnabled" });
+    const handle = reply();
+    const host = new MoleBrainHost(quick, handle);
+    host.announce();
+
+    // when
+    host.announce();
+
+    // then
+    expect(handle).toHaveBeenCalledTimes(1);
+  });
+
+  it("빠른창core가아직없을때_마우스올림소식을보내면_core가뜬뒤에넘기지않는지", () => {
+    // given: 그때의 일이라 나중에 카드를 띄우면 안 되는 소식
+    const [mole, quick] = pairedChannels();
+    const brain = relayMoleBrain(mole);
+
+    // when
+    brain.send({ type: "hover", entering: true });
+    const handle = reply();
+    new MoleBrainHost(quick, handle).announce();
 
     // then
     expect(handle).not.toHaveBeenCalled();
