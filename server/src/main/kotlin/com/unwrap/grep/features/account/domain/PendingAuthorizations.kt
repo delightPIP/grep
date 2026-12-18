@@ -27,7 +27,11 @@ class PendingAuthorizations(private val clock: Clock) {
 
 	fun start(request: AuthorizationRequest): PendingAuthorization {
 		evictExpired()
-		if (entries.size >= MAX_ENTRIES) throw OAuthError("temporarily_unavailable", "too many pending authorizations")
+		// 가득 차면 새 요청을 막지 않고 가장 오래된 것을 내보낸다. 막으면 요청이 쌓여 있는 10분 동안 아무도 연결을 시작하지 못한다.
+		while (entries.size >= MAX_ENTRIES) {
+			val oldest = entries.values.minByOrNull { it.createdAt } ?: break
+			entries.remove(oldest.id)
+		}
 		val pending = PendingAuthorization(ConnectionTokens.newSecret(""), request, clock.instant())
 		entries[pending.id] = pending
 		return pending
