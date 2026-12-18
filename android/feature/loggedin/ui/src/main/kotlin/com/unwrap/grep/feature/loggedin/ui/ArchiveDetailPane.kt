@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -33,6 +34,8 @@ internal fun ArchiveDetailPane(
         modifier = Modifier
             .fillMaxSize()
             .background(LoggedInPalette.Surface)
+            // 목록 화면은 머리줄(`GrepTopBar`)이 상태 표시줄을 비키지만 이 칸에는 머리줄이 없다.
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("archiveDetailPane"),

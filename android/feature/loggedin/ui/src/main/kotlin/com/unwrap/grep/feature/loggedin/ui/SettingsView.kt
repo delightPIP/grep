@@ -43,11 +43,9 @@ fun SettingsView(
 
     LaunchedEffect(showSignOutSheet) { onModalVisibilityChange(showSignOutSheet) }
     // MOB-001 규칙 8: 설정 탭을 다시 누르면 첫 화면으로 돌아간다.
-    LaunchedEffect(resetToRootTrigger) {
-        if (resetToRootTrigger > 0) {
-            showSignOutSheet = false
-            scrollState.animateScrollTo(0)
-        }
+    ReselectEffect(resetToRootTrigger) {
+        showSignOutSheet = false
+        scrollState.animateScrollTo(0)
     }
     BackHandler(enabled = showSignOutSheet) { showSignOutSheet = false }
 

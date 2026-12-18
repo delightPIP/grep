@@ -26,6 +26,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.role
@@ -36,12 +41,21 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/**
+ * 입력줄에 보일 값. 칩·명령 격자·보관함이 글을 채우면 커서를 글 끝에 둔다.
+ * 글이 그대로면 사용자가 옮긴 커서를 건드리지 않는다.
+ */
+internal fun commandInputValue(shown: TextFieldValue, input: String): TextFieldValue =
+    if (shown.text == input) shown else TextFieldValue(input, TextRange(input.length))
 
 @Composable
 internal fun CommandBar(
@@ -53,6 +67,11 @@ internal fun CommandBar(
     onSubmit: (String) -> Unit,
     onPrefill: (String) -> Unit,
 ) {
+    // `BasicTextField(value: String)`은 바깥에서 글이 바뀌어도 커서 위치를 그대로 둬서, 빈 칸에 채운 글 앞에 커서가 남는다.
+    var shownValue by remember { mutableStateOf(TextFieldValue(input, TextRange(input.length))) }
+    val fieldValue = commandInputValue(shownValue, input)
+    SideEffect { if (fieldValue != shownValue) shownValue = fieldValue }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -121,8 +140,11 @@ internal fun CommandBar(
                     )
                 }
                 BasicTextField(
-                    value = input,
-                    onValueChange = onInputChange,
+                    value = fieldValue,
+                    onValueChange = { next ->
+                        shownValue = next
+                        if (next.text != input) onInputChange(next.text)
+                    },
                     singleLine = true,
                     textStyle = TextStyle(
                         color = InkColor,
