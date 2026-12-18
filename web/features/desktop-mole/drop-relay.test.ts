@@ -101,11 +101,47 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
 
     // when
     const result = requestSave(mole, { kind: "files", files });
-    vi.advanceTimersByTime(30000);
+    vi.advanceTimersByTime(2 * 90_000);
 
     // then
     await expect(result).resolves.toEqual({
       kind: "done", saved: 0, already: 0, inTrash: 0, failed: 2, alreadyNumbers: [], failures: [{ kind: "timedOut" }, { kind: "timedOut" }],
+    });
+  });
+
+  it("파일두개를차례로저장하는중일때_180초가되기직전에코어가답하면_응답없음이아니라그결과를돌려주는지", async () => {
+    // given: 파일은 하나씩 저장하고 한 개에 길게는 80초가 걸린다. 놓은 개수 × 90초를 기다린다(DSK-002 값)
+    const [mole, quick] = channelPair();
+    const sink = { files: vi.fn(), text: vi.fn() };
+    const receiver = new DropReceiver(quick, sink);
+    const files = [new File(["a"], "a.pdf"), new File(["b"], "b.pdf")];
+
+    // when
+    const result = requestSave(mole, { kind: "files", files });
+    vi.advanceTimersByTime(2 * 90_000 - 1);
+    receiver.onFinished([finished(sink.files.mock.calls[0][0] as string, { saved: 2, already: 0, inTrash: 0, alreadyNumbers: [], failures: [] })]);
+
+    // then
+    await expect(result).resolves.toEqual({ kind: "done", saved: 2, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [] });
+  });
+
+  it("글하나를넘겼을때_90초가되기직전에코어가답하면_그결과를돌려주고90초에는응답없음으로돌려주는지", async () => {
+    // given
+    const [mole, quick] = channelPair();
+    const sink = { files: vi.fn(), text: vi.fn() };
+    const receiver = new DropReceiver(quick, sink);
+
+    // when
+    const answered = requestSave(mole, { kind: "text", text: "글" });
+    vi.advanceTimersByTime(90_000 - 1);
+    receiver.onFinished([finished(sink.text.mock.calls[0][0] as string, { saved: 1, already: 0, inTrash: 0, alreadyNumbers: [], failures: [] })]);
+    const unanswered = requestSave(mole, { kind: "text", text: "다른 글" });
+    vi.advanceTimersByTime(90_000);
+
+    // then
+    await expect(answered).resolves.toEqual({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [] });
+    await expect(unanswered).resolves.toEqual({
+      kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [{ kind: "timedOut" }],
     });
   });
 });
