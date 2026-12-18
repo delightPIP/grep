@@ -86,6 +86,7 @@ class OAuthAuthorizationApiTest : ConnectionApiTestSupport() {
 		// then
 		assertTrue(page.contains("<h1>그렙 연결</h1>"))
 		assertTrue(page.contains("Claude Code가 그렙 계정 same@example.com(Google)에 연결하려고 함"))
+		assertTrue(page.contains("  돌아갈 곳: localhost"))
 		assertTrue(page.contains("이 도구는 보관함 전체를 검색하고 읽을 수 있음(읽기 전용). 읽어 간 내용은 그 도구 제공사의 정책을 따름"))
 		assertTrue(page.contains(">허용</button>") && page.contains(">거부</button>"))
 		assertTrue(token in FakeSupabaseAuth.signedOutTokens)
