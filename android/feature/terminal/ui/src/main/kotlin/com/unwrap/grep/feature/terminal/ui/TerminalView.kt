@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -105,6 +106,9 @@ fun TerminalView(
         modifier = modifier
             .fillMaxSize()
             .background(SurfaceColor)
+            // 탭바가 숨는 동안(고르기 중)에는 맨 아래 줄이 시스템 바에 가리지 않게 여기서 띄운다(MOB-001 규칙 10).
+            // 탭바가 보이면 탭 컨테이너가 이 여백을 이미 쓴 것으로 넘겨 0이 된다.
+            .navigationBarsPadding()
             .imePadding(),
     ) {
         // MTopBar

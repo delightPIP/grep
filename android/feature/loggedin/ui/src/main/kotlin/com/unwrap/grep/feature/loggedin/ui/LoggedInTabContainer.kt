@@ -12,11 +12,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -42,6 +46,18 @@ fun shouldShowBottomTabBar(
     isSelecting: Boolean,
     isModalPresented: Boolean,
 ): Boolean = !isKeyboardVisible && !isSelecting && !isModalPresented
+
+/**
+ * 보고 있는 탭을 다시 눌렀을 때만 [onReselect]를 돌린다(MOB-001 규칙 8).
+ * 화면이 컴포지션에 다시 들어올 때(탭을 옮겼다 돌아옴, 자세히 보기를 닫음)는 돌리지 않아 보던 위치가 남는다(규칙 6).
+ */
+@Composable
+internal fun ReselectEffect(trigger: Int, onReselect: suspend () -> Unit) {
+    val enteredWith = remember { trigger }
+    LaunchedEffect(trigger) {
+        if (trigger != enteredWith) onReselect()
+    }
+}
 
 object LoggedInTabTags {
     const val TAB_BAR = "loggedInTabBar"
@@ -86,7 +102,9 @@ fun LoggedInTabContainer(
         Box(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                // 탭바가 하단 시스템 바 여백을 차지하는 동안에는 탭 내용이 그 여백을 또 띄우지 않게 한다.
+                .then(if (showTabBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier),
         ) {
             // 터미널은 항상 컴포지션에 유지해 탭 전환 시 상태 보존(MOB-001 규칙 6)
             Box(

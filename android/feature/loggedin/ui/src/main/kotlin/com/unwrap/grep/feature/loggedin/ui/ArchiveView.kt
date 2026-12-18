@@ -24,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -200,9 +199,7 @@ private fun ArchiveList(
     onRefresh: () -> Unit,
 ) {
     // MOB-001 규칙 8: 보관함 탭을 다시 누르면 맨 위로 간다.
-    LaunchedEffect(scrollToTopTrigger) {
-        if (scrollToTopTrigger > 0) listState.animateScrollToItem(0)
-    }
+    ReselectEffect(scrollToTopTrigger) { listState.animateScrollToItem(0) }
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().testTag("archiveItemList"),
