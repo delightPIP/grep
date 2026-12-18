@@ -5,7 +5,6 @@ import com.unwrap.grep.features.account.domain.AuthorizationRedirectError
 import com.unwrap.grep.features.account.domain.ConnectionTokens
 import com.unwrap.grep.features.account.domain.ConsentLoginResult
 import com.unwrap.grep.features.account.domain.ConsentLoginService
-import com.unwrap.grep.features.account.domain.OAuthError
 import com.unwrap.grep.features.account.domain.OAuthService
 import com.unwrap.grep.features.account.domain.PendingAuthorization
 import com.unwrap.grep.features.account.domain.PendingAuthorizations
@@ -59,11 +58,7 @@ class ConsentController(
 			val location = withParams(e.redirectUri, "error" to e.code, "state" to e.state, "iss" to baseUrl)
 			return ResponseEntity.status(HttpStatus.FOUND).location(URI(location)).build()
 		}
-		val started = try {
-			pending.start(request)
-		} catch (e: OAuthError) {
-			return html(HttpStatus.SERVICE_UNAVAILABLE, ConsentPages.expired())
-		}
+		val started = pending.start(request)
 		return html(HttpStatus.OK, ConsentPages.login(notice = null), cookie(started.id))
 	}
 
