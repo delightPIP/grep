@@ -16,6 +16,17 @@ class ShareIntentTextTest {
     }
 
     @Test
+    fun 주소끝에괄호가있을때_공유글을나누면_짝이있는괄호는남기고짝없는괄호만떼는지() {
+        // given & when & then
+        assertEquals(
+            ShareItem.Link("https://en.wikipedia.org/wiki/Mercury_(planet)"),
+            shareItemFromText("https://en.wikipedia.org/wiki/Mercury_(planet)"),
+        )
+        assertEquals(ShareItem.Link("https://a.com/x"), shareItemFromText("링크(https://a.com/x)"))
+        assertEquals(ShareItem.Link("https://a.com/[1]"), shareItemFromText("[https://a.com/[1]]."))
+    }
+
+    @Test
     fun 주소가없거나글이길때_공유글을나누면_글인지() {
         // given
         val long = "회의 메모 ".repeat(20) + "https://a.com"
@@ -39,5 +50,16 @@ class ShareIntentTextTest {
         assertFalse(shareItemCarriesBody(link))
         assertTrue(shareItemCarriesBody(file))
         assertTrue(shareItemCarriesBody(ShareItem.Text("메모")))
+    }
+
+    @Test
+    fun 파일크기가20MB를넘을때_받기전에보면_너무크다고하는지() {
+        // given
+        val limit = 20L * 1024 * 1024
+
+        // when & then: COM-004 비고, 20MB는 20 × 1024 × 1024 바이트
+        assertFalse(shareFileTooLarge(limit))
+        assertTrue(shareFileTooLarge(limit + 1))
+        assertFalse(shareFileTooLarge(null))
     }
 }
