@@ -19,6 +19,12 @@ ADR-0011·ADR-0016대로 서버와 웹은 Render 무료 웹 서비스 하나(서
 
 이미지는 `server/Dockerfile`로 저장소 루트를 문맥 삼아 빌드한다. 웹(Swift Wasm → Vite)도 이 이미지에서 함께 빌드한다(ADR-0016). Render는 서비스 환경변수를 Docker 빌드 인자로 넘기므로(Render 문서 Docker) `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`가 그대로 웹에 들어간다. 첫 빌드는 Swift·Node 단계 때문에 길다. Render 문서는 문맥 루트의 `.dockerignore`만 언급하고, `server/Dockerfile.dockerignore`를 읽는지는 적지 않았다. 읽지 않아도 Dockerfile이 필요한 경로만 복사하므로 이미지는 같고, 문맥 전송만 커진다.
 
+DB 마이그레이션(Flyway, `db/migrations/`)은 서버가 시작할 때 같은 프로세스에서 돈다. Render는 새 인스턴스가 뜨는 동안 옛 인스턴스로 계속 받으므로, 그 사이 옛 코드가 새 스키마를 본다. 그래서 마이그레이션은 옛 코드가 깨지지 않게 쓴다.
+
+- 컬럼·표를 지우거나 이름을 바꿀 때는 나눠서 배포한다: ① 새 컬럼·표를 더하고 코드가 둘 다 견디게 배포 → ② 코드가 새 것만 쓰게 배포 → ③ 다음 배포에서 옛 컬럼·표를 지운다.
+- 이미 적용한 마이그레이션 파일은 고치지 않는다. Flyway가 체크섬이 달라 시작을 멈춘다. 고칠 것은 새 버전 파일로 더한다.
+- 마이그레이션이 실패하면 새 인스턴스가 뜨지 않아 배포가 멈추고 옛 인스턴스가 계속 받는다.
+
 ## 3. 환경변수
 
 ### 서버(Render Environment)
