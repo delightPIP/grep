@@ -47,7 +47,11 @@ public struct MoleLogic: Sendable {
             return (next, [.lookUpLink(link)])
         case .linkLookedUp(let link, let found):
             // 이미 저장한 링크면 묻지 않는다(COM-003 규칙 5). 확인을 못 하면 묻는다. 떠 있던 카드는 새 링크로 바뀐다(규칙 7).
-            guard found != .saved else { return (state, []) }
+            // 묻지 않고 넘어간 링크는 다시 묻지 않을 목록에서 뺀다. 다시 복사하면 그때 다시 확인한다(규칙 6은 무시했거나 사라진 링크만).
+            guard found != .saved else {
+                next.askedLinks.remove(link)
+                return (next, [])
+            }
             show(
                 &next, kind: .prompt, tone: .info, lines: ["복사한 링크 담기?", link],
                 buttons: [MoleCardButton(label: "담기", action: .saveLink(link))], closeAfterMs: Self.promptCardMs

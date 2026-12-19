@@ -41,7 +41,8 @@ extension TerminalSaveCommands {
                 if created {
                     nextCount = (viewState.itemCount ?? 0) + count
                 } else {
-                    nextCount = viewState.itemCount.map { max($0, count) } ?? count
+                    // 이미 받았으면 서버가 만든 것이 없다. 아는 건수는 그대로 둔다(버린 샘플은 건수에 넣지 않는다, ARC-010 규칙 1).
+                    nextCount = viewState.itemCount ?? count
                 }
                 update(
                     viewState

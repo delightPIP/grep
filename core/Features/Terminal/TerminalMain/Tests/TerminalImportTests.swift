@@ -111,6 +111,20 @@ struct TerminalImportTests {
         #expect(fixture.transport.requests.last?.path == "/uploads")
     }
 
+    @Test func 가져오기뒤에글을붙여넣었을때_파일을놓으면_가져오지않고담는지() async {
+        // given: 붙여 넣기도 다른 입력이다. 기다림이 남으면 다음에 놓은 파일을 북마크로 읽는다
+        let fixture = TerminalFixture()
+        await fixture.attach()
+        await fixture.submit("가져오기")
+        await fixture.send(.pasted(text: "회의 메모"))
+
+        // when
+        await fixture.send(.filesDropped(files: [Self.file]))
+
+        // then
+        #expect(fixture.transport.requests.last?.path == "/uploads")
+    }
+
     @Test func 가져오기를시작할때_서버가8MB를넘었다고하면_파일크기와상한을넣은줄을찍는지() async {
         // given: COM-005 값. 북마크 파일 8MB까지
         let fixture = TerminalFixture()
