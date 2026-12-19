@@ -18,7 +18,11 @@ enum MoleCopy {
     }
 
     static func shortLink(_ link: String) -> String {
-        var text = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        var slice = link.drop(while: { $0.isWhitespace || $0.isNewline })
+        while let last = slice.last, last.isWhitespace || last.isNewline {
+            slice = slice.dropLast()
+        }
+        var text = String(slice)
         for prefix in ["https://", "http://"] where text.lowercased().hasPrefix(prefix) {
             text = String(text.dropFirst(prefix.count))
             break
