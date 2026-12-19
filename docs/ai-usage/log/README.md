@@ -242,5 +242,6 @@
 | 239 | 2026-12-19 | [Android 공유 받기 네 곳: 링크 끝 괄호·남는 캐시 파일·큰 파일·복원된 빈 시트](239-android-share-edges.md) |
 | 240 | 2026-12-19 | [Android 터미널 여섯 곳: 24자 제목 자르기·고르기 뒤 명령·긴 그림·원본 열기·목록 머리줄](240-android-terminal-logic-edges.md) |
 | 241 | 2026-12-19 | [Android 화면 여덟 곳: 보관함 실패 줄·썸네일, 입력 칸 누르는 영역, 말줄임, 44dp, 고른 상태, 묶음 칩](241-android-archive-terminal-ui-edges.md) |
+| 242 | 2026-12-19 | [Android 화면 회전 뒤에도 보던 탭과 자세히 보기 잇기](242-android-tabs-survive-recreate.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.
