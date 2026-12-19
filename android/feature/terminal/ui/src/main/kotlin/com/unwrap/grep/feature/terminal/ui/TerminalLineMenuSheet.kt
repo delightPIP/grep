@@ -141,29 +141,20 @@ internal fun TerminalBundleNameSheet(onDismiss: () -> Unit, onSubmit: (String) -
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             SheetTitle("묶음 이름")
-            Box(
+            BasicTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                textStyle = TextStyle(color = InkColor, fontFamily = FontFamily.Monospace, fontSize = 14.sp),
+                cursorBrush = SolidColor(PromptColor),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                decorationBox = terminalFieldFrame(verticalPadding = 10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
-                    .background(SurfaceColor, RoundedCornerShape(4.dp))
-                    .border(1.dp, LineColor, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                BasicTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    singleLine = true,
-                    textStyle = TextStyle(color = InkColor, fontFamily = FontFamily.Monospace, fontSize = 14.sp),
-                    cursorBrush = SolidColor(PromptColor),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focus)
-                        .semantics { contentDescription = "묶음 이름" },
-                )
-            }
+                    .focusRequester(focus)
+                    .semantics { contentDescription = "묶음 이름" },
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SheetButton("묶음", primary = true, modifier = Modifier.weight(1f), onClick = submit)
                 SheetButton("취소", modifier = Modifier.weight(1f), onClick = onDismiss)

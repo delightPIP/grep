@@ -1,5 +1,7 @@
 package com.unwrap.grep.feature.terminal.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -98,8 +100,10 @@ internal fun HandedOffBlock(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .clickable { expanded = !expanded }
-                    .padding(vertical = 4.dp, horizontal = 4.dp),
+                    .heightIn(min = 44.dp)
+                    .clickable(role = Role.Button) { expanded = !expanded }
+                    .wrapContentHeight()
+                    .padding(horizontal = 4.dp),
             )
         }
         if (expanded) {
@@ -179,8 +183,8 @@ internal fun HandoffFailedBlock(
         val prefix = if (entry.isClipboardDenied) "→ 직접 복사: 길게 눌러 복사 · 다시: " else "→ "
         Row(
             modifier = Modifier
-                .clickable(onClick = onRetry)
-                .padding(vertical = 4.dp),
+                .heightIn(min = 44.dp)
+                .clickable(role = Role.Button, onClick = onRetry),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

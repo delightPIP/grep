@@ -47,6 +47,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -121,47 +123,39 @@ internal fun CommandBar(
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
             )
-            Box(
+            BasicTextField(
+                value = fieldValue,
+                onValueChange = { next ->
+                    shownValue = next
+                    if (next.text != input) onInputChange(next.text)
+                },
+                singleLine = true,
+                textStyle = TextStyle(
+                    color = InkColor,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 14.sp,
+                ),
+                cursorBrush = SolidColor(PromptColor),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                keyboardActions = KeyboardActions(onSend = { onSubmit(input) }),
+                decorationBox = terminalFieldFrame(verticalPadding = 0.dp) {
+                    if (input.isEmpty()) {
+                        Text(
+                            text = INPUT_PLACEHOLDER,
+                            color = InkMutedColor,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 14.sp,
+                            modifier = Modifier.clearAndSetSemantics {},
+                        )
+                    }
+                },
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 44.dp)
-                    .background(SurfaceColor, RoundedCornerShape(4.dp))
-                    .border(1.dp, LineColor, RoundedCornerShape(4.dp))
-                    .padding(horizontal = 10.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (input.isEmpty()) {
-                    Text(
-                        text = INPUT_PLACEHOLDER,
-                        color = InkMutedColor,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
-                BasicTextField(
-                    value = fieldValue,
-                    onValueChange = { next ->
-                        shownValue = next
-                        if (next.text != input) onInputChange(next.text)
-                    },
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        color = InkColor,
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
-                    ),
-                    cursorBrush = SolidColor(PromptColor),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { onSubmit(input) }),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focusRequester)
-                        // 칸에 이름이 없으면 TalkBack이 "편집 상자"만 읽는다(iOS는 자리표시 글이 이름).
-                        .semantics { contentDescription = INPUT_PLACEHOLDER }
-                        .testTag(TerminalTags.INPUT_FIELD),
-                )
-            }
+                    .focusRequester(focusRequester)
+                    // 칸에 이름이 없으면 TalkBack이 "편집 상자"만 읽는다(iOS는 자리표시 글이 이름).
+                    .semantics { contentDescription = INPUT_PLACEHOLDER }
+                    .testTag(TerminalTags.INPUT_FIELD),
+            )
             OutlinedButton(
                 onClick = { onSubmit(input) },
                 enabled = input.trim().isNotEmpty(),
@@ -212,7 +206,30 @@ private fun CompactCommandChip(
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/**
+ * 글 칸의 테두리·안쪽 여백(높이 44dp 이상). `BasicTextField`의 `decorationBox`로 써서
+ * 보이는 칸 어디를 눌러도 초점이 가게 한다. 테두리를 바깥 `Box`에 두면 글 한 줄만 눌린다.
+ */
+internal fun terminalFieldFrame(
+    verticalPadding: Dp,
+    placeholder: @Composable () -> Unit = {},
+): @Composable (@Composable () -> Unit) -> Unit = { innerTextField ->
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .background(SurfaceColor, RoundedCornerShape(4.dp))
+            .border(1.dp, LineColor, RoundedCornerShape(4.dp))
+            .padding(horizontal = 10.dp, vertical = verticalPadding),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        placeholder()
+        innerTextField()
     }
 }
 
@@ -337,6 +354,7 @@ private fun RowScope.CommandGridKey(cell: CommandGridCell, onClick: () -> Unit) 
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = cell.description,
@@ -344,6 +362,7 @@ private fun RowScope.CommandGridKey(cell: CommandGridCell, onClick: () -> Unit) 
             fontFamily = FontFamily.Monospace,
             fontSize = 10.sp,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

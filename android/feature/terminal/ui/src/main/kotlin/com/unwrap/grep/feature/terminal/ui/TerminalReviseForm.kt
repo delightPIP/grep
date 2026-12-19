@@ -92,28 +92,19 @@ private fun ReviseField(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text = label, color = InkMutedColor, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-        Box(
-            modifier = Modifier
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            textStyle = TextStyle(color = InkColor, fontFamily = FontFamily.Monospace, fontSize = 14.sp),
+            cursorBrush = SolidColor(PromptColor),
+            keyboardOptions = KeyboardOptions(imeAction = imeAction),
+            singleLine = true,
+            // 다음은 기본 동작(다음 칸으로)을 두고, 완료만 저장으로 잇는다.
+            keyboardActions = if (imeAction == ImeAction.Done) KeyboardActions(onDone = { onImeAction() }) else KeyboardActions.Default,
+            decorationBox = terminalFieldFrame(verticalPadding = 10.dp),
+            modifier = modifier
                 .fillMaxWidth()
-                .heightIn(min = 44.dp)
-                .background(SurfaceColor, RoundedCornerShape(4.dp))
-                .border(1.dp, LineColor, RoundedCornerShape(4.dp))
-                .padding(horizontal = 10.dp, vertical = 10.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                textStyle = TextStyle(color = InkColor, fontFamily = FontFamily.Monospace, fontSize = 14.sp),
-                cursorBrush = SolidColor(PromptColor),
-                keyboardOptions = KeyboardOptions(imeAction = imeAction),
-                singleLine = true,
-                // 다음은 기본 동작(다음 칸으로)을 두고, 완료만 저장으로 잇는다.
-                keyboardActions = if (imeAction == ImeAction.Done) KeyboardActions(onDone = { onImeAction() }) else KeyboardActions.Default,
-                modifier = modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = label },
-            )
-        }
+                .semantics { contentDescription = label },
+        )
     }
 }

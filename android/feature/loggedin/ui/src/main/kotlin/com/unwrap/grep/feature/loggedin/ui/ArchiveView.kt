@@ -148,7 +148,7 @@ private fun ArchiveError(message: String, onRetry: () -> Unit) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MonoText("✗", LoggedInPalette.Danger, bold = true)
-            MonoText("불러오기 안 됨: $message", LoggedInPalette.Ink, singleLine = false)
+            MonoText(message, LoggedInPalette.Ink, singleLine = false)
         }
         GrepUiButton(
             label = "다시 시도",
@@ -239,8 +239,10 @@ private fun ArchiveList(
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    MonoText("✗ 불러오기 안 됨: $message", LoggedInPalette.Danger, size = 12, modifier = Modifier.weight(1f))
-                    GrepUiButton(label = "다시 시도", kind = GrepButtonKind.GHOST, size = GrepButtonSize.SM, onClick = onLoadMore)
+                    MonoText("✗ $message", LoggedInPalette.Danger, size = 12, modifier = Modifier.weight(1f))
+                    // 다시 받기와 더 보기 중 무엇이 실패했는지 core가 알려 주지 않으므로 첫 쪽부터 다시 받는다(iOS와 같다).
+                    // 더 보기만 다시 하려면 아래 `더 보기`를 누른다.
+                    GrepUiButton(label = "다시 시도", kind = GrepButtonKind.GHOST, size = GrepButtonSize.SM, onClick = onRefresh)
                 }
             }
         }

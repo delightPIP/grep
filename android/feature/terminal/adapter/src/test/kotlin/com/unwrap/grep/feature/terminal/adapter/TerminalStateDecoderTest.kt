@@ -39,6 +39,26 @@ class TerminalStateDecoderTest {
     }
 
     @Test
+    fun 고른줄JSON일때_디코드하면_넘기기는바로실행하고묶음은입력줄에찍는따로누르는곳인지() {
+        // given
+        val json = """
+            {"input":"","isOffline":false,"itemCount":3,"processingCount":0,
+             "selection":[{"number":1,"title":"가"}],
+             "limits":{"handoffInstant":5,"handoffFirstPage":10,"importMax":200,"uploadMaxMegabytes":20},
+             "lines":[{"kind":"prompt","text":"고르기 1"},{"kind":"picked","items":[{"number":1,"title":"가"}]}]}
+        """.trimIndent()
+
+        // when
+        val hint = decodeTerminalState(json).blocks.single().entries[1] as TerminalEntryUi.CommandHint
+
+        // then: 명령 하나가 칩 하나, 인자가 필요한 `묶음 _`는 입력줄에 찍는다(MOB-002)
+        assertEquals("넘기기", hint.command)
+        assertEquals(true, hint.submitImmediately)
+        assertEquals(TerminalEntryUi.HintAlternative(joiner = " 또는 ", label = "묶음 <이름>", prefill = "묶음 "), hint.alternative)
+        assertEquals("", hint.suffix)
+    }
+
+    @Test
     fun 넘기기완료와도움말JSON이있을때_디코드하면_복사요약과13줄목록이나오는지() {
         // given
         val json = """
