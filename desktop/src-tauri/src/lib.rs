@@ -61,11 +61,14 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // 빠른 창은 닫아도 끝내지 않고 숨긴다. 두더지가 상주하는 동안 앱은 산다.
             if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == QUICK {
-                    api.prevent_close();
-                    let _ = window.hide();
+                match on_close_requested(window.label()) {
+                    OnClose::Hide => {
+                        api.prevent_close();
+                        let _ = window.hide();
+                    }
+                    OnClose::Keep => api.prevent_close(),
+                    OnClose::Close => {}
                 }
             }
         })
@@ -188,6 +191,8 @@ fn listen_open_quick(app: &AppHandle) {
 fn show_quick(app: &AppHandle) {
     let Some(quick) = app.get_webview_window(QUICK) else { return };
     place_quick_above_mole(app, &quick);
+    // 최소화돼 있으면 보이기만으로는 뜨지 않는다.
+    let _ = quick.unminimize();
     let _ = quick.show();
     let _ = quick.set_focus();
 }
@@ -212,10 +217,37 @@ fn unhide_mole(app: &AppHandle) {
 
 fn toggle_quick(app: &AppHandle) {
     let Some(quick) = app.get_webview_window(QUICK) else { return };
-    if quick.is_visible().unwrap_or(false) {
+    let (visible, minimized) = (quick.is_visible().unwrap_or(false), quick.is_minimized().unwrap_or(false));
+    if should_hide_quick(visible, minimized) {
         let _ = quick.hide();
     } else {
         show_quick(app);
+    }
+}
+
+/// 보이는 창만 숨긴다. 최소화한 창도 `보임`으로 나와, 따로 보지 않으면 단축키가 창을 여는 대신 숨긴다.
+fn should_hide_quick(visible: bool, minimized: bool) -> bool {
+    visible && !minimized
+}
+
+/// 창을 닫으라는 요청을 어떻게 할지.
+#[derive(Debug, PartialEq)]
+enum OnClose {
+    /// 닫지 않고 숨긴다.
+    Hide,
+    /// 닫지 않고 그대로 둔다.
+    Keep,
+    /// 닫는다.
+    Close,
+}
+
+/// 빠른 창은 닫아도 끝내지 않고 숨긴다. 두더지는 상주하므로(DSK-001 규칙 1·2) 닫지 않는다. 닫히면 되살릴 길이 없다.
+/// 그 밖의 창(로그인 팝업)은 닫는다.
+fn on_close_requested(label: &str) -> OnClose {
+    match label {
+        QUICK => OnClose::Hide,
+        MOLE => OnClose::Keep,
+        _ => OnClose::Close,
     }
 }
 
@@ -411,6 +443,30 @@ mod tests {
         assert_eq!(new_window_target(&url("javascript:alert(1)")), NewWindow::Blocked);
         assert_eq!(new_window_target(&url("ms-settings:privacy")), NewWindow::Blocked);
         assert_eq!(new_window_target(&url("about:srcdoc")), NewWindow::Blocked);
+    }
+
+    #[test]
+    fn 빠른창이최소화돼있을때_단축키를누르면_숨기지않고여는지() {
+        // given: 최소화한 창도 `보임`으로 나온다
+        let (visible, minimized) = (true, true);
+
+        // when / then
+        assert!(!should_hide_quick(visible, minimized));
+    }
+
+    #[test]
+    fn 빠른창이보이거나숨어있을때_단축키를누르면_보이면숨기고숨었으면여는지() {
+        // given / when / then
+        assert!(should_hide_quick(true, false));
+        assert!(!should_hide_quick(false, false));
+    }
+
+    #[test]
+    fn 창을닫으라는요청이왔을때_어떻게할지정하면_빠른창은숨기고두더지는그대로두고팝업은닫는지() {
+        // given / when / then: 두더지는 상주한다(DSK-001 규칙 1·2). 닫히면 되살릴 길이 없다
+        assert_eq!(on_close_requested(QUICK), OnClose::Hide);
+        assert_eq!(on_close_requested(MOLE), OnClose::Keep);
+        assert_eq!(on_close_requested("login-popup"), OnClose::Close);
     }
 
     #[test]
