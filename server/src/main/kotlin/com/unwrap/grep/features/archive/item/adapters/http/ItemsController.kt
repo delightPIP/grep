@@ -60,7 +60,7 @@ class ItemsController(private val saveItems: SaveItemService, private val linkLo
 
 	private fun toCommand(request: SaveItemRequest): SaveItemCommand = when (request.kind) {
 		"link" -> SaveItemCommand.Link(request.url?.takeIf { it.isNotBlank() } ?: invalid("url is required"))
-		"text" -> SaveItemCommand.Text(request.text?.takeIf { it.isNotEmpty() } ?: invalid("text is required"))
+		"text" -> SaveItemCommand.Text(request.text?.takeIf { it.isNotBlank() } ?: invalid("text is required"))
 		"file" -> SaveItemCommand.File(request.uploadId?.let(::parseUuid) ?: invalid("uploadId must be a UUID"))
 		else -> invalid("kind must be link, text or file")
 	}

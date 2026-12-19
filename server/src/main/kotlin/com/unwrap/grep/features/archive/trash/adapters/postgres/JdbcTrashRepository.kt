@@ -21,17 +21,19 @@ import java.util.UUID
 @Repository
 class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 
-	override fun findRefsForUpdate(userId: UUID, numbers: Collection<Long>, inTrash: Boolean): List<ItemRef> =
+	override fun findRefsForUpdate(userId: UUID, numbers: Collection<Long>, inTrash: Boolean, notBefore: Instant?): List<ItemRef> =
 		jdbc.sql(
 			"""
 			SELECT number, COALESCE(user_title, title) AS title FROM items
 			WHERE user_id = :userId AND number = ANY(:numbers) AND (deleted_at IS NOT NULL) = :inTrash
+			  AND (CAST(:notBefore AS timestamptz) IS NULL OR deleted_at >= CAST(:notBefore AS timestamptz))
 			FOR UPDATE
 			""".trimIndent(),
 		)
 			.param("userId", userId)
 			.param("numbers", numbers.toLongArray())
 			.param("inTrash", inTrash)
+			.param("notBefore", notBefore?.utc())
 			.query { rs, _ -> ItemRef(rs.getLong("number"), rs.getString("title")) }
 			.list()
 
@@ -45,11 +47,11 @@ class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 			.update()
 	}
 
-	override fun findTrashed(userId: UUID, after: TrashCursor?, limit: Int): List<TrashedItem> =
+	override fun findTrashed(userId: UUID, after: TrashCursor?, limit: Int, notBefore: Instant): List<TrashedItem> =
 		jdbc.sql(
 			"""
 			SELECT $SUMMARY_COLUMNS FROM items
-			WHERE user_id = :userId AND deleted_at IS NOT NULL
+			WHERE user_id = :userId AND deleted_at IS NOT NULL AND deleted_at >= :notBefore
 			  AND (CAST(:afterAt AS timestamptz) IS NULL
 			       OR (deleted_at, number) < (CAST(:afterAt AS timestamptz), CAST(:afterNumber AS bigint)))
 			ORDER BY deleted_at DESC, number DESC
@@ -57,6 +59,7 @@ class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 			""".trimIndent(),
 		)
 			.param("userId", userId)
+			.param("notBefore", notBefore.utc())
 			.param("afterAt", after?.trashedAt?.utc())
 			.param("afterNumber", after?.number, Types.BIGINT)
 			.param("limit", limit)
@@ -68,9 +71,10 @@ class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 			}
 			.list()
 
-	override fun countTrashed(userId: UUID): Long =
-		jdbc.sql("SELECT count(*) FROM items WHERE user_id = :userId AND deleted_at IS NOT NULL")
+	override fun countTrashed(userId: UUID, notBefore: Instant): Long =
+		jdbc.sql("SELECT count(*) FROM items WHERE user_id = :userId AND deleted_at IS NOT NULL AND deleted_at >= :notBefore")
 			.param("userId", userId)
+			.param("notBefore", notBefore.utc())
 			.query(Long::class.java)
 			.single()
 

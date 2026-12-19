@@ -26,16 +26,16 @@ data class TrashEntry(val item: StoredItem, val trashedAt: Instant, val daysLeft
 data class TrashPage(val entries: List<TrashEntry>, val total: Long, val next: TrashCursor?)
 
 interface TrashRepository {
-	/** [numbers] 중 [inTrash] 상태인 내 자료. 순서는 정하지 않는다. 트랜잭션 안에서 부르면 행을 잠근다. */
-	fun findRefsForUpdate(userId: UUID, numbers: Collection<Long>, inTrash: Boolean): List<ItemRef>
+	/** [numbers] 중 [inTrash] 상태인 내 자료. [notBefore]가 있으면 그 시각 이후에 지운 자료만 본다. */
+	fun findRefsForUpdate(userId: UUID, numbers: Collection<Long>, inTrash: Boolean, notBefore: Instant? = null): List<ItemRef>
 
 	/** [trashedAt]이 null이면 휴지통에서 꺼낸다. */
 	fun setTrashedAt(userId: UUID, numbers: Collection<Long>, trashedAt: Instant?)
 
-	/** 휴지통 자료를 [TrashCursor] 순서로 [limit]건. [after]가 있으면 그 뒤부터. */
-	fun findTrashed(userId: UUID, after: TrashCursor?, limit: Int): List<TrashedItem>
+	/** 휴지통 자료를 [TrashCursor] 순서로 [limit]건. [notBefore] 이후에 지운 자료만 본다. */
+	fun findTrashed(userId: UUID, after: TrashCursor?, limit: Int, notBefore: Instant): List<TrashedItem>
 
-	fun countTrashed(userId: UUID): Long
+	fun countTrashed(userId: UUID, notBefore: Instant): Long
 
 	/** 그 사용자의 휴지통 자료를 영구 삭제하고, 지운 자료의 파일 원본 경로(링크·글은 null)를 준다. */
 	fun deleteTrashed(userId: UUID): List<String?>
@@ -69,14 +69,15 @@ class TrashService(
 	/** `되살리기`(규칙 4). 번호는 그대로다. */
 	fun restore(userId: UUID, numbers: List<Long>): List<ItemRef> = change(userId, numbers, fromTrash = true)
 
-	/** `휴지통`(규칙 5·10). 한 건 더 읽어 다음 쪽이 있는지 안다. */
+	/** `휴지통`(규칙 5·10). 한 건 더 읽어 다음 쪽이 있는지 안다. 30일 경계를 넘긴 자료는 제외한다. */
 	fun list(userId: UUID, after: TrashCursor?, limit: Int): TrashPage {
-		val rows = trash.findTrashed(userId, after, limit + 1)
+		val boundary = expiryBoundary()
+		val rows = trash.findTrashed(userId, after, limit + 1, boundary)
 		val page = rows.take(limit)
 		val today = LocalDate.ofInstant(clock.instant(), KOREA)
 		return TrashPage(
 			entries = page.map { TrashEntry(it.item, it.trashedAt, daysLeft(it.trashedAt, today)) },
-			total = trash.countTrashed(userId),
+			total = trash.countTrashed(userId, boundary),
 			next = if (rows.size > limit) page.last().let { TrashCursor(it.trashedAt, it.item.number) } else null,
 		)
 	}
@@ -93,13 +94,15 @@ class TrashService(
 	 * 지운 날(한국 날짜)이 0일째이고 30일째까지 남긴다. 31일째 00시(한국 시간) 전에 지운 것이 대상이다.
 	 */
 	fun purgeExpired(): Int {
-		val today = LocalDate.ofInstant(clock.instant(), KOREA)
-		val boundary = today.minusDays(KEEP_DAYS).atStartOfDay(KOREA).toInstant()
+		val boundary = expiryBoundary()
 		val objectPaths = transaction.execute { trash.deleteTrashedBefore(boundary) }!!
 		deleteOriginals(objectPaths)
 		retryOrphans()
 		return objectPaths.size
 	}
+
+	private fun expiryBoundary(): Instant =
+		LocalDate.ofInstant(clock.instant(), KOREA).minusDays(KEEP_DAYS).atStartOfDay(KOREA).toInstant()
 
 	/** 전에 지우지 못한 원본을 다시 지운다. 또 실패하면 남겨 두고 다음 날 다시 한다. */
 	private fun retryOrphans() {
@@ -112,8 +115,9 @@ class TrashService(
 
 	private fun change(userId: UUID, numbers: List<Long>, fromTrash: Boolean): List<ItemRef> {
 		val ordered = numbers.distinct()
+		val notBefore = if (fromTrash) expiryBoundary() else null
 		return transaction.execute {
-			val found = trash.findRefsForUpdate(userId, ordered, inTrash = fromTrash).associateBy { it.number }
+			val found = trash.findRefsForUpdate(userId, ordered, inTrash = fromTrash, notBefore = notBefore).associateBy { it.number }
 			val missing = ordered.filterNot { it in found }
 			if (missing.isNotEmpty()) throw ApiProblem(ApiErrorCode.NOT_FOUND, numbers = missing)
 			trash.setTrashedAt(userId, ordered, if (fromTrash) null else clock.instant())

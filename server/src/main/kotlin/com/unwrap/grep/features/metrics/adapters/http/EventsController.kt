@@ -22,7 +22,7 @@ class EventsController(private val events: MetricEventService) {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	fun record(@RequestAttribute(CURRENT_USER_ID) userId: UUID, @RequestBody request: EventRequest) {
 		if (request.name != MetricEventService.HANDOFF_COPIED) invalid("name must be handoff_copied")
-		val method = request.method?.takeIf { it in MetricEventService.HANDOFF_METHODS } ?: invalid("method must be pick or pipe")
+		val method = request.method?.takeIf { it in MetricEventService.HANDOFF_METHODS } ?: invalid("method must be pick, pipe or bundle")
 		val numbers = request.numbers?.takeIf { it.isNotEmpty() } ?: invalid("numbers is required")
 		if (numbers.any { it == null || it < 1 }) invalid("numbers must be positive integers")
 		events.handoffCopied(userId, numbers.filterNotNull(), method)

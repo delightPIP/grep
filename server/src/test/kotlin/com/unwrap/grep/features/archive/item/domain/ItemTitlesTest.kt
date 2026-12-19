@@ -52,4 +52,30 @@ class ItemTitlesTest {
 		// then
 		assertEquals("본문 시작", title)
 	}
+
+	@Test
+	fun `ZWJ이모지나분해형한글이24자경계일때_제목을만들면_자소단위로자르는지`() {
+		// given
+		val family = "\uD83D\uDC68\u200D\uD83D\uDC69\u200D\uD83D\uDC67"
+		val text = "a".repeat(23) + family + "끝"
+
+		// when
+		val title = ItemTitles.forText(text)
+
+		// then
+		assertEquals("a".repeat(23) + family, title)
+	}
+
+	@Test
+	fun `제목이200자를넘을때_자르면_코드포인트200자까지만남기는지`() {
+		// given
+		val longTitle = "가".repeat(205)
+
+		// when
+		val truncated = ItemTitles.truncateTitle(longTitle)
+
+		// then
+		assertEquals("가".repeat(200), truncated)
+		assertEquals(200, ItemTitles.MAX_TITLE_CHARS)
+	}
 }

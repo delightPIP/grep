@@ -18,6 +18,8 @@ interface ItemRevisionRepository {
  */
 class ReviseItemService(private val revisions: ItemRevisionRepository) {
 
-	fun revise(userId: UUID, number: Long, revision: ItemRevision): StoredItem =
-		revisions.revise(userId, number, revision) ?: throw ApiProblem(ApiErrorCode.NOT_FOUND, numbers = listOf(number))
+	fun revise(userId: UUID, number: Long, revision: ItemRevision): StoredItem {
+		val normalized = revision.copy(title = revision.title?.let(ItemTitles::truncateTitle))
+		return revisions.revise(userId, number, normalized) ?: throw ApiProblem(ApiErrorCode.NOT_FOUND, numbers = listOf(number))
+	}
 }

@@ -107,4 +107,23 @@ class EventsApiTest : ArchiveApiTestSupport() {
 		assertEquals(listOf(400, 400, 400, 400), statuses)
 		assertEquals(0, events(token, "handoff_copied").size + events(token, "item_saved").size)
 	}
+
+	@Test
+	fun `묶음넘기기와유효자료0건을보냈을때_기록하면_bundle만남고0건은무시되는지`() {
+		// given
+		val token = newUser()
+		saveLinks(token, 1)
+
+		// when
+		postEvent(token, """{"name":"handoff_copied","numbers":[1],"method":"bundle"}""")
+			.andExpect { status { isNoContent() } }
+		postEvent(token, """{"name":"handoff_copied","numbers":[999],"method":"bundle"}""")
+			.andExpect { status { isNoContent() } }
+
+		// then
+		val rows = events(token, "handoff_copied")
+		assertEquals(1, rows.size)
+		assertEquals("bundle", rows.single()["method"])
+		assertEquals(1, rows.single()["item_count"])
+	}
 }

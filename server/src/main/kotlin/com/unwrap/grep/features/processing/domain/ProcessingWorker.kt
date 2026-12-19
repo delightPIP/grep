@@ -11,6 +11,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.Semaphore
 
 /**
  * 처리 작업 한 건: 본문 읽기 → 하루 한도 → 요약·태그(ARC-005, ARC-006, COM-004, COM-005, ARC-002, ARC-004).
@@ -49,7 +50,10 @@ class ProcessingWorker(
 
 	private fun process(job: ProcessingJob) {
 		val content = when (val read = read(job)) {
-			is Read.Content -> read.copy(text = read.text?.let(StoredText::clean), title = read.title?.let(StoredText::clean))
+			is Read.Content -> read.copy(
+				text = read.text?.let(StoredText::clean),
+				title = read.title?.let(StoredText::clean)?.let(::truncateTitle),
+			)
 			is Read.Blocked -> return finish(job, ProcessingOutcome.Blocked(read.reason, read.searchBody))
 			is Read.Transient -> return retryOrFail(job, read.error, null)
 			is Read.Failed -> return finish(job, ProcessingOutcome.Failed(read.error, null))
@@ -120,10 +124,10 @@ class ProcessingWorker(
 		}
 	}
 
-	private fun readFile(job: ProcessingJob): Read {
-		val path = job.objectPath ?: return Read.Failed("file without object path")
-		val bytes = originals.read(path, MAX_FILE_BYTES) ?: return Read.Failed("original missing or too large")
-		return when (val format = job.fileFormat) {
+	private fun readFile(job: ProcessingJob): Read = withLargeFilePermit {
+		val path = job.objectPath ?: return@withLargeFilePermit Read.Failed("file without object path")
+		val bytes = originals.read(path, MAX_FILE_BYTES) ?: return@withLargeFilePermit Read.Failed("original missing or too large")
+		when (val format = job.fileFormat) {
 			"pdf" -> fromDocument(documents.pdf(bytes))
 			"docx" -> fromDocument(documents.docx(bytes))
 			"md", "txt" -> Read.Content(text = String(bytes, Charsets.UTF_8))
@@ -131,6 +135,19 @@ class ProcessingWorker(
 			else -> Read.Failed("unknown file format $format")
 		}
 	}
+
+	private fun <T> withLargeFilePermit(block: () -> T): T {
+		largeFilePermits.acquire()
+		return try {
+			block()
+		} finally {
+			largeFilePermits.release()
+		}
+	}
+
+	private fun truncateTitle(title: String): String =
+		if (title.codePointCount(0, title.length) <= MAX_TITLE_CHARS) title
+		else title.substring(0, title.offsetByCodePoints(0, MAX_TITLE_CHARS))
 
 	/** COM-004 규칙 6: 암호 걸린 PDF, 글자를 꺼내지 못한 PDF·docx는 `blocked`. */
 	private fun fromDocument(result: ExtractResult): Read = when (result) {
@@ -178,6 +195,13 @@ class ProcessingWorker(
 
 		/** COM-004 파일 하나 20MB. */
 		const val MAX_FILE_BYTES = 20L * 1024 * 1024
+
+		/** 280MB 힙 환경에서 20MB PDF·이미지 동시 읽기 OOM을 막는 세마포어(U6-A-10). */
+		const val MAX_CONCURRENT_LARGE_FILES = 2
+		private val largeFilePermits = Semaphore(MAX_CONCURRENT_LARGE_FILES)
+
+		/** 가져온 제목 상한(코드 포인트 200자, ARC-002 값). */
+		const val MAX_TITLE_CHARS = 200
 
 		/** LLM에 보내는 본문 글자 수와 찾기 본문 글자 수(개발자 값). */
 		const val MAX_LLM_CHARS = 30_000
