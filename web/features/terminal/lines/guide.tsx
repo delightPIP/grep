@@ -41,7 +41,10 @@ export function CommandFailedLines({ command, reason, retry }: { command: Comman
   return (
     <>
       <Line tone="error">{`${COMMAND_LABEL[command]} 안 됨: ${COMMAND_FAILURE_LABEL[reason]}`}</Line>
-      <Plain>→ 다시: {retry}</Plain>
+      <Plain>
+        {"→ 다시: "}
+        <CommandChip command={retry} />
+      </Plain>
     </>
   );
 }

@@ -1,6 +1,6 @@
 // 보관함 화면(#168, ARC-007·ARC-011, 시안 10·28, #292). 순수 뷰: archive 상태만 그리고 동작은 콜백·명령으로만 알린다.
 // 자료 열기(`열기 N`)·고르기(`고르기 N`)는 있던 명령을 그대로 쓴다(계약).
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ArchiveFilter, ArchiveState, ItemDetail, ItemRef, TerminalLine } from "../../support/view-state";
 import { Line } from "../../ui/grep";
 import { ArchiveEnteredHead, ArchiveHome, isArchiveHome } from "./archive-sections";
@@ -73,11 +73,14 @@ function DetailPane({
   onClose?: () => void;
   onEscape?: () => void;
 }) {
+  const pane = useRef<HTMLElement>(null);
   // ARC-011 규칙 14: 칸은 `닫기`나 Esc로 닫는다. 화면에서만 닫고 명령은 남기지 않는다.
   useEffect(() => {
     if (!onEscape) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // 보관함은 탭을 옮겨도 숨기기만 한다. 숨은 칸이 받으면 보이는 화면의 Esc(빠른 창 닫기)를 가로챈다.
+      if (pane.current?.closest("[hidden]")) return;
       // 처리했다고 표시해 데스크톱 빠른 창이 같은 Esc로 창까지 닫지 않게 한다(DSK-003 규칙 3).
       event.preventDefault();
       onEscape();
@@ -86,7 +89,7 @@ function DetailPane({
     return () => document.removeEventListener("keydown", closeOnEscape);
   }, [onEscape]);
   return (
-    <section className="gt-detail-pane" aria-label="자세히 보기 칸">
+    <section ref={pane} className="gt-detail-pane" aria-label="자세히 보기 칸">
       {backButton}
       {onClose && (
         <button type="button" className="gt-chip gt-detail-close" onClick={onClose}>

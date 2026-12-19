@@ -11,6 +11,12 @@ const fail = (kind: FileUploadErrorFailure["kind"]) => ({ kind: "failure", error
 const UPLOAD_TIMEOUT_MILLIS = 60_000;
 const TIMEOUT_ERROR_NAME = "TimeoutError";
 
+/**
+ * 코어에 넘기는 크기의 상한. 코어는 크기를 32비트 정수로 읽어, 2GiB 이상을 그대로 주면 놓기 전체를 버린다.
+ * 상한으로 넘겨도 올릴 수 있는 크기(COM-004 규칙 8)를 훨씬 넘으므로 `넘음` 안내는 그대로 나온다. 안내에 보이는 크기만 실제보다 작다.
+ */
+const MAX_REPORTED_SIZE = 2 ** 31 - 1;
+
 export class BrowserFilePort implements FilePortShell {
   #files = new Map<string, File>();
   #heldCount = 0;
@@ -21,7 +27,7 @@ export class BrowserFilePort implements FilePortShell {
       this.#heldCount += 1;
       const id = `file-${this.#heldCount}`;
       this.#files.set(id, file);
-      return { id, name: file.name, size: file.size };
+      return { id, name: file.name, size: Math.min(file.size, MAX_REPORTED_SIZE) };
     });
   }
 

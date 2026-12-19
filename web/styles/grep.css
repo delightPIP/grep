@@ -165,7 +165,8 @@ html, body, #root, #app { height: 100%; }
 .gt-screen-window { flex: 1; min-height: 0; }
 .gt-login-prompt-head { color: var(--prompt); font-weight: 700; }
 .gt-login-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3) !important; }
-@media (max-width: 560px) { .gt-screen { padding: var(--space-4); } }
+/* 하단 탭 배치(600px 미만, layout.ts)와 같은 경계. 탭 바가 이 패딩만큼 밖으로 펼쳐진다. */
+@media (max-width: 599px) { .gt-screen { padding: var(--space-4); } }
 
 /* 도움말 명령 표(commands 2절): 한글 · 영문 · 뜻 세 칸. 좁은 화면에서는 뜻이 다음 줄로. */
 /* 이름 칸은 가장 긴 `휴지통 비우기`(한글 6자 + 빈칸 = 13ch), 영문 칸은 `bin empty`(9ch)에 맞춘다. */
@@ -179,6 +180,7 @@ html, body, #root, #app { height: 100%; }
 .gt-detail-row.gt-warn > :last-child { color: var(--notice); }
 .gt-detail-original { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .gt-detail-image { display: block; max-width: min(100%, 320px); max-height: 240px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.gt-detail-image-missing { display: grid; place-items: center; width: 160px; aspect-ratio: 4 / 3; font-size: 12px; color: var(--ink-muted); background: var(--bg); }
 .gt-row-title { text-align: left; }
 .gt-name-row { display: flex; flex-wrap: wrap; column-gap: 2ch; padding-left: 2ch; }
 

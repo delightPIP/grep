@@ -116,6 +116,21 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, ADR-0020)", () =>
     expect(sent).toEqual([{ type: "cardExpired", id: 7 }]);
   });
 
+  it("같은카드가다시왔을때_닫을시간을보면_처음부터다시세지않는지", async () => {
+    // given: 빠른 창 상태가 바뀔 때마다(입력줄 글자 하나마다) 지금 카드가 다시 온다
+    const { brain, sent, reply } = fakeBrain();
+    render(<MoleScreen brain={brain} />);
+    await reply({ card: cardView({ id: 7, closeAfterMs: 3000 }), effects: [] });
+
+    // when
+    wait(2000);
+    await reply({ card: cardView({ id: 7, closeAfterMs: 3000 }), effects: [] });
+    wait(1000);
+
+    // then
+    expect(sent).toEqual([{ type: "cardExpired", id: 7 }]);
+  });
+
   it("카드버튼이나카드를누르면_몇번째인지core에알리고창끌기는시작하지않는지", async () => {
     // given
     const desktop = fakeDesktop();
