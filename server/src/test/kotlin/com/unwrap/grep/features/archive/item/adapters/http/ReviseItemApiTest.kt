@@ -90,8 +90,10 @@ class ReviseItemApiTest : ArchiveApiTestSupport() {
 
 	@Test
 	fun `쉼표가든태그하나로찾을때_찾으면_태그를쪼개지않고그자료가나오는지`() {
-		// given
-		val token = newUserWithItem(tags = listOf("1,000원"))
+		// given: 태그를 직접 넣는다. 테스트용 넣기(insertSearchRow)는 태그를 쉼표로 이어 넣어 쉼표가 든 태그를 쪼갠다
+		val token = newUserWithItem()
+		jdbc.sql("UPDATE items SET tags = ARRAY[CAST(:tag AS text)] WHERE user_id = :userId AND number = 1")
+			.param("tag", "1,000원").param("userId", userIdOf(token)).update()
 
 		// when
 		val result = mockMvc.get("/items/search") {
