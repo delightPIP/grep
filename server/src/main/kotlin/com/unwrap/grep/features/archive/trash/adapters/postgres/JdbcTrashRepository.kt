@@ -115,6 +115,9 @@ class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 			UPDATE bundles b SET purged_count = b.purged_count + c.n
 			FROM (SELECT bi.bundle_id, count(*)::int AS n FROM bundle_items bi JOIN gone g ON g.id = bi.item_id GROUP BY bi.bundle_id) c
 			WHERE b.id = c.bundle_id
+		), unloaded AS (
+			-- 지운 파일의 올림 기록(파일 이름·크기)도 남기지 않는다.
+			DELETE FROM uploads u USING gone g WHERE u.object_path = g.object_path
 		)
 		SELECT object_path FROM gone
 		""".trimIndent()

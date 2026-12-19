@@ -49,10 +49,13 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 			"""
 			SELECT id, user_id FROM connections
 			WHERE access_token_hash = :hash AND ended_at IS NULL AND access_expires_at > :now
+			  AND created_at > :now - make_interval(secs => :maxAge)
 			""".trimIndent(),
 		)
 			.param("hash", accessHash)
 			.param("now", Timestamp.from(now))
+			// 90일 직전에 갱신한 접근 토큰이 90일을 넘겨 통하지 않게 한다(ARC-009 최대 90일).
+			.param("maxAge", MAX_AGE_SECONDS)
 			.query { rs, _ -> ConnectionPrincipal(rs.getObject("id", UUID::class.java), rs.getObject("user_id", UUID::class.java)) }
 			.optional()
 			.orElse(null)
@@ -200,5 +203,6 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 
 	private companion object {
 		val TTL_SECONDS: Double = ConnectionTokens.ACCESS_TTL.seconds.toDouble()
+		val MAX_AGE_SECONDS: Double = ConnectionTokens.MAX_AGE.seconds.toDouble()
 	}
 }

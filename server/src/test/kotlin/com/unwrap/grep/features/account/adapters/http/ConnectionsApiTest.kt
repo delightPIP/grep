@@ -151,4 +151,19 @@ class ConnectionsApiTest : ConnectionApiTestSupport() {
 		assertEquals(400, refreshed.status)
 		takeNotices(token).andExpect { jsonPath("$.ended[0].reason") { value("expired") } }
 	}
+
+	@Test
+	fun `만든지90일이지난연결일때_접근토큰이아직남아있어도_MCP요청을거부하는지`() {
+		// given: 90일 직전에 갱신해 접근 토큰이 90일을 넘겨 남았다(ARC-009 최대 90일, #333 U19-B-02)
+		val token = newUser()
+		val connection = connect(token, "Claude Code")
+		jdbc.sql("UPDATE connections SET created_at = now() - interval '90 days 1 minute' WHERE user_id = :userId")
+			.param("userId", userIdOf(token)).update()
+
+		// when
+		val status = mcpStatus(connection.accessToken)
+
+		// then
+		assertEquals(401, status)
+	}
 }

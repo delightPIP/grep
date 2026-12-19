@@ -4,6 +4,7 @@ import com.unwrap.grep.features.archive.api.ItemSaveListener
 import com.unwrap.grep.shared.kernel.ApiErrorCode
 import com.unwrap.grep.shared.kernel.ApiProblem
 import com.unwrap.grep.shared.kernel.ContentLimits
+import org.slf4j.LoggerFactory
 import org.springframework.transaction.support.TransactionTemplate
 import java.security.MessageDigest
 import java.time.Clock
@@ -94,12 +95,22 @@ class SaveItemService(
 			throw e
 		} catch (e: RuntimeException) {
 			// ARC-005 규칙 1: 레코드를 못 쓰면 원본도 지운다. 트랜잭션이 되돌아가 자리는 다시 안 쓴 상태다.
-			storage.delete(upload.objectPath)
+			// 원본을 못 지워도 처음 오류를 던진다. 자리 행이 남아 있어 남은 원본을 찾을 수 있다.
+			runCatching { storage.delete(upload.objectPath) }
+				.onFailure { log.warn("저장 실패 뒤 원본 삭제 실패: {}", upload.objectPath, it) }
 			throw e
 		}
 		// 같은 파일이 이미 있으면 방금 올린 원본은 쓰지 않는다.
-		if (outcome is SaveOutcome.Duplicate || outcome is SaveOutcome.InTrash) storage.delete(upload.objectPath)
+		if (outcome is SaveOutcome.Duplicate || outcome is SaveOutcome.InTrash) deleteUnused(upload.objectPath)
 		return outcome
+	}
+
+	/** 판정은 끝났으므로 못 지워도 결과는 그대로 준다. 자리 행은 이미 지웠으니 경로를 남겨 30일 삭제 작업이 지우게 한다. */
+	private fun deleteUnused(objectPath: String) {
+		runCatching { storage.delete(objectPath) }.onFailure {
+			log.warn("같은 파일의 새 원본 삭제 실패: {}", objectPath, it)
+			uploads.recordOrphan(objectPath)
+		}
 	}
 
 	/** 사용자 행을 잠그고, 그 사이 같은 키로 저장된 자료가 있으면 그것을 돌려준다. */
@@ -124,5 +135,7 @@ class SaveItemService(
 	companion object {
 		/** COM-005 값: 파일 하나 20MB(공통 열린 질문의 임시값). 20 × 1024 × 1024 바이트로 센다. */
 		const val MAX_FILE_BYTES: Long = 20L * 1024 * 1024
+
+		private val log = LoggerFactory.getLogger(SaveItemService::class.java)
 	}
 }

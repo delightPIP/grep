@@ -389,4 +389,47 @@ class TrashApiTest : ArchiveApiTestSupport() {
 		}
 		assertFalse(storage.exists(newPath))
 	}
+
+	@Test
+	fun `휴지통을비웠을때_그파일의올림기록도지우는지`() {
+		// given: 올림 기록에는 파일 이름·경로·크기가 있다(#333 U18-B-01)
+		val token = newUser()
+		val path = savePdf(token)
+		trash(token, """{"numbers":[1]}""").andExpect { status { isOk() } }
+
+		// when
+		emptyTrash(token).andExpect { jsonPath("$.count") { value(1) } }
+
+		// then
+		val left = jdbc.sql("SELECT count(*) FROM uploads WHERE object_path = :p").param("p", path)
+			.query(Int::class.java).single()
+		assertEquals(0, left)
+	}
+
+	@Test
+	fun `휴지통자료와같은파일을저장할때_새원본을못지우면_휴지통에있다고알리고원본을다시지우게남기는지`() {
+		// given(#333 U18-A-07)
+		val token = newUser()
+		savePdf(token)
+		trash(token, """{"numbers":[1]}""").andExpect { status { isOk() } }
+		val uploadId = upload(token, "b.pdf", pdf)
+		val newPath = objectPathOf(uploadId)
+		storage.failingDeletes += newPath
+
+		// when
+		val result = try {
+			saveItem(token, """{"kind":"file","uploadId":"$uploadId"}""")
+		} finally {
+			storage.failingDeletes -= newPath
+		}
+
+		// then
+		result.andExpect {
+			status { isOk() }
+			jsonPath("$.result") { value("inTrash") }
+		}
+		val orphans = jdbc.sql("SELECT count(*) FROM orphan_objects WHERE object_path = :p").param("p", newPath)
+			.query(Int::class.java).single()
+		assertEquals(1, orphans)
+	}
 }
