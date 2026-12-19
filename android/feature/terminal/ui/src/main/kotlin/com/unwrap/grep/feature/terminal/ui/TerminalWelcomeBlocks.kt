@@ -1,5 +1,6 @@
 package com.unwrap.grep.feature.terminal.ui
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -111,9 +112,10 @@ internal fun WelcomeBlock(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { if (immediate) onSubmit(cmd) else onPrefill(cmd) }
-                    .padding(vertical = 4.dp),
+                    .heightIn(min = 44.dp)
+                    .clickable(role = Role.Button) { if (immediate) onSubmit(cmd) else onPrefill(cmd) },
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = cmd.trim(),
@@ -186,8 +188,8 @@ internal fun GuideBlock(
         }
         Row(
             modifier = Modifier
-                .clickable(onClick = onExampleClick)
-                .padding(vertical = 4.dp),
+                .heightIn(min = 44.dp)
+                .clickable(role = Role.Button, onClick = onExampleClick),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(

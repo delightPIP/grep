@@ -253,8 +253,8 @@ private fun decodeLineEntries(
                 TerminalEntryUi.CommandHint(
                     prefix = "→ ",
                     command = "넘기기",
-                    suffix = " 또는 묶음 <이름>",
                     submitImmediately = true,
+                    alternative = TerminalEntryUi.HintAlternative(joiner = " 또는 ", label = "묶음 <이름>", prefill = "묶음 "),
                 ),
             )
         }

@@ -1,5 +1,7 @@
 package com.unwrap.grep.feature.terminal.ui
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +27,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -63,8 +66,9 @@ internal fun ItemListBlock(
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
-                    .clickable(onClick = onMoreRequested)
-                    .padding(vertical = 8.dp),
+                    .heightIn(min = 44.dp)
+                    .clickable(role = Role.Button, onClick = onMoreRequested)
+                    .wrapContentHeight(),
             )
         }
     }
@@ -85,8 +89,15 @@ internal fun MobileItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(backgroundColor, RoundedCornerShape(6.dp))
-            // 시안 M3: 누르면 고르고, 길게 누르면 메뉴 시트.
-            .combinedClickable(onClick = onClick, onLongClick = onMenu, onLongClickLabel = "메뉴")
+            // 시안 M3: 누르면 고르고, 길게 누르면 메뉴 시트. 고른 상태는 색과 `▸`뿐 아니라 TalkBack에도 `선택됨`으로 알린다.
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = if (item.isPicked) "고르기 빼기" else "고르기",
+                onClick = onClick,
+                onLongClick = onMenu,
+                onLongClickLabel = "메뉴",
+            )
+            .semantics { selected = item.isPicked }
             .padding(horizontal = 8.dp, vertical = 8.dp)
             .testTag("itemRow_${item.number}"),
         verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -185,13 +196,9 @@ internal fun MobileItemRow(
 internal fun CommandHintLine(
     hint: TerminalEntryUi.CommandHint,
     onClick: () -> Unit,
+    onAlternative: (TerminalEntryUi.HintAlternative) -> Unit = {},
 ) {
-    Row(
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(color = InkMutedColor)) { append(hint.prefix) }
@@ -202,6 +209,30 @@ internal fun CommandHintLine(
             },
             fontFamily = FontFamily.Monospace,
             fontSize = 13.sp,
+            modifier = Modifier
+                .heightIn(min = 44.dp)
+                .clickable(role = Role.Button, onClick = onClick)
+                .wrapContentHeight(),
         )
+        // 명령 하나가 누르는 곳 하나다. `묶음 <이름>`을 눌러 `넘기기`가 나가지 않게 따로 둔다(MOB-002).
+        hint.alternative?.let { alternative ->
+            Text(
+                text = alternative.joiner,
+                color = InkMutedColor,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+            )
+            Text(
+                text = alternative.label,
+                color = CommandColor,
+                fontFamily = FontFamily.Monospace,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clickable(role = Role.Button) { onAlternative(alternative) }
+                    .wrapContentHeight(),
+            )
+        }
     }
 }

@@ -131,7 +131,11 @@ sealed interface TerminalEntryUi {
         val command: String,
         val suffix: String = "",
         val submitImmediately: Boolean = false,
+        /** 같은 줄의 다른 명령(`→ 넘기기 또는 묶음 <이름>`의 `묶음`). 따로 눌리고 입력줄에 찍는다. */
+        val alternative: HintAlternative? = null,
     ) : TerminalEntryUi
+
+    data class HintAlternative(val joiner: String, val label: String, val prefill: String)
 
     data class HandedOff(
         val summaryLine: String,

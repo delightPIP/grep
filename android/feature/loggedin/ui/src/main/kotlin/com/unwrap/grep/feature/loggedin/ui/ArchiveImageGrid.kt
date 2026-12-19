@@ -88,7 +88,9 @@ private fun ArchiveImageCell(
                 .clickable(role = Role.Button, onClickLabel = "자세히 보기") { onOpen(row.number) }
                 .semantics { contentDescription = row.title },
         ) {
+            // `produceState`는 키가 바뀌어도 앞 값을 쥐고 있다. 같은 칸에 다른 자료가 오면 앞 그림을 먼저 비운다.
             val bitmap by produceState<ImageBitmap?>(initialValue = ArchiveThumbnails.cached(row.previewUrl), row.previewUrl) {
+                value = ArchiveThumbnails.cached(row.previewUrl)
                 if (value == null) value = ArchiveThumbnails.load(row.previewUrl)
             }
             val image = bitmap

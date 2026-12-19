@@ -74,6 +74,7 @@ internal fun TerminalBlockItem(
                             onPrefill(entry.command)
                         }
                     },
+                    onAlternative = { alternative -> onPrefill(alternative.prefill) },
                 )
                 is TerminalEntryUi.HandedOff -> HandedOffBlock(
                     entry = entry,
