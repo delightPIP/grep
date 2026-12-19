@@ -114,7 +114,7 @@ class ItemDetailApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
-	fun `이미지파일일때_열면_이미지에서읽은본문과10분짜리원본미리보기서명URL을주는지`() {
+	fun `이미지파일일때_열면_이미지에서읽은본문과5분짜리원본미리보기서명URL을주는지`() {
 		// given
 		val token = newUser()
 		val uploadId = upload(token, "poster.png", PNG)
@@ -129,8 +129,8 @@ class ItemDetailApiTest : ArchiveApiTestSupport() {
 			status { isOk() }
 			jsonPath("$.bodyFromImage") { value(true) }
 			jsonPath("$.originalUrl") { value(startsWith("https://storage.test/items/")) }
-			jsonPath("$.originalUrl") { value(containsString("expires=600")) }
-			jsonPath("$.previewUrl") { value(containsString("expires=600")) }
+			jsonPath("$.originalUrl") { value(containsString("expires=300")) }
+			jsonPath("$.previewUrl") { value(containsString("expires=300")) }
 		}
 	}
 
