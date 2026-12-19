@@ -96,6 +96,49 @@ class ProcessingWorkerTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `가져오다IOException이날때_처리하면_밖으로던지지않고미뤄다시넣는지`() {
+		// given
+		val token = newUser()
+		saveLink(token, "https://example.com/reset").andExpect { status { isCreated() } }
+		fetcher.respond = { throw java.io.IOException("connection reset") }
+
+		// when
+		val worked = worker.runOnce()
+
+		// then
+		val item = row(token)
+		assertTrue(worked)
+		assertEquals("queued", item["job_status"])
+		assertEquals("processing", item["status"])
+	}
+
+	@Test
+	fun `리스가끝나다시집힌작업이시도한도를넘었을때_처리하면_가져오지않고failed인지`() {
+		// given: 처리 중에 워커가 죽어 `running`으로 남은 작업. 이미 한도만큼 시도했다
+		val token = newUser()
+		saveLink(token, "https://example.com/crash").andExpect { status { isCreated() } }
+		jdbc.sql(
+			"""
+			UPDATE item_jobs j SET status = 'running', attempts = :attempts, locked_at = now() - interval '1 hour'
+			FROM items i WHERE i.id = j.item_id AND i.user_id = :userId
+			""".trimIndent(),
+		).param("attempts", ProcessingWorker.MAX_ATTEMPTS).param("userId", userIdOf(token)).update()
+		var fetched = 0
+		fetcher.respond = { fetched += 1; FetchResult.Failed("should not fetch") }
+
+		// when
+		val worked = worker.runOnce()
+
+		// then
+		val item = row(token)
+		assertTrue(worked)
+		assertEquals(0, fetched)
+		assertEquals("failed", item["status"])
+		assertEquals("failed", item["job_status"])
+		assertFalse(worker.runOnce())
+	}
+
+	@Test
 	fun `로그인이필요한링크일때_처리하면_요약을부르지않고blocked인지`() {
 		// given
 		val token = newUser()

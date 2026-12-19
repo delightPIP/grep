@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.util.UriComponentsBuilder
 import java.net.URI
 import java.time.Duration
 
@@ -55,7 +54,7 @@ class ConsentController(
 		} catch (e: UntrustedAuthorizationRequest) {
 			return html(HttpStatus.BAD_REQUEST, ConsentPages.invalid())
 		} catch (e: AuthorizationRedirectError) {
-			val location = withParams(e.redirectUri, "error" to e.code, "state" to e.state, "iss" to baseUrl)
+			val location = RedirectLocation.withParams(e.redirectUri, "error" to e.code, "state" to e.state, "iss" to baseUrl)
 			return ResponseEntity.status(HttpStatus.FOUND).location(URI(location)).build()
 		}
 		val started = pending.start(request)
@@ -113,20 +112,14 @@ class ConsentController(
 	private fun allow(taken: PendingAuthorization): ResponseEntity<String> {
 		val request = taken.request
 		val code = oauth.approve(request, taken.account!!.userId)
-		val redirect = withParams(request.redirectUri, "code" to code, "state" to request.state, "iss" to baseUrl)
+		val redirect = RedirectLocation.withParams(request.redirectUri, "code" to code, "state" to request.state, "iss" to baseUrl)
 		return html(HttpStatus.OK, ConsentPages.allowed(request.client.name, redirect), clearCookie())
 	}
 
 	private fun deny(taken: PendingAuthorization): ResponseEntity<String> {
 		val request = taken.request
-		val redirect = withParams(request.redirectUri, "error" to "access_denied", "state" to request.state, "iss" to baseUrl)
+		val redirect = RedirectLocation.withParams(request.redirectUri, "error" to "access_denied", "state" to request.state, "iss" to baseUrl)
 		return html(HttpStatus.OK, ConsentPages.denied(request.client.name, redirect), clearCookie())
-	}
-
-	private fun withParams(uri: String, vararg params: Pair<String, String?>): String {
-		val builder = UriComponentsBuilder.fromUriString(uri)
-		params.forEach { (name, value) -> if (value != null) builder.queryParam(name, value) }
-		return builder.encode().build().toUriString()
 	}
 
 	private fun cookie(value: String): ResponseCookie =

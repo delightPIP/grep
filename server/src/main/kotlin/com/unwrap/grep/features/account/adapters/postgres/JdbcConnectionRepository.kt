@@ -138,7 +138,10 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 			}
 			.list()
 
-	/** 이미 끊긴 연결은 이유와 관계없이 `alreadyEnded`다. 직접 끊으면 알릴 필요가 없어 본 것으로 둔다. */
+	/**
+	 * 이미 끊긴 연결은 이유와 관계없이 `alreadyEnded`다. 직접 끊으면 알릴 필요가 없어 본 것으로 둔다.
+	 * 이미 끊긴 연결도 `이미 끊김`으로 알렸으므로 본 것으로 둔다. 아니면 같은 연결의 끊김 알림이 나중에 또 뜬다(ACC-002 규칙 9·11).
+	 */
 	override fun end(userId: UUID, number: Int, reason: ConnectionEndReason, at: Instant): EndConnectionResult {
 		val ended = jdbc.sql(
 			"""
@@ -157,10 +160,13 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 		if (ended.isPresent) return EndConnectionResult.Ended(ended.get())
 		val existing = jdbc.sql(
 			"""
-			SELECT oc.name FROM connections c JOIN oauth_clients oc ON oc.id = c.client_id
-			WHERE c.user_id = :userId AND c.number = :number
+			UPDATE connections c SET notice_seen_at = COALESCE(c.notice_seen_at, :at)
+			FROM oauth_clients oc
+			WHERE oc.id = c.client_id AND c.user_id = :userId AND c.number = :number
+			RETURNING oc.name
 			""".trimIndent(),
 		)
+			.param("at", Timestamp.from(at))
 			.param("userId", userId)
 			.param("number", number)
 			.query(String::class.java)

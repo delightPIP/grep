@@ -32,9 +32,15 @@ class ProcessingWorker(
 			queue.discard(job)
 			return true
 		}
+		// 처리 중에 워커가 죽으면 리스가 끝난 뒤 다시 집히고 시도만 는다. 한도를 넘겨 집힌 작업은 더 하지 않는다.
+		if (job.attempts > MAX_ATTEMPTS) {
+			finish(job, ProcessingOutcome.Failed("attempts exhausted", null))
+			return true
+		}
 		try {
 			process(job)
-		} catch (e: RuntimeException) {
+		} catch (e: Exception) {
+			// 어댑터가 던지는 IOException(연결 끊김 등)도 여기서 받는다. 놓치면 작업이 `running`으로 남아 리스마다 다시 집힌다.
 			log.warn("processing job {} crashed", job.jobId, e)
 			retryOrFail(job, "crash: ${e.javaClass.simpleName}", null)
 		}
