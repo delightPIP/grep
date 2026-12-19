@@ -4,13 +4,11 @@ import FoundationEssentials
 import Foundation
 #endif
 
-/// 한국 시간(`UTC+9`, 주는 월요일 시작) 기준으로 시점 낱말을 반열린 구간 `[from, to)`으로 바꾼다(#114, F22).
+/// 사용자 기기 시간대(주는 월요일 시작, ARC-007) 기준으로 시점 낱말을 반열린 구간 `[from, to)`으로 바꾼다(#114, F22).
 public enum PeriodParser {
-    private static let kstOffsetSeconds = 9 * 3600
     private static let maxWeeksAgo = 52
 
-    public static func parse(_ token: String, now: Date = Date()) -> Period? {
-        guard let timeZone = TimeZone(secondsFromGMT: kstOffsetSeconds) else { return nil }
+    public static func parse(_ token: String, now: Date = Date(), timeZone: TimeZone = .current) -> Period? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
 
@@ -60,8 +58,8 @@ public enum PeriodParser {
         guard let range else { return nil }
         return Period(
             label: token,
-            from: formatRFC3339KST(range.start, calendar: calendar),
-            to: formatRFC3339KST(range.end, calendar: calendar)
+            from: formatRFC3339(range.start, calendar: calendar, timeZone: timeZone),
+            to: formatRFC3339(range.end, calendar: calendar, timeZone: timeZone)
         )
     }
 
@@ -102,7 +100,7 @@ public enum PeriodParser {
         return value
     }
 
-    private static func formatRFC3339KST(_ date: Date, calendar: Calendar) -> String {
+    private static func formatRFC3339(_ date: Date, calendar: Calendar, timeZone: TimeZone) -> String {
         let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
         let y = pad4(c.year ?? 0)
         let m = pad2(c.month ?? 0)
@@ -110,7 +108,12 @@ public enum PeriodParser {
         let h = pad2(c.hour ?? 0)
         let min = pad2(c.minute ?? 0)
         let s = pad2(c.second ?? 0)
-        return "\(y)-\(m)-\(d)T\(h):\(min):\(s)+09:00"
+        let offset = timeZone.secondsFromGMT(for: date)
+        let sign = offset >= 0 ? "+" : "-"
+        let absOffset = abs(offset)
+        let oh = pad2(absOffset / 3600)
+        let om = pad2((absOffset % 3600) / 60)
+        return "\(y)-\(m)-\(d)T\(h):\(min):\(s)\(sign)\(oh):\(om)"
     }
 
     private static func pad2(_ value: Int) -> String {

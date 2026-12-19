@@ -7,6 +7,7 @@ public enum EventsAPI {
     public enum Method: String, Encodable {
         case pick
         case pipe
+        case bundle
     }
 
     private static let path = "/events"

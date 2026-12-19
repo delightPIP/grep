@@ -10,6 +10,7 @@ import TerminalDomain
 public enum TerminalListSource: Equatable, Sendable {
     case recent(limit: Int, period: Period?)
     case search(SearchQuery, period: Period?)
+    case gather(SearchQuery)
     case bin
     case bundle(String)
 }

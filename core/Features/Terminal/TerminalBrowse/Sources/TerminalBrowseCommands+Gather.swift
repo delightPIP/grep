@@ -145,7 +145,7 @@ extension TerminalBrowseCommands {
                     query: search, total: total, items: items, hasMore: nextCursor != nil,
                     isSavedSearch: isSavedSearch ?? true
                 ),
-                nextCursor: nextCursor, source: .search(search, period: nil), typed: typed
+                nextCursor: nextCursor, source: .gather(search), typed: typed
             )
         case .failed(let reason):
             update(viewState.appending(lines: [.commandFailed(command: .gather, reason: reason, retry: typed)]))

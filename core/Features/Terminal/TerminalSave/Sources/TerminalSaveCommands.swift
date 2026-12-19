@@ -107,7 +107,8 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
             return
         }
         forgetSuggestedImport()
-        if isAwaitingImport {
+        // 두더지가 넘긴 놓기(relayID != nil)는 가져오기 대기 중이어도 일반 자료 저장으로 보내 두더지에 결과를 돌려준다(U7-C-01).
+        if isAwaitingImport && relayID == nil {
             isAwaitingImport = false
             importBookmarks(dropped)
             return

@@ -26,6 +26,7 @@ public final class HandoffRepositoryImpl: HandoffRepository {
         let eventMethod: EventsAPI.Method = switch method {
         case .pick: .pick
         case .pipe: .pipe
+        case .bundle: .bundle
         }
         await EventsAPI.reportHandoffCopied(
             numbers: numbers, method: eventMethod, transport: eventTransport, accessToken: accessToken

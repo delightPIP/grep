@@ -107,12 +107,21 @@ public struct MoleState: Equatable, Sendable {
     public var status: MoleStatus?
     /// 이번 실행에서 이미 물은 링크(COM-003 규칙 6). 메모리에만 둔다.
     public var askedLinks: Set<String>
+    /// 가장 최근에 복사한 링크. 늦게 온 옛 링크의 확인 응답을 버리는 데 쓴다(U5-A-04).
+    public var latestClipboardLink: String?
     public var nextCardId: Int
 
-    public init(card: MoleCard? = nil, status: MoleStatus? = nil, askedLinks: Set<String> = [], nextCardId: Int = 1) {
+    public init(
+        card: MoleCard? = nil,
+        status: MoleStatus? = nil,
+        askedLinks: Set<String> = [],
+        latestClipboardLink: String? = nil,
+        nextCardId: Int = 1
+    ) {
         self.card = card
         self.status = status
         self.askedLinks = askedLinks
+        self.latestClipboardLink = latestClipboardLink
         self.nextCardId = nextCardId
     }
 }

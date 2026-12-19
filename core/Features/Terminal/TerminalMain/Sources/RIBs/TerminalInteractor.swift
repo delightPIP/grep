@@ -47,6 +47,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
             switch source {
             case .recent: .recent
             case .search: .seek
+            case .gather: .gather
             case .bin: .bin
             case .bundle: .pack
             }
@@ -442,6 +443,16 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         case .search(let query, let period):
             let outcome = await searchRepository.search(
                 query, limit: SeekCommand.pageSize, cursor: page.cursor, period: period, accessToken: accessToken
+            )
+            switch outcome {
+            case .page(let items, let total, let nextCursor, _, _): return .page(items: items, total: total, nextCursor: nextCursor)
+            case .sessionExpired: return .sessionExpired
+            case .failed(let reason): return .failed(reason)
+            case .cancelled: return .cancelled
+            }
+        case .gather(let query):
+            let outcome = await searchRepository.search(
+                query, limit: SeekCommand.pageSize, cursor: page.cursor, period: nil, accessToken: accessToken
             )
             switch outcome {
             case .page(let items, let total, let nextCursor, _, _): return .page(items: items, total: total, nextCursor: nextCursor)

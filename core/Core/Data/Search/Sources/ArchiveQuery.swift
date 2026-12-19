@@ -28,7 +28,7 @@ enum ArchiveQuery {
     static func request(for filter: ArchiveFilter, period: String?, now: Date, timeZone: TimeZone) -> ArchiveRequest? {
         guard let base = request(for: filter, now: now, timeZone: timeZone) else { return nil }
         guard let period else { return base }
-        guard case .items(let conditions) = base, let range = PeriodParser.parse(period, now: now) else { return nil }
+        guard case .items(let conditions) = base, let range = PeriodParser.parse(period, now: now, timeZone: timeZone) else { return nil }
         return .items(conditions: conditions + ["from=\(encoded(range.from))", "to=\(encoded(range.to))"])
     }
 

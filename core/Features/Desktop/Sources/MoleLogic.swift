@@ -44,17 +44,24 @@ public struct MoleLogic: Sendable {
         case .clipboardLink(let link):
             guard !state.askedLinks.contains(link) else { return (state, []) }
             next.askedLinks.insert(link)
+            next.latestClipboardLink = link
             return (next, [.lookUpLink(link)])
         case .linkLookedUp(let link, let found):
-            // 이미 저장한 링크면 묻지 않는다(COM-003 규칙 5). 확인을 못 하면 묻는다. 떠 있던 카드는 새 링크로 바뀐다(규칙 7).
+            // 가장 최근에 복사한 링크의 응답일 때만 카드를 띄운다(U5-A-04, COM-003 규칙 7).
+            guard state.latestClipboardLink == link else { return (state, []) }
+            // 이미 저장한 링크면 묻지 않는다(COM-003 규칙 5). 확인을 못 하면 묻는다.
             // 묻지 않고 넘어간 링크는 다시 묻지 않을 목록에서 뺀다. 다시 복사하면 그때 다시 확인한다(규칙 6은 무시했거나 사라진 링크만).
             guard found != .saved else {
                 next.askedLinks.remove(link)
                 return (next, [])
             }
             show(
-                &next, kind: .prompt, tone: .info, lines: ["복사한 링크 담기?", link],
-                buttons: [MoleCardButton(label: "담기", action: .saveLink(link))], closeAfterMs: Self.promptCardMs
+                &next, kind: .prompt, tone: .info, lines: MoleCopy.clipboardPrompt(link),
+                buttons: [
+                    MoleCardButton(label: "담기", action: .saveLink(link)),
+                    MoleCardButton(label: "무시", action: .close),
+                ],
+                closeAfterMs: Self.promptCardMs
             )
         case .autostartEnabled:
             show(&next, kind: .notice, tone: .info, lines: MoleCopy.autostart(platform), buttons: [MoleCopy.close])
@@ -93,11 +100,6 @@ public struct MoleLogic: Sendable {
         let already = result.already > 0 ? [MoleCopy.already(result.alreadyNumbers)] : []
         let inTrash = result.inTrash > 0 ? [MoleCopy.inTrash(result.inTrash)] : []
         if !result.failures.isEmpty {
-            let stored = result.saved + result.already + result.inTrash
-            if stored == 0, result.failures.allSatisfy(\.isUnsupportedFormat) {
-                show(&state, kind: .result, tone: .error, lines: ["받지 않는 형식"], closeAfterMs: Self.resultCardMs)
-                return
-            }
             let saved = result.saved > 0 ? [MoleCopy.saved(result.saved)] : []
             let title = "✗ 저장 안 됨: " + MoleCopy.failureWords(result.failures, uploadMaxMegabytes: uploadMaxMegabytes)
             show(&state, kind: .result, tone: .error, lines: [title] + saved + already + inTrash, buttons: [MoleCopy.close])

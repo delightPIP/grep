@@ -23,8 +23,9 @@ public enum HandoffOutcome: Equatable {
     case cancelled
 }
 
-/// 넘긴 방법. 고른 자료를 넘겼는지(`pick`), 결과를 바로 이어 넘겼는지(`pipe`).
+/// 넘긴 방법. 고른 자료(`pick`), 이어 쓰기(`pipe`), 묶음 넘기기(`bundle`).
 public enum HandoffMethod: Equatable, Sendable {
     case pick
     case pipe
+    case bundle
 }
