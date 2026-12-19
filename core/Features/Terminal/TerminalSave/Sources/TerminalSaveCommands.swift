@@ -135,6 +135,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
                 handled = index + 1
                 return showDropped(dropped[index], outcome)
             }
+            guard !Task.isCancelled else { return }
             switch outcome {
             case .finished(let tally):
                 finishRelay(relayID, tally)

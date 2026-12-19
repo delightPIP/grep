@@ -386,4 +386,64 @@ struct TerminalHistoryTests {
         // then
         #expect(decoded?.selection == [ItemRef(number: 12, title: "메모", kind: .text, source: nil)])
     }
+
+    // MARK: 되살리는 동안 끼어든 것(#333 U3-A-02·03·04)
+
+    @Test func 기록을읽는동안_고치기창을열면_되살린뒤에도고치기창이남는지() async {
+        // given: 선택 없는 기록. 읽기를 멈춰 둔다
+        let fixture = Fixture(history: Self.record(Snapshot(lines: [.prompt(text: "최근")], input: "", selection: [])))
+        fixture.fakeHistory.holdsLoad = true
+        await fixture.attach(itemCount: 5)
+        await fixture.submit("고치기 5")
+        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(5)]))
+        let opened = fixture.state.revising
+
+        // when
+        fixture.fakeHistory.releaseLoad()
+        await runCurrent()
+
+        // then
+        #expect(opened != nil)
+        #expect(fixture.state.revising == opened)
+        #expect(fixture.state.lines.first == .prompt(text: "최근"))
+    }
+
+    @Test func 기록을읽는동안_목록이찍히면_되살린뒤더보기가그목록에붙는지() async {
+        // given
+        let saved = Snapshot(lines: [.prompt(text: "고르기 9"), .notFound(numbers: [9])], input: "", selection: [])
+        let fixture = Fixture(history: Self.record(saved))
+        fixture.fakeHistory.holdsLoad = true
+        await fixture.attach()
+        await fixture.submit("찾기 결제")
+        await fixture.respond(json: Fixture.searchJSON([Fixture.item(34)], total: 2, nextCursor: "34"))
+        fixture.fakeHistory.releaseLoad()
+        await runCurrent()
+
+        // when
+        await fixture.send(.moreRequested)
+        await fixture.respond(json: Fixture.searchJSON([Fixture.item(33)], total: 2))
+
+        // then: 되살린 줄 2개 뒤의 목록 줄에 이어 붙는다
+        guard case .searchResult(_, _, let items, _, _, _)? = fixture.state.lines.last else {
+            Issue.record("마지막 줄이 찾기 결과가 아니다: \(String(describing: fixture.state.lines.last))")
+            return
+        }
+        #expect(items.map(\.number) == [34, 33])
+    }
+
+    @Test func 기록을읽는동안_화면을떼면_공유실패알림을꺼내지않는지() async {
+        // given
+        let notice = ShareFailureNotice(name: "a.zip", reason: .unsupportedFormat(fileExtension: "zip"))
+        let fixture = Fixture(history: Self.record(Self.saved), shareFailures: [notice])
+        fixture.fakeHistory.holdsLoad = true
+        await fixture.attach()
+
+        // when
+        await fixture.detach()
+        fixture.fakeHistory.releaseLoad()
+        await runCurrent()
+
+        // then: 꺼낸 알림은 다시 나오지 않으므로 다음에 열 때 보이도록 남긴다
+        #expect(fixture.fakeShareFailures.remaining == [notice])
+    }
 }
