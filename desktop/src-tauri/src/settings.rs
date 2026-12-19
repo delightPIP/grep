@@ -15,11 +15,30 @@ pub struct Settings {
 
 impl Settings {
     pub fn load(app: &AppHandle) -> Self {
-        let value = file(app)
-            .and_then(|path| std::fs::read_to_string(path).ok())
-            .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-            .unwrap_or_default();
-        Self::from_json(&value)
+        match file(app) {
+            Some(path) => Self::from_read(std::fs::read_to_string(path)),
+            None => Self::default(),
+        }
+    }
+
+    /// 파일이 없으면 첫 실행이다. 파일이 있는데 못 읽거나 깨졌으면 첫 실행으로 보지 않는다.
+    /// 첫 실행으로 보면 사용자가 끈 `컴퓨터 켤 때 시작`을 다시 켜고 카드도 다시 띄운다(DSK-001 규칙 8).
+    fn from_read(read: std::io::Result<String>) -> Self {
+        let broken = || Settings { clipboard_links: AtomicBool::new(false), autostart_initialized: AtomicBool::new(true) };
+        match read {
+            Ok(text) => match serde_json::from_str::<serde_json::Value>(&text) {
+                Ok(value) => Self::from_json(&value),
+                Err(error) => {
+                    eprintln!("설정 파일이 깨져 기본값으로 읽음: {error}");
+                    broken()
+                }
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Self::default(),
+            Err(error) => {
+                eprintln!("설정 파일을 읽지 못해 기본값으로 읽음: {error}");
+                broken()
+            }
+        }
     }
 
     /// 저장한 값에서 읽는다. 없는 항목은 꺼짐(복사한 링크 알림 기본 꺼짐, COM-003 규칙 1).
@@ -43,10 +62,17 @@ impl Settings {
             "clipboard_links": self.clipboard_links.load(Ordering::SeqCst),
             "autostart_initialized": self.autostart_initialized.load(Ordering::SeqCst),
         });
-        if let Err(error) = std::fs::write(&path, value.to_string()) {
+        if let Err(error) = write_whole(&path, &value.to_string()) {
             eprintln!("설정을 저장하지 못함: {error}");
         }
     }
+}
+
+/// 임시 파일에 다 쓴 뒤 이름을 바꿔 넣는다. 쓰는 도중에 꺼져도 반만 쓴 설정 파일이 남지 않는다.
+fn write_whole(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    let temporary = path.with_extension("json.tmp");
+    std::fs::write(&temporary, text)?;
+    std::fs::rename(&temporary, path)
 }
 
 fn file(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -67,6 +93,53 @@ mod tests {
 
         // then
         assert!(!settings.clipboard_links(), "clipboard_links 기본값은 false(꺼짐)");
+    }
+
+    #[test]
+    fn 설정파일이없을때_읽으면_첫실행으로보는지() {
+        // given
+        let missing = Err(std::io::Error::from(std::io::ErrorKind::NotFound));
+
+        // when
+        let settings = Settings::from_read(missing);
+
+        // then
+        assert!(!settings.autostart_initialized.load(Ordering::SeqCst));
+    }
+
+    #[test]
+    fn 설정파일이깨졌거나못읽을때_읽으면_첫실행으로보지않는지() {
+        // given: 첫 실행으로 보면 사용자가 끈 `컴퓨터 켤 때 시작`을 다시 켠다(DSK-001 규칙 8)
+        let broken = Ok("{\"clipboard_links\": tr".to_string());
+        let denied = Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+
+        // when
+        let results = [Settings::from_read(broken), Settings::from_read(denied)];
+
+        // then
+        for settings in results {
+            assert!(settings.autostart_initialized.load(Ordering::SeqCst));
+            assert!(!settings.clipboard_links());
+        }
+    }
+
+    #[test]
+    fn 설정을저장할때_쓰면_파일전체를바꿔놓고임시파일을남기지않는지() {
+        // given
+        let dir = std::env::temp_dir().join(format!("grep-settings-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("임시 폴더");
+        let path = dir.join(FILE_NAME);
+        write_whole(&path, "{\"clipboard_links\":false,\"autostart_initialized\":true}").expect("첫 저장");
+
+        // when
+        write_whole(&path, "{\"clipboard_links\":true}").expect("둘째 저장");
+
+        // then
+        let names: Vec<String> = std::fs::read_dir(&dir).expect("목록").map(|entry| entry.expect("항목").file_name().to_string_lossy().into_owned()).collect();
+        let saved = std::fs::read_to_string(&path).expect("읽기");
+        std::fs::remove_dir_all(&dir).expect("정리");
+        assert_eq!(saved, "{\"clipboard_links\":true}");
+        assert_eq!(names, vec![FILE_NAME.to_string()]);
     }
 
     #[test]
