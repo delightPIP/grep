@@ -59,4 +59,18 @@ struct TerminalBrowseCommandsTests {
         #expect(context.items.detailNumbers == [7])
         #expect(context.viewState.lines.last == .notFound(numbers: [7]))
     }
+
+    @Test func 찾아둔것지우기를확인했는데_서버에닿지못하면_다시에처음친명령을두는지() async {
+        // given
+        let commands = TerminalBrowseCommands(context: context)
+        context.savedSearches.deleteOutcome = .failed(.disconnected)
+        commands.handleGather("텀블러 지우기", typed: "찾아두기 텀블러 지우기")
+
+        // when
+        _ = commands.answer("지우기")
+        await runCurrent()
+
+        // then
+        #expect(context.viewState.lines.last == .commandFailed(command: .gather, reason: .disconnected, retry: "찾아두기 텀블러 지우기"))
+    }
 }

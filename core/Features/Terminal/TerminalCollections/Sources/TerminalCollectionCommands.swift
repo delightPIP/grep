@@ -21,7 +21,7 @@ public final class TerminalCollectionCommands: TerminalCommandBase, TerminalComm
         }
         if let pending = pendingBinEmpty, pending.matches(text) {
             pendingBinEmpty = nil
-            confirmBinEmpty(typed: text)
+            confirmBinEmpty(pending, typed: text)
             return true
         }
         if let pending = pendingBundleDelete, pending.matches(text) {

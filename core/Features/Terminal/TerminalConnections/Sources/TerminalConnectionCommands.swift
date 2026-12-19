@@ -11,6 +11,8 @@ struct PendingDisconnect: Equatable {
 
     let number: Int
     let client: String
+    /// 처음 친 명령. 확인 뒤 실패하면 `→ 다시`에 둔다(COM-010 규칙 1).
+    let typed: String
 
     func matches(_ text: String) -> Bool {
         text.trimmingWhitespace() == Self.word
@@ -83,9 +85,9 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
             case .notFound:
                 update(viewState.appending(lines: [.connectionNotFound(number: pending.number)]))
             case .failed(let reason):
-                update(viewState.appending(lines: [.commandFailed(command: .plug, reason: reason, retry: typed)]))
+                update(viewState.appending(lines: [.commandFailed(command: .plug, reason: reason, retry: pending.typed)]))
             case .sessionExpired:
-                expire(restoring: typed)
+                expire(restoring: pending.typed)
             case .cancelled:
                 break
             }
@@ -149,7 +151,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
                     update(viewState.appending(lines: [confirm, .cancelled]))
                     return
                 }
-                pendingDisconnect = PendingDisconnect(number: number, client: connection.client)
+                pendingDisconnect = PendingDisconnect(number: number, client: connection.client, typed: typed)
                 update(viewState.appending(lines: [confirm]))
             case .notFound:
                 update(viewState.appending(lines: [.commandFailed(command: .plug, reason: .serverError, retry: typed)]))
