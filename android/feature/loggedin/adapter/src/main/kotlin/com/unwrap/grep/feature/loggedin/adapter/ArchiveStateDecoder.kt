@@ -116,7 +116,19 @@ private fun rowSummary(number: Int, status: String, listSummary: String?, partia
     }
 }
 
-private fun textTitle(raw: String): String = raw.lineSequence().first().take(TEXT_TITLE_LIMIT).trimEnd()
+private fun textTitle(raw: String): String = raw.lineSequence().first().takeCharacters(TEXT_TITLE_LIMIT).trimEnd()
+
+/** 앞에서 [limit]글자(사용자가 보는 글자 하나, 이모지·결합 문자 포함)까지. core `Character` 단위와 같다. */
+private fun String.takeCharacters(limit: Int): String {
+    val boundaries = java.text.BreakIterator.getCharacterInstance().also { it.setText(this) }
+    var end = 0
+    repeat(limit) {
+        val next = boundaries.next()
+        if (next == java.text.BreakIterator.DONE) return this
+        end = next
+    }
+    return substring(0, end)
+}
 
 private fun formatSavedAt(raw: String): String =
     runCatching { Instant.parse(raw).atZone(seoulZone).format(savedAtFormatter) }.getOrDefault(raw)

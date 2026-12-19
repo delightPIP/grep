@@ -57,4 +57,14 @@ class TerminalFormatTest {
         assertEquals("24MB", exactText)
         assertEquals("21.5MB", fractionalText)
     }
+
+    @Test
+    fun 글자료제목24번째에이모지가걸릴때_제목을만들면_이모지를반쪽내지않는지() {
+        // given
+        val head = "가".repeat(23)
+
+        // when & then: 웹 `Array.from`, iOS `prefix`처럼 글자 단위로 24개
+        assertEquals("$head😀", TerminalFormat.formatTextTitle("$head😀끝"))
+        assertEquals("👍🏽".repeat(24), TerminalFormat.formatTextTitle("👍🏽".repeat(25)))
+    }
 }

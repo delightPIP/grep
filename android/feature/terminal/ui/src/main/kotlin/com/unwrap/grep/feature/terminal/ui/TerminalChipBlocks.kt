@@ -190,7 +190,8 @@ private fun DetailRow(row: TerminalDetailRowUi, onChip: (TerminalChipUi) -> Unit
                     textDecoration = TextDecoration.Underline,
                     modifier = Modifier
                         .heightIn(min = 44.dp)
-                        .clickable(role = Role.Button) { uriHandler.openUri(url) }
+                        // 브라우저 앱이 없는 기기에서는 열 앱이 없어 예외가 난다. 앱을 죽이지 않는다(`공유`와 같다).
+                        .clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
                         .padding(vertical = 12.dp),
                 )
                 row.value.isNotEmpty() -> MonoSpan(row.value, valueColor)

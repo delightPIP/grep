@@ -46,7 +46,7 @@ internal fun ItemListBlock(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (entry.header != null) {
             Text(
-                text = "· ${entry.header}",
+                text = entry.header,
                 color = InkMutedColor,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,

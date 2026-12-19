@@ -63,7 +63,7 @@ fun TerminalView(
             onSubmit(command)
         } else {
             onSubmit(pickCommand(item.number, isPicked = false))
-            pickFollowUp = PickFollowUp(item.number, command)
+            pickFollowUp = PickFollowUp(item.number, command, seenBlockIds = state.blocks.map { it.id }.toSet())
         }
     }
     LaunchedEffect(state, pickFollowUp) {

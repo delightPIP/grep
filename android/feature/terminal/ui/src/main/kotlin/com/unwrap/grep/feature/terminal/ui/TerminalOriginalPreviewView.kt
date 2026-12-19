@@ -73,6 +73,22 @@ internal fun TerminalOriginalPreviewView(preview: TerminalOriginalPreview) {
 
 private val MAX_HEIGHT = 240.dp
 
+private const val TARGET_WIDTH_PX = 1080
+
+/** 미리보기 비트맵 픽셀 상한. ARGB 4바이트로 약 64MB라 그리기 단계의 큰 비트맵 오류(약 100MB) 아래다. */
+internal const val PREVIEW_MAX_PIXELS = 16_000_000L
+
+/**
+ * `inSampleSize`. 폭을 [TARGET_WIDTH_PX] 아래로 내리지 않는 만큼 줄이고, 세로로 아주 긴 그림은 픽셀 수가
+ * [PREVIEW_MAX_PIXELS] 안에 들 때까지 더 줄인다.
+ */
+internal fun previewSampleSize(width: Int, height: Int): Int {
+    var sample = 1
+    while (width / (sample * 2) >= TARGET_WIDTH_PX) sample *= 2
+    while ((width / sample).toLong() * (height / sample) > PREVIEW_MAX_PIXELS) sample *= 2
+    return sample
+}
+
 /**
  * 원본 미리보기를 받아 그린다. 주소는 서명 URL(10분)이라 매번 받는다.
  * shortcut: 플랫폼 기본(`HttpURLConnection`·`BitmapFactory`·`PdfRenderer`)만 쓰고 캐시는 없다. 보관함 격자 로더(`:feature:loggedin:ui`)와
@@ -80,7 +96,6 @@ private val MAX_HEIGHT = 240.dp
  */
 private object OriginalPreviewLoader {
     private const val TIMEOUT_MS = 15_000
-    private const val TARGET_WIDTH_PX = 1080
 
     suspend fun load(context: Context, preview: TerminalOriginalPreview): ImageBitmap? = withContext(Dispatchers.IO) {
         runCatching {
@@ -106,8 +121,7 @@ private object OriginalPreviewLoader {
     private fun decodeScaled(bytes: ByteArray): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        var sample = 1
-        while (bounds.outWidth / (sample * 2) >= TARGET_WIDTH_PX) sample *= 2
+        val sample = previewSampleSize(bounds.outWidth, bounds.outHeight)
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 

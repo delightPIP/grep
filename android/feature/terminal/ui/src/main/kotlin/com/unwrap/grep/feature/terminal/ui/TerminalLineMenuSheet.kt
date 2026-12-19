@@ -70,14 +70,19 @@ internal fun lineMenuActions(item: TerminalItemRowUi, selection: Set<Int>): List
 /**
  * `고르기 <번호>` 뒤에 이어 보낼 명령. `고르기`는 서버에 번호를 확인한 뒤 선택에 더하므로,
  * 선택에 들어온 것을 본 뒤에 다음 명령을 보낸다. 고르기가 실패해 그 블록이 끝났는데 선택에 없으면 버린다.
+ * 고르기 결과 전에 사용자가 다른 명령을 쳤으면 그 뒤에 불쑥 보내지 않고 버린다.
+ * [seenBlockIds]는 메뉴에서 고를 때 이미 있던 블록이다. 예전 `고르기 <번호>` 블록과 헷갈리지 않으려고 뺀다.
  */
-internal data class PickFollowUp(val number: Int, val command: String) {
+internal data class PickFollowUp(val number: Int, val command: String, val seenBlockIds: Set<String> = emptySet()) {
     /** 지금 상태에서 보낼 명령이면 그 명령, 더 기다리면 [WAIT], 버릴 때는 null. */
     fun next(state: TerminalUiState): String? {
+        val fresh = state.blocks.filter { it.id !in seenBlockIds }
+        val pickAt = fresh.indexOfFirst { it.prompt == "고르기 $number" }
+        val typedAfterPick = pickAt >= 0 && fresh.drop(pickAt + 1).any { it.prompt != null }
+        if (typedAfterPick) return null
         if (state.selection.any { it.number == number }) return command
-        val last = state.blocks.lastOrNull() ?: return WAIT
-        val pickFinished = last.prompt == "고르기 $number" && last.entries.isNotEmpty()
-        return if (pickFinished) null else WAIT
+        if (pickAt < 0) return WAIT
+        return if (fresh[pickAt].entries.isNotEmpty()) null else WAIT
     }
 
     companion object {

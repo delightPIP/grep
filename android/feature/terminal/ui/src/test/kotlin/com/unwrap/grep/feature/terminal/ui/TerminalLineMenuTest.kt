@@ -65,4 +65,20 @@ class TerminalLineMenuTest {
         // when & then
         assertNull(PickFollowUp(7, "묶음 발표").next(failed))
     }
+
+    @Test
+    fun 고르기결과전에다른명령을쳤을때_다음을물으면_이을명령을버리는지() {
+        // given: 메뉴를 열 때 있던 블록 a, 고르기 블록, 그 뒤 사용자가 친 명령
+        val old = TerminalBlockUi("a", "고르기 7", false, listOf(TerminalEntryUi.TextLine(TerminalTone.OK, "✓", "고름")))
+        val followUp = PickFollowUp(7, "넘기기", seenBlockIds = setOf("a"))
+        val pick = TerminalBlockUi("b", "고르기 7", false, emptyList())
+        val typed = TerminalBlockUi("c", "찾기 결제", false, emptyList())
+        val pickedLater = TerminalUiState(blocks = listOf(old, pick, typed), selection = listOf(TerminalItemRefUi(7, "자료 7")))
+
+        // when & then: 예전 `고르기 7` 블록으로 판단하지 않고, 뒤에 친 명령이 있으면 넘기기를 보내지 않는다
+        assertEquals(PickFollowUp.WAIT, followUp.next(TerminalUiState(blocks = listOf(old))))
+        assertEquals(PickFollowUp.WAIT, followUp.next(TerminalUiState(blocks = listOf(old, pick))))
+        assertNull(followUp.next(TerminalUiState(blocks = listOf(old, pick, typed))))
+        assertNull(followUp.next(pickedLater))
+    }
 }
