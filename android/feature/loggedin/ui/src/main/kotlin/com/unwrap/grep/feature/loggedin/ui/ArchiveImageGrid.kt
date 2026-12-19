@@ -149,6 +149,7 @@ private fun GridCheck(row: ArchiveItemRow, onToggle: () -> Unit, modifier: Modif
  */
 private object ArchiveThumbnails {
     private const val TARGET_PX = 360
+    private const val THUMBNAIL_MAX_PIXELS = 4_000_000L
     private const val TIMEOUT_MS = 10_000
     private const val CACHE_BYTES = 16 * 1024 * 1024
 
@@ -181,6 +182,8 @@ private object ArchiveThumbnails {
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1
         while (bounds.outWidth / (sample * 2) >= TARGET_PX && bounds.outHeight / (sample * 2) >= TARGET_PX) sample *= 2
+        // 세로·가로로 아주 긴 그림은 한쪽이 칸보다 작아져도 픽셀 수가 상한 안에 들 때까지 더 줄인다.
+        while ((bounds.outWidth / sample).toLong() * (bounds.outHeight / sample) > THUMBNAIL_MAX_PIXELS) sample *= 2
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 }

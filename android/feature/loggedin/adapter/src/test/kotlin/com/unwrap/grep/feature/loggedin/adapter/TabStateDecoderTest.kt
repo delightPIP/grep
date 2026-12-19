@@ -115,6 +115,22 @@ class TabStateDecoderTest {
     }
 
     @Test
+    fun 글자료제목24번째에이모지가걸릴때_행을디코드하면_이모지를반쪽내지않는지() {
+        // given: 23자 뒤 24번째가 이모지(서로게이트 쌍)
+        val head = "가".repeat(23)
+        val json = """
+            {"items":[{"number":5,"kind":"text","title":"$head😀끝","source":null,
+              "status":"processing","tags":[],"savedAt":"2026-11-26T05:03:00Z"}],"hasMore":false,"status":"idle"}
+        """.trimIndent()
+
+        // when
+        val rows = requireNotNull(decodeArchiveState(json)).rows
+
+        // then: core `ItemRowText.textTitle`처럼 글자 단위로 24개
+        assertEquals("$head😀", rows[0].title)
+    }
+
+    @Test
     fun 설정상태JSON일때_디코드하면_계정과연결을읽고계정이없으면null인지() {
         // given
         val json = """

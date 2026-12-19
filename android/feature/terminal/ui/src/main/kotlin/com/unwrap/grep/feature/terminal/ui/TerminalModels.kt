@@ -269,7 +269,7 @@ object TerminalFormat {
     /** 글(text) 자료 제목: 첫 줄 최대 24자. */
     fun formatTextTitle(raw: String): String {
         val firstLine = raw.lineSequence().firstOrNull().orEmpty().trimEnd()
-        return if (firstLine.length <= 24) firstLine else firstLine.take(24).trimEnd()
+        return firstLine.takeCharacters(24).trimEnd()
     }
 
     /** `도움말` 13줄 명령 목록(commands 2절). */
@@ -297,4 +297,16 @@ sealed interface TerminalOriginalPreview {
 
     /** 서버에 PDF 첫 쪽 그림이 없어 원본 서명 URL을 받아 앱이 첫 쪽을 그린다. */
     data class PdfFirstPage(val url: String) : TerminalOriginalPreview
+}
+
+/** 앞에서 [limit]글자(사용자가 보는 글자 하나, 이모지·결합 문자 포함)까지. core `Character` 단위와 같다. */
+private fun String.takeCharacters(limit: Int): String {
+    val boundaries = java.text.BreakIterator.getCharacterInstance().also { it.setText(this) }
+    var end = 0
+    repeat(limit) {
+        val next = boundaries.next()
+        if (next == java.text.BreakIterator.DONE) return this
+        end = next
+    }
+    return substring(0, end)
 }
