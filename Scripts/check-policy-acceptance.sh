@@ -94,6 +94,8 @@ if mole_tests or rust_sources:
         ("DSK-003 맥 기본 단축키 ⌃⇧G", r"kVK_ANSI_G.{0,80}controlKey\s*\|\s*shiftKey"),
         ("DSK-001 맥 문구 메뉴 막대", r"메뉴 막대에서 끌 수 있다"),
         ("DSK-003 규칙 4 등록 실패 카드 문구", r"✗ 단축키를 쓰지 못함"),
+        ("DSK-003 등록 실패 이유 Windows", r"HotKey already registered.{0,300}\"다른 앱이 쓰는 중\".{0,600}\"등록하지 못함\""),
+        ("DSK-003 등록 실패 이유 맥", r"eventHotKeyExistsErr.{0,300}다른 앱이 ⌃⇧G를 쓰는 중"),
         ("DSK-003 규칙 9 맥 빠른 창이 열려 있을 때만 Dock", r"activationPolicy\(isOpen: true\).{0,200}\.regular.{0,600}activationPolicy\(isOpen: false\).{0,200}\.accessory"),
         ("DSK-001 규칙 13 전체 화면이면 두더지는 숨은 채", r"전체화면앱이앞에있을때_다시실행하면.{0,400}!should_show\(.{0,40}?,\s*true\)"),
     ])

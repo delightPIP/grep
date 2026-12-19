@@ -170,7 +170,22 @@ fn register_quick_shortcut(app: &AppHandle) -> Option<String> {
             toggle_quick(app);
         }
     });
-    result.err().map(|error| error.to_string())
+    result.err().map(|error| {
+        let error = error.to_string();
+        eprintln!("빠른 창 단축키를 등록하지 못함: {error}");
+        shortcut_failure_reason(&error).to_string()
+    })
+}
+
+/// 카드에 보일 실패 이유(DSK-003 사용자 문구). 라이브러리의 영어 문장은 카드 폭에서 잘려 그대로 보이지 않는다.
+// shortcut: 플러그인(tauri-plugin-global-shortcut 2.4.1)이 오류를 문장으로만 넘겨 앞머리로 가려낸다.
+// 문장이 바뀌면 `등록하지 못함`으로 보인다. 플러그인이 오류 종류를 넘기면 그것으로 바꾼다.
+fn shortcut_failure_reason(error: &str) -> &'static str {
+    if error.starts_with("HotKey already registered") {
+        "다른 앱이 쓰는 중"
+    } else {
+        "등록하지 못함"
+    }
 }
 
 /// 두더지 페이지가 보내는 소식으로 빠른 창을 다룬다.
@@ -467,6 +482,22 @@ mod tests {
         assert_eq!(on_close_requested(QUICK), OnClose::Hide);
         assert_eq!(on_close_requested(MOLE), OnClose::Keep);
         assert_eq!(on_close_requested("login-popup"), OnClose::Close);
+    }
+
+    #[test]
+    fn 다른앱이단축키를쓰고있을때_실패이유를정하면_다른앱이쓰는중인지() {
+        // given: 다른 앱이 먼저 잡았을 때 라이브러리가 주는 문장(global-hotkey 0.8.0 `Error::AlreadyRegistered`)
+        let error = "HotKey already registered: HotKey { mods: Modifiers(CONTROL | SHIFT), key: KeyG, id: 34078745 }";
+
+        // when / then
+        assert_eq!(shortcut_failure_reason(error), "다른 앱이 쓰는 중");
+    }
+
+    #[test]
+    fn 그밖의이유로단축키를등록하지못했을때_실패이유를정하면_등록하지못함인지() {
+        // given / when / then
+        assert_eq!(shortcut_failure_reason("Unable to register hotkey: unknown key"), "등록하지 못함");
+        assert_eq!(shortcut_failure_reason(""), "등록하지 못함");
     }
 
     #[test]
