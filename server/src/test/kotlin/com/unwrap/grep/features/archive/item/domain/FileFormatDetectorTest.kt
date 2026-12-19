@@ -1,6 +1,7 @@
 package com.unwrap.grep.features.archive.item.domain
 
 import com.unwrap.grep.features.archive.transfer.domain.Bookmark
+import com.unwrap.grep.shared.kernel.BoundedZip
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -47,6 +48,39 @@ class FileFormatDetectorTest {
 
 		// then
 		samples.keys.forEach { assertEquals(FileDetection.Accepted(it), results[it]) }
+	}
+
+	@Test
+	fun `ftyp뒤가16바이트보다짧을때_판별하면_예외없이거절하는지`() {
+		// given: `ftyp`까지만 있거나 브랜드가 잘린 파일
+		val inputs = listOf(8, 12, 15).map { size -> (bytes(0, 0, 0, 24) + "ftypheicmif1".toByteArray()).copyOf(size) }
+
+		// when
+		val results = inputs.map { FileFormatDetector.detect(it, "photo.heic") }
+
+		// then
+		assertEquals(listOf(FileDetection.Rejected("mp4"), FileDetection.Accepted(FileFormat.HEIC), FileDetection.Accepted(FileFormat.HEIC)), results)
+	}
+
+	@Test
+	fun `풀면상한을넘는ZIP일때_판별하면_끝까지풀지않고zip으로거절하는지`() {
+		// given: 앞 항목이 풀면 상한보다 큰 ZIP. 그 뒤에 docx 표시가 있어도 받지 않는다
+		val out = ByteArrayOutputStream()
+		ZipOutputStream(out).use { zip ->
+			zip.putNextEntry(ZipEntry("padding.bin"))
+			val block = ByteArray(1024 * 1024)
+			repeat((BoundedZip.MAX_INFLATED_BYTES / block.size).toInt() + 1) { zip.write(block) }
+			zip.closeEntry()
+			zip.putNextEntry(ZipEntry("word/document.xml"))
+			zip.write("<x/>".toByteArray())
+			zip.closeEntry()
+		}
+
+		// when
+		val result = FileFormatDetector.detect(out.toByteArray(), "report.docx")
+
+		// then
+		assertEquals(FileDetection.Rejected("zip"), result)
 	}
 
 	@Test
