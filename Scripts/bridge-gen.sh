@@ -30,6 +30,6 @@ generate() {
 }
 generate   --swift-out Sources/GrepWeb/Generated/BridgeCodec.swift   --ts-out support/generated/view-state.ts   "$@"
 generate   --swift-out ../android/swift/Sources/GrepBridge/Generated/BridgeCodec.swift   --kotlin-out ../android/bridge/src/main/kotlin/com/unwrap/grep/generated/BridgeModels.kt   --kotlin-package com.unwrap.grep.generated   "$@"
-if grep -qE '^error:|out-of-date generated file' "$LOG"; then
+if grep -qE '^error:|bridge-gen error|out-of-date generated file|missing generated file' "$LOG"; then
   exit 1
 fi

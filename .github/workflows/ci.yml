@@ -8,9 +8,11 @@ on:
     branches: [main]
   pull_request:
 
+# main 푸시는 취소하지 않는다. 잡을 고르는 경로 필터가 직전 커밋과의 차이만 보므로, 앞 커밋의 실행이 취소되면
+# 그 커밋이 바꾼 영역의 검사는 main에서 돌지 않는다.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # 바뀐 경로로 돌릴 잡을 정한다. 워크플로가 바뀌면 모든 잡이 돈다.
@@ -43,10 +45,14 @@ jobs:
             core:
               - *all
               - 'core/**'
+            # 웹 잡의 bridge-gen 확인은 Android 생성물도 함께 본다.
             web:
               - *all
               - 'core/**'
               - 'web/**'
+              - 'Scripts/bridge-gen.sh'
+              - 'android/swift/Sources/GrepBridge/Generated/**'
+              - 'android/bridge/src/main/kotlin/com/unwrap/grep/generated/**'
             ios:
               - *all
               - 'core/**'
@@ -83,6 +89,7 @@ jobs:
               - 'android/**'
               - 'web/**'
               - 'server/**'
+              - 'mac/**'
               - 'Scripts/check-architecture.sh'
 
   # Testcontainers가 러너의 Docker로 PGroonga 이미지를 띄운다.

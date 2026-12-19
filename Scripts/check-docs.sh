@@ -106,6 +106,9 @@ for folder, ok, readme in (
 
 LOG_ENTRY = re.compile(r".*[\\/]" + re.escape(docs) + r"[\\/]ai-usage[\\/]log[\\/]\d{3}-[^\\/]+\.md$")
 scope = [os.path.join(root, f) for f in ("README.md", "CLAUDE.md", "AGENTS.md", "AGENT.md") if os.path.isfile(os.path.join(root, f))]
+# 루트의 다른 문서(README.en.md, PRD.md 등)와 플랫폼 폴더의 README(desktop/README.md는 릴리스 노트로 올라간다).
+scope += sorted(p for p in glob.glob(os.path.join(root, "*.md")) if p not in scope)
+scope += sorted(glob.glob(os.path.join(root, "*", "README.md")))
 scope += sorted(glob.glob(os.path.join(root, docs, "**", "*.md"), recursive=True))
 # 플랫폼 문서 폴더(루트에서 두 단계 아래까지의 docs/, 예: Apps/Web/docs/, Back/docs/). 빌드 산출물·의존성 폴더는 건너뛴다.
 SKIP_DIRS = {"node_modules", ".git", "build", "dist", "target", ".gradle", "Derived", "DerivedData"}

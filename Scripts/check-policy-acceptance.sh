@@ -151,6 +151,14 @@ if server_tests:
         ("COM-005 북마크 파일 8MB", r"assertEquals\(8 \* 1024 \* 1024,\s*ContentLimits\.IMPORT_HTML_BYTES\)"),
     ])
 
+# 대상 테스트를 옮기거나 지우면 그 묶음이 규칙째 빠진다. 빠진 묶음이 있으면 통과로 보지 않는다.
+REQUIRED_PLATFORMS = ["Desktop", "Web", "Core", "Server"]
+for platform in REQUIRED_PLATFORMS:
+    if platform not in audited_platforms:
+        violations.append(f"[{platform}] 검사할 테스트 파일을 찾지 못해 이 묶음의 규칙을 하나도 보지 못함")
+if not os.path.isfile(connection_line_test):
+    violations.append("[Web] web/features/terminal/lines/connection.test.tsx가 없어 'ACC-002 모든 기기 로그아웃 실패' 규칙을 보지 못함")
+
 if violations:
     for v in violations:
         print(f"✖ {v}", file=sys.stderr)
