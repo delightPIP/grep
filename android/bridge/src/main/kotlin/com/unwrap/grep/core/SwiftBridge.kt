@@ -23,6 +23,9 @@ object SwiftBridge {
     private var nextShareSessionID = 1L
     private val shareSessions = HashMap<Long, ShareSession>()
 
+    /** 앱 트리가 [start]로 떠 있는지. 내려가 있고 공유 세션도 없으면 포트를 놓는다. */
+    private var appRunning = false
+
     init {
         check(Looper.myLooper() == Looper.getMainLooper()) {
             "SwiftBridge must be loaded and attached on the Android UI (main) thread, " +
@@ -86,6 +89,7 @@ object SwiftBridge {
     /** 전체 앱 RIB 트리를 시작한다. 플랫폼 포트는 앱 채널의 셸로 넘긴다. */
     fun start(onRender: (String) -> Unit) {
         renderListener = onRender
+        appRunning = true
         AppChannel.useShell(appShell())
         nativeStart()
     }
@@ -98,11 +102,12 @@ object SwiftBridge {
 
     fun stop() {
         nativeStop()
+        appRunning = false
         renderListener = null
         AppChannel.clear()
         shareFailureInbox = null
-        // 공유 저장이 아직 포트를 쓰고 있으면 그 세션이 끝날 때까지 둔다.
-        if (shareSessions.isEmpty()) uninstallPlatformPorts()
+        // 공유 저장이 아직 포트를 쓰고 있으면 마지막 세션이 끝날 때 놓는다.
+        releasePortsIfIdle()
     }
 
     /**
@@ -124,7 +129,12 @@ object SwiftBridge {
             request.fileSize,
             request.idempotencyKey.toByteArray(Charsets.UTF_8),
         )
-        return { if (shareSessions.remove(id) != null) nativeShareStop(id) }
+        return {
+            if (shareSessions.remove(id) != null) {
+                nativeShareStop(id)
+                releasePortsIfIdle()
+            }
+        }
     }
 
     private fun appShell(): ChannelShell {
@@ -137,6 +147,11 @@ object SwiftBridge {
             historyStore = ports.historyStore,
             shareFailureInbox = shareFailureInbox,
         )
+    }
+
+    /** 앱 트리도 공유 세션도 없으면 포트를 놓아, 다음 [installPlatformPorts]가 새로 만들게 한다. */
+    private fun releasePortsIfIdle() {
+        if (!appRunning && shareSessions.isEmpty()) uninstallPlatformPorts()
     }
 
     private fun uninstallPlatformPorts() {
@@ -167,6 +182,7 @@ object SwiftBridge {
     fun onShareSaveResult(sessionID: Long, result: ByteArray) {
         val session = shareSessions.remove(sessionID) ?: return
         session.onResult(result.toString(Charsets.UTF_8))
+        releasePortsIfIdle()
     }
 
     /** 앱 채널의 호스트 → 코어 메시지. 메인 스레드에서 부른다. */

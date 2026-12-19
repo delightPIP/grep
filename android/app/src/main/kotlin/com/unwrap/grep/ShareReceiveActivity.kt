@@ -24,6 +24,7 @@ import com.unwrap.grep.feature.share.adapter.ShareAccount
 import com.unwrap.grep.feature.share.adapter.ShareItem
 import com.unwrap.grep.feature.share.adapter.ShareQueue
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfigStore
+import com.unwrap.grep.feature.share.adapter.shareFileTooLarge
 import com.unwrap.grep.feature.share.adapter.shareItemFromText
 import com.unwrap.grep.feature.share.adapter.shareItemLabel
 import com.unwrap.grep.feature.share.adapter.shareRowState
@@ -80,7 +81,11 @@ class ShareReceiveActivity : ComponentActivity() {
             )
         }
         // 화면을 다시 만들 때(회전 등)는 받은 것을 모델이 들고 있어 다시 받지 않는다.
-        if (savedInstanceState == null) model.receive(intent, onNothing = ::finish)
+        // 프로세스가 죽었다 복원되면 모델이 비어 있다. 받은 것은 이미 대기열에 있으니 빈 시트를 두지 않고 닫는다.
+        when {
+            savedInstanceState == null -> model.receive(intent, onNothing = ::finish)
+            model.isEmpty -> finish()
+        }
     }
 
     /** `singleTask`라 시트가 떠 있을 때 온 공유는 여기로 온다. 앞 공유 아래에 더한다. */
@@ -125,6 +130,9 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
     private val rowsState = MutableStateFlow<List<ShareRowState>>(emptyList())
     val rows: StateFlow<List<ShareRowState>> = rowsState
 
+    /** 아직 받은 것이 없는지(프로세스 복원 직후). */
+    val isEmpty: Boolean get() = tracked.value.isEmpty()
+
     init {
         viewModelScope.launch {
             tracked.collectLatest { flows ->
@@ -151,23 +159,37 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
         val item = when (received) {
             // AOS-4: 파일을 읽지 못했으면 아무 말 없이 닫지 않고 실패로 보인다.
             is Received.Unreadable -> return flowOf(ShareRowState.Failed(received.label, ShareFailure("missingFile")))
+            is Received.TooLarge -> return flowOf(
+                ShareRowState.Failed(received.name, ShareFailure("tooLarge", fileName = received.name, bytes = received.bytes)),
+            )
             is Received.Ok -> received.item
         }
         val config = ShareRuntimeConfigStore.load(app)
         val owner = ShareAccount.current(app)
-        // MOB-003 규칙 1: 로그인 전이면 저장하지 않고 대기열에도 넣지 않는다.
-        if (config == null || owner == null) return flowOf(ShareRowState.NotSignedIn(shareItemLabel(item)))
+        // MOB-003 규칙 1: 로그인 전이면 저장하지 않고 대기열에도 넣지 않는다. 복사해 둔 파일은 쓸 곳이 없다.
+        if (config == null || owner == null) {
+            deleteCachedCopy(item)
+            return flowOf(ShareRowState.NotSignedIn(shareItemLabel(item)))
+        }
         // 입력이 WorkManager 한도를 넘거나 캐시에 쓰지 못해도 죽지 않고 실패로 보인다(#400).
         val id = runCatching { ShareQueue.enqueue(app, item, config, owner) }
-            .getOrElse { return flowOf(ShareRowState.Failed(shareItemLabel(item), ShareFailure("missingFile"))) }
+            .getOrElse {
+                deleteCachedCopy(item)
+                return flowOf(ShareRowState.Failed(shareItemLabel(item), ShareFailure("missingFile")))
+            }
         return combine(WorkManager.getInstance(app).getWorkInfoByIdFlow(id), offline) { info, isOffline ->
             shareRowState(item, info, waitingForNetwork = isOffline)
         }
     }
 
+    private fun deleteCachedCopy(item: ShareItem) {
+        if (item is ShareItem.File) File(item.path).delete()
+    }
+
     private sealed interface Received {
         data class Ok(val item: ShareItem) : Received
         data class Unreadable(val label: String) : Received
+        data class TooLarge(val name: String, val bytes: Long) : Received
     }
 
     /** 보낸 앱의 값을 저장할 것으로 나눈다. 파일은 화면이 닫혀도 쓸 수 있게 앱 캐시로 복사한다. */
@@ -190,17 +212,37 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
 
     private fun copyToCache(uri: Uri): Received {
         val name = runCatching { displayName(uri) }.getOrNull() ?: uri.lastPathSegment ?: "파일"
+        // 상한을 넘는 파일은 복사하지도 메모리에 올리지도 않는다. 크기를 모르면 복사한 뒤에 본다.
+        val announced = runCatching { announcedSize(uri) }.getOrNull()
+        if (announced != null && shareFileTooLarge(announced)) return Received.TooLarge(name, announced)
+        val dir = File(app.cacheDir, ShareAccount.SHARE_CACHE_DIR)
+        val target = File(dir, "${UUID.randomUUID()}-${name.replace('/', '_')}")
         return runCatching {
-            val dir = File(app.cacheDir, ShareAccount.SHARE_CACHE_DIR).apply { mkdirs() }
-            val target = File(dir, "${UUID.randomUUID()}-${name.replace('/', '_')}")
+            dir.mkdirs()
             val input = app.contentResolver.openInputStream(uri) ?: return Received.Unreadable(name)
             input.use { source -> target.outputStream().use { source.copyTo(it) } }
+            // 크기를 알리지 않은 파일도 작업자가 통째로 메모리에 올리기 전에 여기서 거른다.
+            if (shareFileTooLarge(target.length())) {
+                val bytes = target.length()
+                target.delete()
+                return Received.TooLarge(name, bytes)
+            }
             Received.Ok(ShareItem.File(path = target.absolutePath, name = name, size = target.length()))
-        }.getOrElse { Received.Unreadable(name) }
+        }.getOrElse {
+            // 복사하다 멈춘 조각을 남기지 않는다.
+            target.delete()
+            Received.Unreadable(name)
+        }
     }
 
-    private fun displayName(uri: Uri): String? =
-        app.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
+    private fun displayName(uri: Uri): String? = queryColumn(uri, OpenableColumns.DISPLAY_NAME) { cursor -> cursor.getString(0) }
+
+    /** 보낸 앱이 알린 크기. 알리지 않으면 null. */
+    private fun announcedSize(uri: Uri): Long? =
+        queryColumn(uri, OpenableColumns.SIZE) { cursor -> if (cursor.isNull(0)) null else cursor.getLong(0) }
+
+    private fun <T> queryColumn(uri: Uri, column: String, read: (android.database.Cursor) -> T?): T? =
+        app.contentResolver.query(uri, arrayOf(column), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) read(cursor) else null
         }
 }
