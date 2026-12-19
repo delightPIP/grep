@@ -162,6 +162,15 @@ struct MoleLogicTests {
         #expect(effects == [.lookUpLink("https://a.test/x")])
     }
 
+    @Test func 이미저장해서묻지않은링크를_다시복사하면_저장했는지다시확인하는지() {
+        // given / when: 다시 묻지 않는 것은 무시했거나 사라진 링크다(COM-003 규칙 6). 그 사이 휴지통에 갔으면 알려야 한다(규칙 5)
+        let link = "https://a.test/x"
+        let (_, effects) = run([.clipboardLink(link), .linkLookedUp(link: link, .saved), .clipboardLink(link)])
+
+        // then
+        #expect(effects == [.lookUpLink(link), .lookUpLink(link)])
+    }
+
     @Test func 이미저장한링크이면_담기를묻지않는지() {
         // given / when
         let (state, _) = run([.clipboardLink("https://a.test/x"), .linkLookedUp(link: "https://a.test/x", .saved)])

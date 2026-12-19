@@ -91,6 +91,8 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
             finishRelay(relayID, SaveTally())
             return
         }
+        // 붙여 넣기도 다른 입력이다. 기다림이 남으면 다음에 놓은 파일을 북마크로 읽는다.
+        isAwaitingImport = false
         forgetSuggestedImport()
         context?.beginUserInput()
         keep(KeepCommand.request(for: content), typed: "담기 \(content)", relayID: relayID)

@@ -40,4 +40,32 @@ struct TerminalSamplesTests {
         #expect(fixture.state.itemCount == 8)
         #expect(fixture.state.lines.contains(.samplesSaved(firstNumber: 1, lastNumber: 8, items: [])))
     }
+
+    @Test func 받은샘플을모두버려자료가0건일때_다시요청해200을받으면_건수를올리지않는지() async {
+        // given: 휴지통 자료는 건수에 넣지 않는다(ARC-010 규칙 1). 200은 서버가 아무것도 만들지 않았다는 답이다
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 0)
+
+        // when
+        await fixture.send(.samplesRequested)
+        await fixture.respond(status: 200, json: #"{"firstNumber":1,"lastNumber":8}"#)
+        await fixture.respond(json: #"{"items":[],"nextCursor":null}"#)
+
+        // then
+        #expect(fixture.state.itemCount == 0)
+    }
+
+    @Test func 자료수를아직모를때_다시요청해200을받으면_샘플수로채우는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: nil)
+
+        // when
+        await fixture.send(.samplesRequested)
+        await fixture.respond(status: 200, json: #"{"firstNumber":1,"lastNumber":8}"#)
+        await fixture.respond(json: #"{"items":[],"nextCursor":null}"#)
+
+        // then
+        #expect(fixture.state.itemCount == 8)
+    }
 }
