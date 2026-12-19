@@ -52,6 +52,7 @@ export function MoleScreen({
   const hasCard = card !== null;
   // 자식 요소를 지날 때도 dragenter·dragleave가 오므로 깊이로 진짜 들어오고 나감을 가린다.
   const depth = useRef(0);
+  const shownCardId = useRef<number | null>(null);
   // 효과가 최신 통로·저장 통로를 쓰게 한다(듣기는 한 번만 건다).
   const deps = useRef({ brain, relay, desktop });
   deps.current = { brain, relay, desktop };
@@ -86,8 +87,13 @@ export function MoleScreen({
   useEffect(() => {
     if (!brain) return;
     return brain.listen((output) => {
-      setCard(output.card);
-      if (output.card?.tone === "error") act("error");
+      // 빠른 창 상태가 바뀔 때마다 지금 카드가 다시 온다. 같은 카드면 그대로 두어 닫을 시간과 실패 동작을 되풀이하지 않는다.
+      const isSameCard = output.card !== null && output.card.id === shownCardId.current;
+      shownCardId.current = output.card?.id ?? null;
+      if (!isSameCard) {
+        setCard(output.card);
+        if (output.card?.tone === "error") act("error");
+      }
       output.effects.forEach(run);
     });
     // run·save는 deps 참조로 최신 값을 쓴다.

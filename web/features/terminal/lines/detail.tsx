@@ -79,12 +79,20 @@ function bodyHead(detail: ItemDetail): string {
 
 /** ARC-011 규칙 6-9 원본. 이미지는 그림, 파일은 `원본 열기`(서명 URL 10분). PDF 첫 쪽 그림은 계약에 아직 없다. */
 function OriginalRow({ detail }: { detail: ItemDetail }) {
+  // 미리보기 주소는 10분 뒤 만료된다. 남아 있던 줄을 나중에 보면 못 불러오므로 자리표시로 바꾼다(보관함 격자 칸과 같은 방식).
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (detail.previewUrl === null && detail.originalUrl === null) return null;
+  const previewUrl = detail.previewUrl;
   return (
     <DetailRow label="원본">
       <span className="gt-detail-original">
-        {detail.previewUrl !== null && (
-          <img className="gt-detail-image" src={detail.previewUrl} alt={`${detail.item.title} 미리보기`} />
+        {previewUrl !== null && previewUrl === failedUrl && (
+          <span className="gt-detail-image gt-detail-image-missing" aria-hidden="true">
+            이미지
+          </span>
+        )}
+        {previewUrl !== null && previewUrl !== failedUrl && (
+          <img className="gt-detail-image" src={previewUrl} alt={`${detail.item.title} 미리보기`} onError={() => setFailedUrl(previewUrl)} />
         )}
         {detail.originalUrl !== null && (
           <a className="gt-chip" href={detail.originalUrl} target="_blank" rel="noopener noreferrer">

@@ -101,6 +101,19 @@ describe("LoggedInView", () => {
       expect(onInputChange).not.toHaveBeenCalled();
     });
 
+    it("미리보기그림을불러오지못했을때_화면을그리면_깨진그림대신자리표시를보이는지", () => {
+      // given: 미리보기 주소는 10분 서명 주소라, 남아 있던 줄을 나중에 보면 만료돼 있다
+      const value = detail({ previewUrl: "https://storage.example/preview.png" }, { kind: "file", title: "캡처.png", source: "png" });
+      const { container } = renderView({ lines: [{ kind: "itemDetail", detail: value }] });
+
+      // when
+      fireEvent.error(container.querySelector("img")!);
+
+      // then
+      expect(container.querySelector("img")).toBeNull();
+      expect(container.querySelector(".gt-detail-image")!.textContent).toBe("이미지");
+    });
+
     it("글자료를열었을때_화면을그리면_출처는직접넣음글이고본문을펼쳐두는지", () => {
       // given
       const value = detail({ bodyLength: 12, body: "회의 메모 본문" }, { kind: "text", source: null });

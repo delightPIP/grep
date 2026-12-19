@@ -194,6 +194,27 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     expect(screen.getByRole("region", { name: "자세히 보기 칸" }).textContent).toContain("여는 중");
   });
 
+  it("자세히_보기_칸을_연채_터미널_탭으로_갔을때_Esc를_누르면_숨은_칸이_가로채지_않는지", () => {
+    // given: 보관함은 탭을 옮겨도 떼지 않고 숨기기만 한다. 숨은 칸이 Esc를 받으면 빠른 창이 닫히지 않는다(DSK-003 규칙 3)
+    const { rerender } = openArchive({}, 1200);
+    const opened: Partial<LoggedInViewProps> = {
+      archive: ARCHIVE,
+      lines: [{ kind: "prompt", text: "열기 7" }, { kind: "itemDetail", detail: detail(7) }],
+    };
+    fireEvent.click(screen.getByRole("button", { name: "자료 7" }));
+    rerender(opened);
+    fireEvent.click(navItem("터미널"));
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+
+    // when
+    document.dispatchEvent(escape);
+    fireEvent.click(navItem("보관함"));
+
+    // then
+    expect(escape.defaultPrevented).toBe(false);
+    expect(screen.getByRole("region", { name: "자세히 보기 칸" })).toBeTruthy();
+  });
+
   it("자세히_보기_칸이_열렸을때_Esc를_누르면_칸만_닫고_다른_곳이_또_받지_않게_처리했다고_표시하는지", () => {
     // given: 데스크톱 빠른 창은 아무도 처리하지 않은 Esc로 창을 닫는다(DSK-003 규칙 3)
     const { rerender } = openArchive({}, 1200);

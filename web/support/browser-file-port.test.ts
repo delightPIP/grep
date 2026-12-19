@@ -16,6 +16,19 @@ function stubFetch(result: () => Promise<Response>) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("브라우저 파일 포트", () => {
+  it("2GiB이상파일을끌어다놓았을때_쥐면_코어가받을수있는가장큰크기로넘기는지", () => {
+    // given: 코어는 크기를 32비트 정수로 읽는다. 넘는 값을 주면 놓기 전체가 버려진다
+    const port = new BrowserFilePort();
+    const huge = pdf("영상.mov");
+    Object.defineProperty(huge, "size", { value: 3 * 1024 * 1024 * 1024 });
+
+    // when
+    const held = port.hold([huge]);
+
+    // then
+    expect(held).toEqual([{ id: "file-1", name: "영상.mov", size: 2 ** 31 - 1 }]);
+  });
+
   it("파일두개를끌어다놓았을때_쥐면_서로다른이름표와이름과크기를돌려주는지", () => {
     // given
     const port = new BrowserFilePort();

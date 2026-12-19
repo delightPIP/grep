@@ -366,6 +366,19 @@ describe("LoggedInView", () => {
       expect(container.querySelector(".gt-status")!.textContent).not.toContain("연결 끊김");
     });
 
+    it("명령이서버에닿지못해다시칠명령이보일때_그명령을누르면_입력줄에찍는지", () => {
+      // given: `→` 뒤 명령은 누르는 칩이다(COM-010 규칙 5)
+      const { onInputChange } = renderView({
+        lines: [{ kind: "prompt", text: "찾기 결제 위젯" }, { kind: "commandFailed", command: "seek", reason: "disconnected", retry: "찾기 결제 위젯" }],
+      });
+
+      // when
+      fireEvent.click(screen.getByRole("button", { name: "찾기 결제 위젯" }));
+
+      // then
+      expect(onInputChange).toHaveBeenCalledWith("찾기 결제 위젯");
+    });
+
     it("명령이서버에닿지못했을때_화면을그리면_명령안됨과다시칠명령을보이는지", () => {
       // given
       const lines: LoggedInState["lines"] = [

@@ -91,11 +91,13 @@ export class DropReceiver {
     this.#unlisten = channel.listen((message) => this.#receive(message as Request));
   }
 
-  /** 터미널 화면이 내려갈 때 부른다. 더 받지 않고, 기다리던 답의 타이머를 멈춘다. */
+  /**
+   * 터미널 화면이 내려갈 때 부른다. 더 받지 않고, 기다리던 요청에는 받을 수 없다고 답한다.
+   * 답하지 않으면 두더지는 받았다는 답 뒤로 결과만 기다려 `저장 중` 카드에 걸린다.
+   */
   stop(): void {
     this.#unlisten();
-    for (const pending of this.#pending) clearTimeout(pending.timer);
-    this.#pending = [];
+    for (const pending of [...this.#pending]) this.#reply(pending, { kind: "unavailable" });
   }
 
   /** 코어가 새 화면 상태를 줄 때마다 부른다. */

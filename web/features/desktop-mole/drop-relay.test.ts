@@ -50,6 +50,20 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
     await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0, alreadyNumbers: [1], failures: [] });
   });
 
+  it("결과를기다리는중에받는쪽화면이내려가면_두더지에받을수없음으로답하는지", async () => {
+    // given: 저장 중에 세션이 끝나면 터미널 화면이 내려가고, 코어의 결과는 더 오지 않는다
+    const [mole, quick] = channelPair();
+    const sink = { files: vi.fn(), text: vi.fn() };
+    const receiver = new DropReceiver(quick, sink);
+    const result = requestSave(mole, { kind: "text", text: "https://a.test" });
+
+    // when
+    receiver.stop();
+
+    // then
+    await expect(result).resolves.toEqual({ kind: "unavailable" });
+  });
+
   it("글을넘기면_붙여넣기로저장하고실패를세는지", async () => {
     // given
     const [mole, quick] = channelPair();

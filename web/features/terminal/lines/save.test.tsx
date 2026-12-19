@@ -1,7 +1,7 @@
-import { cleanup } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LoggedInState } from "../../../support/view-state";
-import { shownOutput, item, KEEP } from "../test-support";
+import { shownOutput, item, KEEP, renderView } from "../test-support";
 
 afterEach(cleanup);
 
@@ -141,6 +141,19 @@ describe("LoggedInView", () => {
 
       // then
       expect(shown.slice(1)).toEqual(["✗ 저장 안 됨: 응답 없음", "→ 다시: 담기 https://example.com/a"]);
+    });
+
+    it("저장이실패해다시칠명령이보일때_그명령을누르면_입력줄에찍는지", () => {
+      // given: `→` 뒤 명령은 누르는 칩이다(COM-010 규칙 5)
+      const { onInputChange } = renderView({
+        lines: [KEEP, { kind: "saveFailed", reason: { kind: "timedOut" }, recovery: { kind: "retry", command: "담기 https://example.com/a" } }],
+      });
+
+      // when
+      fireEvent.click(screen.getByRole("button", { name: "담기 https://example.com/a" }));
+
+      // then
+      expect(onInputChange).toHaveBeenCalledWith("담기 https://example.com/a");
     });
 
     it("놓은파일이연결끊김으로실패했을때_화면을그리면_파일이름을붙이는지", () => {

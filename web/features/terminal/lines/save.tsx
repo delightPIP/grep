@@ -77,7 +77,12 @@ export function SaveFailedLines({ reason, recovery }: { reason: SaveFailure; rec
   return (
     <>
       <Line tone="error">{`저장 안 됨: ${failureText(reason, uploadMaxMegabytes)}${recoverySuffix(reason, recovery)}`}</Line>
-      {recovery.kind === "retry" && <Plain>→ 다시: {recovery.command}</Plain>}
+      {recovery.kind === "retry" && (
+        <Plain>
+          {"→ 다시: "}
+          <CommandChip command={recovery.command} />
+        </Plain>
+      )}
     </>
   );
 }
