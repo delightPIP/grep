@@ -268,7 +268,7 @@ class OAuthAuthorizationApiTest : ConnectionApiTestSupport() {
 	}
 
 	@Test
-	fun `갱신토큰으로바꾸면_새토큰이되고옛접근토큰과옛갱신토큰은거부되는지`() {
+	fun `갱신토큰으로바꾸면_새토큰이되고옛접근토큰은거부되며1분유예안옛갱신토큰은같은새토큰을주는지`() {
 		// given
 		val token = newUser()
 		val client = register()
@@ -284,6 +284,7 @@ class OAuthAuthorizationApiTest : ConnectionApiTestSupport() {
 		// then
 		assertEquals(401, mcp(oldAccess, """{"jsonrpc":"2.0","id":1,"method":"ping"}""").andReturn().response.status)
 		assertEquals(200, mcp(newAccess, """{"jsonrpc":"2.0","id":1,"method":"ping"}""").andReturn().response.status)
-		assertEquals(400, reusedRefresh.status)
+		assertEquals(200, reusedRefresh.status)
+		assertEquals(newAccess, Regex("\"access_token\":\"([^\"]+)\"").find(reusedRefresh.contentAsString)!!.groupValues[1])
 	}
 }
