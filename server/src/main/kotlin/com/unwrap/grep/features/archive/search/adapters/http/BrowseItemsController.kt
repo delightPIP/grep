@@ -12,6 +12,7 @@ import com.unwrap.grep.features.archive.search.domain.SearchQuery
 import com.unwrap.grep.features.archive.search.domain.SearchTerms
 import com.unwrap.grep.shared.kernel.ApiProblem
 import com.unwrap.grep.shared.kernel.CURRENT_USER_ID
+import org.springframework.util.MultiValueMap
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestAttribute
 import org.springframework.web.bind.annotation.RequestParam
@@ -67,14 +68,15 @@ class BrowseItemsController(
 	fun search(
 		@RequestAttribute(CURRENT_USER_ID) userId: UUID,
 		@RequestParam(required = false) q: String?,
-		@RequestParam(required = false) tag: List<String>?,
+		// 태그는 값 그대로 받는다. `List<String>`으로 받으면 값이 하나일 때 Spring이 쉼표로 쪼갠다(`1,000원` → `1`, `000원`).
+		@RequestParam allParams: MultiValueMap<String, String>,
 		@RequestParam(required = false) cursor: String?,
 		@RequestParam(required = false) limit: String?,
 		@RequestParam(required = false) from: String?,
 		@RequestParam(required = false) to: String?,
 	): SearchPageResponse {
 		val words = q?.let(SearchTerms::words).orEmpty()
-		val tags = tag.orEmpty().map { it.trim().ifEmpty { invalid("tag must not be empty") }.lowercase() }.distinct()
+		val tags = allParams["tag"].orEmpty().map { it.trim().ifEmpty { invalid("tag must not be empty") }.lowercase() }.distinct()
 		if (words.isEmpty() && tags.isEmpty()) invalid("q or tag is required")
 		val page = browse.search(userId, SearchQuery(words, tags, savedRange(from, to)), beforeNumber(cursor), pageSizeOf(limit))
 		return SearchPageResponse(

@@ -118,6 +118,23 @@ class ConnectionsApiTest : ConnectionApiTestSupport() {
 	}
 
 	@Test
+	fun `다른기기에서끊겨알림이남은연결을끊으면_alreadyEnded이고그알림은다시뜨지않는지`() {
+		// given
+		val token = newUser()
+		connect(token, "ChatGPT")
+		jdbc.sql("UPDATE connections SET ended_at = now(), end_reason = 'revoked' WHERE user_id = :userId AND number = 1")
+			.param("userId", userIdOf(token)).update()
+
+		// when
+		val ended = endConnection(token, 1)
+		val notices = takeNotices(token)
+
+		// then
+		ended.andExpect { jsonPath("$.result") { value("alreadyEnded") } }
+		notices.andExpect { jsonPath("$.ended.length()") { value(0) } }
+	}
+
+	@Test
 	fun `30일동안갱신하지않은연결일때_갱신하면_invalid_grant이고만료로끝나는지`() {
 		// given
 		val token = newUser()

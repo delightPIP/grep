@@ -626,6 +626,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/EndConnectionResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -806,7 +808,7 @@ components:
           schema:
             $ref: "#/components/schemas/Error"
     BadRequest:
-      description: 요청 본문이 계약과 다르다(`invalid_request`)
+      description: 요청 본문이나 경로·쿼리 값이 계약과 다르다(`invalid_request`)
       content:
         application/json:
           schema:

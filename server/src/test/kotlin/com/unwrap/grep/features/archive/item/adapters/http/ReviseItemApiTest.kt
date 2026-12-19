@@ -89,6 +89,21 @@ class ReviseItemApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `쉼표가든태그하나로찾을때_찾으면_태그를쪼개지않고그자료가나오는지`() {
+		// given
+		val token = newUserWithItem(tags = listOf("1,000원"))
+
+		// when
+		val result = mockMvc.get("/items/search") {
+			header("Authorization", "Bearer $token")
+			param("tag", "1,000원")
+		}
+
+		// then
+		result.andExpect { jsonPath("$.total") { value(1) } }
+	}
+
+	@Test
 	fun `고친제목으로찾을때_찾으면_그자료가나오는지`() {
 		// given
 		val token = newUserWithItem()
