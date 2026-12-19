@@ -168,4 +168,20 @@ class LinkNormalizerTest {
 		assertEquals(listOf(atLimit, null, null), results)
 		assertEquals(2048, LinkNormalizer.MAX_LINK_BYTES)
 	}
+
+	@Test
+	fun `특수문자쿼리나밑줄호스트가있을때_정규화하면_퍼센트인코딩해링크로받는지`() {
+		// given
+		val withPipe = "https://example.com/search?q=a|b&x={1}"
+		val withUnderscore = "https://my_host.example.com:8443/path"
+
+		// when
+		val pipeResult = LinkNormalizer.normalize(withPipe)
+		val underscoreResult = LinkNormalizer.normalize(withUnderscore)
+
+		// then
+		assertEquals("https://example.com/search?q=a%7Cb&x=%7B1%7D", pipeResult?.value)
+		assertEquals("https://my_host.example.com:8443/path", underscoreResult?.value)
+		assertEquals("my_host.example.com", underscoreResult?.host)
+	}
 }

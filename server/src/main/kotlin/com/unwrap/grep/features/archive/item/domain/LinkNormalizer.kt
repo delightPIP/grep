@@ -22,14 +22,16 @@ object LinkNormalizer {
 	const val MAX_LINK_BYTES = 2048
 
 	fun normalize(raw: String): NormalizedLink? {
-		if (raw.trim().toByteArray().size > MAX_LINK_BYTES) return null
+		val trimmed = raw.trim()
+		if (trimmed.toByteArray().size > MAX_LINK_BYTES) return null
+		val prepared = encodeUnsafeUriChars(IdnUrls.toAsciiHost(trimmed))
 		val uri = try {
-			URI(IdnUrls.toAsciiHost(raw.trim()))
+			URI(prepared)
 		} catch (_: URISyntaxException) {
 			return null
 		}
 		if (uri.scheme?.lowercase() !in setOf("http", "https")) return null
-		val rawHost = uri.host?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
+		val (rawHost, parsedPort) = extractHostAndPort(uri) ?: return null
 
 		var host = rawHost.removePrefix("www.")
 		var path = uri.rawPath.orEmpty()
@@ -49,7 +51,7 @@ object LinkNormalizer {
 			.filterNot { isTracking(it.substringBefore('=')) }
 			.sortedBy { it.substringBefore('=') }
 			.joinToString("&")
-		val port = if (uri.port == -1) "" else ":${uri.port}"
+		val port = if (parsedPort == -1) "" else ":$parsedPort"
 		val fragment = uri.rawFragment?.takeIf { it.startsWith("/") }
 
 		val value = buildString {
@@ -59,6 +61,63 @@ object LinkNormalizer {
 		}
 		return NormalizedLink(value, IdnUrls.toUnicodeHost(host))
 	}
+
+	/**
+	 * `java.net.URI`가 거부하지만 브라우저가 복사해 주는 문자(`|`, `{`, `}`, `^`, `` ` ``, `"`, `\`)를
+	 * 경로·쿼리·프래그먼트에서만 퍼센트 인코딩한다(U18-A-04).
+	 */
+	private fun encodeUnsafeUriChars(url: String): String {
+		val schemeEnd = url.indexOf("://")
+		if (schemeEnd < 0) return url
+		val authorityStart = schemeEnd + 3
+		val restStart = url.indexOfAny(charArrayOf('/', '?', '#'), authorityStart)
+		if (restStart < 0) return url
+		val prefix = url.substring(0, restStart)
+		val rest = url.substring(restStart)
+		val encoded = buildString(rest.length) {
+			for (ch in rest) {
+				val replacement = UNSAFE_URI_CHARS[ch]
+				if (replacement != null) append(replacement) else append(ch)
+			}
+		}
+		return prefix + encoded
+	}
+
+	/**
+	 * `java.net.URI`는 밑줄(`_`)이 든 호스트에서 `uri.host`를 null로 돌려준다(U18-A-04).
+	 * 그 경우 `rawAuthority`에서 사용자 정보를 떼고 호스트·포트를 직접 꺼낸다.
+	 */
+	private fun extractHostAndPort(uri: URI): Pair<String, Int>? {
+		val stdHost = uri.host?.lowercase()?.takeIf { it.isNotEmpty() }
+		if (stdHost != null) return stdHost to uri.port
+		val authority = uri.rawAuthority?.takeIf { it.isNotEmpty() } ?: return null
+		val hostPort = authority.substringAfterLast('@')
+		if (hostPort.isEmpty() || hostPort.startsWith("[")) return null
+		val colon = hostPort.lastIndexOf(':')
+		val hostPart: String
+		val port: Int
+		if (colon >= 0) {
+			hostPart = hostPort.substring(0, colon)
+			val portStr = hostPort.substring(colon + 1)
+			port = if (portStr.isEmpty()) -1 else portStr.toIntOrNull()?.takeIf { it in 0..65535 } ?: return null
+		} else {
+			hostPart = hostPort
+			port = -1
+		}
+		if (hostPart.isEmpty() || !UNDERSCORE_HOST.matches(hostPart)) return null
+		return hostPart.lowercase() to port
+	}
+
+	private val UNSAFE_URI_CHARS = mapOf(
+		'|' to "%7C",
+		'{' to "%7B",
+		'}' to "%7D",
+		'^' to "%5E",
+		'`' to "%60",
+		'"' to "%22",
+		'\\' to "%5C",
+	)
+	private val UNDERSCORE_HOST = Regex("^[a-zA-Z0-9._-]+$")
 
 	/**
 	 * 사람이 열 주소(handoff-format 2절 출처). [normalize]와 달리 추적용 꼬리표만 빼고 나머지는 그대로 둔다.

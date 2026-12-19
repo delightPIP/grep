@@ -9,8 +9,8 @@ import org.springframework.test.web.servlet.post
 import kotlin.test.Test
 
 /**
- * 목록·찾기·묶음의 `ItemSummary.previewUrl`(#305). 이미지 파일만 10분짜리 서명 URL, 나머지는 null.
- * 근거: openapi ItemSummary, ARC-011 비고(서명 URL 10분), COM-006(남의 자료는 목록에 없음).
+ * 목록·찾기·묶음의 `ItemSummary.previewUrl`(#305). 이미지 파일만 5분짜리 서명 URL, 나머지는 null.
+ * 근거: openapi ItemSummary, COM-006·ARC-011 비고(서명 URL 5분), COM-006(남의 자료는 목록에 없음).
  */
 class ListPreviewUrlApiTest : ArchiveApiTestSupport() {
 
@@ -21,7 +21,7 @@ class ListPreviewUrlApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
-	fun `이미지와링크가있을때_목록을부르면_이미지에만10분짜리미리보기서명URL을주는지`() {
+	fun `이미지와링크가있을때_목록을부르면_이미지에만5분짜리미리보기서명URL을주는지`() {
 		// given
 		val token = newUser()
 		saveImageAndLink(token)
@@ -35,7 +35,7 @@ class ListPreviewUrlApiTest : ArchiveApiTestSupport() {
 			jsonPath("$.items[0].number") { value(2) }
 			jsonPath("$.items[0].previewUrl") { hasJsonPath(); value(null as Any?) }
 			jsonPath("$.items[1].previewUrl") { value(startsWith("https://storage.test/items/")) }
-			jsonPath("$.items[1].previewUrl") { value(containsString("expires=600")) }
+			jsonPath("$.items[1].previewUrl") { value(containsString("expires=300")) }
 		}
 	}
 
@@ -58,7 +58,7 @@ class ListPreviewUrlApiTest : ArchiveApiTestSupport() {
 		result.andExpect {
 			status { isOk() }
 			jsonPath("$.items[0].number") { value(1) }
-			jsonPath("$.items[0].previewUrl") { value(containsString("expires=600")) }
+			jsonPath("$.items[0].previewUrl") { value(containsString("expires=300")) }
 		}
 	}
 
@@ -79,7 +79,7 @@ class ListPreviewUrlApiTest : ArchiveApiTestSupport() {
 		// then
 		result.andExpect {
 			status { isOk() }
-			jsonPath("$.items[?(@.number == 1)].previewUrl") { value(org.hamcrest.Matchers.hasItem(containsString("expires=600"))) }
+			jsonPath("$.items[?(@.number == 1)].previewUrl") { value(org.hamcrest.Matchers.hasItem(containsString("expires=300"))) }
 			jsonPath("$.items[?(@.number == 2)].previewUrl") { value(org.hamcrest.Matchers.contains(null as Any?)) }
 		}
 	}

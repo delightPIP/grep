@@ -327,6 +327,23 @@ class TrashApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `서른하루지났고삭제작업전일때_목록과되살리기를부르면_제외되고404인지`() {
+		// given: 예약 작업이 아직 돌지 않았지만 30일 경계를 넘겼다(U18-B-04, ARC-008)
+		val token = newUser()
+		saveLinks(token, 2)
+		trashedDaysAgo(token, 1, daysAgo = 31)
+		trashedDaysAgo(token, 2, daysAgo = 29)
+
+		// when & then
+		listTrash(token).andExpect {
+			status { isOk() }
+			jsonPath("$.total") { value(1) }
+			jsonPath("$.items[*].item.number") { value(contains(2)) }
+		}
+		restore(token, """{"numbers":[1]}""").andExpect { status { isNotFound() } }
+	}
+
+	@Test
 	fun `영구삭제때원본삭제가실패했을때_삭제작업이돌면_남은원본을다시지우는지`() {
 		// given: 휴지통을 비울 때 저장소가 그 원본을 지우지 못했다(ARC-008, QA BUG-04)
 		val token = newUser()
