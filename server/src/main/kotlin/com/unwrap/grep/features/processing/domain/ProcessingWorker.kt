@@ -43,7 +43,7 @@ class ProcessingWorker(
 
 	private fun process(job: ProcessingJob) {
 		val content = when (val read = read(job)) {
-			is Read.Content -> read
+			is Read.Content -> read.copy(text = read.text?.let(StoredText::clean), title = read.title?.let(StoredText::clean))
 			is Read.Blocked -> return finish(job, ProcessingOutcome.Blocked(read.reason, read.searchBody))
 			is Read.Transient -> return retryOrFail(job, read.error, null)
 			is Read.Failed -> return finish(job, ProcessingOutcome.Failed(read.error, null))

@@ -1,12 +1,11 @@
 package com.unwrap.grep.features.archive.item.domain
 
-import java.io.ByteArrayInputStream
+import com.unwrap.grep.shared.kernel.BoundedZip
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.util.zip.ZipException
-import java.util.zip.ZipInputStream
 
 /** COM-004 값 표의 받는 형식. value는 DB `file_format`과 openapi `UploadLimits.formats` 값이다. */
 enum class FileFormat(val value: String) {
@@ -37,6 +36,7 @@ object FileFormatDetector {
 	private const val UNKNOWN_EXTENSION = "bin"
 	private const val HTML_EXTENSION = "html"
 	private val HTML_EXTENSIONS = setOf("html", "htm")
+	private const val DOCX_MAIN = "word/document.xml"
 	private val HTML_STARTS = listOf("<!doctype", "<html")
 
 	/** 앞부분만 본다. BOM·공백 뒤 첫 글자들만 필요하다. */
@@ -60,7 +60,8 @@ object FileFormatDetector {
 
 	/** ISO BMFF `ftyp` 상자의 주 브랜드와 호환 브랜드로 HEIC를 가린다. */
 	private fun detectIsoMedia(bytes: ByteArray): FileDetection {
-		val boxSize = ByteBuffer.wrap(bytes, 0, 4).int.coerceIn(16, bytes.size)
+		// 상자 크기는 파일이 적은 값이라 믿지 않는다. 파일보다 크거나 16보다 작아도 읽을 수 있는 데까지만 본다.
+		val boxSize = minOf(maxOf(ByteBuffer.wrap(bytes, 0, 4).int, 16), bytes.size)
 		val brands = buildList {
 			add(bytes.ascii(8, 4))
 			var offset = 16
@@ -77,19 +78,20 @@ object FileFormatDetector {
 		}
 	}
 
-	/** docx는 ZIP 안에 word/document.xml이 있다. xlsx·pptx와 그냥 zip은 받지 않는다. */
+	/**
+	 * docx는 ZIP 안에 word/document.xml이 있다. xlsx·pptx와 그냥 zip은 받지 않는다.
+	 * 풀리는 양이 상한을 넘는 ZIP은 끝까지 풀지 않고 zip으로 거절한다([BoundedZip]).
+	 */
 	private fun detectZip(bytes: ByteArray): FileDetection {
 		val names = try {
-			ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
-				generateSequence { zip.nextEntry }.map { it.name }.toList()
-			}
+			BoundedZip.entryNames(bytes) { it == DOCX_MAIN }
 		} catch (_: ZipException) {
 			emptyList()
 		} catch (_: IOException) {
 			emptyList()
 		}
 		return when {
-			"word/document.xml" in names -> FileDetection.Accepted(FileFormat.DOCX)
+			DOCX_MAIN in names -> FileDetection.Accepted(FileFormat.DOCX)
 			names.any { it.startsWith("xl/") } -> FileDetection.Rejected("xlsx")
 			names.any { it.startsWith("ppt/") } -> FileDetection.Rejected("pptx")
 			else -> FileDetection.Rejected("zip")

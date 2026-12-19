@@ -79,6 +79,23 @@ class ProcessingWorkerTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `가져온글에NUL이섞여있을때_처리하면_NUL을빼고ready로끝나는지`() {
+		// given: PostgreSQL text는 NUL을 받지 않는다
+		val token = newUser()
+		saveLink(token, "https://example.com/notes.txt").andExpect { status { isCreated() } }
+		fetcher.respond = { FetchResult.Fetched("앞\u0000뒤 본문".toByteArray(), "text/plain", "utf-8", false) }
+
+		// when
+		worker.runOnce()
+
+		// then
+		val item = row(token)
+		assertEquals("ready", item["status"])
+		assertTrue((item["search_text"] as String).contains("앞뒤 본문"))
+		assertEquals("done", item["job_status"])
+	}
+
+	@Test
 	fun `로그인이필요한링크일때_처리하면_요약을부르지않고blocked인지`() {
 		// given
 		val token = newUser()

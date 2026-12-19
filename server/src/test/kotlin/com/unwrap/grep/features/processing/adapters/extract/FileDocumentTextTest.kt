@@ -1,6 +1,7 @@
 package com.unwrap.grep.features.processing.adapters.extract
 
 import com.unwrap.grep.features.processing.domain.ExtractResult
+import com.unwrap.grep.shared.kernel.BoundedZip
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
@@ -96,6 +97,52 @@ class FileDocumentTextTest {
 
 		// then
 		assertEquals(ExtractResult.Text("결제 위젯 비교 & 정리\n둘째\t칸"), result)
+	}
+
+	@Test
+	fun `빈글자칸이있는docx일때_꺼내면_태그가본문에섞이지않는지`() {
+		// given
+		val xml = """<w:document><w:body><w:p><w:r><w:t>앞</w:t></w:r><w:r><w:t></w:t></w:r><w:r><w:t xml:space="preserve"></w:t></w:r><w:r><w:t>뒤</w:t></w:r></w:p></w:body></w:document>"""
+
+		// when
+		val result = extractor.docx(docx(xml))
+
+		// then
+		assertEquals(ExtractResult.Text("앞뒤"), result)
+	}
+
+	@Test
+	fun `본문앞에풀면상한을넘는항목이있는docx일때_꺼내면_끝까지풀지않고글자없음인지`() {
+		// given
+		val bytes = ByteArrayOutputStream().also { out ->
+			ZipOutputStream(out).use { zip ->
+				zip.putNextEntry(ZipEntry("padding.bin"))
+				val block = ByteArray(1024 * 1024)
+				repeat((BoundedZip.MAX_INFLATED_BYTES / block.size).toInt() + 1) { zip.write(block) }
+				zip.closeEntry()
+				zip.putNextEntry(ZipEntry("word/document.xml"))
+				zip.write("<w:document><w:body><w:p><w:r><w:t>글자</w:t></w:r></w:p></w:body></w:document>".toByteArray())
+				zip.closeEntry()
+			}
+		}.toByteArray()
+
+		// when
+		val result = extractor.docx(bytes)
+
+		// then
+		assertEquals(ExtractResult.Unreadable, result)
+	}
+
+	@Test
+	fun `PDF라이브러리가런타임예외를낼때_꺼내면_글자없음인지`() {
+		// given: 깨진 PDF에서 라이브러리가 IOException이 아닌 예외를 내는 경우
+		val load: (ByteArray) -> PDDocument = { throw IllegalStateException("broken xref") }
+
+		// when
+		val result = extractor.pdf("%PDF-1.7".toByteArray(), load)
+
+		// then
+		assertEquals(ExtractResult.Unreadable, result)
 	}
 
 	@Test
