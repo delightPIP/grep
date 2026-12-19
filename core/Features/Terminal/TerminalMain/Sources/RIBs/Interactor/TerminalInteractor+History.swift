@@ -38,17 +38,15 @@ extension TerminalInteractor {
         // 끊기기 전에 기다리던 확인은 취소된 것이다(COM-009 규칙 4, COM-007 규칙 7).
         // 다음 쪽을 받는 값은 남기지 않으므로 되살린 목록의 `→ 더 보기`는 뺀다.
         let closed = saved.lines.indices.reduce(TerminalViewState(lines: saved.lines)) { $0.closingList(at: $1) }
-        let lines = closed.lines + (Self.isWaitingForAnswer(saved.lines) ? [.cancelled] : []) + viewState.lines
-        update(
-            TerminalViewState(
-                itemCount: viewState.itemCount,
-                lines: lines,
-                input: viewState.input.isEmpty ? saved.input : viewState.input,
-                selection: viewState.selection.isEmpty ? saved.selection : viewState.selection,
-                isOffline: viewState.isOffline,
-                mole: viewState.mole
-            )
-        )
+        let restored = closed.lines + (Self.isWaitingForAnswer(saved.lines) ? [.cancelled] : [])
+        // 기다리는 동안 생긴 상태(고치기 창·끝난 넘기기 등)는 그대로 두고 줄·입력·선택만 채운다.
+        var next = viewState
+        next.lines = restored + viewState.lines
+        if next.input.isEmpty { next.input = saved.input }
+        if next.selection.isEmpty { next.selection = saved.selection }
+        update(next)
+        // 앞에 붙인 만큼 `더 보기`가 가리키는 줄도 뒤로 민다.
+        shiftListPage(by: restored.count)
     }
 
     /// 마지막 확인 줄 뒤에 답(명령 줄)도 취소도 없으면 아직 기다리던 것이다.

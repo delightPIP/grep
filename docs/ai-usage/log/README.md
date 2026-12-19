@@ -245,5 +245,6 @@
 | 242 | 2026-12-19 | [Android 화면 회전 뒤에도 보던 탭과 자세히 보기 잇기](242-android-tabs-survive-recreate.md) |
 | 243 | 2026-12-19 | [코어 확인 답 뒤 실패의 `→ 다시`와 묶음 넣기 뒤 선택](243-core-confirm-retry-bundle-selection.md) |
 | 244 | 2026-12-19 | [계약·문서·스크립트·시드 일곱 곳](244-contract-docs-script-gaps.md) |
+| 245 | 2026-12-19 | [코어 기록 되살리는 동안 끼어든 것과 뗀 뒤 고치기](245-core-history-restore-races.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

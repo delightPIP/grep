@@ -23,6 +23,8 @@ extension TerminalSaveCommands {
                 html = try await files.readText(file.id)
             } catch {
                 dropped.forEach { files.releaseLater($0.id) }
+                // 화면을 떼서 읽기가 취소됐으면 찍지 않는다. 뗀 뒤에 고치면 InteractorTask가 멈춘다.
+                guard !Task.isCancelled else { return }
                 showImportFailure(.serverError)
                 return
             }

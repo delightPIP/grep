@@ -233,6 +233,8 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     /// 공유로 끝내 저장하지 못한 것을 한 줄로 알린다(MOB-003 규칙 6). 꺼낸 것은 다시 나오지 않는다.
     /// 꺼내지 못하면 알리지 않고 계속한다.
     func showShareFailures() async {
+        // 꺼낸 것은 다시 나오지 않으므로 화면을 뗐으면 꺼내지 않는다.
+        guard !Task.isCancelled else { return }
         guard let notices = try? await shareFailures.take(), !Task.isCancelled, !notices.isEmpty else { return }
         update(viewState.appending(lines: [.shareFailed(items: notices)]))
     }
@@ -365,6 +367,14 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         listPage = nextCursor.map {
             ListPage(lineIndex: viewState.lines.count - 1, cursor: $0, source: source, typed: typed)
         }
+    }
+
+    /// 목록 앞에 줄을 끼워 넣었을 때(기록 되살리기) `더 보기`가 같은 목록을 가리키게 한다.
+    /// 받던 다음 쪽은 옛 자리를 가리키므로 버려지고, 다시 누르면 새 자리로 받는다.
+    func shiftListPage(by offset: Int) {
+        guard offset > 0, let page = listPage else { return }
+        listPage = ListPage(lineIndex: page.lineIndex + offset, cursor: page.cursor, source: page.source, typed: page.typed)
+        loadingPage = nil
     }
 
     /// 마지막 목록에 다음 쪽을 이어 붙인다. 받는 중에 또 누르면 무시한다.
