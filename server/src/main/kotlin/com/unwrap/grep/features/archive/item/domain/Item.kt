@@ -135,4 +135,7 @@ interface UploadRepository {
 	fun claim(uploadId: UUID, at: Instant): Boolean
 
 	fun delete(uploadId: UUID)
+
+	/** 지우지 못한 원본 경로를 남긴다. 30일 삭제 작업이 다시 지운다(ARC-008, V9 `orphan_objects`). */
+	fun recordOrphan(objectPath: String)
 }

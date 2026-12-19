@@ -58,4 +58,10 @@ class JdbcUploadRepository(private val jdbc: JdbcClient) : UploadRepository {
 	override fun delete(uploadId: UUID) {
 		jdbc.sql("DELETE FROM uploads WHERE id = :id").param("id", uploadId).update()
 	}
+
+	override fun recordOrphan(objectPath: String) {
+		jdbc.sql("INSERT INTO orphan_objects (object_path) VALUES (:path) ON CONFLICT DO NOTHING")
+			.param("path", objectPath)
+			.update()
+	}
 }
