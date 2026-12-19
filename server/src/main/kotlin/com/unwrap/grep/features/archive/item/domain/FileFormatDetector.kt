@@ -8,8 +8,15 @@ import java.nio.charset.CodingErrorAction
 import java.util.zip.ZipException
 
 /** COM-004 값 표의 받는 형식. value는 DB `file_format`과 openapi `UploadLimits.formats` 값이다. */
-enum class FileFormat(val value: String) {
-	PDF("pdf"), MD("md"), TXT("txt"), DOCX("docx"), PNG("png"), JPEG("jpeg"), WEBP("webp"), HEIC("heic");
+enum class FileFormat(val value: String, val mimeType: String) {
+	PDF("pdf", "application/pdf"),
+	MD("md", "text/markdown; charset=utf-8"),
+	TXT("txt", "text/plain; charset=utf-8"),
+	DOCX("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+	PNG("png", "image/png"),
+	JPEG("jpeg", "image/jpeg"),
+	WEBP("webp", "image/webp"),
+	HEIC("heic", "image/heic"),
 }
 
 sealed interface FileDetection {

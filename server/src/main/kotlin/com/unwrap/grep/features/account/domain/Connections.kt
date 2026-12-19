@@ -5,6 +5,7 @@ import com.unwrap.grep.features.account.api.ConnectionPrincipal
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** `연결` 목록의 한 줄(ACC-002 규칙 7). [client]는 OAuth 클라이언트 등록 이름이다. */
 data class ConnectionSummary(val number: Int, val client: String, val connectedAt: Instant, val lastReadAt: Instant?)
@@ -89,22 +90,57 @@ open class ConnectionService(
 		return tokens
 	}
 
-	/** 갱신 토큰 회전. 끊겼거나 기간을 넘겼거나 다른 클라이언트의 토큰이면 null(`invalid_grant`). */
+	private data class GraceEntry(
+		val connectionId: UUID,
+		val userId: UUID,
+		val clientId: String,
+		val newRefreshHash: String,
+		val tokens: IssuedTokens,
+		val expiresAt: Instant,
+	)
+
+	private val refreshGrace = ConcurrentHashMap<String, GraceEntry>()
+
+	/** 갱신 토큰 회전. 끊겼거나 기간을 넘겼거나 다른 클라이언트의 토큰이면 null(`invalid_grant`). 바꾼 뒤 1분간은 직전 토큰도 같은 새 토큰을 돌려준다. */
 	open fun refresh(refreshToken: String, clientId: String?): IssuedTokens? {
 		val oldHash = ConnectionTokens.hash(refreshToken)
+		val now = clock.instant()
+		evictExpiredGrace(now)
+		refreshGrace[oldHash]?.let { entry ->
+			if (now < entry.expiresAt && (clientId == null || clientId == entry.clientId)) {
+				val current = connections.findByRefresh(entry.newRefreshHash)
+				if (current != null && !current.ended && !isStale(current.createdAt, current.lastIssuedAt, now)) {
+					return entry.tokens
+				}
+			}
+			refreshGrace.remove(oldHash)
+		}
 		val target = connections.findByRefresh(oldHash) ?: return null
 		if (target.ended || (clientId != null && clientId != target.clientId)) return null
-		val now = clock.instant()
 		if (isStale(target.createdAt, target.lastIssuedAt, now)) {
 			expireStale(target.userId, now)
 			return null
 		}
 		val tokens = newTokens()
+		val newRefreshHash = ConnectionTokens.hash(tokens.refreshToken)
 		val rotated = connections.rotate(
 			target.connectionId, oldHash,
-			ConnectionTokens.hash(tokens.accessToken), ConnectionTokens.hash(tokens.refreshToken), accessExpiresAt(),
+			ConnectionTokens.hash(tokens.accessToken), newRefreshHash, accessExpiresAt(),
 		)
-		return tokens.takeIf { rotated }
+		if (!rotated) return null
+		refreshGrace[oldHash] = GraceEntry(
+			connectionId = target.connectionId,
+			userId = target.userId,
+			clientId = target.clientId,
+			newRefreshHash = newRefreshHash,
+			tokens = tokens,
+			expiresAt = now.plus(ConnectionTokens.REFRESH_GRACE),
+		)
+		return tokens
+	}
+
+	private fun evictExpiredGrace(now: Instant) {
+		refreshGrace.entries.removeIf { !now.isBefore(it.value.expiresAt) }
 	}
 
 	override fun authenticate(accessToken: String): ConnectionPrincipal? =
@@ -118,10 +154,15 @@ open class ConnectionService(
 	}
 
 	/** 같은 연결을 두 기기에서 동시에 끊어도 오류가 아니다(ACC-002 규칙 9). */
-	open fun end(userId: UUID, number: Int): EndConnectionResult =
-		connections.end(userId, number, ConnectionEndReason.USER, clock.instant())
+	open fun end(userId: UUID, number: Int): EndConnectionResult {
+		refreshGrace.entries.removeIf { it.value.userId == userId }
+		return connections.end(userId, number, ConnectionEndReason.USER, clock.instant())
+	}
 
-	open fun endAll(userId: UUID): Int = connections.endAll(userId, ConnectionEndReason.REVOKED, clock.instant())
+	open fun endAll(userId: UUID): Int {
+		refreshGrace.entries.removeIf { it.value.userId == userId }
+		return connections.endAll(userId, ConnectionEndReason.REVOKED, clock.instant())
+	}
 
 	open fun takeNotices(userId: UUID): List<ConnectionNotice> {
 		val now = clock.instant()

@@ -84,13 +84,15 @@ sealed interface SaveOutcome {
 }
 
 /** POST /uploads로 만든 업로드 자리. */
-data class UploadSlot(val id: UUID, val userId: UUID, val objectPath: String, val fileName: String)
+data class UploadSlot(val id: UUID, val userId: UUID, val objectPath: String, val fileName: String, val declaredSize: Long = 0L)
 
 interface ItemRepository {
 	/** 사용자 행을 잠가 같은 사용자의 저장을 차례로 세운다(ARC-001 규칙 3). 트랜잭션 안에서만 부른다. */
 	fun lockOwner(userId: UUID)
 
 	fun findByIdempotencyKey(userId: UUID, key: UUID): StoredItem?
+
+	fun findByNumber(userId: UUID, number: Long): StoredItem?
 
 	/** 휴지통 자료도 찾는다(COM-001 규칙 7). */
 	fun findByNormalizedUrl(userId: UUID, normalizedUrl: String): StoredItem?
@@ -131,8 +133,14 @@ interface UploadRepository {
 	/** 그 사용자의 것이고 아직 저장에 쓰이지 않은 자리만 돌려준다(COM-006). */
 	fun findUnconsumed(userId: UUID, uploadId: UUID): UploadSlot?
 
-	/** 아직 쓰이지 않았으면 쓰였다고 표시하고 true. 다른 요청이 먼저 썼으면 false. */
-	fun claim(uploadId: UUID, at: Instant): Boolean
+	/** 아직 쓰이지 않았으면 쓰였다고 표시하고 확정 경로를 기록한다. 다른 요청이 먼저 썼으면 false. */
+	fun claim(uploadId: UUID, at: Instant, finalObjectPath: String): Boolean
+
+	/** 중복·휴지통 판정 시 같은 멱등성 키 재시도가 처음 결과를 돌려주도록 기존 자료 번호를 연결한다(U18-A-07). */
+	fun linkDuplicate(uploadId: UUID, idempotencyKey: UUID, itemNumber: Long)
+
+	/** 같은 멱등성 키로 중복·휴지통 판정이 끝난 업로드의 기존 자료 번호. */
+	fun findResolvedItemNumber(userId: UUID, idempotencyKey: UUID): Long?
 
 	fun delete(uploadId: UUID)
 

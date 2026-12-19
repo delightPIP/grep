@@ -25,6 +25,9 @@ object ConnectionTokens {
 	/** 인가 코드 수명. 승인 직후 AI 도구가 바로 바꿔 간다. */
 	val CODE_TTL: Duration = Duration.ofMinutes(5)
 
+	/** 갱신 토큰 회전 직후 동시 요청·응답 유실 재시도를 받아 주는 유예 시간(U19-A-03, ADR-BCK-015 보완). */
+	val REFRESH_GRACE: Duration = Duration.ofMinutes(1)
+
 	fun newSecret(prefix: String): String = prefix + urlEncoder.encodeToString(ByteArray(32).also(random::nextBytes))
 
 	fun newClientId(): String = "gc_" + urlEncoder.encodeToString(ByteArray(16).also(random::nextBytes))
