@@ -340,6 +340,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ItemDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -438,12 +440,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AutoGroups"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
   /bundles:
     get:
       operationId: listBundles
-      summary: 묶음 목록(`묶음`, ARC-003 규칙 18). 최근에 바뀐 순, 0건 묶음 포함
+      summary: 묶음 목록(`묶음`, ARC-003 규칙 3). 최근에 바뀐 순, 0건 묶음 포함
       responses:
         "200":
           description: 묶음 목록
@@ -456,7 +460,7 @@ paths:
   /bundles/{name}:
     get:
       operationId: getBundle
-      summary: 묶음 보기(`묶음 <이름>`, ARC-003 규칙 20). 자료 번호 큰 순, 휴지통 자료는 빼고 센다(규칙 25)
+      summary: 묶음 보기(`묶음 <이름>`, ARC-003 규칙 5). 자료 번호 큰 순, 휴지통 자료는 빼고 센다(규칙 10)
       parameters:
         - $ref: "#/components/parameters/BundleName"
         - $ref: "#/components/parameters/Cursor"
@@ -468,13 +472,15 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BundlePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
       operationId: deleteBundle
-      summary: 묶음 지우기(규칙 23). 묶음만 지우고 자료는 남긴다. 확인은 클라이언트가 먼저 받는다
+      summary: 묶음 지우기(ARC-003 규칙 8). 묶음만 지우고 자료는 남긴다. 확인은 클라이언트가 먼저 받는다
       parameters:
         - $ref: "#/components/parameters/BundleName"
       responses:
@@ -487,7 +493,7 @@ paths:
   /bundles/{name}/items:
     post:
       operationId: addToBundle
-      summary: 묶음에 넣기(`묶음 <이름>` + 선택, 규칙 19·21). 없는 이름이면 만든다. 이미 있는 자료는 한 번만 둔다
+      summary: 묶음에 넣기(`묶음 <이름>` + 선택, ARC-003 규칙 4·6). 없는 이름이면 만든다. 이미 있는 자료는 한 번만 둔다
       description: |
         이름은 서버가 판정한다(ARC-003 값: 띄어쓰기 없이 1~20자, 한글·영문·숫자·`-`·`_`, 숫자만·`#` 시작·`빼기`·`지우기` 금지, 영문 대소문자 무시).
         번호 중 하나라도 없거나 휴지통이면 아무것도 넣지 않고 `not_found`(ARC-001 규칙 10).
@@ -515,7 +521,7 @@ paths:
   /bundles/{name}/items/remove:
     post:
       operationId: removeFromBundle
-      summary: 묶음에서 빼기(`묶음 <이름> 빼기 <번호…>`, 규칙 22). 자료는 지우지 않는다
+      summary: 묶음에서 빼기(`묶음 <이름> 빼기 <번호…>`, ARC-003 규칙 7). 자료는 지우지 않는다
       description: 묶음에 없는 번호가 하나라도 있으면 아무것도 빼지 않고 `not_in_bundle`과 그 번호들(`✗ 묶음에 없음`)
       parameters:
         - $ref: "#/components/parameters/BundleName"
@@ -591,6 +597,8 @@ paths:
       responses:
         "204":
           description: 지웠다
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -706,6 +714,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ImportStatus"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -1229,6 +1239,7 @@ components:
           type: string
           minLength: 1
           maxLength: 40
+          description: 서버가 앞뒤 공백을 지우고 연속 공백을 하나로 줄인 뒤 1~40자인지 본다(ARC-012). 길이 제한은 정리한 값 기준이라, 정리 전 값을 이 스키마로 먼저 거르지 않는다
     SavedSearch:
       type: object
       required: [query, count]
