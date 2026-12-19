@@ -21,7 +21,10 @@ class EmbeddingWorker(private val queue: EmbeddingQueue, private val embedder: E
 		val job = queue.claimNext(today, DAILY_LIMIT) ?: return false
 		when (val result = embedder.embed(job.text, EmbeddingPurpose.DOCUMENT)) {
 			is EmbeddingResult.Vector -> queue.save(job.itemId, result.values, result.model)
-			is EmbeddingResult.Unavailable -> log.info("embedding for item {} deferred: {}", job.itemId, result.reason)
+			is EmbeddingResult.Unavailable -> {
+				queue.recordFailure(job.itemId)
+				log.info("embedding for item {} deferred: {}", job.itemId, result.reason)
+			}
 		}
 		return true
 	}

@@ -26,7 +26,7 @@ class UploadService(
 		val now = clock.instant()
 		val uploadId = UUID.randomUUID()
 		// 경로 앞을 사용자 ID로 둬 사용자별로 객체를 나눈다(COM-006).
-		val slot = UploadSlot(uploadId, userId, "$userId/$uploadId", fileName)
+		val slot = UploadSlot(uploadId, userId, "$userId/$uploadId", fileName, declaredSize = size)
 		uploads.create(slot, size, now)
 		val url = storage.presignPut(slot.objectPath, UPLOAD_URL_TTL)
 		return CreatedUpload(uploadId, url, now.plus(UPLOAD_URL_TTL))

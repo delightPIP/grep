@@ -65,6 +65,9 @@ class JdbcItemRepository(private val jdbc: JdbcClient) :
 	override fun findByIdempotencyKey(userId: UUID, key: UUID): StoredItem? =
 		findOne("idempotency_key = :value", userId, key)
 
+	override fun findByNumber(userId: UUID, number: Long): StoredItem? =
+		findOne("number = :value", userId, number)
+
 	override fun findByNormalizedUrl(userId: UUID, normalizedUrl: String): StoredItem? =
 		findOne("normalized_url = :value", userId, normalizedUrl)
 

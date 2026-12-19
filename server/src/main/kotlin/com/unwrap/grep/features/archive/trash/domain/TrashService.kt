@@ -7,6 +7,7 @@ import com.unwrap.grep.shared.kernel.ApiProblem
 import org.slf4j.LoggerFactory
 import org.springframework.transaction.support.TransactionTemplate
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -50,6 +51,9 @@ interface TrashRepository {
 	fun findOrphans(limit: Int): List<String>
 
 	fun forgetOrphan(objectPath: String)
+
+	/** [before] 전에 만들고 저장에 쓰이지 않은 업로드 자리를 지우고 객체 경로를 준다(U18-A-08). */
+	fun deleteStaleUploads(before: Instant): List<String>
 }
 
 /**
@@ -97,6 +101,8 @@ class TrashService(
 		val boundary = expiryBoundary()
 		val objectPaths = transaction.execute { trash.deleteTrashedBefore(boundary) }!!
 		deleteOriginals(objectPaths)
+		val staleUploads = transaction.execute { trash.deleteStaleUploads(clock.instant().minus(STALE_UPLOAD_AGE)) }!!
+		deleteOriginals(staleUploads)
 		retryOrphans()
 		return objectPaths.size
 	}
@@ -149,6 +155,7 @@ class TrashService(
 
 		/** 하루에 다시 지워 보는 남은 원본 수. 무료 저장소 호출을 한 번에 몰지 않는다. */
 		const val ORPHAN_BATCH = 100
+		val STALE_UPLOAD_AGE: Duration = Duration.ofHours(1)
 		val KOREA: ZoneId = ZoneId.of("Asia/Seoul")
 		val log = LoggerFactory.getLogger(TrashService::class.java)
 	}

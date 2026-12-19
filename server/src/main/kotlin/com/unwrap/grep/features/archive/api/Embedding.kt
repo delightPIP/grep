@@ -33,6 +33,9 @@ interface EmbeddingQueue {
 	 */
 	fun claimNext(dayStart: Instant, dailyLimit: Int): EmbeddingJob?
 
-	/** 그 사이 휴지통으로 갔으면 쓰지 않는다. */
+	/** 그 사이 휴지통으로 갔으면 쓰지 않는다. 성공 시각을 함께 기록해 하루 한도를 성공 건수로 센다. */
 	fun save(itemId: UUID, vector: FloatArray, model: String)
+
+	/** 임베딩 호출이 실패했을 때 실패 횟수를 1 올린다(한 자료 최대 3회). */
+	fun recordFailure(itemId: UUID)
 }

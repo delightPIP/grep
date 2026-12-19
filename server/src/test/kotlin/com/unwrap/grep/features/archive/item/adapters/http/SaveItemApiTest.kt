@@ -323,6 +323,52 @@ class SaveItemApiTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `같은파일중복저장뒤같은키로다시보내면_400이아니라처음duplicate결과를주는지`() {
+		// given: U18-A-07 중복 파일 저장 응답 유실 뒤 같은 멱등성 키 재시도
+		val token = newUser()
+		val first = upload(token, "a.pdf", pdf)
+		saveItem(token, """{"kind":"file","uploadId":"$first"}""").andExpect { status { isCreated() } }
+		val second = upload(token, "b.pdf", pdf)
+		val retryKey = UUID.randomUUID().toString()
+		saveItem(token, """{"kind":"file","uploadId":"$second"}""", retryKey).andExpect {
+			status { isOk() }
+			jsonPath("$.result") { value("duplicate") }
+		}
+
+		// when
+		val retried = saveItem(token, """{"kind":"file","uploadId":"$second"}""", retryKey)
+
+		// then
+		retried.andExpect {
+			status { isOk() }
+			jsonPath("$.result") { value("duplicate") }
+			jsonPath("$.item.number") { value(1) }
+		}
+	}
+
+	@Test
+	fun `선언크기와실제올린크기가다를때_저장하면_400이고객체를지우는지`() {
+		// given: U18-A-08 declared_size와 실제 바이트 크기 불일치
+		val token = newUser()
+		val body = createUpload(token, "mismatch.pdf", 100)
+			.andExpect { status { isCreated() } }
+			.andReturn().response.contentAsString
+		val uploadId = Regex("\"uploadId\":\"([^\"]+)\"").find(body)!!.groupValues[1]
+		val path = objectPathOf(uploadId)
+		storage.put(path, pdf, "application/pdf")
+
+		// when
+		val result = saveItem(token, """{"kind":"file","uploadId":"$uploadId"}""")
+
+		// then
+		result.andExpect {
+			status { isBadRequest() }
+			jsonPath("$.code") { value("invalid_request") }
+		}
+		assertFalse(storage.exists(path))
+	}
+
+	@Test
 	fun `받지않는형식의파일일때_저장하면_415와판별한확장자를주고객체를지우는지`() {
 		// given
 		val token = newUser()

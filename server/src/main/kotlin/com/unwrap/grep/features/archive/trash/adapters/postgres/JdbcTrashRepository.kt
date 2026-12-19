@@ -107,6 +107,12 @@ class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 		jdbc.sql("DELETE FROM orphan_objects WHERE object_path = :path").param("path", objectPath).update()
 	}
 
+	override fun deleteStaleUploads(before: Instant): List<String> =
+		jdbc.sql("DELETE FROM uploads WHERE consumed_at IS NULL AND created_at < :before RETURNING object_path")
+			.param("before", before.utc())
+			.query { rs, _ -> rs.getString("object_path") }
+			.list()
+
 	/**
 	 * [condition]에 맞는 자료를 지우고, 그 자료가 들어 있던 묶음마다 `purged_count`를 올린다(V8, ARC-003 규칙 10).
 	 * 한 문장 안의 CTE는 같은 스냅숏을 보므로 CASCADE로 지워지기 전의 bundle_items로 센다.

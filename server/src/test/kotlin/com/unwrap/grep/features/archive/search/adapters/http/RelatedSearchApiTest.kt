@@ -158,4 +158,29 @@ class RelatedSearchApiTest : ArchiveApiTestSupport() {
 		assertNotNull(embeddingOf(token, 1))
 		assertEquals(emptyList(), claimed.filter { it.userId == userIdOf(token) })
 	}
+
+	@Test
+	fun `임베딩이실패했을때_하루한도에세지않고3번실패하면더집지않는지`() {
+		// given: U18-A-06 실패는 하루 한도를 쓰지 않고, 한 자료는 3번 실패하면 중단한다
+		val token = newUserWith(row(1, "실패 자료"), row(2, "성공 자료"))
+		embedder.vectors["성공 자료"] = FakeEmbedder.axis(5)
+		val dayStart = Instant.now().minus(1, ChronoUnit.HOURS)
+
+		// when: 1번 자료 3번 실패 시뮬레이션
+		repeat(3) {
+			jdbc.sql("UPDATE items SET embedding_attempted_at = NULL WHERE user_id = :userId AND number = 1")
+				.param("userId", userIdOf(token)).update()
+			val job = queue.claimNext(dayStart, 1)!!
+			if (job.text.contains("실패")) {
+				queue.recordFailure(job.itemId)
+			}
+		}
+		jdbc.sql("UPDATE items SET embedding_attempted_at = NULL WHERE user_id = :userId AND number = 1")
+			.param("userId", userIdOf(token)).update()
+		val next = queue.claimNext(dayStart, 1)
+
+		// then: 실패한 1번은 더 집히지 않고, 하루 한도(1건)도 소진되지 않아 2번이 집힌다
+		assertNotNull(next)
+		assertEquals(true, next.text.contains("성공 자료"))
+	}
 }
