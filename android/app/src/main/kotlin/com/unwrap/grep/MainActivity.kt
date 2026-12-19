@@ -69,6 +69,7 @@ class MainActivity : RibActivity() {
 private fun LoggedInHostScreen(terminal: TerminalChannelScreen) {
     val commandSender = remember { TerminalCommandSender() }
     val model = rememberChannelLoggedInTabsModel(
+        terminalScreenId = terminal.screenId,
         slots = terminal.slots,
         sendCommand = commandSender::send,
         stageCommand = commandSender::stage,

@@ -3,12 +3,15 @@ package com.unwrap.grep.feature.loggedin.adapter
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.unwrap.grep.core.AppChannel
 import com.unwrap.grep.feature.loggedin.ui.ArchiveFilterValue
 import com.unwrap.grep.feature.loggedin.ui.ArchiveView
@@ -55,24 +58,43 @@ private class ChannelSettingsActions : SettingsActions {
 }
 
 /**
+ * 액티비티를 다시 만들 때(화면 회전 등) 앞 탭 모델의 값을 새 모델에 넘긴다(U16-A-06).
+ * ViewModel이라 프로세스와 함께 사라진다. core 트리(`RibTreeViewModel`)와 수명이 같다.
+ */
+internal class LoggedInTabsSnapshotHolder : ViewModel() {
+    var screenId: String? = null
+    var snapshot: LoggedInTabsSnapshot? = null
+}
+
+/**
  * core 보관함·설정 RIB 화면에 붙은 탭 모델을 만든다(#217). 두 화면은 터미널 화면의 자리(`TerminalSlots`)에 올라온다.
  * 받은 상태는 모델에 넘기고, 모델의 액션은 지금 올라와 있는 화면으로 보낸다.
  */
 @Composable
 fun rememberChannelLoggedInTabsModel(
+    /** 터미널 채널 화면 id. 같은 화면을 다시 그릴 때만 앞 값을 잇는다(다시 로그인하면 새 화면이다). */
+    terminalScreenId: String,
     slots: TerminalSlots,
     sendCommand: (String) -> Unit,
     stageCommand: (String) -> Unit = {},
 ): LoggedInTabsModel {
     val archive = remember { ChannelArchiveActions() }
     val settings = remember { ChannelSettingsActions() }
-    val model = remember {
+    val holder: LoggedInTabsSnapshotHolder = viewModel()
+    val model = remember(terminalScreenId) {
         LoggedInTabsModel(
             archiveActions = archive,
             settingsActions = settings,
             sendCommand = sendCommand,
             stageCommand = stageCommand,
+            restored = holder.snapshot.takeIf { holder.screenId == terminalScreenId },
         )
+    }
+    DisposableEffect(model) {
+        onDispose {
+            holder.screenId = terminalScreenId
+            holder.snapshot = model.snapshot()
+        }
     }
     val archiveScreen = slots.archive?.let(AppChannel::screen) as? ArchiveChannelScreen
     val settingsScreen = slots.settings?.let(AppChannel::screen) as? SettingsChannelScreen

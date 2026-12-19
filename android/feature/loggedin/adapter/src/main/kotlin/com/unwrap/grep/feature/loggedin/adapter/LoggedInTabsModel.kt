@@ -36,11 +36,13 @@ class LoggedInTabsModel(
     initialTab: LoggedInTab = LoggedInTab.TERMINAL,
     /** 명령을 실행하지 않고 터미널 입력줄에 찍는다(자세히 보기 칸의 동작, ARC-011 규칙 10). */
     private val stageCommand: (String) -> Unit = {},
+    /** 화면 회전 등으로 액티비티를 다시 만들 때 앞 모델이 남긴 값. core 트리는 그대로라 이어받는다. */
+    restored: LoggedInTabsSnapshot? = null,
 ) {
-    /** MOB-001 규칙 3: 앱을 열면 늘 터미널 탭에서 시작한다. */
-    var selectedTab by mutableStateOf(initialTab)
+    /** MOB-001 규칙 3: 앱을 열면 늘 터미널 탭에서 시작한다. 다시 만든 화면은 보던 탭을 잇는다. */
+    var selectedTab by mutableStateOf(restored?.selectedTab ?: initialTab)
         private set
-    var archivePresentation by mutableStateOf(ArchivePresentation())
+    var archivePresentation by mutableStateOf(ArchivePresentation(openedNumber = restored?.openedNumber))
         private set
     var settingsPresentation by mutableStateOf(SettingsPresentation())
         private set
@@ -52,12 +54,20 @@ class LoggedInTabsModel(
         private set
 
     private var archiveState: ArchiveStateValue? = null
-    private var hasOpenedArchive = false
-    private var hasOpenedSettings = false
+    private var hasOpenedArchive = restored?.hasOpenedArchive ?: false
+    private var hasOpenedSettings = restored?.hasOpenedSettings ?: false
     /** 지금 받는 쪽이 `더 보기`인지. core 상태는 첫 쪽과 다음 쪽을 같은 `loading`으로 준다. */
     private var isRequestingMore = false
     private var itemCount: Int? = null
     private var pickedNumbers: Set<Int> = emptySet()
+
+    /** 액티비티를 다시 만들 때 새 모델에 넘길 값. */
+    fun snapshot() = LoggedInTabsSnapshot(
+        selectedTab = selectedTab,
+        openedNumber = archivePresentation.openedNumber,
+        hasOpenedArchive = hasOpenedArchive,
+        hasOpenedSettings = hasOpenedSettings,
+    )
 
     fun select(tab: LoggedInTab) {
         selectedTab = tab
@@ -231,3 +241,14 @@ class LoggedInTabsModel(
         const val LOAD_FAILED_MESSAGE = "불러오기 안 됨"
     }
 }
+
+/**
+ * 탭 모델이 액티비티를 다시 만들어도 잇는 값(U16-A-06). 프로세스가 죽으면 core 트리도 새로 시작하므로 잇지 않는다.
+ * 보관함·설정 목록은 core가 들고 있어 여기에 없다.
+ */
+data class LoggedInTabsSnapshot(
+    val selectedTab: LoggedInTab,
+    val openedNumber: Int?,
+    val hasOpenedArchive: Boolean,
+    val hasOpenedSettings: Boolean,
+)

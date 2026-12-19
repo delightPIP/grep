@@ -57,6 +57,33 @@ class LoggedInTabsModelTest {
     }
 
     @Test
+    fun 보관함에서자료를열어둔채화면을다시만들때_새모델이이어받으면_탭과열린자료가남고열기를다시보내지않는지() {
+        // given: 보관함 탭에서 7번 자세히 보기를 열었다
+        model.select(LoggedInTab.SETTINGS)
+        model.select(LoggedInTab.ARCHIVE)
+        model.openArchiveItem(7)
+        val saved = model.snapshot()
+        val newArchive = FakeArchiveActions()
+        var newSettingsOpenCount = 0
+
+        // when: 화면 회전으로 모델을 새로 만든다(core 트리는 그대로)
+        val recreated = LoggedInTabsModel(
+            archiveActions = newArchive,
+            settingsActions = { newSettingsOpenCount += 1 },
+            sendCommand = {},
+            restored = saved,
+        )
+        recreated.openSelectedTabIfNeeded()
+        recreated.select(LoggedInTab.SETTINGS)
+
+        // then
+        assertEquals(LoggedInTab.SETTINGS, recreated.selectedTab)
+        assertEquals(7, recreated.archivePresentation.openedNumber)
+        assertTrue(newArchive.sent.isEmpty())
+        assertEquals(0, newSettingsOpenCount)
+    }
+
+    @Test
     fun 보관함과설정탭을두번씩열때_RIB에열기를한번씩만보내는지() {
         // given & when
         model.select(LoggedInTab.ARCHIVE)
