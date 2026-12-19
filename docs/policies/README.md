@@ -49,7 +49,7 @@
 | [ARC-005](archive/ARC-005-save-vs-processing.md) | 저장 성공과 AI 처리 성공은 따로 다루고, 처리에 실패해도 저장한 자료는 남는다 | 확정 | 자료 |
 | [ARC-006](archive/ARC-006-link-fetch-scope.md) | 서버는 공개 웹 페이지만 열어 본문을 가져오고, 로그인·유료벽·접근 제한을 우회하지 않는다 | 확정 | 자료 |
 | [ARC-007](archive/ARC-007-archive-auto-groups.md) | 보관함은 자동 묶음과 사용자 묶음, 저장한 찾기로만 자료를 보여 주고, 따로 폴더를 두지 않는다 | 확정 | 자료 |
-| [ARC-008](archive/ARC-008-trash-30-days.md) | 지운 자료는 휴지통에 30일 두고, 그동안 되살릴 수 있다 | 검토 중 (개발자 확인 대기) | 자료 |
+| [ARC-008](archive/ARC-008-trash-30-days.md) | 지운 자료는 휴지통에 30일 두고, 그동안 되살릴 수 있다 | 확정 | 자료 |
 | [ARC-009](archive/ARC-009-ai-connection-read-scope.md) | AI 도구 연결은 검색에 요약을, 읽기에 본문 텍스트를 돌려주고 원본 파일은 주지 않는다 | 확정 | 자료 |
 | [ARC-010](archive/ARC-010-sample-items.md) | 첫 화면의 샘플 8건은 실제 자료로 저장하고 버리기로 치운다 | 검토 중 (개발자 확인 대기) | 자료 |
 | [ARC-011](archive/ARC-011-item-detail-view.md) | 자료 하나는 `열기`로 자세히 보기를 열어 요약·출처·태그·묶음·본문·원본을 한 화면에 보여 준다 | 확정 | 자료 |
