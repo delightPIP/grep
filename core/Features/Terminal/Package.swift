@@ -96,7 +96,7 @@ let package = Package(
         .testTarget(
             name: "TerminalCollectionsTests",
             dependencies: [
-                "TerminalCollections", core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
+                "TerminalCollections", core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
                 core("GrepCore"), core("GrepCoreTesting"),
             ],
             path: "TerminalCollections/Tests"

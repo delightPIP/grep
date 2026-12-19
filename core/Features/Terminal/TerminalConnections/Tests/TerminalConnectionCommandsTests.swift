@@ -59,4 +59,21 @@ struct TerminalConnectionCommandsTests {
         #expect(context.connections.endedNumbers == [1])
         #expect(context.connectionsChangedCount == 1)
     }
+
+    @Test func 연결끊기를확인했는데_서버에닿지못하면_다시에처음친명령을두는지() async {
+        // given
+        let commands = commands
+        let claude = ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil)
+        context.connections.listOutcome = .success(ConnectionList(mcpUrl: "https://g/mcp", connections: [claude]))
+        context.connections.endOutcome = .failed(.disconnected)
+        commands.handleConnections("끊기 1", typed: "연결 끊기 1")
+        await runCurrent()
+
+        // when
+        _ = commands.answer("끊기")
+        await runCurrent()
+
+        // then
+        #expect(context.viewState.lines.last == .commandFailed(command: .plug, reason: .disconnected, retry: "연결 끊기 1"))
+    }
 }

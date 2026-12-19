@@ -8,6 +8,8 @@ import TerminalDomain
 /// `묶음 <이름> 지우기` 확인 대기(COM-007). 실행 낱말은 `지우기` 하나뿐.
 struct PendingBundleDelete: Equatable {
     let name: String
+    /// 처음 친 명령. 확인 뒤 실패하면 `→ 다시`에 둔다(COM-010 규칙 1).
+    let typed: String
 
     func matches(_ text: String) -> Bool {
         text.trimmingWhitespace() == BundleCommand.deleteWord
@@ -41,7 +43,7 @@ extension TerminalCollectionCommands {
             guard let self else { return }
             let outcome = await bundleRepository.delete(name: pending.name, accessToken: token)
             guard !Task.isCancelled else { return }
-            show(outcome, name: pending.name, typed: typed) { _ in .bundleDeleted(name: pending.name) }
+            show(outcome, name: pending.name, typed: pending.typed) { _ in .bundleDeleted(name: pending.name) }
             if case .success = outcome { notifyItemsChanged() }
         }
     }
@@ -82,7 +84,10 @@ extension TerminalCollectionCommands {
             let outcome = await bundleRepository.add(name: name, numbers: numbers, accessToken: token)
             guard !Task.isCancelled else { return }
             if case .success(let added) = outcome {
-                update(viewState.with(selection: []).appending(lines: [
+                // 보낸 자료만 선택에서 뺀다. 응답을 기다리는 동안 새로 고른 것은 넣지 않았으니 남긴다(`버리기`와 같다).
+                let sent = Set(numbers)
+                let remainingSelection = viewState.selection.filter { !sent.contains($0.number) }
+                update(viewState.with(selection: remainingSelection).appending(lines: [
                     .bundleAdded(name: added.name, count: added.count, alreadyCount: added.alreadyCount),
                 ]))
                 notifyItemsChanged()
@@ -122,7 +127,7 @@ extension TerminalCollectionCommands {
                 update(viewState.appending(lines: [confirm, .cancelled]))
                 return
             }
-            pendingBundleDelete = PendingBundleDelete(name: page.name)
+            pendingBundleDelete = PendingBundleDelete(name: page.name, typed: typed)
             update(viewState.appending(lines: [confirm]))
         }
     }

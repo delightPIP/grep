@@ -9,6 +9,8 @@ import TerminalDomain
 /// `찾아두기 <검색어> 지우기` 확인 대기(COM-007). 실행 낱말은 `지우기` 하나뿐.
 struct PendingSavedSearchDelete: Equatable {
     let query: String
+    /// 처음 친 명령. 확인 뒤 실패하면 `→ 다시`에 둔다(COM-010 규칙 1).
+    let typed: String
 
     func matches(_ text: String) -> Bool {
         text.trimmingWhitespace() == GatherCommand.deleteWord
@@ -36,7 +38,7 @@ extension TerminalBrowseCommands {
         case .save(let query, let search):
             saveSearch(query, search: search, pipesToHandoff: pipesToHandoff, typed: typed)
         case .delete(let query) where !pipesToHandoff:
-            pendingSavedSearchDelete = PendingSavedSearchDelete(query: query)
+            pendingSavedSearchDelete = PendingSavedSearchDelete(query: query, typed: typed)
             update(viewState.appending(lines: [.prompt(text: typed), .savedSearchDeleteConfirm(query: query)]).with(input: ""))
         case .delete:
             update(viewState.appending(lines: [.prompt(text: typed), .unknownCommand(name: typed.trimmingWhitespace())]).with(input: ""))
@@ -61,11 +63,11 @@ extension TerminalBrowseCommands {
             case .notFound:
                 update(viewState.appending(lines: [.savedSearchNotFound(query: pending.query)]))
             case .rejected:
-                update(viewState.appending(lines: [.commandFailed(command: .gather, reason: .serverError, retry: typed)]))
+                update(viewState.appending(lines: [.commandFailed(command: .gather, reason: .serverError, retry: pending.typed)]))
             case .failed(let reason):
-                update(viewState.appending(lines: [.commandFailed(command: .gather, reason: reason, retry: typed)]))
+                update(viewState.appending(lines: [.commandFailed(command: .gather, reason: reason, retry: pending.typed)]))
             case .sessionExpired:
-                expire(restoring: typed)
+                expire(restoring: pending.typed)
             case .cancelled:
                 break
             }

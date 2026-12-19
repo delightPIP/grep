@@ -19,6 +19,8 @@ struct PendingDrop: Equatable {
 /// `휴지통 비우기` 확인 대기(COM-007). 실행 낱말은 `비우기`·`empty` 하나뿐.
 struct PendingBinEmpty: Equatable {
     let total: Int
+    /// 처음 친 명령. 확인 뒤 실패하면 `→ 다시`에 둔다(COM-010 규칙 1).
+    let typed: String
 
     func matches(_ text: String) -> Bool {
         let word = text.trimmingWhitespace()
@@ -93,8 +95,9 @@ extension TerminalCollectionCommands {
         }
     }
 
+    /// `typed`는 확인 답(`버리기`)이다. 실패하면 `→ 다시`에는 처음 친 명령(`버리기 5 6`)을 둔다(COM-010 규칙 1).
     func confirmDrop(_ pending: PendingDrop, typed: String) {
-        executeDrop(pending.numbers, typed: typed)
+        executeDrop(pending.numbers, typed: typed, retry: pending.typed)
     }
 
     public func reviveItems(_ argument: String, typed: String) {
@@ -118,7 +121,7 @@ extension TerminalCollectionCommands {
         }
     }
 
-    func confirmBinEmpty(typed: String) {
+    func confirmBinEmpty(_ pending: PendingBinEmpty, typed: String) {
         run(typed: typed) { [weak self] token in
             guard let self else { return }
             let outcome = await trashRepository.empty(accessToken: token)
@@ -127,9 +130,9 @@ extension TerminalCollectionCommands {
             case .emptied(let count):
                 update(viewState.appending(lines: [.binEmptied(count: count)]))
             case .failed(let reason):
-                update(viewState.appending(lines: [.commandFailed(command: .bin, reason: reason, retry: typed)]))
+                update(viewState.appending(lines: [.commandFailed(command: .bin, reason: reason, retry: pending.typed)]))
             case .sessionExpired:
-                expire(restoring: typed)
+                expire(restoring: pending.typed)
             case .cancelled:
                 break
             }
@@ -169,7 +172,7 @@ extension TerminalCollectionCommands {
             case .page(let total, _, _) where inputSequence != sequence:
                 update(viewState.appending(lines: [.binEmptyConfirm(total: total), .cancelled]))
             case .page(let total, _, _):
-                pendingBinEmpty = PendingBinEmpty(total: total)
+                pendingBinEmpty = PendingBinEmpty(total: total, typed: typed)
                 update(viewState.appending(lines: [.binEmptyConfirm(total: total)]))
             case .failed(let reason):
                 update(viewState.appending(lines: [.commandFailed(command: .bin, reason: reason, retry: typed)]))
@@ -181,7 +184,9 @@ extension TerminalCollectionCommands {
         }
     }
 
-    private func executeDrop(_ numbers: [Int], typed: String) {
+    /// `retry`가 있으면 실패·만료 때 `typed` 대신 그 명령을 되돌려 준다(확인 답으로 실행할 때).
+    private func executeDrop(_ numbers: [Int], typed: String, retry: String? = nil) {
+        let retry = retry ?? typed
         run(typed: typed) { [weak self] token in
             guard let self else { return }
             let outcome = await trashRepository.trash(numbers: numbers, accessToken: token)
@@ -201,9 +206,9 @@ extension TerminalCollectionCommands {
             case .notFound(let missing):
                 update(viewState.appending(lines: [.notFound(numbers: missing)]))
             case .failed(let reason):
-                update(viewState.appending(lines: [.commandFailed(command: .drop, reason: reason, retry: typed)]))
+                update(viewState.appending(lines: [.commandFailed(command: .drop, reason: reason, retry: retry)]))
             case .sessionExpired:
-                expire(restoring: typed)
+                expire(restoring: retry)
             case .cancelled:
                 break
             }
