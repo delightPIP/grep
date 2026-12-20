@@ -32,14 +32,16 @@ export type TerminalScreenProps = Omit<LoggedInState, "selection" | "finishedDro
    */
   onReviseSubmit?: (number: number, title: string, summary: string) => void;
   onReviseCancel?: () => void;
-  /**
-   * 0건 첫 화면의 `→ 샘플 8건으로 해 보기`를 눌렀다(core `samplesRequested`). 누르면 바로 저장한다(ARC-010 규칙 2).
-   * shortcut: 선택 속성. 어댑터가 `handle.samplesRequested`로 이으면(M 갈래) 필수로 바꾼다.
-   */
+  /** 0건 첫 화면의 `→ 샘플 8건으로 해 보기`를 눌렀다(core `samplesRequested`). 누르면 바로 저장한다(ARC-010 규칙 2). */
   onSamplesRequest?: () => void;
+  /** 데스크톱 빠른 창에서 열렸을 때 상태줄에 `Esc 닫기`를 보인다(U8-B2-06). */
+  isQuickWindow?: boolean;
+  /** 같은 탭을 다시 눌렀을 때 맨 아래로 되돌리는 신호(U8-B2-02). */
+  scrollResetKey?: number;
 };
 
 const HELP_HINT = { key: "?", label: "도움말" };
+const QUICK_CLOSE_HINT = { key: "Esc", label: "닫기" };
 
 /** 명령 한 번 = 블록 하나(디자인 시스템 1절 원칙 2). 입력줄(prompt)마다 새 블록을 연다. */
 function toBlocks(lines: TerminalLine[]): TerminalLine[][] {
@@ -111,9 +113,14 @@ export function TerminalScreen({
   onReviseSubmit,
   onReviseCancel,
   onSamplesRequest,
+  isQuickWindow,
+  scrollResetKey,
   mole,
   limits,
 }: TerminalScreenProps) {
+  const quickWindow =
+    isQuickWindow ??
+    (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("quick") === "1");
   const [isDragging, setDragging] = useState(false);
   const moleCue = useMoleCue(mole?.action, mole?.seq);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -189,15 +196,20 @@ export function TerminalScreen({
     >
       <Window
         title={windowTitle(lines)}
-        status={<StatusBar items={statusItems(itemCount, selection.length, processingCount, isOffline)} hint={HELP_HINT} />}
-        scrollKey={lines.length}
+        status={
+          <StatusBar
+            items={statusItems(itemCount, selection.length, processingCount, isOffline)}
+            hint={quickWindow ? QUICK_CLOSE_HINT : HELP_HINT}
+          />
+        }
+        scrollKey={`${lines.length}:${scrollResetKey ?? 0}`}
         dock={
           <>
             <SelectionLine selection={selection} />
             <DockInput
               inputRef={inputRef}
               value={input}
-              placeholder="링크 붙여 넣기 또는 명령"
+              placeholder="명령 입력 또는 링크 붙여 넣기"
               onChange={onInputChange}
               onSubmit={onSubmit}
               above={<Burrow action={moleCue.action} actionKey={moleCue.key} label="그렙 두더지. 누르면 땅속으로 들어갔다 나온다" />}

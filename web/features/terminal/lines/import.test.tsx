@@ -83,7 +83,7 @@ describe("LoggedInView", () => {
       expect(shown.slice(1)).toEqual(["  실패: http://old-blog.example/post/12", "  실패: http://intra.example/wiki"]);
     });
 
-    it("200건을넘은링크가있을때_화면을그리면_끝줄다음에안가져온건수와다시가져오기를보이는지", () => {
+    it("200건을넘은링크가있을때_화면을그리면_COM005초과문구를보이는지", () => {
       // given
       // when
       const shown = shownBlock("가져오기", finished({ saved: 200, skipped: 0, overLimit: 312 }));
@@ -91,7 +91,7 @@ describe("LoggedInView", () => {
       // then
       expect(shown).toEqual([
         "✓ 저장 200건 · 건너뜀 0건 (이미 저장됨) · 실패 0건",
-        "! 200건 넘어 안 가져옴 312건  → 나눠서 다시: 가져오기",
+        "! 가져옴 200건 · 건너뜀 312건 (한 번에 200건)",
       ]);
     });
 
@@ -102,18 +102,6 @@ describe("LoggedInView", () => {
 
       // then
       expect(shown).toEqual(["✗ 가져오기 안 됨: 8MB 넘음 (9.7MB)  → 나눠서 다시: 가져오기"]);
-    });
-
-    it("200건을넘었을때_가져오기칩을누르면_입력줄에찍기만하는지", () => {
-      // given
-      const { onInputChange, onSubmit } = renderView({ lines: [finished({ overLimit: 3 })] });
-
-      // when
-      fireEvent.click(screen.getByRole("button", { name: "가져오기" }));
-
-      // then
-      expect(onInputChange).toHaveBeenCalledWith("가져오기");
-      expect(onSubmit).not.toHaveBeenCalled();
     });
   });
 });

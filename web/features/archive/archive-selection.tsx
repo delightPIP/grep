@@ -10,13 +10,15 @@ type GridProps = {
   onOpen: (number: number) => void;
   /** 화면을 옮기지 않고 명령을 실행한다(`고르기 N`·`고르기 빼기 N`). */
   onRun: (command: string) => void;
+  /** 썸네일 주소가 만료되어 못 받았을 때 목록을 한 번 다시 받는다(U16-A-14). */
+  onThumbnailError?: () => void;
 };
 
 /**
- * 칸 그림. 목록의 `previewUrl`(10분 서명 URL, #305)을 보이는 칸에서만 불러온다.
- * 주소가 없거나 못 불러오면(만료, 브라우저가 못 그리는 HEIC) 자리표시로 바꾼다. 다시 열면 core가 새 주소를 받는다.
+ * 칸 그림. 목록의 `previewUrl`(서명 URL, #305)을 보이는 칸에서만 불러온다.
+ * 주소가 없거나 못 불러오면(만료, 브라우저가 못 그리는 HEIC) 자리표시로 바꾸고 한 번 다시 받는다(U16-A-14).
  */
-function Thumb({ item }: { item: ItemSummary }) {
+function Thumb({ item, onError }: { item: ItemSummary; onError?: () => void }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   if (item.previewUrl === null || item.previewUrl === failedUrl) {
     return (
@@ -26,18 +28,38 @@ function Thumb({ item }: { item: ItemSummary }) {
     );
   }
   const url = item.previewUrl;
-  return <img className="gt-image-thumb" src={url} alt={`${item.title} 미리보기`} loading="lazy" onError={() => setFailedUrl(url)} />;
+  return (
+    <img
+      className="gt-image-thumb"
+      src={url}
+      alt={`${item.title} 미리보기`}
+      loading="lazy"
+      onError={() => {
+        setFailedUrl(url);
+        onError?.();
+      }}
+    />
+  );
+}
+
+function imageStatusLabel(item: ItemSummary): string | null {
+  if (item.status === "received" || item.status === "processing") return "· 요약 생성 중";
+  if (item.status === "blocked") return "! 본문 못 가져옴";
+  if (item.status === "failed") return "! 요약 못 만듦";
+  return null;
 }
 
 /** 형식 이미지 묶음의 격자. 칸 제목을 누르면 열고, 체크하면 고른다(ARC-011 규칙 13과 같은 명령). */
-export function ImageGrid({ items, selected, onOpen, onRun }: GridProps) {
+export function ImageGrid({ items, selected, onOpen, onRun, onThumbnailError }: GridProps) {
   return (
     <ul className="gt-image-grid" aria-label="이미지 격자">
       {items.map((item) => {
         const isPicked = selected.has(item.number);
+        const statusLabel = imageStatusLabel(item);
+        const tags = item.tags.slice(0, 3);
         return (
           <li key={item.number} className="gt-image-cell" aria-current={isPicked ? "true" : undefined}>
-            <Thumb item={item} />
+            <Thumb item={item} onError={onThumbnailError} />
             <input
               type="checkbox"
               className="gt-image-check"
@@ -48,6 +70,8 @@ export function ImageGrid({ items, selected, onOpen, onRun }: GridProps) {
             <button type="button" className="gt-image-title" aria-label={item.title} onClick={() => onOpen(item.number)}>
               <b className="gt-image-number">{item.number}</b> {item.title}
             </button>
+            {statusLabel && <span className={item.status === "blocked" || item.status === "failed" ? "gt-warn" : "gt-hint"}>{statusLabel}</span>}
+            {tags.length > 0 && <span className="gt-row-tags">{tags.map((tag) => `#${tag}`).join(" ")}</span>}
           </li>
         );
       })}

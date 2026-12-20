@@ -28,30 +28,50 @@ const files = new BrowserFilePort();
 // 두더지 창이 보낸 소식을 core가 판단해 돌려준다(ADR-0020). 브라우저에서는 보낼 두더지 창이 없다.
 let moleBrain: MoleBrainHost | null = null;
 
-await startWithChannel(
-  {
-    LoggedOut: loggedOutView,
-    Terminal: terminalView({
-      files,
-      // 데스크톱 두더지 창이 놓은 것을 넘기는 통로(ADR-0019). 브라우저에서는 보낼 쪽이 없어 쓰이지 않는다.
-      dropChannel: broadcastRelayChannel(),
-      onStatus: (status) => moleBrain?.statusChanged(status),
-    }),
-    // 보관함·설정 탭은 터미널 뷰가 제 자리(`TerminalSlot`)의 상태를 함께 그린다.
-  },
-  (exports, host) => {
-    const brain = new MoleBrainHost(broadcastMoleChannel(), (event) => exports.moleHandle(event));
-    exports.moleConnect({ send: (output) => brain.deliver(output) });
-    brain.announce();
-    moleBrain = brain;
-    exports.startGrepApp(host);
-  },
-  {
-    AuthService: authServiceShell(createBrowserAuthService()),
-    // 비어 있으면 같은 출처로 부른다(서버가 웹을 함께 내보낼 때, ADR-0016).
-    HTTPTransport: fetchHTTPTransport(import.meta.env.VITE_API_BASE_URL ?? ""),
-    ClipboardPort: browserClipboard,
-    FilePort: files,
-    HistoryStore: localHistoryStore,
-  },
-);
+try {
+  await startWithChannel(
+    {
+      LoggedOut: loggedOutView,
+      Terminal: terminalView({
+        files,
+        // 데스크톱 두더지 창이 놓은 것을 넘기는 통로(ADR-0019). 브라우저에서는 보낼 쪽이 없어 쓰이지 않는다.
+        dropChannel: broadcastRelayChannel(),
+        onStatus: (status) => moleBrain?.statusChanged(status),
+      }),
+      // 보관함·설정 탭은 터미널 뷰가 제 자리(`TerminalSlot`)의 상태를 함께 그린다.
+    },
+    (exports, host) => {
+      const brain = new MoleBrainHost(broadcastMoleChannel(), (event) => exports.moleHandle(event));
+      exports.moleConnect({ send: (output: string) => brain.deliver(output) });
+      brain.announce();
+      moleBrain = brain;
+      exports.startGrepApp(host);
+    },
+    {
+      AuthService: authServiceShell(createBrowserAuthService()),
+      // 비어 있으면 같은 출처로 부른다(서버가 웹을 함께 내보낼 때, ADR-0016).
+      HTTPTransport: fetchHTTPTransport(import.meta.env.VITE_API_BASE_URL ?? ""),
+      ClipboardPort: browserClipboard,
+      FilePort: files,
+      HistoryStore: localHistoryStore,
+    },
+  );
+} catch (error) {
+  console.error("그렙 화면 시작 실패", error);
+  const root = document.getElementById("app");
+  if (root) {
+    root.textContent = "";
+    const box = document.createElement("div");
+    box.className = "gt-boot";
+    box.setAttribute("role", "alert");
+    const text = document.createElement("p");
+    text.textContent = "화면을 불러오지 못했습니다";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "gt-chip";
+    button.textContent = "새로고침";
+    button.addEventListener("click", () => window.location.reload());
+    box.append(text, button);
+    root.append(box);
+  }
+}

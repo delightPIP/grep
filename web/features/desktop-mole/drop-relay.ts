@@ -11,7 +11,10 @@ const ACK_TIMEOUT_MS = 2500;
  */
 const RESULT_TIMEOUT_PER_ITEM_MS = 90_000;
 
-export type DropItem = { kind: "files"; files: File[] } | { kind: "text"; text: string };
+export type DropItem =
+  | { kind: "files"; files: File[] }
+  | { kind: "text"; text: string }
+  | { kind: "command"; text: string };
 /** [alreadyNumbers]는 이미 저장된 자료 번호, [failures]는 실패한 것마다의 이유(DSK-002 카드 문구에 쓴다). */
 export type DropResult =
   | {
@@ -21,7 +24,9 @@ export type DropResult =
       inTrash: number;
       failed: number;
       alreadyNumbers: number[];
+      inTrashNumbers?: number[];
       failures: SaveFailure[];
+      failedFileNames?: string[];
     }
   | { kind: "unavailable" };
 
@@ -86,7 +91,11 @@ export class DropReceiver {
 
   constructor(
     private readonly channel: RelayChannel,
-    private readonly sink: { files(id: string, files: File[]): void; text(id: string, text: string): void },
+    private readonly sink: {
+      files(id: string, files: File[]): void;
+      text(id: string, text: string): void;
+      command?(text: string): void;
+    },
   ) {
     this.#unlisten = channel.listen((message) => this.#receive(message as Request));
   }
@@ -111,6 +120,15 @@ export class DropReceiver {
   #receive(request: Request): void {
     if (request?.type !== "save") return;
     this.channel.post({ type: "ack", id: request.id } satisfies Ack);
+    if (request.item.kind === "command") {
+      this.sink.command?.(request.item.text);
+      this.channel.post({
+        type: "done",
+        id: request.id,
+        result: { kind: "done", saved: 0, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [] },
+      } satisfies Done);
+      return;
+    }
     const expected = request.item.kind === "files" ? request.item.files.length : 1;
     const pending: Pending = {
       id: request.id,

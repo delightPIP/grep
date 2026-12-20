@@ -124,7 +124,7 @@ describe("LoggedInView", () => {
     const { input } = renderView();
 
     // then
-    expect(input.placeholder).toBe("링크 붙여 넣기 또는 명령");
+    expect(input.placeholder).toBe("명령 입력 또는 링크 붙여 넣기");
   });
 
   it("되살린입력이있을때_화면을그리면_입력줄에그대로보여주는지", () => {

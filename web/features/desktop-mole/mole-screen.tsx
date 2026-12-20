@@ -18,8 +18,8 @@ function dropItem(data: DataTransfer): DropItem {
 /** 저장 결과를 core 소식으로. 받는 쪽(로그인한 빠른 창)이 없으면 `dropUnavailable`. */
 function resultEvent(result: DropResult): MoleEventMessage {
   if (result.kind === "unavailable") return { type: "dropUnavailable" };
-  const { saved, already, inTrash, alreadyNumbers, failures } = result;
-  return { type: "dropFinished", saved, already, inTrash, alreadyNumbers, failures };
+  const { saved, already, inTrash, alreadyNumbers, inTrashNumbers, failures, failedFileNames } = result;
+  return { type: "dropFinished", saved, already, inTrash, alreadyNumbers, inTrashNumbers, failures, failedFileNames };
 }
 
 function CardText({ card }: { card: MoleCardView }) {
@@ -79,6 +79,12 @@ export function MoleScreen({
         save({ kind: "text", text: effect.text });
         return;
       case "openQuick":
+        app?.openQuick();
+        return;
+      case "revive":
+        if (effect.numbers.length > 0) {
+          void deps.current.relay?.({ kind: "command", text: `되살리기 ${effect.numbers.join(" ")}` });
+        }
         app?.openQuick();
         return;
     }
@@ -200,6 +206,7 @@ export function MoleScreen({
       {/* 두더지를 누르면 찌르기 동작과 함께 빠른 창을 열고 닫는다(DSK-003 규칙 1). */}
       <div
         className="gt-desktop-mole-burrow"
+        data-dragging={action === "dragover" ? "true" : undefined}
         onMouseEnter={() => send({ type: "hover", entering: true })}
         onMouseLeave={() => send({ type: "hover", entering: false })}
         onClick={(event) => {

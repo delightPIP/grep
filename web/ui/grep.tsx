@@ -1,7 +1,7 @@
 // 그렙 디자인 시스템 컴포넌트 중 #31 화면에 쓰는 것. 시안 아티팩트 project/ds/grep/components/bundle.js
 // (https://claude.ai/artifact/J6XT7UcSDvuPC2quoSsaRm)의 마크업과 클래스 이름을 그대로 옮겼다.
 // 순수 뷰 부품이다. 상태를 갖지 않고 Swift를 모른다.
-import { useEffect, useLayoutEffect, useRef, type ChangeEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { Component, useEffect, useLayoutEffect, useRef, type ChangeEvent, type ErrorInfo, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import "../styles/grep.css";
 import { pixelRects } from "./burrow";
 
@@ -55,8 +55,35 @@ export type WindowProps = {
   /** 출력 끝에 붙는 자리(선택 줄·땅굴·입력줄). 실제 터미널처럼 출력과 함께 스크롤되어, 위로 올리면 함께 사라진다. */
   dock?: ReactNode;
   /** 바뀌면 출력 칸을 맨 아래로 내린다(새 출력이 보이게). 입력만 바뀔 때는 그대로 둔다. */
-  scrollKey?: number;
+  scrollKey?: number | string;
 };
+
+/** 렌더 오류 경계(U7-A-04): 예기치 않은 오류가 나도 빈 화면 대신 복구 버튼을 보인다. */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error("화면 렌더 오류", error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="gt-boot" role="alert">
+          <p>화면을 불러오지 못했습니다</p>
+          <button type="button" className="gt-chip" onClick={() => window.location.reload()}>
+            새로고침
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export function Window({ title, status, children, dock, scrollKey }: WindowProps) {
   const bodyRef = useRef<HTMLDivElement>(null);

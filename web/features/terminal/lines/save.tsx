@@ -91,7 +91,7 @@ export function SaveFailedLines({ reason, recovery }: { reason: SaveFailure; rec
 export function RevisedLines({ item }: { item: ItemSummary }) {
   return (
     <>
-      <Line tone="ok">{`고침 ${item.number}번  ${item.title}`}</Line>
+      <Line tone="ok">{`고침  ${item.number}번 ${item.title}`}</Line>
       {item.summarySource === "user" && item.listSummary !== null && (
         <Plain dim>{`요약 (직접 고침)  ${item.listSummary}`}</Plain>
       )}

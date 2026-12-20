@@ -2,6 +2,7 @@
 // 순수 뷰: 받은 상태만 그린다. 탭·폭·자세히 보기 칸은 뷰 상태이고, 세 화면은 늘 붙여 둬 폭·탭이 바뀌어도 상태가 남는다.
 import { useEffect, useRef, useState } from "react";
 import type { TerminalLine } from "../../support/view-state";
+import { ErrorBoundary } from "../../ui/grep";
 import { ArchiveScreen } from "../archive/archive";
 import { ArchiveSidebar } from "../archive/archive-sections";
 import type { ArchiveFilter, LoggedInState } from "../../support/view-state";
@@ -23,7 +24,10 @@ export type LoggedInViewProps = Omit<TerminalScreenProps, "selection"> &
     /** 보관함 날짜를 골랐다. 걸린 날짜를 다시 누르면 null(계약 `archivePeriod`, #278). */
     onArchivePeriod?: (period: string | null) => void;
     onArchiveMore?: () => void;
+    onArchiveThumbnailFailed?: () => void;
     onSettingsOpen?: () => void;
+    /** 화면 버튼·칩에서 실행할 때 입력줄에 치던 글을 지우지 않는다(U16-A-12). */
+    onSubmitPreservingInput?: (text: string) => void;
     /** COM-012 고른 테마. 없으면 시스템 따름. 저장은 `support/theme-store.ts`(M). */
     theme?: ThemeChoice;
     onThemeChange?: (theme: ThemeChoice) => void;
@@ -54,11 +58,13 @@ export function LoggedInView(props: LoggedInViewProps) {
     revising,
     theme = "system",
     onSubmit,
+    onSubmitPreservingInput,
     onInputChange,
     onArchiveOpen,
     onArchiveSelect,
     onArchivePeriod,
     onArchiveMore,
+    onArchiveThumbnailFailed,
     onSettingsOpen,
     onThemeChange,
   } = props;
@@ -66,10 +72,14 @@ export function LoggedInView(props: LoggedInViewProps) {
   // COM-011 규칙 6: 늘 터미널에서 시작한다.
   const [tab, setTab] = useState<Tab>("terminal");
   const [isTyping, setTyping] = useState(false);
+  // 같은 탭을 다시 눌렀을 때 맨 아래·맨 위·처음으로 되돌리는 카운터(U8-B2-02).
+  const [terminalReset, setTerminalReset] = useState(0);
+  const [archiveReset, setArchiveReset] = useState(0);
   // 보관함·설정은 처음 열 때 붙이고, 그 뒤로는 떼지 않는다(보던 위치가 남게).
   const [opened, setOpened] = useState<ReadonlySet<Tab>>(() => new Set(["terminal"]));
 
   const terminalPane = useRef<HTMLDivElement>(null);
+  const settingsPane = useRef<HTMLDivElement>(null);
   const shownTab = useRef(tab);
   // 터미널로 돌아오면 초점을 입력줄(고치기 칸이 열려 있으면 그 칸)로 옮긴다. 누른 탭 버튼에 남으면 붙여 넣기와 엔터가 입력줄에 닿지 않는다.
   // 화면 키보드가 올라오는 기기에서는 옮기지 않는다.
@@ -85,6 +95,12 @@ export function LoggedInView(props: LoggedInViewProps) {
   }
 
   function select(next: Tab) {
+    if (next === tab) {
+      if (next === "terminal") setTerminalReset((count) => count + 1);
+      if (next === "archive") setArchiveReset((count) => count + 1);
+      if (next === "settings" && settingsPane.current) settingsPane.current.scrollTop = 0;
+      return;
+    }
     show(next);
     if (next === "archive" && !archive) onArchiveOpen?.();
     if (next === "settings") onSettingsOpen?.();
@@ -100,8 +116,12 @@ export function LoggedInView(props: LoggedInViewProps) {
     onArchivePeriod?.(period);
   }
 
-  // 다른 화면에서 실행한 명령이 치던 글을 지우지 않게 되돌린다(COM-011 규칙 5).
+  // 다른 화면에서 실행한 명령이 치던 글을 지우지 않게 한다(COM-011 규칙 5, U16-A-12).
   function run(command: string) {
+    if (onSubmitPreservingInput) {
+      onSubmitPreservingInput(command);
+      return;
+    }
     onSubmit(command);
     if (input !== "") onInputChange(input);
   }
@@ -118,6 +138,13 @@ export function LoggedInView(props: LoggedInViewProps) {
 
   const lastLine = lines[lines.length - 1];
   const isAsking = lastLine !== undefined && CONFIRM_KINDS.has(lastLine.kind);
+
+  // 설정의 `이 기기 로그아웃`: 확인 대기 중이면 먼저 취소한 뒤 로그아웃을 보낸다(U16-A-01).
+  function signOutThisDevice() {
+    setTab("terminal");
+    if (isAsking) run("취소");
+    run("로그아웃");
+  }
   // MOB-001 규칙 4: 입력 중(화면 키보드)·확인 줄·고르기 중(선택 줄)·고치기 칸에는 하단 탭을 숨긴다.
   const hidesTabs = tab === "terminal" && (isTyping || isAsking || selection.length > 0 || Boolean(revising));
   const nav = (
@@ -130,42 +157,53 @@ export function LoggedInView(props: LoggedInViewProps) {
   );
 
   return (
-    <main className={`gt-screen gt-shell gt-shell-${layout}`}>
-      {layout !== "tabs" && nav}
-      <div className="gt-shell-content">
-        <div
-          ref={terminalPane}
-          className="gt-pane"
-          hidden={tab !== "terminal"}
-          onFocus={(event) => setTyping(event.target instanceof HTMLInputElement && isTouchDevice())}
-          onBlur={() => setTyping(false)}
-        >
-          <TerminalScreen {...props} />
+    <ErrorBoundary>
+      <main className={`gt-screen gt-shell gt-shell-${layout}`}>
+        {layout !== "tabs" && nav}
+        <div className="gt-shell-content">
+          <div
+            ref={terminalPane}
+            className="gt-pane"
+            hidden={tab !== "terminal"}
+            onFocus={(event) => setTyping(event.target instanceof HTMLInputElement && isTouchDevice())}
+            onBlur={() => setTyping(false)}
+          >
+            <TerminalScreen {...props} scrollResetKey={terminalReset} />
+          </div>
+          {opened.has("archive") && (
+            <div className="gt-pane" hidden={tab !== "archive"}>
+              <ArchiveScreen
+                layout={layout}
+                archive={archive}
+                lines={lines}
+                openedDetail={openedDetail}
+                selection={selection}
+                onRun={run}
+                onInsert={insertInTerminal}
+                onRunInTerminal={runInTerminal}
+                onSelect={selectFilter}
+                onPeriod={selectPeriod}
+                onMore={() => onArchiveMore?.()}
+                onThumbnailFailed={() => onArchiveThumbnailFailed?.()}
+                resetKey={archiveReset}
+              />
+            </div>
+          )}
+          {opened.has("settings") && (
+            <div ref={settingsPane} className="gt-pane" hidden={tab !== "settings"}>
+              <SettingsScreen
+                settings={settings}
+                theme={theme}
+                onThemeChange={onThemeChange}
+                onRun={runInTerminal}
+                onRetry={() => onSettingsOpen?.()}
+                onSignOutThisDevice={signOutThisDevice}
+              />
+            </div>
+          )}
         </div>
-        {opened.has("archive") && (
-          <div className="gt-pane" hidden={tab !== "archive"}>
-            <ArchiveScreen
-              layout={layout}
-              archive={archive}
-              lines={lines}
-              openedDetail={openedDetail}
-              selection={selection}
-              onRun={run}
-              onInsert={insertInTerminal}
-              onRunInTerminal={runInTerminal}
-              onSelect={selectFilter}
-              onPeriod={selectPeriod}
-              onMore={() => onArchiveMore?.()}
-            />
-          </div>
-        )}
-        {opened.has("settings") && (
-          <div className="gt-pane" hidden={tab !== "settings"}>
-            <SettingsScreen settings={settings} theme={theme} onThemeChange={onThemeChange} onRun={runInTerminal} />
-          </div>
-        )}
-      </div>
-      {layout === "tabs" && !hidesTabs && nav}
-    </main>
+        {layout === "tabs" && !hidesTabs && nav}
+      </main>
+    </ErrorBoundary>
   );
 }

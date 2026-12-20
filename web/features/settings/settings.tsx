@@ -84,23 +84,36 @@ export type SettingsScreenProps = {
   onThemeChange?: (theme: ThemeChoice) => void;
   /** 명령을 터미널로 옮겨 실행한다(확인 줄이 터미널에 뜬다). */
   onRun: (command: string) => void;
+  /** 불러오기 실패 시 다시 받기(U16-A-13). */
+  onRetry?: () => void;
+  /** 이 기기 로그아웃. 기다리는 확인이 있으면 먼저 취소한 뒤 실행한다(U16-A-01). */
+  onSignOutThisDevice?: () => void;
 };
 
 /** shortcut: 줄 이름·설명 낱말은 iOS 설정 탭 문구를 따랐다(시안 26). 정책 문구가 생기면 바꾼다. */
-export function SettingsScreen({ settings, theme, onThemeChange, onRun }: SettingsScreenProps) {
+export function SettingsScreen({ settings, theme, onThemeChange, onRun, onRetry, onSignOutThisDevice }: SettingsScreenProps) {
   const account = settings?.account ?? null;
   const connections = settings?.connections ?? [];
+  const hasError = settings?.status === "error";
   return (
     <div className="gt-settings" aria-label="설정" role="region">
+      {hasError && (
+        <Line tone="error">
+          {"불러오지 못함 · "}
+          <button type="button" className="gt-chip" onClick={onRetry}>
+            다시
+          </button>
+        </Line>
+      )}
       <Group title="계정">
         {account === null ? (
-          <Plain dim>· 불러오는 중</Plain>
+          hasError ? null : <Plain dim>· 불러오는 중</Plain>
         ) : (
           <SettingRow label={`${PROVIDER_LABEL[account.authProvider]} 계정`} sub={`자료 ${account.itemCount}`} />
         )}
       </Group>
       <Group title="AI 도구 연결">
-        {settings && connections.length === 0 && <Line tone="info">연결 0개</Line>}
+        {settings && !hasError && connections.length === 0 && <Line tone="info">연결 0개</Line>}
         {connections.map((connection) => (
           <ConnectionRow key={connection.number} connection={connection} onRun={onRun} />
         ))}
@@ -118,7 +131,7 @@ export function SettingsScreen({ settings, theme, onThemeChange, onRun }: Settin
       </Group>
       <Group title="로그아웃">
         <SettingRow label="이 기기 로그아웃" sub="이 기기의 터미널 기록도 지움">
-          <ActionButton label="로그아웃" onPress={() => onRun("로그아웃")} />
+          <ActionButton label="로그아웃" onPress={() => (onSignOutThisDevice ? onSignOutThisDevice() : onRun("로그아웃"))} />
         </SettingRow>
         <SettingRow label="모든 기기 로그아웃" sub="AI 도구 연결도 끊김">
           <ActionButton label="모든 기기" danger onPress={() => onRun("로그아웃 모든기기")} />

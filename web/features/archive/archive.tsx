@@ -120,13 +120,37 @@ export type ArchiveScreenProps = {
   onSelect: (filter: ArchiveFilter) => void;
   onPeriod: (period: string | null) => void;
   onMore: () => void;
+  /** 썸네일 주소가 만료되어 못 받았을 때 목록을 한 번 다시 받는다(U16-A-14). */
+  onThumbnailFailed?: () => void;
+  /** 같은 탭을 다시 눌렀을 때 맨 위·자세히 닫기로 되돌린다(U8-B2-02). */
+  resetKey?: number;
 };
 
 const isImageFilter = (archive: ArchiveState) =>
   archive.filter.kind === "auto" && archive.filter.group === "format" && archive.filter.value === "image";
 
-export function ArchiveScreen({ layout, archive, lines, openedDetail, selection, onRun, onInsert, onRunInTerminal, onSelect, onPeriod, onMore }: ArchiveScreenProps) {
+export function ArchiveScreen({
+  layout,
+  archive,
+  lines,
+  openedDetail,
+  selection,
+  onRun,
+  onInsert,
+  onRunInTerminal,
+  onSelect,
+  onPeriod,
+  onMore,
+  onThumbnailFailed,
+  resetKey,
+}: ArchiveScreenProps) {
   const [opened, setOpened] = useState<number | null>(null);
+  const listRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!resetKey) return;
+    setOpened(null);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [resetKey]);
   const selected = new Set(selection.map((ref) => ref.number));
   // 목록: 제목은 `열기 N`으로 열고, 번호는 `고르기 N`을 바로 실행한다(ARC-011 규칙 4). 입력줄이 없는 화면이라 찍지 않고 실행한다.
   const listChips: TerminalChips = {
@@ -158,7 +182,7 @@ export function ArchiveScreen({ layout, archive, lines, openedDetail, selection,
 
   return (
     <div className={isWide ? "gt-archive gt-archive-wide" : "gt-archive"}>
-      <section className="gt-archive-list" aria-label="보관함">
+      <section ref={listRef} className="gt-archive-list" aria-label="보관함">
         {archive ? (
           <>
             {isArchiveHome(archive) ? (
@@ -167,7 +191,13 @@ export function ArchiveScreen({ layout, archive, lines, openedDetail, selection,
               <ArchiveEnteredHead archive={archive} onSelect={onSelect} onPeriod={onPeriod} />
             )}
             {isImageFilter(archive) ? (
-              <ImageGrid items={archive.items} selected={selected} onOpen={(number) => listChips.insert(`열기 ${number}`)} onRun={onRun} />
+              <ImageGrid
+                items={archive.items}
+                selected={selected}
+                onOpen={(number) => listChips.insert(`열기 ${number}`)}
+                onRun={onRun}
+                onThumbnailError={onThumbnailFailed}
+              />
             ) : (
               <ChipContext.Provider value={listChips}>
                 {archive.items.map((item) => (
@@ -176,6 +206,14 @@ export function ArchiveScreen({ layout, archive, lines, openedDetail, selection,
               </ChipContext.Provider>
             )}
             <ListStatus archive={archive} onRetry={archive.items.length > 0 ? onMore : () => onSelect(archive.filter)} />
+            {archive.pickError && (
+              <Line tone="error">
+                {"고르기 안 됨 · "}
+                <button type="button" className="gt-chip" onClick={() => onRun(archive.pickError!)}>
+                  다시
+                </button>
+              </Line>
+            )}
             {archive.hasMore && archive.status === "idle" && <MoreChip onMoreRequested={onMore} />}
           </>
         ) : (
