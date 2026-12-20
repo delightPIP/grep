@@ -2,7 +2,7 @@
 import { Fragment, useContext } from "react";
 import { DAYS_PER_WEEK, kstDay, monthDay, savedAtText, spansWeeks, weekStart } from "../format/date";
 import { textTitle } from "../format/title";
-import { ChipContext, MoreChip, NumberCell, Plain } from "../parts";
+import { ChipContext, CommandChip, MoreChip, NumberCell, Plain } from "../parts";
 import type { ItemSummary, Period } from "../../../support/view-state";
 
 /** ARC-002 규칙 4 */
@@ -60,7 +60,14 @@ export function ListRow({ item }: { item: ItemSummary }) {
       </div>
       {(summary !== null || match !== undefined || tags.length > 0) && (
         <div className={`gt-line gt-row-sub ${rowTone(item)}`}>
-          {summary !== null && <span>{summary}</span>}
+          {item.status === "blocked" ? (
+            <span>
+              {"! 본문 못 가져옴 → "}
+              <CommandChip command={`고치기 ${item.number}`} />
+            </span>
+          ) : (
+            summary !== null && <span>{summary}</span>
+          )}
           {match !== undefined && <span className="gt-row-match">{`· ${match}`}</span>}
           {tags.length > 0 && <span className="gt-row-tags">{tags.map((tag) => `#${tag}`).join(" ")}</span>}
         </div>

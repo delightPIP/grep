@@ -272,3 +272,32 @@ img.gt-image-thumb { width: 100%; object-fit: cover; }
 /* 스크롤 막대는 숨긴다. 휠·터치·키보드 스크롤은 그대로다. */
 .gt-body, .gt-sidebar, .gt-archive-list, .gt-detail-pane { scrollbar-width: none; }
 .gt-body::-webkit-scrollbar, .gt-sidebar::-webkit-scrollbar, .gt-archive-list::-webkit-scrollbar, .gt-detail-pane::-webkit-scrollbar { display: none; }
+
+/* 파일 끌어오기 덮개(U8-A-04): 배치 높이를 밀지 않고 터미널 위에 겹쳐 보인다. */
+.gt-terminal { position: relative; }
+.gt-drop {
+  position: absolute;
+  inset: 12px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px dashed var(--command);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  pointer-events: none;
+}
+.gt-drop-title { font-weight: 600; color: var(--command); }
+.gt-boot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 100dvh;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: var(--fs);
+}

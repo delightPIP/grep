@@ -54,9 +54,9 @@ export function BinEmptyConfirmLines({ total }: { total: number }) {
   );
 }
 
-/** ACC-002 모든 기기 로그아웃 확인. 끊길 AI 도구 연결이 있으면 `· AI 도구 연결 N개`, 없거나 모르면 그 칸을 뺀다. */
+/** ACC-002 모든 기기 로그아웃 확인. 끊길 AI 도구 연결 수를 알면 `· AI 도구 연결 N개`(0개 포함), 모르면 뺀다(U4-B-10). */
 export function SignOutEverywhereConfirmLines({ connectionCount }: { connectionCount: number | null }) {
-  const connections = connectionCount !== null && connectionCount > 0 ? ` · AI 도구 연결 ${connectionCount}개` : "";
+  const connections = connectionCount !== null ? ` · AI 도구 연결 ${connectionCount}개` : "";
   return (
     <>
       <Line tone="warn">{`로그아웃? 모든 기기${connections} (다른 기기는 최대 1시간 뒤)`}</Line>

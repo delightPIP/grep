@@ -189,8 +189,8 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
     case "revised":
       return <RevisedLines item={line.item} />;
     case "tagsRemoved":
-      // 시안 Edit ③(문구 제안). 지운 태그는 다시 붙지 않는다(ARC-002 규칙 2).
-      return <Line tone="ok">{`태그 지움 ${line.tags.map((tag) => `#${tag}`).join(" ")} (${line.item.number}번)`}</Line>;
+      // 시안 Edit ③(문구 제안). 지운 태그는 다시 붙지 않는다(ARC-002 규칙 2, U14-B-15).
+      return <Line tone="ok">{`태그 지움  ${line.tags.map((tag) => `#${tag}`).join(" ")} (${line.item.number}번)`}</Line>;
     case "revived":
       // ARC-008 사용자 문구.
       return <Line tone="ok">{`되살림 ${line.items.length}건`}</Line>;
@@ -258,7 +258,13 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
     case "itemDetail":
       return <ItemDetailLines detail={line.detail} />;
     case "oneNumberOnly":
-      return <Line tone="error">{`번호 하나만  예: ${COMMAND_LABEL[line.command]} 131`}</Line>;
+      return (
+        <Line tone="error">
+          {line.command === "plug"
+            ? "번호 하나만  예: 연결 끊기 131"
+            : `번호 하나만  예: ${COMMAND_LABEL[line.command]} 131`}
+        </Line>
+      );
     // #121 묶음(ARC-003 사용자 문구)
     case "bundleList":
       return <BundleListLines bundles={line.bundles} />;

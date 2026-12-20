@@ -154,7 +154,7 @@ describe("LoggedInView", () => {
       const { onInputChange, onSubmit } = renderView({ lines, selection: [{ number: 131, title: "t", kind: "text" as const, source: null }] });
 
       // when
-      fireEvent.click(screen.getByRole("button", { name: "131" }));
+      fireEvent.click(screen.getByRole("button", { name: "131번 선택됨, 선택 빼기" }));
 
       // then
       expect(onInputChange).toHaveBeenCalledWith("고르기 빼기 131");
@@ -170,7 +170,7 @@ describe("LoggedInView", () => {
       const { onInputChange, onSubmit, input } = renderView({ lines });
 
       // when
-      fireEvent.click(screen.getByRole("button", { name: "131" }));
+      fireEvent.click(screen.getByRole("button", { name: "131번 고르기" }));
 
       // then
       expect(onInputChange).toHaveBeenCalledWith("고르기 131");
@@ -268,7 +268,7 @@ describe("LoggedInView", () => {
       const { onInputChange } = renderView({ lines: handedOff() });
 
       // when
-      fireEvent.click(screen.getByRole("button", { name: "97" }));
+      fireEvent.click(screen.getByRole("button", { name: "97번 고르기" }));
 
       // then
       expect(onInputChange).toHaveBeenCalledWith("고르기 97");

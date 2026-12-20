@@ -19,7 +19,9 @@ export type MoleEventMessage =
       already: number;
       inTrash: number;
       alreadyNumbers: number[];
+      inTrashNumbers?: number[];
       failures: SaveFailure[];
+      failedFileNames?: string[];
     }
   | { type: "dropUnavailable" }
   | { type: "clipboardLink"; link: string }
@@ -42,7 +44,10 @@ export type MoleCardView = {
 };
 
 /** core가 시키는 일. 앱 권한·저장 통로가 있는 두더지 창이 한다. 이미 저장한 링크 확인은 core가 끝낸다(#336). */
-export type MoleEffect = { kind: "saveText"; text: string } | { kind: "openQuick" };
+export type MoleEffect =
+  | { kind: "saveText"; text: string }
+  | { kind: "openQuick" }
+  | { kind: "revive"; numbers: number[] };
 
 /** core `MoleOutput.viewJSON`. */
 export type MoleOutput = { card: MoleCardView | null; effects: MoleEffect[] };

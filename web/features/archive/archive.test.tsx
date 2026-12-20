@@ -111,7 +111,7 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     const { onSubmit, onInputChange } = openArchive({ input: "찾기 결" });
 
     // when
-    fireEvent.click(screen.getByRole("button", { name: "7" }));
+    fireEvent.click(screen.getByRole("button", { name: "7번 고르기" }));
 
     // then
     expect(onSubmit).toHaveBeenCalledWith("고르기 7");
@@ -123,7 +123,7 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     const { onSubmit } = openArchive({ selection: [{ number: 7, title: "자료 7", kind: "text" as const, source: null }] });
 
     // when
-    fireEvent.click(screen.getByRole("button", { name: "7" }));
+    fireEvent.click(screen.getByRole("button", { name: "7번 선택됨, 선택 빼기" }));
 
     // then
     expect(onSubmit).toHaveBeenCalledWith("고르기 빼기 7");

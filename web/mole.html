@@ -14,8 +14,9 @@
       .gt-desktop-mole-card-slot { flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 0 4px 8px; }
       .gt-desktop-mole[data-card-side="right"] .gt-desktop-mole-card-slot { justify-content: flex-start; }
       .gt-desktop-mole-card-slot:empty { display: none; }
-      /* 땅굴은 창 오른쪽(카드가 오른쪽이면 왼쪽)에 붙는다. */
-      .gt-desktop-mole-burrow { width: 120px; flex-shrink: 0; margin: 0 5px 4px; }
+      /* 땅굴은 창 오른쪽(카드가 오른쪽이면 왼쪽)에 붙는다. 끌어오는 동안 점선 테두리를 보인다(DSK-002, U9-B-05). */
+      .gt-desktop-mole-burrow { width: 120px; flex-shrink: 0; margin: 0 5px 4px; border: 2px dashed transparent; border-radius: 10px; box-sizing: border-box; }
+      .gt-desktop-mole-burrow[data-dragging="true"] { border-color: #f2c86b; background: rgba(28, 22, 18, 0.35); }
       .gt-desktop-mole-card {
         display: flex; flex-direction: column; gap: 2px; max-width: 100%; box-sizing: border-box; padding: 6px 10px;
         border-radius: 8px; border: 1px solid #6a4228; background: rgba(28, 22, 18, 0.94); color: #f4ead8;

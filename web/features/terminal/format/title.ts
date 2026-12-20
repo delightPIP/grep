@@ -16,8 +16,17 @@ export function withSource(item: ItemSummary): string {
   return item.source ? `${item.title} (${item.source})` : item.title;
 }
 
+const GRAPHEME_SEGMENTER =
+  typeof Intl !== "undefined" && "Segmenter" in Intl
+    ? new Intl.Segmenter("ko", { granularity: "grapheme" })
+    : null;
+
 export function textTitle(title: string): string {
-  return Array.from(title.split("\n")[0]).slice(0, TEXT_TITLE_LIMIT).join("").trimEnd();
+  const firstLine = title.split("\n")[0];
+  const clusters = GRAPHEME_SEGMENTER
+    ? Array.from(GRAPHEME_SEGMENTER.segment(firstLine), (part) => part.segment)
+    : Array.from(firstLine);
+  return clusters.slice(0, TEXT_TITLE_LIMIT).join("").trimEnd();
 }
 
 /** 찾기 머리줄 `4건`, 다음 쪽이 남으면 `23건 중 10건`. 머리 숫자는 보인 행 수와 맞춘다(commands 6절 더 보기). */

@@ -130,13 +130,13 @@ describe("LoggedInView", () => {
       expect(shown[0]).toBe("! 로그아웃? 모든 기기 · AI 도구 연결 2개 (다른 기기는 최대 1시간 뒤)");
     });
 
-    it("연결이없는데모든기기로그아웃을칠때_화면을그리면_연결수칸을빼는지", () => {
-      // given
+    it("연결이없는데모든기기로그아웃을칠때_화면을그리면_AI도구연결0개를보이는지", () => {
+      // given: U4-B-10
       // when
       const shown = shownBlock("로그아웃 모든기기", { kind: "signOutEverywhereConfirm", connectionCount: 0 });
 
       // then
-      expect(shown[0]).toBe("! 로그아웃? 모든 기기 (다른 기기는 최대 1시간 뒤)");
+      expect(shown[0]).toBe("! 로그아웃? 모든 기기 · AI 도구 연결 0개 (다른 기기는 최대 1시간 뒤)");
     });
 
     it.each([

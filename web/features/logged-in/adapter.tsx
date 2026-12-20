@@ -45,6 +45,7 @@ export function terminalView({ files, dropChannel = null, onStatus = null }: Ter
       dropReceiver.current = new DropReceiver(dropChannel, {
         files: (id, dropped) => dispatchRef.current({ kind: "relayedDrop", id, files: files.hold(dropped) }),
         text: (id, text) => dispatchRef.current({ kind: "relayedPaste", id, text }),
+        command: (text) => dispatchRef.current({ kind: "submittedPreservingInput", text }),
       });
       return () => {
         dropReceiver.current?.stop();
@@ -75,6 +76,7 @@ export function terminalView({ files, dropChannel = null, onStatus = null }: Ter
           settings={settings?.state?.settings ?? null}
           onInputChange={(text) => dispatch({ kind: "inputChanged", text })}
           onSubmit={(text) => dispatch({ kind: "submitted", text })}
+          onSubmitPreservingInput={(text) => dispatch({ kind: "submittedPreservingInput", text })}
           onPaste={(text) => dispatch({ kind: "pasted", text })}
           onFilesDrop={(dropped) => dispatch({ kind: "filesDropped", files: files.hold(dropped) })}
           onMoreRequested={() => dispatch({ kind: "moreRequested" })}
@@ -85,6 +87,7 @@ export function terminalView({ files, dropChannel = null, onStatus = null }: Ter
           onArchiveSelect={(filter) => archive?.dispatch({ kind: "select", filter })}
           onArchivePeriod={(label) => archive?.dispatch({ kind: "selectPeriod", label })}
           onArchiveMore={() => archive?.dispatch({ kind: "more" })}
+          onArchiveThumbnailFailed={() => archive?.dispatch({ kind: "thumbnailFailed" })}
           onSettingsOpen={() => settings?.dispatch({ kind: "open" })}
           theme={theme}
           onThemeChange={changeTheme}

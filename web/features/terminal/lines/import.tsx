@@ -19,8 +19,7 @@ export function ImportFinishedLines({ saved, skipped, failed, overLimit, failedU
       ))}
       {overLimit > 0 && (
         <Line tone="warn">
-          {`${importMax}건 넘어 안 가져옴 ${overLimit}건  → 나눠서 다시: `}
-          <CommandChip command="가져오기" />
+          {`가져옴 ${importMax}건 · 건너뜀 ${overLimit}건 (한 번에 ${importMax}건)`}
         </Line>
       )}
     </>

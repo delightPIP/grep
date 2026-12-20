@@ -101,7 +101,7 @@ describe("LoggedInView", () => {
       const shown = shownOutput(lines);
 
       // then
-      expect(shown.slice(1)).toEqual(["✓ 고침 25번  겨울 음료 보고서", "요약 (직접 고침)  3쪽 표가 핵심"]);
+      expect(shown.slice(1)).toEqual(["✓ 고침  25번 겨울 음료 보고서", "요약 (직접 고침)  3쪽 표가 핵심"]);
     });
 
     it("제목만고쳐AI요약이남았을때_화면을그리면_직접고침이름표를붙이지않는지", () => {
@@ -112,7 +112,7 @@ describe("LoggedInView", () => {
       const shown = shownOutput([{ kind: "revised", item: revised }]);
 
       // then
-      expect(shown).toEqual(["✓ 고침 25번  겨울 음료 보고서"]);
+      expect(shown).toEqual(["✓ 고침  25번 겨울 음료 보고서"]);
     });
 
     it("태그를지웠을때_화면을그리면_지운태그와번호를보이는지", () => {
@@ -126,7 +126,7 @@ describe("LoggedInView", () => {
       const shown = shownOutput(lines);
 
       // then
-      expect(shown[1]).toBe("✓ 태그 지움 #할인 (25번)");
+      expect(shown[1]).toBe("✓ 태그 지움  #할인 (25번)");
     });
   });
 });
