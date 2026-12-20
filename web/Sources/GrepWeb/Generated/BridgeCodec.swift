@@ -336,6 +336,8 @@ private func encodeArchiveState(_ value: ArchiveState) -> JSONValue {
         "period": (value.period).map { item in .string(item) } ?? .null,
         "items": .array(value.items.map { item in encodeItemSummary(item) }),
         "hasMore": .bool(value.hasMore),
+        "total": (value.total).map { item in bridgeInt32(item) } ?? .null,
+        "pickError": (value.pickError).map { item in .string(item) } ?? .null,
         "status": encodeArchiveStatus(value.status),
     ])
 }
@@ -350,6 +352,8 @@ private func decodeArchiveState(_ json: JSONValue) throws -> ArchiveState {
         period: try (map["period"] ?? .null).bridgeNonNull.map { item in try item.bridgeString() },
         items: try (try bridgeField(map, "items")).bridgeArray().map { item in try decodeItemSummary(item) },
         hasMore: try (try bridgeField(map, "hasMore")).bridgeBool(),
+        total: try (map["total"] ?? .null).bridgeNonNull.map { item in Int(try item.bridgeInteger(Int32.self)) },
+        pickError: try (map["pickError"] ?? .null).bridgeNonNull.map { item in try item.bridgeString() },
         status: try decodeArchiveStatus((try bridgeField(map, "status")))
     )
 }
@@ -446,10 +450,21 @@ private func decodeConnectionEntry(_ json: JSONValue) throws -> ConnectionEntry 
     )
 }
 
+private func encodeSettingsStatus(_ value: SettingsStatus) -> JSONValue {
+    .string(value.rawValue)
+}
+
+private func decodeSettingsStatus(_ json: JSONValue) throws -> SettingsStatus {
+    let raw = try json.bridgeString()
+    guard let value = SettingsStatus(rawValue: raw) else { throw BridgeJSONError.unknownCase(String(raw)) }
+    return value
+}
+
 private func encodeSettingsState(_ value: SettingsState) -> JSONValue {
     .object([
         "account": (value.account).map { item in encodeSettingsAccount(item) } ?? .null,
         "connections": .array(value.connections.map { item in encodeConnectionEntry(item) }),
+        "status": encodeSettingsStatus(value.status),
     ])
 }
 
@@ -457,7 +472,8 @@ private func decodeSettingsState(_ json: JSONValue) throws -> SettingsState {
     let map = try json.bridgeObject("SettingsState")
     return SettingsState(
         account: try (map["account"] ?? .null).bridgeNonNull.map { item in try decodeSettingsAccount(item) },
-        connections: try (try bridgeField(map, "connections")).bridgeArray().map { item in try decodeConnectionEntry(item) }
+        connections: try (try bridgeField(map, "connections")).bridgeArray().map { item in try decodeConnectionEntry(item) },
+        status: try decodeSettingsStatus((try bridgeField(map, "status")))
     )
 }
 
@@ -944,6 +960,7 @@ private func encodeTerminalViewStateLine(_ value: TerminalViewState.Line) -> JSO
             "lastNumber": bridgeInt32(lastNumber),
             "items": .array(items.map { item in encodeItemSummary(item) }),
         ])
+    case .samplesFailed: return .object(["kind": .string("samplesFailed")])
     case .unpicked(let items, let remaining):
         return .object([
             "kind": .string("unpicked"),
@@ -1262,6 +1279,7 @@ private func decodeTerminalViewStateLine(_ json: JSONValue) throws -> TerminalVi
             lastNumber: Int(try (try bridgeField(map, "lastNumber")).bridgeInteger(Int32.self)),
             items: try (try bridgeField(map, "items")).bridgeArray().map { item in try decodeItemSummary(item) }
         )
+    case "samplesFailed": return .samplesFailed
     case "unpicked":
         return .unpicked(
             items: try (try bridgeField(map, "items")).bridgeArray().map { item in try decodeItemRef(item) },
@@ -1478,7 +1496,9 @@ private func encodeSaveTally(_ value: SaveTally) -> JSONValue {
         "already": bridgeInt32(value.already),
         "inTrash": bridgeInt32(value.inTrash),
         "alreadyNumbers": .array(value.alreadyNumbers.map { item in bridgeInt32(item) }),
+        "inTrashNumbers": .array(value.inTrashNumbers.map { item in bridgeInt32(item) }),
         "failures": .array(value.failures.map { item in encodeSaveFailure(item) }),
+        "failedFileNames": .array(value.failedFileNames.map { item in .string(item) }),
     ])
 }
 
@@ -1489,7 +1509,9 @@ private func decodeSaveTally(_ json: JSONValue) throws -> SaveTally {
         already: Int(try (try bridgeField(map, "already")).bridgeInteger(Int32.self)),
         inTrash: Int(try (try bridgeField(map, "inTrash")).bridgeInteger(Int32.self)),
         alreadyNumbers: try (try bridgeField(map, "alreadyNumbers")).bridgeArray().map { item in Int(try item.bridgeInteger(Int32.self)) },
-        failures: try (try bridgeField(map, "failures")).bridgeArray().map { item in try decodeSaveFailure(item) }
+        inTrashNumbers: try (try bridgeField(map, "inTrashNumbers")).bridgeArray().map { item in Int(try item.bridgeInteger(Int32.self)) },
+        failures: try (try bridgeField(map, "failures")).bridgeArray().map { item in try decodeSaveFailure(item) },
+        failedFileNames: try (try bridgeField(map, "failedFileNames")).bridgeArray().map { item in try item.bridgeString() }
     )
 }
 
@@ -1741,6 +1763,7 @@ func encodeArchiveViewAction(_ value: ArchiveViewAction) -> JSONValue {
             "label": (label).map { item in .string(item) } ?? .null,
         ])
     case .more: return .object(["kind": .string("more")])
+    case .thumbnailFailed: return .object(["kind": .string("thumbnailFailed")])
     }
 }
 
@@ -1758,6 +1781,7 @@ func decodeArchiveViewAction(_ json: JSONValue) throws -> ArchiveViewAction {
             label: try (map["label"] ?? .null).bridgeNonNull.map { item in try item.bridgeString() }
         )
     case "more": return .more
+    case "thumbnailFailed": return .thumbnailFailed
     default: throw BridgeJSONError.unknownCase(kind)
     }
 }
@@ -1920,6 +1944,11 @@ func encodeTerminalViewAction(_ value: TerminalViewAction) -> JSONValue {
             "kind": .string("submitted"),
             "text": .string(text),
         ])
+    case .submittedPreservingInput(let text):
+        return .object([
+            "kind": .string("submittedPreservingInput"),
+            "text": .string(text),
+        ])
     case .pasted(let text):
         return .object([
             "kind": .string("pasted"),
@@ -1965,6 +1994,10 @@ func decodeTerminalViewAction(_ json: JSONValue) throws -> TerminalViewAction {
         )
     case "submitted":
         return .submitted(
+            text: try (try bridgeField(map, "text")).bridgeString()
+        )
+    case "submittedPreservingInput":
+        return .submittedPreservingInput(
             text: try (try bridgeField(map, "text")).bridgeString()
         )
     case "pasted":

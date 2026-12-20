@@ -57,6 +57,6 @@ struct TerminalSaveCommandsTests {
 
         // then
         #expect(context.samples.saveCount == 1)
-        #expect(context.viewState.lines.last == .commandFailed(command: .keep, reason: .disconnected, retry: "샘플"))
+        #expect(context.viewState.lines.last == .samplesFailed)
     }
 }

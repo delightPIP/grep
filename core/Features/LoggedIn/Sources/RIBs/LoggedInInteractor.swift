@@ -119,6 +119,14 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         archive?.refreshIfOpened()
     }
 
+    func didFailPick(command: String) {
+        archive?.showPickError(command)
+    }
+
+    func didSucceedPick() {
+        archive?.clearPickError()
+    }
+
     func didChangeConnections() {
         settings?.refreshConnectionsIfOpened()
     }

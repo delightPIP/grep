@@ -164,7 +164,7 @@ public enum TerminalStateMapper {
             return mapTrashLine(line)
         case .revised, .tagsRemoved:
             return mapReviseLine(line)
-        case .samplesSaved:
+        case .samplesSaved, .samplesFailed:
             return mapSamplesLine(line, pickedNumbers: pickedNumbers)
         case .signOutEverywhereConfirm:
             return mapSignOutEverywhereLine(line)

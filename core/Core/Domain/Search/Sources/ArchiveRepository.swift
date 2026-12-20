@@ -4,10 +4,12 @@ import GrepDomain
 public struct ArchivePage: Equatable, Sendable {
     public let items: [ItemSummary]
     public let nextCursor: String?
+    public let total: Int?
 
-    public init(items: [ItemSummary], nextCursor: String?) {
+    public init(items: [ItemSummary], nextCursor: String?, total: Int? = nil) {
         self.items = items
         self.nextCursor = nextCursor
+        self.total = total
     }
 }
 

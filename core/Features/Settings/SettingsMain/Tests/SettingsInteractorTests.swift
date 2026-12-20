@@ -56,6 +56,18 @@ final class SettingsInteractorTests: SettingsDependency {
         await attachAndOpen()
 
         // then
-        #expect(state == SettingsState(account: SettingsAccount(authProvider: .google, itemCount: 3), connections: []))
+        #expect(state == SettingsState(account: SettingsAccount(authProvider: .google, itemCount: 3), connections: [], status: .error))
+    }
+
+    @Test func 계정과연결을모두받았을때_열면_상태가idle인지() async {
+        // given: U16-A-13
+        repository.accountOutcome = .success(SettingsAccount(authProvider: .google, itemCount: 3))
+        repository.connectionsOutcome = .success([])
+
+        // when
+        await attachAndOpen()
+
+        // then
+        #expect(state == SettingsState(account: SettingsAccount(authProvider: .google, itemCount: 3), connections: [], status: .idle))
     }
 }

@@ -140,6 +140,33 @@ struct MoleLogicTests {
         #expect(state.card?.closeAfterMs == 3000)
     }
 
+    @Test func 휴지통에있는자료를놓았을때_번호와되살리기버튼을보이고누르면revive효과인지() {
+        // given: U5-B-05 (DSK-002)
+        let tally = MoleDropResult(inTrash: 2, inTrashNumbers: [3, 9])
+        let (state, _) = run([.dropFinished(tally)])
+
+        // when
+        let (pressed, effects) = run([.cardButtonPressed(id: state.card!.id, index: 0)], from: state)
+
+        // then
+        #expect(lines(state.card) == ["! 휴지통에 있음 → 3번, 9번"])
+        #expect(state.card?.buttons == [MoleCardButton(label: "되살리기", action: .revive([3, 9]))])
+        #expect(pressed.card == nil)
+        #expect(effects == [.revive([3, 9])])
+    }
+
+    @Test func 파일저장이실패했을때_카드제목에파일명이포함되는지() {
+        // given / when: U5-C-01 (DSK-002)
+        let tally = MoleDropResult(
+            failures: [.unsupportedFormat(fileExtension: "zip"), .disconnected],
+            failedFileNames: ["archive.zip", "doc.pdf"]
+        )
+        let (state, _) = run([.dropFinished(tally)])
+
+        // then
+        #expect(state.card?.title == "✗ 저장 안 됨: 받지 않는 형식 (.zip) (archive.zip) · 연결 없음 (doc.pdf)")
+    }
+
     @Test func 빠른창이받지못할때_로그인필요카드에서로그인을누르면빠른창을여는지() {
         // given
         let (state, _) = run([.dropUnavailable])

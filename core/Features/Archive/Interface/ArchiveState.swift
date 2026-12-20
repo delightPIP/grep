@@ -14,6 +14,10 @@ public struct ArchiveState: Equatable, Sendable {
     public let period: String?
     public let items: [ItemSummary]
     public let hasMore: Bool
+    /// 지금 조건에 맞는 전체 건수(U5-B-09). 받기 전이면 nil.
+    public let total: Int?
+    /// 보관함에서 고르기 확인이 실패했을 때 다시 시도할 명령(U16-A-11, MOB-002 규칙 9). 없으면 nil.
+    public let pickError: String?
     public let status: ArchiveStatus
 
     public init(
@@ -24,6 +28,8 @@ public struct ArchiveState: Equatable, Sendable {
         period: String? = nil,
         items: [ItemSummary] = [],
         hasMore: Bool = false,
+        total: Int? = nil,
+        pickError: String? = nil,
         status: ArchiveStatus = .idle
     ) {
         self.groups = groups
@@ -33,6 +39,8 @@ public struct ArchiveState: Equatable, Sendable {
         self.period = period
         self.items = items
         self.hasMore = hasMore
+        self.total = total
+        self.pickError = pickError
         self.status = status
     }
 }

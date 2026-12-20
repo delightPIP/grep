@@ -418,6 +418,8 @@ final class ExampleArchiveFeed {
             if case .bundle = filter, next != nil { filter = .all }
             if case .savedSearch = filter, next != nil { filter = .all }
             respond(loading: state(status: .loading), reset: true)
+        case .thumbnailFailed:
+            break
         }
     }
 

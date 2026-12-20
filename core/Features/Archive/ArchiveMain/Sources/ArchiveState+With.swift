@@ -11,6 +11,8 @@ extension ArchiveState {
         period: String?? = nil,
         items: [ItemSummary]? = nil,
         hasMore: Bool? = nil,
+        total: Int?? = nil,
+        pickError: String?? = nil,
         status: ArchiveStatus? = nil
     ) -> ArchiveState {
         ArchiveState(
@@ -21,6 +23,8 @@ extension ArchiveState {
             period: period ?? self.period,
             items: items ?? self.items,
             hasMore: hasMore ?? self.hasMore,
+            total: total ?? self.total,
+            pickError: pickError ?? self.pickError,
             status: status ?? self.status
         )
     }

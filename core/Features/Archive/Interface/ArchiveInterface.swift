@@ -12,6 +12,8 @@ public enum ArchiveViewAction: Equatable, Sendable {
     case selectPeriod(label: String?)
     /// 목록 맨 아래 `더 보기`.
     case more
+    /// 썸네일 주소가 만료되어 못 받았다(U16-A-14). 목록을 한 번 다시 받아 새 주소를 얻는다.
+    case thumbnailFailed
 }
 
 /// 탭에 그릴 값. 처음 열기 전이면 [archive]가 nil이다.

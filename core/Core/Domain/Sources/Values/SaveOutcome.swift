@@ -55,13 +55,13 @@ public enum SaveBatchOutcome: Equatable, Sendable {
 
 public extension SaveTally {
     /// 저장 결과 하나를 센다. 취소는 서버 오류 실패로 센다. 세션 만료는 세지 않는다(부르는 쪽이 멈춘다).
-    mutating func add(_ outcome: SaveOutcome) {
+    mutating func add(_ outcome: SaveOutcome, fileName: String? = nil) {
         switch outcome {
         case .saved: addSaved()
         case .duplicate(let item): addAlready(number: item.number)
-        case .inTrash: addInTrash()
-        case .failed(let failure): addFailure(failure)
-        case .cancelled: addFailure(.serverError)
+        case .inTrash(let item): addInTrash(number: item.number)
+        case .failed(let failure): addFailure(failure, fileName: fileName)
+        case .cancelled: addFailure(.serverError, fileName: fileName)
         case .sessionExpired: break
         }
     }

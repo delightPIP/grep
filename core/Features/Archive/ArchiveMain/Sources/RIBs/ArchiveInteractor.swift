@@ -14,6 +14,8 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
     private var cursor: String?
     /// 새로 받을 때마다 늘린다. 응답이 왔을 때 값이 다르면 그 응답은 늦게 온 것이다.
     private var load = 0
+    /// 썸네일 만료로 자동 다시 받기를 이미 한 번 했는지(U16-A-14). 조건을 바꾸거나 새로 열면 초기화한다.
+    private var didRetryThumbnail = false
 
     init(
         presenter: any ArchiveViewContract,
@@ -38,10 +40,19 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
 
     func handle(_ action: ArchiveViewAction) {
         switch action {
-        case .open: reload(filter: state?.filter ?? .all)
-        case .select(let filter): select(filter, period: Self.periodKept(state?.period, with: filter))
-        case .selectPeriod(let period): select(Self.filterKept(state?.filter ?? .all, with: period), period: period)
-        case .more: loadMore()
+        case .open:
+            didRetryThumbnail = false
+            reload(filter: state?.filter ?? .all)
+        case .select(let filter):
+            didRetryThumbnail = false
+            select(filter, period: Self.periodKept(state?.period, with: filter))
+        case .selectPeriod(let period):
+            didRetryThumbnail = false
+            select(Self.filterKept(state?.filter ?? .all, with: period), period: period)
+        case .more:
+            loadMore()
+        case .thumbnailFailed:
+            retryThumbnailIfNeeded()
         }
     }
 
@@ -49,6 +60,24 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
 
     func refreshIfOpened() {
         guard let state else { return }
+        didRetryThumbnail = false
+        reload(filter: state.filter)
+    }
+
+    func showPickError(_ command: String) {
+        guard let state else { return }
+        update(state.with(pickError: .some(command)))
+    }
+
+    func clearPickError() {
+        guard let state, state.pickError != nil else { return }
+        update(state.with(pickError: .some(nil)))
+    }
+
+    /// 썸네일 만료(U16-A-14): 한 번만 목록을 다시 받아 새 서명 주소를 얻는다.
+    private func retryThumbnailIfNeeded() {
+        guard let state, !didRetryThumbnail, state.status == .idle else { return }
+        didRetryThumbnail = true
         reload(filter: state.filter)
     }
 
@@ -57,7 +86,9 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
     /// 거를 것을 골랐다. 보던 목록을 비우고 그 조건의 첫 쪽을 받는다. 옆 목록(묶음 등)은 그대로 둔다.
     private func select(_ filter: ArchiveFilter, period: String?) {
         let load = beginLoad()
-        update((state ?? ArchiveState()).with(filter: filter, period: .some(period), items: [], hasMore: false, status: .loading))
+        update((state ?? ArchiveState()).with(
+            filter: filter, period: .some(period), items: [], hasMore: false, total: .some(nil), pickError: .some(nil), status: .loading
+        ))
         startTask { [weak self] in
             await self?.fetchPage(filter: filter, period: period, cursor: nil, load: load)
         }
@@ -93,7 +124,7 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
 
     private func reload(filter: ArchiveFilter) {
         let load = beginLoad()
-        update((state ?? ArchiveState()).with(filter: filter, status: .loading))
+        update((state ?? ArchiveState()).with(filter: filter, pickError: .some(nil), status: .loading))
         startTask { [weak self] in
             guard let self else { return }
             guard await fetchPage(filter: filter, period: self.state?.period, cursor: nil, load: load) else { return }
@@ -115,7 +146,7 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
         case .success(let page):
             self.cursor = page.nextCursor
             let items = cursor == nil ? page.items : state.items + page.items
-            update(state.with(items: items, hasMore: page.nextCursor != nil, status: .idle))
+            update(state.with(items: items, hasMore: page.nextCursor != nil, total: .some(page.total ?? state.total), status: .idle))
             return true
         case .failed:
             showError(load: load)

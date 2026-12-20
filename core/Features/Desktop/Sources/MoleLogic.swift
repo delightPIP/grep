@@ -92,29 +92,37 @@ public struct MoleLogic: Sendable {
         case .saveLink(let link):
             show(&state, kind: .saving, tone: .info, lines: [MoleCopy.saving])
             return (state, [.saveText(link)])
+        case .revive(let numbers):
+            return (state, [.revive(numbers)])
         }
     }
 
     /// 놓기 결과 카드(DSK-002 사용자 문구). ✗가 있으면 닫기까지 남는다(규칙 8).
     private func showResult(_ state: inout MoleState, _ result: MoleDropResult) {
         let already = result.already > 0 ? [MoleCopy.already(result.alreadyNumbers)] : []
-        let inTrash = result.inTrash > 0 ? [MoleCopy.inTrash(result.inTrash)] : []
+        let inTrash = result.inTrash > 0 ? [MoleCopy.inTrash(result.inTrashNumbers, count: result.inTrash)] : []
+        let reviveButtons = result.inTrashNumbers.isEmpty
+            ? []
+            : [MoleCardButton(label: "되살리기", action: .revive(result.inTrashNumbers))]
         if !result.failures.isEmpty {
             let saved = result.saved > 0 ? [MoleCopy.saved(result.saved)] : []
-            let title = "✗ 저장 안 됨: " + MoleCopy.failureWords(result.failures, uploadMaxMegabytes: uploadMaxMegabytes)
-            show(&state, kind: .result, tone: .error, lines: [title] + saved + already + inTrash, buttons: [MoleCopy.close])
+            let title = "✗ 저장 안 됨: " + MoleCopy.failureWords(
+                result.failures, fileNames: result.failedFileNames, uploadMaxMegabytes: uploadMaxMegabytes
+            )
+            show(&state, kind: .result, tone: .error, lines: [title] + saved + already + inTrash, buttons: reviveButtons + [MoleCopy.close])
             return
         }
         if result.saved > 0 {
             show(
                 &state, kind: .result, tone: .ok,
                 lines: [MoleCopy.saved(result.saved), "  요약 생성 중"] + already + inTrash + ["→ 누르면 그렙 열기 · 3초 뒤 닫힘"],
+                buttons: reviveButtons,
                 pressOpensQuick: true, closeAfterMs: Self.resultCardMs
             )
         } else if result.already > 0 {
-            show(&state, kind: .result, tone: .info, lines: already + inTrash, closeAfterMs: Self.resultCardMs)
+            show(&state, kind: .result, tone: .info, lines: already + inTrash, buttons: reviveButtons, closeAfterMs: Self.resultCardMs)
         } else {
-            show(&state, kind: .result, tone: .info, lines: [MoleCopy.inTrash(result.inTrash)], closeAfterMs: Self.resultCardMs)
+            show(&state, kind: .result, tone: .info, lines: inTrash, buttons: reviveButtons, closeAfterMs: Self.resultCardMs)
         }
     }
 

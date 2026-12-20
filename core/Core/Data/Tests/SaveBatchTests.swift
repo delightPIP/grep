@@ -41,7 +41,8 @@ struct SaveBatchTests {
         let outcome = await task.value
         #expect(seen == [0, 1, 2, 3])
         #expect(outcome == .finished(SaveTally(
-            saved: 1, already: 1, inTrash: 1, alreadyNumbers: [2], failures: [.tooLarge(fileName: "a.mp4", bytes: 30_000_000)]
+            saved: 1, already: 1, inTrash: 1, alreadyNumbers: [2], inTrashNumbers: [3],
+            failures: [.tooLarge(fileName: "a.mp4", bytes: 30_000_000)]
         )))
     }
 
@@ -99,7 +100,9 @@ struct SaveBatchTests {
         await respondSaved("saved", number: 6)
 
         // then
-        #expect(await task.value == .finished(SaveTally(saved: 1, already: 0, inTrash: 0, alreadyNumbers: [], failures: [.disconnected])))
+        #expect(await task.value == .finished(SaveTally(
+            saved: 1, already: 0, inTrash: 0, alreadyNumbers: [], failures: [.disconnected], failedFileNames: ["a.pdf"]
+        )))
     }
 
     @Test func 건별결과를받는쪽이멈추라하면_남은것을저장하지않고cancelled인지() async {

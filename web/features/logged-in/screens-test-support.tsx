@@ -70,6 +70,8 @@ export const ARCHIVE: ArchiveState = {
   filter: { kind: "all" },
   items: [item(7), item(6)],
   hasMore: true,
+  total: 2,
+  pickError: null,
   status: "idle",
   period: null,
 };
@@ -77,6 +79,7 @@ export const ARCHIVE: ArchiveState = {
 export const SETTINGS: SettingsState = {
   account: { authProvider: "github", itemCount: 34 },
   connections: [{ number: 3, client: "Claude", connectedAt: "2026-11-20T01:00:00Z", lastReadAt: null }],
+  status: "idle",
 };
 
 export function renderView(state: Partial<LoggedInViewProps> = {}) {

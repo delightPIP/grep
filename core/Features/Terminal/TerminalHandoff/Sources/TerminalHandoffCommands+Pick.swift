@@ -39,19 +39,24 @@ extension TerminalHandoffCommands {
             ? .pickCleared(count: removed.count)
             : .unpicked(items: removed, remaining: remaining.count)
         update(viewState.with(selection: remaining).appending(lines: [.prompt(text: typed), line]).with(input: ""))
+        context?.notifyPickSucceeded()
     }
 
     /// `고르기 비우기`(#108).
     private func clearSelection(typed: String) {
         let count = viewState.selection.count
         update(viewState.with(selection: []).appending(lines: [.prompt(text: typed), .pickCleared(count: count)]).with(input: ""))
+        context?.notifyPickSucceeded()
     }
 
     /// `GET /items/status`로 번호를 확인한 뒤 선택에 더한다. 바로 앞 목록에 없던 번호도 받는다(ARC-001 규칙 9).
     /// 하나라도 없으면 아무것도 고르지 않는다(규칙 10). 실패는 `✗ 고르기 안 됨`(COM-010 규칙 1).
     private func select(_ numbers: [Int], typed: String) {
+        guard !numbers.allSatisfy(pickingNumbers.contains) else { return }
+        pickingNumbers.formUnion(numbers)
         run(typed: typed) { [weak self] token in
             guard let self else { return }
+            defer { pickingNumbers.subtract(numbers) }
             let outcome = await searchRepository.statuses(of: numbers, accessToken: token)
             guard !Task.isCancelled else { return }
             switch outcome {
@@ -59,9 +64,11 @@ extension TerminalHandoffCommands {
                 showPicked(numbers, found: items)
             case .failed(let reason):
                 update(viewState.appending(lines: [.commandFailed(command: .pick, reason: reason, retry: typed)]))
+                context?.notifyPickFailed(command: typed)
             // 명령 실패 이유는 COM-010의 셋뿐이다.
             case .unauthorized:
                 update(viewState.appending(lines: [.commandFailed(command: .pick, reason: .serverError, retry: typed)]))
+                context?.notifyPickFailed(command: typed)
             case .sessionExpired:
                 expire(restoring: typed)
             case .cancelled:
@@ -84,5 +91,6 @@ extension TerminalHandoffCommands {
             .compactMap { found[$0].map(ItemRef.init) }
         let selection = viewState.selection + added
         update(viewState.with(selection: selection).appending(lines: [.picked(items: selection)]))
+        context?.notifyPickSucceeded()
     }
 }

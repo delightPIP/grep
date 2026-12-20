@@ -68,4 +68,31 @@ struct TerminalSamplesTests {
         // then
         #expect(fixture.state.itemCount == 8)
     }
+
+    @Test func 샘플저장이실패했을때_요청하면_samplesFailed줄을찍는지() async {
+        // given: ARC-010, U4-B-04·U10-B-05
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 0)
+
+        // when
+        await fixture.send(.samplesRequested)
+        await fixture.respond(status: 500, json: "{}")
+
+        // then
+        #expect(fixture.state.lines.last == .samplesFailed)
+    }
+
+    @Test func 입력줄에글을치던중일때_입력보존실행을하면_입력줄이지워지지않는지() async {
+        // given: U16-A-12
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 3)
+        await fixture.send(.inputChanged(text: "치던 글"))
+
+        // when
+        await fixture.send(.submittedPreservingInput(text: "고르기 비우기"))
+
+        // then
+        #expect(fixture.state.input == "치던 글")
+        #expect(fixture.state.lines.contains(.pickCleared(count: 0)))
+    }
 }

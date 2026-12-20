@@ -43,11 +43,11 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
     const result = requestSave(mole, { kind: "files", files });
     const id = sink.files.mock.calls[0][0] as string;
     receiver.onFinished([finished("다른 요청", null)]);
-    receiver.onFinished([finished(id, { saved: 1, already: 1, inTrash: 0, alreadyNumbers: [1], failures: [] })]);
+    receiver.onFinished([finished(id, { saved: 1, already: 1, inTrash: 0, alreadyNumbers: [1], inTrashNumbers: [], failures: [], failedFileNames: [] })]);
 
     // then
     expect(sink.files).toHaveBeenCalledWith(id, [expect.any(File), expect.any(File)]);
-    await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0, alreadyNumbers: [1], failures: [] });
+    await expect(result).resolves.toEqual({ kind: "done", saved: 1, already: 1, inTrash: 0, failed: 0, alreadyNumbers: [1], inTrashNumbers: [], failures: [], failedFileNames: [] });
   });
 
   it("결과를기다리는중에받는쪽화면이내려가면_두더지에받을수없음으로답하는지", async () => {
@@ -74,11 +74,11 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
     const result = requestSave(mole, { kind: "text", text: "https://example.com/a" });
     const id = sink.text.mock.calls[0][0] as string;
     const failure = { kind: "unsupportedFormat", fileExtension: "exe" } as const;
-    receiver.onFinished([finished(id, { saved: 0, already: 0, inTrash: 0, alreadyNumbers: [], failures: [failure] })]);
+    receiver.onFinished([finished(id, { saved: 0, already: 0, inTrash: 0, alreadyNumbers: [], inTrashNumbers: [], failures: [failure], failedFileNames: [] })]);
 
     // then
     expect(sink.text).toHaveBeenCalledWith(id, "https://example.com/a");
-    await expect(result).resolves.toEqual({ kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [failure] });
+    await expect(result).resolves.toEqual({ kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], inTrashNumbers: [], failures: [failure], failedFileNames: [] });
   });
 
   it("코어가결과없이답하면_쓸수없음을돌려주는지", async () => {
@@ -133,10 +133,10 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
     // when
     const result = requestSave(mole, { kind: "files", files });
     vi.advanceTimersByTime(2 * 90_000 - 1);
-    receiver.onFinished([finished(sink.files.mock.calls[0][0] as string, { saved: 2, already: 0, inTrash: 0, alreadyNumbers: [], failures: [] })]);
+    receiver.onFinished([finished(sink.files.mock.calls[0][0] as string, { saved: 2, already: 0, inTrash: 0, alreadyNumbers: [], inTrashNumbers: [], failures: [], failedFileNames: [] })]);
 
     // then
-    await expect(result).resolves.toEqual({ kind: "done", saved: 2, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [] });
+    await expect(result).resolves.toEqual({ kind: "done", saved: 2, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], inTrashNumbers: [], failures: [], failedFileNames: [] });
   });
 
   it("글하나를넘겼을때_90초가되기직전에코어가답하면_그결과를돌려주고90초에는응답없음으로돌려주는지", async () => {
@@ -148,12 +148,12 @@ describe("두더지에 놓은 것을 빠른 창 코어로 넘기기(DSK-002, ADR
     // when
     const answered = requestSave(mole, { kind: "text", text: "글" });
     vi.advanceTimersByTime(90_000 - 1);
-    receiver.onFinished([finished(sink.text.mock.calls[0][0] as string, { saved: 1, already: 0, inTrash: 0, alreadyNumbers: [], failures: [] })]);
+    receiver.onFinished([finished(sink.text.mock.calls[0][0] as string, { saved: 1, already: 0, inTrash: 0, alreadyNumbers: [], inTrashNumbers: [], failures: [], failedFileNames: [] })]);
     const unanswered = requestSave(mole, { kind: "text", text: "다른 글" });
     vi.advanceTimersByTime(90_000);
 
     // then
-    await expect(answered).resolves.toEqual({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], failures: [] });
+    await expect(answered).resolves.toEqual({ kind: "done", saved: 1, already: 0, inTrash: 0, failed: 0, alreadyNumbers: [], inTrashNumbers: [], failures: [], failedFileNames: [] });
     await expect(unanswered).resolves.toEqual({
       kind: "done", saved: 0, already: 0, inTrash: 0, failed: 1, alreadyNumbers: [], failures: [{ kind: "timedOut" }],
     });

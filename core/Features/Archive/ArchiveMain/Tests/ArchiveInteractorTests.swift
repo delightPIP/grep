@@ -161,4 +161,33 @@ final class ArchiveInteractorTests: ArchiveDependency {
         #expect(state?.period == nil)
         #expect(repository.pageRequests.last?.period == nil)
     }
+
+    @Test func 썸네일로드가실패했을때_thumbnailFailed를보내면_목록을한번만다시받는지() async {
+        // given: U16-A-14
+        _ = await attach()
+        await send(.open)
+        let before = repository.pageRequests.count
+
+        // when
+        await send(.thumbnailFailed)
+        await send(.thumbnailFailed)
+
+        // then
+        #expect(repository.pageRequests.count == before + 1)
+    }
+
+    @Test func 고르기실패알림을받았을때_pickError를담고성공하면지우는지() async {
+        // given: U16-A-11
+        let handle = await attach()
+        await send(.open)
+
+        // when
+        handle.showPickError("고르기 7")
+        let withError = state?.pickError
+        handle.clearPickError()
+
+        // then
+        #expect(withError == "고르기 7")
+        #expect(state?.pickError == nil)
+    }
 }

@@ -5,7 +5,7 @@ import { BUNDLE_NAME_RULE, BundleAddedLines, BundleListLines, BundleViewLines } 
 import { BinEmptyConfirmLines, BundleDeleteConfirmLines, ConfirmAnswer, DropConfirmLines, HandoffConfirmLines, SignOutEverywhereConfirmLines } from "./lines/confirm";
 import { CONNECTION_END_REASON, ConnectionListLines } from "./lines/connection";
 import { ItemDetailLines } from "./lines/detail";
-import { AboutLine, CommandFailedLines, GuideLines, PICK_EXAMPLE, SamplesSavedLines, UnknownCommandLines, WelcomeLines } from "./lines/guide";
+import { AboutLine, CommandFailedLines, GuideLines, PICK_EXAMPLE, SamplesFailedLines, SamplesSavedLines, UnknownCommandLines, WelcomeLines } from "./lines/guide";
 import { HandedOffLines, HandoffFailedLines, PickedLines } from "./lines/handoff";
 import { ImportFinishedLines, ImportTooLargeLine } from "./lines/import";
 import { ListLines } from "./lines/list";
@@ -184,6 +184,8 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
       return <Line tone="ok">선택 비움</Line>;
     case "samplesSaved":
       return <SamplesSavedLines firstNumber={line.firstNumber} lastNumber={line.lastNumber} items={line.items} />;
+    case "samplesFailed":
+      return <SamplesFailedLines />;
     case "revised":
       return <RevisedLines item={line.item} />;
     case "tagsRemoved":

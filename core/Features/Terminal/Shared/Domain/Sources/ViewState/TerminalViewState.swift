@@ -126,6 +126,8 @@ public struct TerminalViewState: Equatable, Sendable {
         case tagsRemoved(item: ItemSummary, tags: [String])
         // #93 샘플(ARC-010)
         case samplesSaved(firstNumber: Int, lastNumber: Int, items: [ItemSummary])
+        /// `✗ 샘플을 넣지 못함` 다음 `샘플` 칩(ARC-010, U4-B-04·U10-B-05).
+        case samplesFailed
         // #108 고르기 빼기·비우기
         case unpicked(items: [ItemRef], remaining: Int)
         case pickCleared(count: Int)

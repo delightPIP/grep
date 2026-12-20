@@ -55,6 +55,8 @@ public protocol TerminalContext: AnyObject {
     func expire(restoring typed: String)
     func notifyItemsChanged()
     func notifyConnectionsChanged()
+    func notifyPickFailed(command: String)
+    func notifyPickSucceeded()
     /// 목록 줄을 찍는다. 다음 쪽이 있으면 `더 보기`가 이어 받는다.
     func showList(_ line: TerminalViewState.Line, nextCursor: String?, source: TerminalListSource, typed: String)
     /// `· 0건` 줄과 함께 보일 최근 자료를 받아 찍는다.
@@ -67,6 +69,11 @@ public protocol TerminalContext: AnyObject {
     func beginUserInput()
     /// `로그아웃 모든기기` 확인이 끝났다.
     func requestSignOutEverywhere()
+}
+
+public extension TerminalContext {
+    func notifyPickFailed(command: String) {}
+    func notifyPickSucceeded() {}
 }
 
 /// 확인 대기(COM-007)를 가진 명령 모듈. 다음 입력 한 번이 답이다.

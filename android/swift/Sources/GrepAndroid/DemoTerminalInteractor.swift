@@ -81,6 +81,10 @@ final class DemoTerminalInteractor: PresentableInteractor<any TerminalViewContra
             guard !text.isEmpty else { return }
             state.input = ""
             runDemoCommand(text)
+        case .submittedPreservingInput(let raw):
+            let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return }
+            runDemoCommand(text)
         case .moreRequested:
             state.lines.append(.recentList(items: [Self.sampleItems[2]], hasMore: false))
         case .samplesRequested:
