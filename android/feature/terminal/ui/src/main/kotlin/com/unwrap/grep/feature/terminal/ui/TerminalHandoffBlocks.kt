@@ -231,7 +231,7 @@ internal fun HandoffConfirmBlock(
                         .testTag("choice_${choice.command}"),
                 ) {
                     Text(
-                        text = "${choice.command} · ${choice.label}",
+                        text = choice.command,
                         fontFamily = FontFamily.Monospace,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,

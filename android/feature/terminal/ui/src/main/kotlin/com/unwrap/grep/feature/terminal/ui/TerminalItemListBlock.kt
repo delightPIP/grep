@@ -45,6 +45,7 @@ internal fun ItemListBlock(
     onPick: (Int) -> Unit,
     onMoreRequested: () -> Unit,
     onMenu: (TerminalItemRowUi) -> Unit = {},
+    onRevise: (Int) -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (entry.header != null) {
@@ -56,7 +57,12 @@ internal fun ItemListBlock(
             )
         }
         entry.items.forEach { item ->
-            MobileItemRow(item = item, onClick = { onPick(item.number) }, onMenu = { onMenu(item) })
+            MobileItemRow(
+                item = item,
+                onClick = { onPick(item.number) },
+                onMenu = { onMenu(item) },
+                onRevise = { onRevise(item.number) },
+            )
         }
         if (entry.hasMore) {
             Text(
@@ -80,6 +86,7 @@ internal fun MobileItemRow(
     item: TerminalItemRowUi,
     onClick: () -> Unit,
     onMenu: (() -> Unit)? = null,
+    onRevise: (() -> Unit)? = null,
 ) {
     val backgroundColor = if (item.isPicked) SelectColor else Color.Transparent
     val numberPrefix = if (item.isPicked) "▸${item.number}" else "${item.number}"
@@ -150,16 +157,40 @@ internal fun MobileItemRow(
             )
         }
         if (!item.summary.isNullOrEmpty()) {
-            Text(
-                text = item.summary,
-                color = if (item.summaryIsWarning) NoticeColor else InkMutedColor,
-                fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
-                lineHeight = 19.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 28.dp),
-            )
+            val blockedPrefix = "! 본문 못 가져옴 → "
+            if (item.summaryIsWarning && item.summary.startsWith(blockedPrefix) && onRevise != null) {
+                // U14-B-07·MOB-002 규칙 2: `→ 고치기 N` 꼬리표는 누르면 바로 실행한다.
+                Row(
+                    modifier = Modifier
+                        .padding(start = 28.dp)
+                        .clickable(role = Role.Button, onClick = onRevise)
+                        .testTag("reviseChip_${item.number}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = NoticeColor)) { append(blockedPrefix) }
+                            withStyle(SpanStyle(color = CommandColor, fontWeight = FontWeight.Bold)) {
+                                append(item.summary.removePrefix(blockedPrefix))
+                            }
+                        },
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp,
+                    )
+                }
+            } else {
+                Text(
+                    text = item.summary,
+                    color = if (item.summaryIsWarning) NoticeColor else InkMutedColor,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 28.dp),
+                )
+            }
         }
         if (item.matchLabel != null || item.tags.isNotEmpty()) {
             FlowRow(

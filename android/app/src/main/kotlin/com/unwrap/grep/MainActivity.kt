@@ -78,6 +78,7 @@ private fun LoggedInHostScreen(terminal: TerminalChannelScreen) {
 
     LoggedInTabsScreen(
         model = model,
+        hasPendingConfirm = terminalState.pendingConfirm != null,
         archiveDetailContent = { number ->
             TerminalItemDetailPane(state = terminalState, number = number, onCommand = model::stageInTerminal)
         },

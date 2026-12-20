@@ -48,6 +48,7 @@ private fun toneSymbol(tone: TerminalTone): String = when (tone) {
     TerminalTone.MUTED, TerminalTone.INFO -> "·"
 }
 
+@Composable
 private fun toneColor(tone: TerminalTone): Color = when (tone) {
     TerminalTone.OK -> PromptColor
     TerminalTone.WARN -> NoticeColor

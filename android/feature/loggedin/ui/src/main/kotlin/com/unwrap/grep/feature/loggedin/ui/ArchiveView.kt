@@ -67,6 +67,8 @@ fun ArchiveView(
     modifier: Modifier = Modifier,
     scrollToTopTrigger: Int = 0,
     onTogglePick: (Int) -> Unit = {},
+    onRetryPick: () -> Unit = {},
+    onThumbnailFailed: () -> Unit = {},
     onMovePickedToTerminal: () -> Unit = {},
     onClearPicked: () -> Unit = {},
     /** 선택 바 `묶음 _`. null이면 버튼을 두지 않는다. */
@@ -111,7 +113,30 @@ fun ArchiveView(
                     ArchiveEnteredHead(sections, onGoHome, onSelectPeriod)
                 }
             }
-            ArchiveList(presentation, listState, scrollToTopTrigger, head, onTogglePick, onLoadMore, onOpenItem, onRefresh)
+            ArchiveList(
+                presentation = presentation,
+                listState = listState,
+                scrollToTopTrigger = scrollToTopTrigger,
+                head = head,
+                onTogglePick = onTogglePick,
+                onLoadMore = onLoadMore,
+                onOpenItem = onOpenItem,
+                onRefresh = onRefresh,
+                onThumbnailFailed = onThumbnailFailed,
+            )
+        }
+        if (presentation.pickError != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(LoggedInPalette.SurfaceRaised)
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .testTag("archivePickErrorBar"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MonoText("✗ 고르기 안 됨", LoggedInPalette.Danger, size = 12, modifier = Modifier.weight(1f))
+                GrepUiButton(label = "다시", kind = GrepButtonKind.GHOST, size = GrepButtonSize.SM, onClick = onRetryPick)
+            }
         }
         if (presentation.pickedCount > 0) {
             GrepPickBar(
@@ -197,6 +222,7 @@ private fun ArchiveList(
     onLoadMore: () -> Unit,
     onOpenItem: (Int) -> Unit,
     onRefresh: () -> Unit,
+    onThumbnailFailed: () -> Unit = {},
 ) {
     // MOB-001 규칙 8: 보관함 탭을 다시 누르면 맨 위로 간다.
     ReselectEffect(scrollToTopTrigger) { listState.animateScrollToItem(0) }
@@ -222,7 +248,12 @@ private fun ArchiveList(
         }
         if (isArchiveImageGrid(presentation.sections.filter)) {
             items(presentation.items.chunked(ARCHIVE_GRID_COLUMNS), key = { "grid_${it.first().number}" }) { cells ->
-                ArchiveImageGridRow(rows = cells, onTogglePick = onTogglePick, onOpen = onOpenItem)
+                ArchiveImageGridRow(
+                    rows = cells,
+                    onTogglePick = onTogglePick,
+                    onOpen = onOpenItem,
+                    onThumbnailFailed = onThumbnailFailed,
+                )
             }
         } else {
             items(presentation.items, key = { it.number }) { row ->

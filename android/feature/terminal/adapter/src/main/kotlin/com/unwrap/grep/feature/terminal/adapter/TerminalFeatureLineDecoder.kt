@@ -38,16 +38,17 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>, limits
         "tagsRemoved" -> {
             val tags = line.stringList("tags").joinToString(" ") { "#$it" }
             val number = line.optJSONObject("item")?.optInt("number")
-            listOf(ok("태그 지움 $tags (${number}번)"))
+            listOf(ok("태그 지움  $tags (${number}번)"))
         }
         "samplesSaved" -> samplesSaved(line, pickedNumbers)
+        "samplesFailed" -> listOf(TerminalEntryUi.SamplesFailed)
         // commands 6절 선택 빼기
         "unpicked" -> listOf(ok("뺌  선택 ${line.optInt("remaining")}건 남음"))
         "pickCleared" -> listOf(ok("선택 비움"))
-        // ACC-002 모든 기기 로그아웃
+        // ACC-002 모든 기기 로그아웃(U4-B-10: 0개도 표시)
         "signOutEverywhereConfirm" -> {
             val count = line.optNullableInt("connectionCount")
-            val connections = if (count != null && count > 0) " · AI 도구 연결 ${count}개" else ""
+            val connections = if (count != null) " · AI 도구 연결 ${count}개" else ""
             confirm("로그아웃? 모든 기기$connections (다른 기기는 최대 1시간 뒤)", "로그아웃")
         }
         // ARC-003 묶음, ARC-007 규칙 11 폴더 안내
@@ -92,7 +93,11 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>, limits
         )
         // ARC-011 자세히 보기
         "itemDetail" -> line.optJSONObject("detail")?.let { listOf(decodeItemDetail(it, pickedNumbers)) } ?: emptyList()
-        "oneNumberOnly" -> listOf(error("번호 하나만  예: ${commandLabel(line.optString("command"))} 131"))
+        "oneNumberOnly" -> {
+            val command = line.optString("command")
+            val example = if (command == "plug") "연결 끊기 131" else "${commandLabel(command)} 131"
+            listOf(error("번호 하나만  예: $example"))
+        }
         // ARC-012 찾아두기
         "searchSaved" -> searchSaved(line)
         "savedSearchList" -> savedSearchList(line)
@@ -180,7 +185,7 @@ private fun binList(line: JSONObject, pickedNumbers: Set<Int>): List<TerminalEnt
 private fun revised(line: JSONObject): List<TerminalEntryUi> {
     val item = line.optJSONObject("item") ?: return emptyList()
     return buildList {
-        add(ok("고침 ${item.optInt("number")}번  ${item.optString("title")}"))
+        add(ok("고침  ${item.optInt("number")}번 ${item.optString("title")}"))
         val summary = item.optNullableString("listSummary")
         if (item.optString("summarySource") == "user" && summary != null) {
             add(PlainLine("요약 (직접 고침)  $summary", dim = true))
@@ -296,10 +301,10 @@ private fun importFinished(line: JSONObject, limits: TerminalLimits): List<Termi
         val overLimit = result.optInt("overLimit")
         if (overLimit > 0) {
             add(
-                ChipLine(
-                    prefix = "${limits.importMax}건 넘어 안 가져옴 ${overLimit}건  → 나눠서 다시: ",
-                    chips = listOf(chip("가져오기")),
+                TerminalEntryUi.TextLine(
                     tone = TerminalTone.WARN,
+                    symbol = "!",
+                    emphasis = "가져옴 ${limits.importMax}건 · 건너뜀 ${overLimit}건 (한 번에 ${limits.importMax}건)",
                 ),
             )
         }

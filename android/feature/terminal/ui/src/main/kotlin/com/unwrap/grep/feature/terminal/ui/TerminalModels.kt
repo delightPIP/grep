@@ -159,6 +159,9 @@ sealed interface TerminalEntryUi {
 
     data object Welcome : TerminalEntryUi
 
+    /** ARC-010: 샘플 저장 실패 줄과 `샘플` 재시도 칩(U4-B-04·U10-B-05). */
+    data object SamplesFailed : TerminalEntryUi
+
     data class Guide(
         val header: String,
         val rows: List<TerminalGuideRowUi>,
@@ -256,10 +259,10 @@ object TerminalFormat {
         Instant.parse(raw).atZone(seoulZone).format(savedAtFormatter)
     }.getOrDefault(raw)
 
-    /** 바이트 크기를 `24MB` 또는 `21.5MB`로 바꾼다. */
+    /** 바이트 크기를 `24MB` 또는 `21.5MB`로 바꾼다. 올림(ceil, U8-A-09). */
     fun formatMegabytes(bytes: Int): String {
         val mb = bytes.toDouble() / (1024.0 * 1024.0)
-        val rounded = kotlin.math.round(mb * 10.0) / 10.0
+        val rounded = kotlin.math.ceil(mb * 10.0) / 10.0
         return if (rounded % 1.0 == 0.0) {
             "${rounded.toInt()}MB"
         } else {

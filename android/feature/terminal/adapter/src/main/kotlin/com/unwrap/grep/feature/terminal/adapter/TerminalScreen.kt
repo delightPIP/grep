@@ -53,7 +53,8 @@ fun TerminalScreen(
         onContextChanged(state.itemCount, state.selection.map { it.number }.toSet())
     }
     DisposableEffect(commandSender) {
-        commandSender?.submit = { dispatch(TerminalViewAction.Submitted(it)) }
+        // U16-A-12: 다른 탭에서 보낸 명령은 터미널 입력줄에 치던 글을 지우지 않는다.
+        commandSender?.submit = { dispatch(TerminalViewAction.SubmittedPreservingInput(it)) }
         commandSender?.stageInput = { dispatch(TerminalViewAction.InputChanged(it)) }
         onDispose {
             commandSender?.submit = null

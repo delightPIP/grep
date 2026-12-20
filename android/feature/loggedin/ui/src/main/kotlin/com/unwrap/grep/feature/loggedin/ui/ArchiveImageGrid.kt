@@ -60,10 +60,17 @@ internal fun ArchiveImageGridRow(
     rows: List<ArchiveItemRow>,
     onTogglePick: (Int) -> Unit,
     onOpen: (Int) -> Unit,
+    onThumbnailFailed: () -> Unit = {},
 ) {
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         rows.forEach { row ->
-            ArchiveImageCell(row = row, onTogglePick = onTogglePick, onOpen = onOpen, modifier = Modifier.weight(1f))
+            ArchiveImageCell(
+                row = row,
+                onTogglePick = onTogglePick,
+                onOpen = onOpen,
+                onThumbnailFailed = onThumbnailFailed,
+                modifier = Modifier.weight(1f),
+            )
         }
         repeat(ARCHIVE_GRID_COLUMNS - rows.size) { Spacer(modifier = Modifier.weight(1f)) }
     }
@@ -74,6 +81,7 @@ private fun ArchiveImageCell(
     row: ArchiveItemRow,
     onTogglePick: (Int) -> Unit,
     onOpen: (Int) -> Unit,
+    onThumbnailFailed: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(4.dp)
@@ -91,7 +99,11 @@ private fun ArchiveImageCell(
             // `produceState`는 키가 바뀌어도 앞 값을 쥐고 있다. 같은 칸에 다른 자료가 오면 앞 그림을 먼저 비운다.
             val bitmap by produceState<ImageBitmap?>(initialValue = ArchiveThumbnails.cached(row.previewUrl), row.previewUrl) {
                 value = ArchiveThumbnails.cached(row.previewUrl)
-                if (value == null) value = ArchiveThumbnails.load(row.previewUrl)
+                if (value == null && row.previewUrl != null) {
+                    val loaded = ArchiveThumbnails.load(row.previewUrl)
+                    value = loaded
+                    if (loaded == null) onThumbnailFailed()
+                }
             }
             val image = bitmap
             if (image != null) {
@@ -113,6 +125,15 @@ private fun ArchiveImageCell(
                 .clickable { onOpen(row.number) }
                 .clearAndSetSemantics {},
         )
+        // U8-B2-05: 이미지 격자 타일에도 처리 상태와 태그를 표시한다.
+        val tail = archiveRowTail(row)
+        if (tail != null) {
+            MonoText(
+                text = tail.text.removePrefix(" · "),
+                color = if (tail.isWarning) LoggedInPalette.Notice else LoggedInPalette.InkMuted,
+                size = 11,
+            )
+        }
     }
 }
 

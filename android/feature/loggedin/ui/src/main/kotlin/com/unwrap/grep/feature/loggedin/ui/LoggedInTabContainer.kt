@@ -1,5 +1,6 @@
 package com.unwrap.grep.feature.loggedin.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,12 +65,6 @@ object LoggedInTabTags {
     fun tab(tab: LoggedInTab): String = "loggedInTab_${tab.name.lowercase()}"
 }
 
-private val SurfaceColor = LoggedInPalette.Surface
-private val SurfaceRaisedColor = LoggedInPalette.SurfaceRaised
-private val LineColor = LoggedInPalette.Line
-private val InkMutedColor = LoggedInPalette.InkMuted
-private val PromptColor = LoggedInPalette.Prompt
-
 /**
  * 로그인 후 하단 탭 컨테이너(MOB-001).
  * - 탭을 옮겨도 터미널 컴포지션을 유지해 출력 기록과 입력 내용을 보존한다(MOB-001 규칙 6).
@@ -86,7 +81,12 @@ fun LoggedInTabContainer(
     modifier: Modifier = Modifier,
     isModalPresented: Boolean = false,
     onReselect: (LoggedInTab) -> Unit = {},
+    onClearSelection: () -> Unit = {},
 ) {
+    // U16-A-07: 뒤로 가기를 단계별로 되돌린다(고르기 중 → 선택 비우기, 보관함·설정 → 터미널).
+    BackHandler(enabled = isSelecting || selectedTab != LoggedInTab.TERMINAL) {
+        if (isSelecting) onClearSelection() else onSelectTab(LoggedInTab.TERMINAL)
+    }
     val isKeyboardVisible = WindowInsets.isImeVisible
     val showTabBar = shouldShowBottomTabBar(
         isKeyboardVisible = isKeyboardVisible,
@@ -97,7 +97,7 @@ fun LoggedInTabContainer(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(SurfaceColor),
+            .background(LoggedInPalette.Surface),
     ) {
         Box(
             modifier = Modifier
@@ -121,7 +121,7 @@ fun LoggedInTabContainer(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(2f)
-                        .background(SurfaceColor),
+                        .background(LoggedInPalette.Surface),
                 ) {
                     archiveContent()
                 }
@@ -130,7 +130,7 @@ fun LoggedInTabContainer(
                     modifier = Modifier
                         .fillMaxSize()
                         .zIndex(2f)
-                        .background(SurfaceColor),
+                        .background(LoggedInPalette.Surface),
                 ) {
                     settingsContent()
                 }
@@ -156,11 +156,11 @@ private fun BottomTabBar(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(SurfaceRaisedColor)
+            .background(LoggedInPalette.SurfaceRaised)
             .navigationBarsPadding()
             .testTag(LoggedInTabTags.TAB_BAR),
     ) {
-        HorizontalDivider(thickness = 1.dp, color = LineColor)
+        HorizontalDivider(thickness = 1.dp, color = LoggedInPalette.Line)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -169,7 +169,7 @@ private fun BottomTabBar(
         ) {
             LoggedInTab.entries.forEach { tab ->
                 val active = tab == selectedTab
-                val contentColor = if (active) PromptColor else InkMutedColor
+                val contentColor = if (active) LoggedInPalette.Prompt else LoggedInPalette.InkMuted
                 Column(
                     modifier = Modifier
                         .weight(1f)

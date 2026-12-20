@@ -108,20 +108,22 @@ class TerminalFeatureLineDecoderTest {
         val result = entries("""{"kind":"revised","item":$item}""")
 
         // then
-        assertEquals(listOf("고침 7번  결제 가이드"), texts(result))
+        assertEquals(listOf("고침  7번 결제 가이드"), texts(result))
         val plain = result[1] as TerminalEntryUi.PlainLine
         assertEquals("요약 (직접 고침)  고친 요약", plain.text)
         assertTrue(plain.dim)
     }
 
     @Test
-    fun 모든기기로그아웃확인일때_연결수에따라_연결칸을넣거나빼는지() {
-        // given & when
+    fun 모든기기로그아웃확인일때_연결수에따라_0개포함연결칸을넣고모르면빼는지() {
+        // given & when: U4-B-10
         val withConnections = entries("""{"kind":"signOutEverywhereConfirm","connectionCount":2}""")
+        val zeroConnections = entries("""{"kind":"signOutEverywhereConfirm","connectionCount":0}""")
         val unknown = entries("""{"kind":"signOutEverywhereConfirm","connectionCount":null}""")
 
         // then
         assertEquals("로그아웃? 모든 기기 · AI 도구 연결 2개 (다른 기기는 최대 1시간 뒤)", texts(withConnections).single())
+        assertEquals("로그아웃? 모든 기기 · AI 도구 연결 0개 (다른 기기는 최대 1시간 뒤)", texts(zeroConnections).single())
         assertEquals("로그아웃? 모든 기기 (다른 기기는 최대 1시간 뒤)", texts(unknown).single())
     }
 
@@ -320,18 +322,32 @@ class TerminalFeatureLineDecoderTest {
     }
 
     @Test
-    fun 가져오기가끝나고한도를넘었을때_디코드하면_실패주소와다시가져오기칩이나오는지() {
-        // given & when
+    fun 가져오기가끝나고한도를넘었을때_디코드하면_COM005초과문구가나오는지() {
+        // given & when: U4-B-06
         val result = entries(
             """{"kind":"importFinished","saved":8,"skipped":1,"failed":1,"overLimit":5,"failedUrls":["https://x"]}""",
         )
 
         // then
-        assertEquals(listOf("저장 8건 · 건너뜀 1건 (이미 저장됨) · 실패 1건"), texts(result))
+        assertEquals(
+            listOf(
+                "저장 8건 · 건너뜀 1건 (이미 저장됨) · 실패 1건",
+                "가져옴 200건 · 건너뜀 5건 (한 번에 200건)",
+            ),
+            texts(result),
+        )
         assertEquals("  실패: https://x", (result[1] as TerminalEntryUi.PlainLine).text)
-        val over = result[2] as ChipLine
-        assertEquals("200건 넘어 안 가져옴 5건  → 나눠서 다시: ", over.prefix)
-        assertEquals("가져오기", over.chips.single().command)
+    }
+
+    @Test
+    fun 샘플실패와연결끊기번호여럿일때_디코드하면_정책문구가나오는지() {
+        // given & when: U4-B-04·U4-B-11
+        val samplesFailed = entries("""{"kind":"samplesFailed"}""")
+        val plugOneNumber = entries("""{"kind":"oneNumberOnly","command":"plug"}""")
+
+        // then
+        assertEquals(listOf(TerminalEntryUi.SamplesFailed), samplesFailed)
+        assertEquals(listOf("번호 하나만  예: 연결 끊기 131"), texts(plugOneNumber))
     }
 
     @Test

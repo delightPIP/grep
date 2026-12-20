@@ -234,7 +234,7 @@ internal fun terminalFieldFrame(
 }
 
 /** 입력줄 자리표시 글. TalkBack이 칸 이름으로도 읽는다. */
-private const val INPUT_PLACEHOLDER = "명령 · 링크"
+private const val INPUT_PLACEHOLDER = "명령 입력 또는 링크 붙여 넣기"
 
 /** 터치 목표 최소 높이(MOB-001 값 44px). */
 private val MIN_TOUCH_TARGET = 44.dp

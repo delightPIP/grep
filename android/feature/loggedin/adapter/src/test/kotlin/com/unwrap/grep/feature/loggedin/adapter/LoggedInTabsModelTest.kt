@@ -76,15 +76,15 @@ class LoggedInTabsModelTest {
         recreated.openSelectedTabIfNeeded()
         recreated.select(LoggedInTab.SETTINGS)
 
-        // then
+        // then: 보관함은 다시 열지 않고, 설정은 탭에 들어올 때마다 다시 받는다(U16-A-13)
         assertEquals(LoggedInTab.SETTINGS, recreated.selectedTab)
         assertEquals(7, recreated.archivePresentation.openedNumber)
         assertTrue(newArchive.sent.isEmpty())
-        assertEquals(0, newSettingsOpenCount)
+        assertEquals(1, newSettingsOpenCount)
     }
 
     @Test
-    fun 보관함과설정탭을두번씩열때_RIB에열기를한번씩만보내는지() {
+    fun 보관함은한번만설정은들어올때마다_RIB에열기를보내는지() {
         // given & when
         model.select(LoggedInTab.ARCHIVE)
         model.select(LoggedInTab.SETTINGS)
@@ -93,7 +93,7 @@ class LoggedInTabsModelTest {
 
         // then
         assertEquals(listOf("open"), archiveActions.sent)
-        assertEquals(1, settingsOpenCount)
+        assertEquals(2, settingsOpenCount)
     }
 
     @Test

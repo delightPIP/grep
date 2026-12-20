@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -93,16 +95,16 @@ object LoggedOutTags {
     const val GITHUB_BUTTON = "loggedOutGithubButton"
 }
 
-// grep-design/mockups/project/ds/grep/tokens.json (dark)
-private val SurfaceColor = Color(0xFF14171C)
-private val SurfaceRaisedColor = Color(0xFF1C2027)
-private val LineColor = Color(0xFF2E343D)
-private val InkColor = Color(0xFFE7E9EC)
-private val InkMutedColor = Color(0xFF99A2AD)
-private val PromptColor = Color(0xFF7FE0A3)
-private val CommandColor = Color(0xFF86C8FF)
-private val NoticeColor = Color(0xFFF2C86B)
-private val DangerColor = Color(0xFFFF8F86)
+// web/styles/tokens.css (dark / light, COM-012, U16-B-05)
+private val SurfaceColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF14171C) else Color(0xFFFBFBF8)
+private val SurfaceRaisedColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF1C2027) else Color(0xFFF0F1EC)
+private val LineColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF2E343D) else Color(0xFFD6D9D1)
+private val InkColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFE7E9EC) else Color(0xFF1B1E23)
+private val InkMutedColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF99A2AD) else Color(0xFF5B636C)
+private val PromptColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF7FE0A3) else Color(0xFF13723F)
+private val CommandColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFF86C8FF) else Color(0xFF0A5C9E)
+private val NoticeColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFF2C86B) else Color(0xFF835600)
+private val DangerColor: Color @Composable get() = if (isSystemInDarkTheme()) Color(0xFFFF8F86) else Color(0xFFB0281F)
 
 // grep-design/mockups/project/ds/grep/components/bundle.js MOLE_PAL / MOLE.idle (16x16)
 private val MolePalette = mapOf(
@@ -298,6 +300,25 @@ fun LoggedOutView(
                                 fontWeight = FontWeight.Bold,
                             )
                         }
+                    }
+                }
+                if (isSigningIn) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 6.dp),
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = CommandColor,
+                        )
+                        Text(
+                            text = "로그인 창 여는 중…",
+                            color = InkMutedColor,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp,
+                        )
                     }
                 }
             }
