@@ -69,8 +69,9 @@ struct MacDropSaverTests {
 
         // then
         #expect(result == MoleDropResult(
-            saved: 1, already: 0, inTrash: 1, alreadyNumbers: [],
-            failures: [.tooLarge(fileName: "큰파일.mov", bytes: 30_000_000)]
+            saved: 1, already: 0, inTrash: 1, alreadyNumbers: [], inTrashNumbers: [1],
+            failures: [.tooLarge(fileName: "큰파일.mov", bytes: 30_000_000)],
+            failedFileNames: [file.lastPathComponent]
         ))
         #expect(transport.requests.map(\.path) == ["/uploads", "/items", "/items"])
     }
