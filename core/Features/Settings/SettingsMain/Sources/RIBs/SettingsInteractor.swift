@@ -44,36 +44,40 @@ final class SettingsInteractor: PresentableInteractor<any SettingsViewContract>,
     // MARK: 받기
 
     private func open() {
-        if state == nil { update(SettingsState()) }
+        let current = state ?? SettingsState()
+        update(SettingsState(account: current.account, connections: current.connections, status: .loading))
         startTask { [weak self] in
             guard let self else { return }
+            var hadFailure = false
             let outcome = await repository.account()
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let account):
                 guard let state else { return }
-                update(SettingsState(account: account, connections: state.connections))
+                update(SettingsState(account: account, connections: state.connections, status: .loading))
             case .sessionExpired:
                 listener?.settingsDidExpire()
                 return
             case .cancelled:
                 return
             case .failed:
-                break
+                hadFailure = true
             }
-            await fetchConnections()
+            await fetchConnections(accountFailed: hadFailure)
         }
     }
 
-    private func fetchConnections() async {
+    private func fetchConnections(accountFailed: Bool = false) async {
         let outcome = await repository.connections()
         guard !Task.isCancelled, let state else { return }
         switch outcome {
         case .success(let connections):
-            update(SettingsState(account: state.account, connections: connections))
+            update(SettingsState(account: state.account, connections: connections, status: accountFailed ? .error : .idle))
         case .sessionExpired:
             listener?.settingsDidExpire()
-        case .failed, .cancelled:
+        case .failed:
+            update(SettingsState(account: state.account, connections: state.connections, status: .error))
+        case .cancelled:
             break
         }
     }

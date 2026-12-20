@@ -39,6 +39,7 @@ extension MoleEffect {
         case .lookUpLink(let link): .kind("lookUpLink", ["link": .string(link)])
         case .saveText(let text): .kind("saveText", ["text": .string(text)])
         case .openQuick: .kind("openQuick")
+        case .revive(let numbers): .kind("revive", ["numbers": .array(numbers.map(ViewJSON.int))])
         }
     }
 }
@@ -102,9 +103,19 @@ private extension MoleDropResult {
     init?(viewJSON json: ViewJSON) {
         guard let saved = json["saved"]?.int, let already = json["already"]?.int, let inTrash = json["inTrash"]?.int,
               let numbers = json.ints("alreadyNumbers"), let rawFailures = json["failures"]?.array else { return nil }
+        let inTrashNumbers = json.ints("inTrashNumbers") ?? []
+        let failedFileNames = json["failedFileNames"]?.array?.compactMap(\.string) ?? []
         let failures = rawFailures.compactMap(SaveFailure.init(moleJSON:))
         guard failures.count == rawFailures.count else { return nil }
-        self.init(saved: saved, already: already, inTrash: inTrash, alreadyNumbers: numbers, failures: failures)
+        self.init(
+            saved: saved,
+            already: already,
+            inTrash: inTrash,
+            alreadyNumbers: numbers,
+            inTrashNumbers: inTrashNumbers,
+            failures: failures,
+            failedFileNames: failedFileNames
+        )
     }
 }
 

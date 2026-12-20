@@ -96,7 +96,7 @@ struct SettingsTests {
         await fixture.send(.open)
 
         // then
-        #expect(fixture.state == SettingsState())
+        #expect(fixture.state == SettingsState(status: .loading))
     }
 
     @Test func 계정을받지못했을때_연결은받으면_계정없이연결만채우는지() async {
@@ -109,7 +109,7 @@ struct SettingsTests {
         await fixture.respond(json: Self.listJSON)
 
         // then
-        #expect(fixture.state == SettingsState(account: nil, connections: [Self.claude]))
+        #expect(fixture.state == SettingsState(account: nil, connections: [Self.claude], status: .error))
     }
 
     @Test func 설정을열때_세션만료로답하면_만료를알리고연결을묻지않는지() async {

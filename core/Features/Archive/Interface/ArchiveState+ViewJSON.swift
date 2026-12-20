@@ -26,6 +26,8 @@ extension ArchiveState {
             "period": period.map(ViewJSON.string) ?? .null,
             "items": items.viewJSON,
             "hasMore": .bool(hasMore),
+            "total": .optional(total),
+            "pickError": pickError.map(ViewJSON.string) ?? .null,
             "status": .string(status.rawValue),
         ])
     }

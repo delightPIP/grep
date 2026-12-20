@@ -166,6 +166,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
             if !text.trimmingWhitespace().isEmpty { pendingSuggestion = nil }
             update(viewState.with(input: text))
         case .submitted(let text): submit(text)
+        case .submittedPreservingInput(let text): submitPreservingInput(text)
         case .pasted(let text): save.paste(text)
         case .filesDropped(let dropped): save.drop(dropped)
         case .relayedDrop(let id, let dropped): save.drop(dropped, relayID: id)
@@ -259,6 +260,23 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     /// AI 도구 연결이 바뀌었다(`연결 끊기`). 부모가 열린 설정을 다시 받게 한다.
     func notifyConnectionsChanged() {
         listener?.didChangeConnections()
+    }
+
+    func notifyPickFailed(command: String) {
+        listener?.didFailPick(command: command)
+    }
+
+    func notifyPickSucceeded() {
+        listener?.didSucceedPick()
+    }
+
+    /// 화면 버튼·칩 실행(U16-A-12). 명령을 실행하되 사용자가 입력줄에 치던 글은 그대로 둔다.
+    private func submitPreservingInput(_ text: String) {
+        let keptInput = viewState.input
+        submit(text)
+        if !keptInput.isEmpty && viewState.input != keptInput {
+            update(viewState.with(input: keptInput))
+        }
     }
 
     /// 세션이 만료됐다. 친 줄을 입력줄에 되돌리고 부모에게 알린다.

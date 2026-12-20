@@ -251,6 +251,8 @@ data class ArchiveState(
     val period: String?,
     val items: List<ItemSummary>,
     val hasMore: Boolean,
+    val total: Int?,
+    val pickError: String?,
     val status: ArchiveStatus
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -261,6 +263,8 @@ data class ArchiveState(
         put("period", period ?: JSONObject.NULL)
         put("items", JSONArray().apply { items.forEach { x0 -> put(x0.toJson()) } })
         put("hasMore", hasMore)
+        put("total", total ?: JSONObject.NULL)
+        put("pickError", pickError ?: JSONObject.NULL)
         put("status", status.rawValue)
     }
 
@@ -273,6 +277,8 @@ data class ArchiveState(
             period = json.opt("period").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) },
             items = (json.opt("items") as JSONArray).let { a0 -> List(a0.length()) { i0 -> ItemSummary.fromJson(a0.get(i0) as JSONObject) } },
             hasMore = (json.opt("hasMore") as Boolean),
+            total = json.opt("total").let { v0 -> if (bridgeIsNull(v0)) null else bridgeInteger(v0, Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() },
+            pickError = json.opt("pickError").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) },
             status = ArchiveStatus.fromJsonValue((json.opt("status") as String))
         )
     }
@@ -377,19 +383,34 @@ data class ConnectionEntry(
     }
 }
 
+enum class SettingsStatus(val rawValue: String) {
+    Idle("idle"),
+    Loading("loading"),
+    Error("error");
+
+    companion object {
+        fun fromJsonValue(raw: String): SettingsStatus =
+            entries.firstOrNull { it.rawValue == raw }
+                ?: error("Unknown SettingsStatus: $raw")
+    }
+}
+
 data class SettingsState(
     val account: SettingsAccount?,
-    val connections: List<ConnectionEntry>
+    val connections: List<ConnectionEntry>,
+    val status: SettingsStatus
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("account", account?.let { v0 -> v0.toJson() } ?: JSONObject.NULL)
         put("connections", JSONArray().apply { connections.forEach { x0 -> put(x0.toJson()) } })
+        put("status", status.rawValue)
     }
 
     companion object {
         fun fromJson(json: JSONObject): SettingsState = SettingsState(
             account = json.opt("account").let { v0 -> if (bridgeIsNull(v0)) null else SettingsAccount.fromJson(v0 as JSONObject) },
-            connections = (json.opt("connections") as JSONArray).let { a0 -> List(a0.length()) { i0 -> ConnectionEntry.fromJson(a0.get(i0) as JSONObject) } }
+            connections = (json.opt("connections") as JSONArray).let { a0 -> List(a0.length()) { i0 -> ConnectionEntry.fromJson(a0.get(i0) as JSONObject) } },
+            status = SettingsStatus.fromJsonValue((json.opt("status") as String))
         )
     }
 }
@@ -1002,6 +1023,9 @@ sealed interface TerminalViewStateLine {
             put("items", JSONArray().apply { items.forEach { x0 -> put(x0.toJson()) } })
         }
     }
+    data object SamplesFailed : TerminalViewStateLine {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "samplesFailed")
+    }
     data class Unpicked(
         val items: List<ItemRef>,
         val remaining: Int
@@ -1330,6 +1354,7 @@ sealed interface TerminalViewStateLine {
             "revised" -> Revised(item = ItemSummary.fromJson(json.opt("item") as JSONObject))
             "tagsRemoved" -> TagsRemoved(item = ItemSummary.fromJson(json.opt("item") as JSONObject), tags = (json.opt("tags") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } })
             "samplesSaved" -> SamplesSaved(firstNumber = bridgeInteger(json.opt("firstNumber"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), lastNumber = bridgeInteger(json.opt("lastNumber"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), items = (json.opt("items") as JSONArray).let { a0 -> List(a0.length()) { i0 -> ItemSummary.fromJson(a0.get(i0) as JSONObject) } })
+            "samplesFailed" -> SamplesFailed
             "unpicked" -> Unpicked(items = (json.opt("items") as JSONArray).let { a0 -> List(a0.length()) { i0 -> ItemRef.fromJson(a0.get(i0) as JSONObject) } }, remaining = bridgeInteger(json.opt("remaining"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
             "pickCleared" -> PickCleared(count = bridgeInteger(json.opt("count"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
             "signOutEverywhereConfirm" -> SignOutEverywhereConfirm(connectionCount = json.opt("connectionCount").let { v0 -> if (bridgeIsNull(v0)) null else bridgeInteger(v0, Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() })
@@ -1446,14 +1471,18 @@ data class SaveTally(
     val already: Int,
     val inTrash: Int,
     val alreadyNumbers: List<Int>,
-    val failures: List<SaveFailure>
+    val inTrashNumbers: List<Int>,
+    val failures: List<SaveFailure>,
+    val failedFileNames: List<String>
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("saved", saved)
         put("already", already)
         put("inTrash", inTrash)
         put("alreadyNumbers", JSONArray().apply { alreadyNumbers.forEach { x0 -> put(x0) } })
+        put("inTrashNumbers", JSONArray().apply { inTrashNumbers.forEach { x0 -> put(x0) } })
         put("failures", JSONArray().apply { failures.forEach { x0 -> put(x0.toJson()) } })
+        put("failedFileNames", JSONArray().apply { failedFileNames.forEach { x0 -> put(x0) } })
     }
 
     companion object {
@@ -1462,7 +1491,9 @@ data class SaveTally(
             already = bridgeInteger(json.opt("already"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
             inTrash = bridgeInteger(json.opt("inTrash"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(),
             alreadyNumbers = (json.opt("alreadyNumbers") as JSONArray).let { a0 -> List(a0.length()) { i0 -> bridgeInteger(a0.get(i0), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() } },
-            failures = (json.opt("failures") as JSONArray).let { a0 -> List(a0.length()) { i0 -> SaveFailure.fromJson(a0.get(i0) as JSONObject) } }
+            inTrashNumbers = (json.opt("inTrashNumbers") as JSONArray).let { a0 -> List(a0.length()) { i0 -> bridgeInteger(a0.get(i0), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt() } },
+            failures = (json.opt("failures") as JSONArray).let { a0 -> List(a0.length()) { i0 -> SaveFailure.fromJson(a0.get(i0) as JSONObject) } },
+            failedFileNames = (json.opt("failedFileNames") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } }
         )
     }
 }
@@ -1712,6 +1743,9 @@ sealed interface ArchiveViewAction {
     data object More : ArchiveViewAction {
         override fun toJson(): JSONObject = JSONObject().put("kind", "more")
     }
+    data object ThumbnailFailed : ArchiveViewAction {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "thumbnailFailed")
+    }
 
     companion object {
         fun fromJson(json: JSONObject): ArchiveViewAction = when (val kind = json.getString("kind")) {
@@ -1719,6 +1753,7 @@ sealed interface ArchiveViewAction {
             "select" -> Select(filter = ArchiveFilter.fromJson(json.opt("filter") as JSONObject))
             "selectPeriod" -> SelectPeriod(label = json.opt("label").let { v0 -> if (bridgeIsNull(v0)) null else (v0 as String) })
             "more" -> More
+            "thumbnailFailed" -> ThumbnailFailed
             else -> error("Unknown ArchiveViewAction kind: $kind")
         }
     }
@@ -1853,6 +1888,14 @@ sealed interface TerminalViewAction {
             put("text", text)
         }
     }
+    data class SubmittedPreservingInput(
+        val text: String
+    ) : TerminalViewAction {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "submittedPreservingInput")
+            put("text", text)
+        }
+    }
     data class Pasted(
         val text: String
     ) : TerminalViewAction {
@@ -1915,6 +1958,7 @@ sealed interface TerminalViewAction {
         fun fromJson(json: JSONObject): TerminalViewAction = when (val kind = json.getString("kind")) {
             "inputChanged" -> InputChanged(text = (json.opt("text") as String))
             "submitted" -> Submitted(text = (json.opt("text") as String))
+            "submittedPreservingInput" -> SubmittedPreservingInput(text = (json.opt("text") as String))
             "pasted" -> Pasted(text = (json.opt("text") as String))
             "filesDropped" -> FilesDropped(files = (json.opt("files") as JSONArray).let { a0 -> List(a0.length()) { i0 -> DroppedFile.fromJson(a0.get(i0) as JSONObject) } })
             "relayedDrop" -> RelayedDrop(id = (json.opt("id") as String), files = (json.opt("files") as JSONArray).let { a0 -> List(a0.length()) { i0 -> DroppedFile.fromJson(a0.get(i0) as JSONObject) } })

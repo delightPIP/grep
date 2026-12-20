@@ -59,17 +59,39 @@ enum MoleCopy {
         "! 이미 저장됨 → \(numbers.map { "\($0)번" }.joined(separator: ", ")) (새로 만들지 않음)"
     }
 
-    /// shortcut: 휴지통에 있는 자료는 DSK-002에 문구가 없어 건수만 보인다. 정책에 생기면 바꾼다.
-    static func inTrash(_ count: Int) -> String { "휴지통에 있음 \(count)건" }
+    /// 휴지통에 있는 자료(DSK-002 사용자 문구, U5-B-05). 번호가 있으면 나열한다.
+    static func inTrash(_ numbers: [Int], count: Int) -> String {
+        guard !numbers.isEmpty else { return "! 휴지통에 있음 (\(count)건)" }
+        return "! 휴지통에 있음 → \(numbers.map { "\($0)번" }.joined(separator: ", "))"
+    }
 
-    /// 실패 이유 낱말을 겹치지 않게 잇는다. 연결은 DSK-002 `연결 없음`, 나머지는 ARC-005·COM-004.
-    static func failureWords(_ failures: [SaveFailure], uploadMaxMegabytes: Int) -> String {
-        var words: [String] = []
-        for failure in failures {
+    /// 실패 이유 낱말을 겹치지 않게 잇는다. 파일명이 있으면 괄호로 붙인다(DSK-002, U5-C-01).
+    static func failureWords(
+        _ failures: [SaveFailure],
+        fileNames: [String] = [],
+        uploadMaxMegabytes: Int
+    ) -> String {
+        var order: [String] = []
+        var namesByWord: [String: [String]] = [:]
+        for (index, failure) in failures.enumerated() {
             let word = failureWord(failure, uploadMaxMegabytes: uploadMaxMegabytes)
-            if !words.contains(word) { words.append(word) }
+            if namesByWord[word] == nil {
+                order.append(word)
+                namesByWord[word] = []
+            }
+            // .tooLarge는 이미 괄호 안에 파일명을 담고 있어 겹치지 않게 둔다.
+            if case .tooLarge = failure { continue }
+            if index < fileNames.count, !fileNames[index].isEmpty {
+                let name = fileNames[index]
+                if !(namesByWord[word]?.contains(name) ?? false) {
+                    namesByWord[word, default: []].append(name)
+                }
+            }
         }
-        return words.joined(separator: " · ")
+        return order.map { word in
+            let names = namesByWord[word] ?? []
+            return names.isEmpty ? word : "\(word) (\(names.joined(separator: ", ")))"
+        }.joined(separator: " · ")
     }
 
     private static func failureWord(_ failure: SaveFailure, uploadMaxMegabytes: Int) -> String {

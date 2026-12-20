@@ -31,7 +31,11 @@ struct TerminalRelayedDropTests {
         // then
         #expect(fixture.state.finishedDrops == [FinishedDrop(
             id: "drop-1",
-            result: SaveTally(already: 1, alreadyNumbers: [7], failures: [.tooLarge(fileName: "b.mov", bytes: 30_000_000)])
+            result: SaveTally(
+                already: 1, alreadyNumbers: [7],
+                failures: [.tooLarge(fileName: "b.mov", bytes: 30_000_000)],
+                failedFileNames: ["b.mov"]
+            )
         )])
         #expect(fixture.state.lines.last == .saveFailed(reason: .tooLarge(fileName: "b.mov", bytes: 30_000_000), recovery: .file(name: "b.mov")))
     }

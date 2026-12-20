@@ -26,6 +26,7 @@ public enum MoleCardAction: Equatable, Sendable {
     case close
     case saveLink(String)
     case openQuick
+    case revive([Int])
 }
 
 public struct MoleCardButton: Equatable, Sendable {
@@ -100,6 +101,7 @@ public enum MoleEffect: Equatable, Sendable {
     case lookUpLink(String)
     case saveText(String)
     case openQuick
+    case revive([Int])
 }
 
 public struct MoleState: Equatable, Sendable {

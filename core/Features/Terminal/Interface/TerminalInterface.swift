@@ -15,6 +15,8 @@ public enum TerminalViewAction: Equatable, Sendable {
     case inputChanged(text: String)
     /// 엔터.
     case submitted(text: String)
+    /// 화면 버튼·칩 실행(U16-A-12). 명령을 실행하되 사용자가 입력줄에 치던 글은 지우지 않는다.
+    case submittedPreservingInput(text: String)
     /// 입력줄에 링크·글을 붙여 넣었다. 붙여 넣기만 해도 저장한다(commands 3절 담기).
     case pasted(text: String)
     /// 파일을 끌어다 놓았다. 바이트는 `FilePort`가 `DroppedFile.id`로 올린다.

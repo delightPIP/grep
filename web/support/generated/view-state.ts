@@ -60,6 +60,8 @@ export type ArchiveState = {
   period: string | null;
   items: ItemSummary[];
   hasMore: boolean;
+  total: number | null;
+  pickError: string | null;
   status: ArchiveStatus;
 };
 
@@ -86,9 +88,12 @@ export type ConnectionEntry = {
   lastReadAt: string | null;
 };
 
+export type SettingsStatus = "idle" | "loading" | "error";
+
 export type SettingsState = {
   account: SettingsAccount | null;
   connections: ConnectionEntry[];
+  status: SettingsStatus;
 };
 
 export type CommandName = "keep" | "recent" | "seek" | "pick" | "handoff" | "guide" | "about" | "signOut" | "revise" | "drop" | "revive" | "bin" | "pack" | "peek" | "gather" | "bring" | "plug";
@@ -199,6 +204,7 @@ export type TerminalViewStateLine =
   | { kind: "revised"; item: ItemSummary }
   | { kind: "tagsRemoved"; item: ItemSummary; tags: string[] }
   | { kind: "samplesSaved"; firstNumber: number; lastNumber: number; items: ItemSummary[] }
+  | { kind: "samplesFailed" }
   | { kind: "unpicked"; items: ItemRef[]; remaining: number }
   | { kind: "pickCleared"; count: number }
   | { kind: "signOutEverywhereConfirm"; connectionCount: number | null }
@@ -258,7 +264,9 @@ export type SaveTally = {
   already: number;
   inTrash: number;
   alreadyNumbers: number[];
+  inTrashNumbers: number[];
   failures: SaveFailure[];
+  failedFileNames: string[];
 };
 
 export type FinishedDrop = {
@@ -316,7 +324,8 @@ export type ArchiveViewAction =
   | { kind: "open" }
   | { kind: "select"; filter: ArchiveFilter }
   | { kind: "selectPeriod"; label: string | null }
-  | { kind: "more" };
+  | { kind: "more" }
+  | { kind: "thumbnailFailed" };
 
 export type LoggedOutViewState = {
   notice: LoggedOutViewStateNotice | null;
@@ -350,6 +359,7 @@ export type TerminalViewState = {
 export type TerminalViewAction =
   | { kind: "inputChanged"; text: string }
   | { kind: "submitted"; text: string }
+  | { kind: "submittedPreservingInput"; text: string }
   | { kind: "pasted"; text: string }
   | { kind: "filesDropped"; files: DroppedFile[] }
   | { kind: "relayedDrop"; id: string; files: DroppedFile[] }

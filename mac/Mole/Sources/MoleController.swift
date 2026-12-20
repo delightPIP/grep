@@ -75,6 +75,8 @@ public final class MoleController {
                 let result = await handler.saveText(text)
                 self?.send(result.map(MoleEvent.dropFinished) ?? .dropUnavailable)
             }
+        case .revive:
+            handler.openQuick()
         }
     }
 }

@@ -29,7 +29,8 @@ public enum SaveBatch {
             let outcome = await save(item, transport: transport, accessToken: accessToken)
             if case .sessionExpired = outcome { return .sessionExpired }
             guard each(index, outcome), !Task.isCancelled else { return .cancelled }
-            tally.add(outcome)
+            let fileName: String? = if case .file(let name, _, _) = item { name } else { nil }
+            tally.add(outcome, fileName: fileName)
         }
         return .finished(tally)
     }

@@ -49,8 +49,8 @@ extension TerminalSaveCommands {
                         .with(itemCount: nextCount)
                         .appending(lines: [.samplesSaved(firstNumber: firstNumber, lastNumber: lastNumber, items: items)])
                 )
-            case .failed(let reason):
-                update(viewState.appending(lines: [.commandFailed(command: .keep, reason: reason, retry: "샘플")]))
+            case .failed:
+                update(viewState.appending(lines: [.samplesFailed]))
             case .sessionExpired:
                 expire()
             case .cancelled:

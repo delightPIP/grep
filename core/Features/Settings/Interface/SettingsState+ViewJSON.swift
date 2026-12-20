@@ -10,6 +10,7 @@ extension SettingsState {
                 .object(["authProvider": .string($0.authProvider.rawValue), "itemCount": .int($0.itemCount)])
             } ?? .null,
             "connections": connections.viewJSON,
+            "status": .string(status.rawValue),
         ])
     }
 }

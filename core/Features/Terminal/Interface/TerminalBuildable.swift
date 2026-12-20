@@ -68,6 +68,10 @@ public protocol TerminalListener: AnyObject {
     func didChangeItems()
     /// AI 도구 연결이 바뀌었다(`연결 끊기`).
     func didChangeConnections()
+    /// 고르기 서버 확인이 실패했다(U16-A-11). 보관함 아래 실패 줄에 다시 시도할 명령을 넘긴다.
+    func didFailPick(command: String)
+    /// 고르기가 성공했거나 선택이 바뀌었다. 보관함의 고르기 실패 줄을 지운다.
+    func didSucceedPick()
 }
 
 public extension TerminalListener {
@@ -78,6 +82,10 @@ public extension TerminalListener {
     func didChangeItems() {}
 
     func didChangeConnections() {}
+
+    func didFailPick(command: String) {}
+
+    func didSucceedPick() {}
 }
 
 /// 부모(컨테이너) → 터미널. 계정에 딸린 값은 컨테이너가 받아 넘긴다.

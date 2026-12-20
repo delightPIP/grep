@@ -82,6 +82,22 @@ function SamplesChip() {
   );
 }
 
+/** ARC-010: 샘플 저장 실패 줄과 다시 넣는 `샘플` 칩(U4-B-04·U10-B-05). */
+export function SamplesFailedLines() {
+  const { requestSamples } = useContext(ChipContext);
+  return (
+    <>
+      <Line tone="error">샘플을 넣지 못함</Line>
+      <Plain>
+        {"→ "}
+        <button type="button" className="gt-chip" onClick={requestSamples}>
+          샘플
+        </button>
+      </Plain>
+    </>
+  );
+}
+
 /** ARC-010 규칙 4: 받은 번호 범위와 치우는 법을 한 줄씩, 이어서 `최근`과 같은 목록. */
 export function SamplesSavedLines({ firstNumber, lastNumber, items }: { firstNumber: number; lastNumber: number; items: ItemSummary[] }) {
   const range = `${firstNumber}-${lastNumber}`;

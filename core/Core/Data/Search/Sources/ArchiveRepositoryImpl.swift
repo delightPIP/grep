@@ -23,7 +23,7 @@ public final class ArchiveRepositoryImpl: ArchiveRepository {
         }
         return await withToken { [httpTransport] token in
             await ArchiveAPI.page(request, cursor: cursor, transport: httpTransport, accessToken: token)
-                .map { ArchivePage(items: $0.items, nextCursor: $0.nextCursor) }
+                .map { ArchivePage(items: $0.items, nextCursor: $0.nextCursor, total: $0.total) }
         }
     }
 

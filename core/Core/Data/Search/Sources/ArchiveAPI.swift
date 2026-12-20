@@ -7,6 +7,7 @@ enum ArchiveAPI {
     struct Page: Equatable {
         let items: [ItemSummary]
         let nextCursor: String?
+        let total: Int?
     }
 
     static let pageSize = 20
@@ -55,7 +56,7 @@ enum ArchiveAPI {
         case .items(let conditions):
             let params = conditions + ["limit=\(pageSize)"] + (cursor.map { ["cursor=\(BrowseAPI.percentEncoded($0))"] } ?? [])
             switch await BrowseAPI.items(params, transport: transport, accessToken: accessToken) {
-            case .page(let items, _, let next): return .success(Page(items: items, nextCursor: next))
+            case .page(let items, let total, let next): return .success(Page(items: items, nextCursor: next, total: total))
             case .sessionExpired: return .sessionExpired
             case .failed: return .failed
             case .cancelled: return .cancelled
@@ -65,7 +66,7 @@ enum ArchiveAPI {
                 name: name, limit: pageSize, cursor: cursor, transport: transport, accessToken: accessToken
             )
             switch outcome {
-            case .success(let page): return .success(Page(items: page.items, nextCursor: page.nextCursor))
+            case .success(let page): return .success(Page(items: page.items, nextCursor: page.nextCursor, total: page.total))
             case .sessionExpired: return .sessionExpired
             case .rejected, .failed: return .failed
             case .cancelled: return .cancelled
@@ -75,7 +76,7 @@ enum ArchiveAPI {
                 query, limit: pageSize, cursor: cursor, period: period, transport: transport, accessToken: accessToken
             )
             switch outcome {
-            case .page(let items, _, let next, _, _): return .success(Page(items: items, nextCursor: next))
+            case .page(let items, let total, let next, _, _): return .success(Page(items: items, nextCursor: next, total: total))
             case .sessionExpired: return .sessionExpired
             case .failed: return .failed
             case .cancelled: return .cancelled
