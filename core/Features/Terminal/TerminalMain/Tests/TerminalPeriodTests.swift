@@ -20,12 +20,12 @@ struct TerminalPeriodTests {
         let now = try #require(cal.date(from: DateComponents(timeZone: tz, year: 2026, month: 11, day: 26, hour: 15)))
 
         // when
-        let thisWeek = PeriodParser.parse("이번주", now: now)
-        let lastWeek = PeriodParser.parse("지난주", now: now)
-        let threeWeeksAgo = PeriodParser.parse("3주전", now: now)
-        let lastMonth = PeriodParser.parse("지난달", now: now)
-        let nov = PeriodParser.parse("11월", now: now)
-        let dec = PeriodParser.parse("12월", now: now)
+        let thisWeek = PeriodParser.parse("이번주", now: now, timeZone: tz)
+        let lastWeek = PeriodParser.parse("지난주", now: now, timeZone: tz)
+        let threeWeeksAgo = PeriodParser.parse("3주전", now: now, timeZone: tz)
+        let lastMonth = PeriodParser.parse("지난달", now: now, timeZone: tz)
+        let nov = PeriodParser.parse("11월", now: now, timeZone: tz)
+        let dec = PeriodParser.parse("12월", now: now, timeZone: tz)
 
         // then
         #expect(thisWeek == Period(label: "이번주", from: "2026-11-23T00:00:00+09:00", to: "2026-11-30T00:00:00+09:00"))

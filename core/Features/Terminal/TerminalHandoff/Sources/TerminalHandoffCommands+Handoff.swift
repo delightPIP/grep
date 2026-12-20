@@ -32,7 +32,7 @@ extension TerminalHandoffCommands {
             let outcome = await handoffRepository.compose(bundle: argument, accessToken: token)
             guard !Task.isCancelled else { return }
             await finishHandoff(
-                outcome, typed: typed, accessToken: token, clearsSelection: false, method: nil, bundle: argument
+                outcome, typed: typed, accessToken: token, clearsSelection: false, method: .bundle, bundle: argument
             )
         }
     }

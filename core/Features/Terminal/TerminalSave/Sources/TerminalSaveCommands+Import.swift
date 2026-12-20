@@ -61,8 +61,12 @@ extension TerminalSaveCommands {
         }
     }
 
-    /// 끝날 때까지 묻는다. 서버에 닿지 못하면 다음 주기에 다시 묻는다. 404·만료면 멈춘다.
+    /// 진행 조회가 연속으로 이 횟수만큼 실패하면 폴링을 멈추고 실패 줄을 찍는다(U4-C-02).
+    private static let maxConsecutivePollFailures = 5
+
+    /// 끝날 때까지 묻는다. 연속 5회 실패하면 실패 줄을 찍고 멈춘다. 404·만료면 멈춘다.
     private func followImport(_ id: String, progressIndex: Int, accessToken: String) async {
+        var consecutiveFailures = 0
         while true {
             await sleeper.sleep(for: Self.importPollInterval)
             guard !Task.isCancelled else { return }
@@ -70,6 +74,7 @@ extension TerminalSaveCommands {
             guard !Task.isCancelled else { return }
             switch outcome {
             case .status(let status):
+                consecutiveFailures = 0
                 update(viewState.replacingLine(
                     at: progressIndex, with: .importProgress(done: status.done, total: status.total)
                 ))
@@ -77,7 +82,12 @@ extension TerminalSaveCommands {
                     update(viewState.appending(lines: [Self.finishedLine(status)]))
                     return
                 }
-            case .failed:
+            case .failed(let reason):
+                consecutiveFailures += 1
+                if consecutiveFailures >= Self.maxConsecutivePollFailures {
+                    showImportFailure(reason)
+                    return
+                }
                 continue
             // 크기 거절은 시작할 때만 온다. 진행을 묻다가 받으면 더 묻지 않는다.
             case .notFound, .cancelled, .tooLarge:

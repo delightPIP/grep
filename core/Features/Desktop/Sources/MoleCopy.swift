@@ -1,3 +1,8 @@
+#if canImport(FoundationEssentials)
+import FoundationEssentials
+#else
+import Foundation
+#endif
 import GrepDomain
 
 /// 두더지 카드 문구. 근거는 DSK-001·DSK-002 사용자 문구 표, 받는 형식은 COM-004, 실패 낱말은 ARC-005.
@@ -6,6 +11,28 @@ enum MoleCopy {
     static let saving = "저장 중…"
     static let drag = ["놓으면 저장", "링크 · 글 · 이미지 · PDF · md · docx"]
     static let loginNeeded = ["✗ 저장 안 됨: 로그인 필요", "  두더지를 눌러 로그인"]
+
+    /// COM-003 사용자 문구: 제목 `! 복사한 링크`, 본문 `<도메인/경로> · 담기?`
+    static func clipboardPrompt(_ link: String) -> [String] {
+        ["! 복사한 링크", "\(shortLink(link)) · 담기?"]
+    }
+
+    static func shortLink(_ link: String) -> String {
+        var slice = link.drop(while: { $0.isWhitespace || $0.isNewline })
+        while let last = slice.last, last.isWhitespace || last.isNewline {
+            slice = slice.dropLast()
+        }
+        var text = String(slice)
+        for prefix in ["https://", "http://"] where text.lowercased().hasPrefix(prefix) {
+            text = String(text.dropFirst(prefix.count))
+            break
+        }
+        if let q = text.firstIndex(where: { $0 == "?" || $0 == "#" }) {
+            text = String(text[..<q])
+        }
+        while text.hasSuffix("/") { text.removeLast() }
+        return text.isEmpty ? link : text
+    }
 
     /// 맥 문구는 DSK-001 맥 줄, 단축키는 DSK-003 맥 기본 단축키(#331 9·12번).
     static func autostart(_ platform: MolePlatform) -> [String] {
@@ -56,11 +83,11 @@ enum MoleCopy {
         }
     }
 
-    /// 웹 `megabytes`와 같다: 소수 첫째 자리까지, 0이면 정수.
+    /// 소수 첫째 자리까지 올림(ceil, U8-A-09). 20.04MB가 `20MB 넘음 (… · 20MB)`로 모순되게 보이지 않게 한다.
     private static func megabytes(_ bytes: Int) -> String {
-        let tenths = (Double(bytes) / 1_048_576 * 10).rounded()
-        let whole = Int(tenths) / 10
-        let fraction = Int(tenths) % 10
+        let tenths = Int((Double(bytes) / 1_048_576 * 10).rounded(.up))
+        let whole = tenths / 10
+        let fraction = tenths % 10
         return fraction == 0 ? "\(whole)MB" : "\(whole).\(fraction)MB"
     }
 }

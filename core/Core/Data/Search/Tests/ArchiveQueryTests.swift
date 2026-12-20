@@ -82,7 +82,7 @@ struct ArchiveQueryTests {
     // MARK: 날짜와 함께 거르기(#278)
 
     private func period(_ label: String) -> [String] {
-        let period = PeriodParser.parse(label, now: Self.now)!
+        let period = PeriodParser.parse(label, now: Self.now, timeZone: Self.seoul)!
         return ["from=\(BrowseAPI.percentEncoded(period.from))", "to=\(BrowseAPI.percentEncoded(period.to))"]
     }
 

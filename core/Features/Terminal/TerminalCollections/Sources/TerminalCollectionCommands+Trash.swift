@@ -34,6 +34,7 @@ enum TrashNumberParser {
         case numbers([Int])
         case missingArgument
         case invalidNumber(String)
+        case rangeTooLarge(String)
     }
 
     private static let maxRangeSpan = 200
@@ -43,30 +44,41 @@ enum TrashNumberParser {
         guard !tokens.isEmpty else { return .missingArgument }
         var numbers: [Int] = []
         for token in tokens {
-            if let expanded = expand(token) {
+            switch expand(token) {
+            case .numbers(let expanded):
                 for number in expanded where !numbers.contains(number) {
                     numbers.append(number)
                 }
-            } else {
+            case .tooLarge:
+                return .rangeTooLarge(token)
+            case .invalid:
                 return .invalidNumber(token)
             }
         }
         return .numbers(numbers)
     }
 
-    private static func expand(_ token: String) -> [Int]? {
+    private enum Expanded {
+        case numbers([Int])
+        case tooLarge
+        case invalid
+    }
+
+    private static func expand(_ token: String) -> Expanded {
         if let single = positiveInt(token) {
-            return [single]
+            return .numbers([single])
         }
         let parts = token.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 2,
               let start = positiveInt(String(parts[0])),
               let end = positiveInt(String(parts[1])),
-              start <= end,
-              end - start + 1 <= maxRangeSpan else {
-            return nil
+              start <= end else {
+            return .invalid
         }
-        return Array(start...end)
+        guard end - start + 1 <= maxRangeSpan else {
+            return .tooLarge
+        }
+        return .numbers(Array(start...end))
     }
 
     private static func positiveInt(_ text: String) -> Int? {
@@ -85,6 +97,8 @@ extension TerminalCollectionCommands {
             update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .drop)]).with(input: ""))
         case .invalidNumber(let input):
             update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: input)]).with(input: ""))
+        case .rangeTooLarge(let input):
+            update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: "\(input) (한 번에 200개까지)")]).with(input: ""))
         case .numbers(let numbers):
             if numbers.count >= 2 {
                 pendingDrop = PendingDrop(numbers: numbers, typed: typed)
@@ -106,6 +120,8 @@ extension TerminalCollectionCommands {
             update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .revive)]).with(input: ""))
         case .invalidNumber(let input):
             update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: input)]).with(input: ""))
+        case .rangeTooLarge(let input):
+            update(viewState.appending(lines: [.prompt(text: typed), .invalidNumber(input: "\(input) (한 번에 200개까지)")]).with(input: ""))
         case .numbers(let numbers):
             executeRevive(numbers, typed: typed)
         }

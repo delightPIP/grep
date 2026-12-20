@@ -94,14 +94,15 @@ struct MoleLogicTests {
         #expect(effects == [.openQuick])
     }
 
-    @Test func 모두받지않는형식일때_받지않는형식카드를3초보이는지() {
-        // given / when
+    @Test func 모두받지않는형식일때_저장안됨카드를닫기까지남기는지() {
+        // given / when: U5-B-06 (DSK-002 규칙 8)
         let failures: [SaveFailure] = [.unsupportedFormat(fileExtension: "zip"), .unsupportedFormat(fileExtension: "exe")]
         let (state, _) = run([.dropFinished(result(failures: failures))])
 
         // then
-        #expect(lines(state.card) == ["받지 않는 형식"])
-        #expect(state.card?.closeAfterMs == 3000)
+        #expect(lines(state.card) == ["✗ 저장 안 됨: 받지 않는 형식 (.zip) · 받지 않는 형식 (.exe)"])
+        #expect(state.card?.closeAfterMs == nil)
+        #expect(state.card?.buttons == [MoleCardButton(label: "닫기", action: .close)])
         #expect(state.card?.tone == .error)
     }
 
@@ -186,11 +187,28 @@ struct MoleLogicTests {
         // when
         let (saving, effects) = run([.cardButtonPressed(id: state.card!.id, index: 0)], from: state)
 
-        // then: COM-003 값 알림 8초, 규칙 8 담기를 누를 때만 저장
-        #expect(lines(state.card) == ["복사한 링크 담기?", "https://a.test/x"])
+        // then: COM-003 값 알림 8초, 규칙 8 담기를 누를 때만 저장(U5-B-04)
+        #expect(lines(state.card) == ["! 복사한 링크", "a.test/x · 담기?"])
+        #expect(state.card?.buttons.map(\.label) == ["담기", "무시"])
         #expect(state.card?.closeAfterMs == 8000)
         #expect(effects == [.saveText("https://a.test/x")])
         #expect(lines(saving.card) == ["저장 중…"])
+    }
+
+    @Test func 새링크를복사한뒤옛링크응답이늦게오면_현재카드를덮지않는지() {
+        // given: U5-A-04
+        let (afterB, _) = run([
+            .clipboardLink("https://a.test/1"),
+            .clipboardLink("https://b.test/2"),
+            .linkLookedUp(link: "https://b.test/2", .notSaved),
+        ])
+
+        // when
+        let (afterLateA, _) = run([.linkLookedUp(link: "https://a.test/1", .notSaved)], from: afterB)
+
+        // then
+        #expect(afterLateA.card == afterB.card)
+        #expect(lines(afterLateA.card) == ["! 복사한 링크", "b.test/2 · 담기?"])
     }
 
     @Test func 카드시간이지났다는소식이예전카드것이면_지금카드를두는지() {
