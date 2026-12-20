@@ -239,8 +239,9 @@ struct TerminalBundleTests {
         await fixture.respond(json: #"{"text":"글","charCount":1,"items":[{"number":140,"title":"자료 140"}],"missingSummaryCount":0,"bundle":"pay","removedCount":1}"#)
 
         // then
-        #expect(fixture.transport.requests.last?.path == "/handoff")
-        #expect(fixture.transport.requests.last?.body == #"{"bundle":"pay"}"#)
+        let handoff = fixture.transport.requests.last { $0.path == "/handoff" }
+        #expect(handoff?.body == #"{"bundle":"pay"}"#)
+        #expect(fixture.transport.requests.last?.path == "/events")
         #expect(fixture.fakeClipboard.copied.last == "글")
         #expect(fixture.state.lines.last == .handedOff(result: HandoffResult(
             items: [ItemRef(number: 140, title: "자료 140")], bundle: "pay", removedCount: 1,
