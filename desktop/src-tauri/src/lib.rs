@@ -105,10 +105,12 @@ fn build_mole(app: &AppHandle, web: &tauri::Url) -> tauri::Result<tauri::Webview
         .build()
 }
 
-/// 빠른 창(DSK-003, 420×548). 배포된 웹을 그대로 띄운다.
+/// 빠른 창(DSK-003, 420×548). 배포된 웹을 `?quick=1`로 띄워 상태줄에 `Esc 닫기`를 보인다(U8-B2-06).
 /// 웹 로그인은 팝업(`window.open`)으로 하므로 그 팝업은 허용한다. 기본값은 막혀 있어 웹이 `권한 거부`로 끝난다.
 fn build_quick(app: &AppHandle, web: &tauri::Url) -> tauri::Result<()> {
-    WebviewWindowBuilder::new(app, QUICK, WebviewUrl::External(web.clone()))
+    let mut url = web.clone();
+    url.set_query(Some("quick=1"));
+    WebviewWindowBuilder::new(app, QUICK, WebviewUrl::External(url))
         .title("grep")
         .inner_size(420.0, 548.0)
         .visible(false)
