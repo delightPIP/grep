@@ -47,7 +47,7 @@ struct MoleSessionTests {
 
         // then
         #expect(outputs.count == 1)
-        #expect(outputs.first?.card?.title == "복사한 링크 담기?")
+        #expect(outputs.first?.card?.title == "! 복사한 링크")
         #expect(session.state.card?.closeAfterMs == MoleLogic.promptCardMs)
     }
 
