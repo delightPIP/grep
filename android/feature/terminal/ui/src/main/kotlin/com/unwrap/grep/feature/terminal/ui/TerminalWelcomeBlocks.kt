@@ -194,9 +194,9 @@ internal fun GuideBlock(
         ) {
             Text(
                 text = buildAnnotatedString {
-                    withStyle(SpanStyle(color = InkMutedColor)) { append("→ 예: ") }
+                    withStyle(SpanStyle(color = InkMutedColor)) { append("· 자세히: ") }
                     withStyle(SpanStyle(color = CommandColor, fontWeight = FontWeight.Bold)) {
-                        append(entry.exampleCommand)
+                        append("설명 찾기")
                     }
                 },
                 fontFamily = FontFamily.Monospace,

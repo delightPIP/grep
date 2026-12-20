@@ -60,7 +60,7 @@ internal data class LineMenuAction(
 internal fun lineMenuActions(item: TerminalItemRowUi, selection: Set<Int>): List<LineMenuAction> = buildList {
     add(LineMenuAction("열기", "열기 ${item.number}"))
     add(LineMenuAction(if (item.isPicked) "고르기 빼기" else "고르기", pickCommand(item.number, item.isPicked)))
-    if ((selection - item.number).isEmpty()) {
+    if (selection.isEmpty()) {
         add(LineMenuAction("이것만 넘기기", "넘기기", afterPick = !item.isPicked))
     }
     add(LineMenuAction("묶음", null, afterPick = !item.isPicked, asksBundleName = true))

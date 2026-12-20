@@ -165,6 +165,12 @@ fun TerminalView(
             SelectionBar(
                 selection = state.selection,
                 onHandoff = { onSubmit("넘기기") },
+                onUnpick = { number -> onSubmit("고르기 빼기 $number") },
+                onStageBundle = {
+                    onInputChange("묶음 ")
+                    focusRequester.requestFocus()
+                },
+                onClear = { onSubmit("고르기 비우기") },
             )
         }
 

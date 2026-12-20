@@ -59,11 +59,13 @@ internal fun TerminalBlockItem(
                     onPick = { number -> onSubmit(pickCommand(number, entry.items.any { it.number == number && it.isPicked })) },
                     onMoreRequested = onMoreRequested,
                     onMenu = onMenu,
+                    onRevise = { number -> onSubmit("고치기 $number") },
                 )
                 is TerminalEntryUi.ItemRow -> MobileItemRow(
                     item = entry.item,
                     onClick = { onSubmit(pickCommand(entry.item.number, entry.item.isPicked)) },
                     onMenu = { onMenu(entry.item) },
+                    onRevise = { onSubmit("고치기 ${entry.item.number}") },
                 )
                 is TerminalEntryUi.CommandHint -> CommandHintLine(
                     hint = entry,
@@ -104,9 +106,16 @@ internal fun TerminalBlockItem(
                     entry = entry,
                     onChip = { chip -> if (chip.submitsImmediately) onSubmit(chip.command) else onPrefill(chip.command) },
                 )
+                TerminalEntryUi.SamplesFailed -> {
+                    TerminalTextLine(TerminalEntryUi.TextLine(TerminalTone.ERROR, "✗", "샘플을 넣지 못함"))
+                    TerminalChipLine(
+                        line = TerminalEntryUi.ChipLine(prefix = "→ ", chips = listOf(TerminalChipUi("샘플", "샘플"))),
+                        onChip = { onRequestSamples() },
+                    )
+                }
                 is TerminalEntryUi.Guide -> GuideBlock(
                     entry = entry,
-                    onExampleClick = { onPrefill(entry.exampleCommand) },
+                    onExampleClick = { onPrefill("설명 찾기") },
                 )
             }
         }

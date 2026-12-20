@@ -35,6 +35,7 @@ fun SettingsView(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     onRun: (String) -> Unit = {},
+    onRetry: () -> Unit = {},
     resetToRootTrigger: Int = 0,
     onModalVisibilityChange: (Boolean) -> Unit = {},
     scrollState: ScrollState = rememberScrollState(),
@@ -60,7 +61,12 @@ fun SettingsView(
                     .padding(16.dp)
                     .testTag("settingsList"),
             ) {
-                SettingsRows(presentation, onSignOutRequested = { showSignOutSheet = true }, onRun = onRun)
+                SettingsRows(
+                    presentation = presentation,
+                    onSignOutRequested = { showSignOutSheet = true },
+                    onRun = onRun,
+                    onRetry = onRetry,
+                )
             }
         }
         if (showSignOutSheet) {
@@ -81,7 +87,21 @@ fun SettingsView(
 }
 
 @Composable
-private fun SettingsRows(presentation: SettingsPresentation, onSignOutRequested: () -> Unit, onRun: (String) -> Unit) {
+private fun SettingsRows(
+    presentation: SettingsPresentation,
+    onSignOutRequested: () -> Unit,
+    onRun: (String) -> Unit,
+    onRetry: () -> Unit,
+) {
+    if (presentation.loadFailed) {
+        GrepSettingRow(
+            label = "✗ 불러오지 못함",
+            sub = "계정·연결 목록을 받지 못함",
+            actionLabel = "다시",
+            actionTestTag = "settingsRetryButton",
+            onAction = onRetry,
+        )
+    }
     SectionHeader("계정", isFirst = true)
     presentation.accountLabel?.let { label ->
         GrepSettingRow(label = label, sub = presentation.accountDetail.orEmpty())
@@ -99,7 +119,7 @@ private fun SettingsRows(presentation: SettingsPresentation, onSignOutRequested:
     SettingsConnectionsSection(presentation.connections, onRun, isLoaded = presentation.accountLabel != null)
 
     SectionHeader("화면")
-    GrepSettingRow(label = "테마", sub = "어두운 · 준비 중", actionLabel = "바꾸기", actionTestTag = "settingsFuture_theme")
+    GrepSettingRow(label = "테마", sub = "기기 설정 따름")
 
     SettingsTrashSection(onRun)
 

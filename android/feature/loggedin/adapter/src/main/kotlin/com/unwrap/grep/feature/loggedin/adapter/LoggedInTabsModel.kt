@@ -17,6 +17,9 @@ interface ArchiveActions {
 
     /** 날짜를 건다(core `selectPeriod`). null이면 날짜만 푼다(ARC-007 규칙 12). */
     fun selectPeriod(period: String?)
+
+    /** 썸네일 주소 만료 시 한 번 다시 받는다(U16-A-14). */
+    fun thumbnailFailed() {}
 }
 
 /** 설정 RIB에 보내는 동작(core `SettingsViewAction`). */
@@ -74,14 +77,14 @@ class LoggedInTabsModel(
         openSelectedTabIfNeeded()
     }
 
-    /** 고른 탭의 RIB에 처음 한 번 `open`을 보낸다. 그 뒤 자료·연결이 바뀌면 core가 다시 받는다. */
+    /** 고른 탭의 RIB에 `open`을 보낸다. 설정 탭은 들어올 때마다 다시 받는다(U16-A-13, iOS·웹과 같음). */
     fun openSelectedTabIfNeeded() {
         when (selectedTab) {
             LoggedInTab.ARCHIVE -> if (!hasOpenedArchive) {
                 hasOpenedArchive = true
                 archiveActions.open()
             }
-            LoggedInTab.SETTINGS -> if (!hasOpenedSettings) {
+            LoggedInTab.SETTINGS -> {
                 hasOpenedSettings = true
                 settingsActions.open()
             }
@@ -119,8 +122,21 @@ class LoggedInTabsModel(
         settingsPresentation = settingsPresentation.copy(
             accountLabel = account?.let { "${providerLabel(it.authProvider)} 계정" },
             accountDetail = account?.let { "자료 ${it.itemCount}" },
+            loadFailed = state?.hasError == true,
             connections = state?.connections.orEmpty(),
         )
+    }
+
+    fun retrySettings() {
+        settingsActions.open()
+    }
+
+    fun retryPick() {
+        archivePresentation.pickError?.let(sendCommand)
+    }
+
+    fun onThumbnailFailed() {
+        archiveActions.thumbnailFailed()
     }
 
     fun refreshArchive() {
@@ -195,9 +211,11 @@ class LoggedInTabsModel(
         stageInTerminal(BUNDLE_PREFILL)
     }
 
-    fun requestSignOut() {
+    fun requestSignOut(hasPendingConfirm: Boolean = false) {
         if (settingsPresentation.isSigningOut) return
         settingsPresentation = settingsPresentation.copy(isSigningOut = true)
+        // U16-A-01: 확인 대기 중이면 먼저 취소한 뒤 이 기기 로그아웃을 보낸다.
+        if (hasPendingConfirm) sendCommand("취소")
         sendCommand(SIGN_OUT_COMMAND)
     }
 
@@ -206,7 +224,7 @@ class LoggedInTabsModel(
         val shown = state?.rows.orEmpty().map { it.copy(isPicked = it.number in pickedNumbers) }
         // ARC-003 규칙 14: `PDF 25 · 글 12 · example.com 3`(iOS·웹과 같다).
         val pickedSummary = shown.filter { it.isPicked }.joinToString(" · ") { it.pickTag }
-        val count = itemCount
+        val count = state?.total ?: itemCount
         val loading = state?.status == ArchiveLoadStatus.LOADING
         val statusText = when {
             count != null -> "자료 $count"
@@ -222,6 +240,7 @@ class LoggedInTabsModel(
             isLoadingMore = loading && isRequestingMore,
             hasMore = state?.hasMore == true,
             errorMessage = if (state?.status == ArchiveLoadStatus.ERROR) LOAD_FAILED_MESSAGE else null,
+            pickError = state?.pickError,
             sections = state?.sections ?: archivePresentation.sections,
         )
     }

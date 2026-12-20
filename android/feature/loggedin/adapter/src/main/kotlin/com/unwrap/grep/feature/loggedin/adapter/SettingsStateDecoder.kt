@@ -12,6 +12,7 @@ data class SettingsAccountValue(val authProvider: String, val itemCount: Int)
 data class SettingsStateValue(
     val account: SettingsAccountValue?,
     val connections: List<SettingsConnectionRow>,
+    val hasError: Boolean = false,
 )
 
 /** 설정 채널 화면의 상태. 처음 열기 전(상태나 `settings`가 없음)이면 null. */
@@ -39,5 +40,6 @@ private fun decodeSettingsState(root: JSONObject): SettingsStateValue {
                 lastReadAt = it.optNullableString("lastReadAt"),
             )
         },
+        hasError = root.optString("status") == "error",
     )
 }

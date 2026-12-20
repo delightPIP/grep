@@ -53,6 +53,8 @@ data class ArchivePresentation(
     val isLoadingMore: Boolean = false,
     val hasMore: Boolean = false,
     val errorMessage: String? = null,
+    /** 보관함에서 고르기 확인 실패 시 다시 시도할 명령(U16-A-11). */
+    val pickError: String? = null,
     val sections: ArchiveSections = ArchiveSections(),
     /** 자세히 보기 칸으로 연 자료 번호. 닫혀 있으면 null. */
     val openedNumber: Int? = null,
@@ -63,6 +65,7 @@ data class SettingsPresentation(
     val accountLabel: String? = null,
     val accountDetail: String? = null,
     val isSigningOut: Boolean = false,
+    val loadFailed: Boolean = false,
     val appVersionLabel: String = "그렙 0.1",
     val connections: List<SettingsConnectionRow> = emptyList(),
 )

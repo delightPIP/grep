@@ -32,6 +32,7 @@ private class ChannelArchiveActions : ArchiveActions {
     override fun open() = dispatch(ArchiveViewAction.Open)
     override fun more() = dispatch(ArchiveViewAction.More)
     override fun selectPeriod(period: String?) = dispatch(ArchiveViewAction.SelectPeriod(period))
+    override fun thumbnailFailed() = dispatch(ArchiveViewAction.ThumbnailFailed)
 
     override fun select(filter: ArchiveFilterValue) {
         val value = when (filter) {
@@ -113,6 +114,7 @@ fun rememberChannelLoggedInTabsModel(
 fun LoggedInTabsScreen(
     model: LoggedInTabsModel,
     modifier: Modifier = Modifier,
+    hasPendingConfirm: Boolean = false,
     /** 보관함 자세히 보기 칸의 내용. 조립 쪽이 터미널의 자세히 보기 그리기를 넣는다. */
     archiveDetailContent: @Composable (number: Int) -> Unit = {},
     terminalContent: @Composable (scrollToBottomTrigger: Int) -> Unit,
@@ -129,6 +131,7 @@ fun LoggedInTabsScreen(
         isSelecting = model.archivePresentation.pickedCount > 0,
         isModalPresented = isSettingsModalPresented,
         onReselect = model::reselect,
+        onClearSelection = model::clearPicked,
         modifier = modifier,
         terminalContent = { terminalContent(model.terminalScrollToBottomTrigger) },
         archiveContent = {
@@ -138,6 +141,8 @@ fun LoggedInTabsScreen(
                 onLoadMore = model::loadMoreArchive,
                 scrollToTopTrigger = model.archiveScrollToTopTrigger,
                 onTogglePick = model::togglePick,
+                onRetryPick = model::retryPick,
+                onThumbnailFailed = model::onThumbnailFailed,
                 onMovePickedToTerminal = model::moveToTerminalForHandoff,
                 onClearPicked = model::clearPicked,
                 onStageBundle = model::stageBundleForPicked,
@@ -154,7 +159,8 @@ fun LoggedInTabsScreen(
         settingsContent = {
             SettingsView(
                 presentation = model.settingsPresentation,
-                onSignOut = model::requestSignOut,
+                onSignOut = { model.requestSignOut(hasPendingConfirm = hasPendingConfirm) },
+                onRetry = model::retrySettings,
                 resetToRootTrigger = model.settingsResetToRootTrigger,
                 onModalVisibilityChange = { isSettingsModalPresented = it },
                 scrollState = settingsScrollState,

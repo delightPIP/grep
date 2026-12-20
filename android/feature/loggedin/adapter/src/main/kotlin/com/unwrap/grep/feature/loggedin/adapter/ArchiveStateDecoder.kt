@@ -22,6 +22,8 @@ data class ArchiveStateValue(
     val hasMore: Boolean,
     val status: ArchiveLoadStatus,
     val sections: ArchiveSections,
+    val total: Int? = null,
+    val pickError: String? = null,
 )
 
 /** 보관함 채널 화면의 상태. 처음 열기 전(상태나 `archive`가 없음)이면 null. */
@@ -55,6 +57,8 @@ private fun decodeArchiveState(root: JSONObject): ArchiveStateValue {
             filter = decodeFilter(root.optJSONObject("filter")),
             period = root.optNullableString("period")?.takeIf { it.isNotEmpty() },
         ),
+        total = if (root.has("total") && !root.isNull("total")) root.optInt("total") else null,
+        pickError = root.optNullableString("pickError")?.takeIf { it.isNotEmpty() },
     )
 }
 
