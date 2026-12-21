@@ -8,6 +8,7 @@ struct ArchiveSearchField: View {
     let onSearch: (String) -> Void
 
     @State private var text = ""
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -19,11 +20,15 @@ struct ArchiveSearchField: View {
                 .foregroundStyle(palette.ink)
                 .plainTextInput()
                 .submitLabel(.search)
+                .focused($isFocused)
                 .onSubmit { onSearch(text) }
                 .accessibilityLabel("보관함에서 찾기")
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
+        // 칸 안 빈 곳을 눌러도 입력에 초점이 가게(U10-A-04).
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
         .background(palette.surfaceRaised)
         .clipShape(RoundedRectangle(cornerRadius: 6))
         .accessibilityIdentifier("archiveSearchField")

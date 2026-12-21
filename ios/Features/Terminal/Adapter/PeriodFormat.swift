@@ -45,10 +45,6 @@ enum PeriodFormat {
     }
 
     private static func parse(_ iso8601: String) -> Date? {
-        let fractional = ISO8601DateFormatter()
-        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let plain = ISO8601DateFormatter()
-        plain.formatOptions = [.withInternetDateTime]
-        return fractional.date(from: iso8601) ?? plain.date(from: iso8601)
+        ISO8601Date.parse(iso8601)
     }
 }

@@ -24,7 +24,7 @@ struct TerminalLineView: View {
                 .foregroundStyle(dim ? palette.inkMuted : palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         case .commandHint(let prefix, let command, let suffix):
-            TerminalCommandHintRow(prefix: prefix, command: command, suffix: suffix, palette: palette, onStage: onStage)
+            TerminalCommandHintRow(prefix: prefix, command: command, suffix: suffix, palette: palette, onStage: onStage, onSubmit: onSubmit)
         case .itemRow(let item):
             TerminalItemRowView(item: item, palette: palette, onSubmit: onSubmit, onMenu: onMenu)
         case .trashList(let header, let rows, let hasMore):

@@ -7,13 +7,22 @@ import GrepCore
 extension TerminalStateMapper {
     private static let listTagLimit = 3
 
-    static func mapPeriodLine(_ line: TerminalViewState.Line, pickedNumbers: Set<Int>) -> [TerminalOutputBlockLine] {
+    static func mapPeriodLine(
+        _ line: TerminalViewState.Line,
+        pickedNumbers: Set<Int>,
+        savedInBlock: Bool = false
+    ) -> [TerminalOutputBlockLine] {
         switch line {
         case .recentList(let items, let hasMore, let total, let period):
             // 시점이 없는 `최근`은 머리 줄 없이 목록만(commands 6절). 시점이 있으면 찾기와 같은 머리 줄.
             return [periodList(items: items, total: total ?? items.count, hasMore: hasMore, period: period, pickedNumbers: pickedNumbers, showsCount: period != nil)]
-        case .searchResult(_, let total, let items, let hasMore, let period, _):
-            return [periodList(items: items, total: total, hasMore: hasMore, period: period, pickedNumbers: pickedNumbers, showsCount: true)]
+        case .searchResult(let query, let total, let items, let hasMore, let period, let isSavedSearch):
+            let list = periodList(items: items, total: total, hasMore: hasMore, period: period, pickedNumbers: pickedNumbers, showsCount: true)
+            // ARC-012 규칙 9: 이미 찾아둔 검색어와 시점이 붙은 찾기에는 `→ 찾아두기 <검색어>`를 두지 않는다(U10-B-02).
+            let offersGather = isSavedSearch != true && !savedInBlock && period == nil && !query.text.isEmpty
+            guard offersGather else { return [list] }
+            let command = "찾아두기 \(query.text)"
+            return [list, .chipLine(prefix: "→ ", chips: [TerminalChip(label: command, command: command)], suffix: "", tone: nil)]
         case .noResults(let query, let recent, let period, let related):
             var result: [TerminalOutputBlockLine] = []
             if let period {

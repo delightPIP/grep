@@ -10,3 +10,11 @@ extension View {
         #endif
     }
 }
+
+extension View {
+    /// 입력칸 테두리 안 여백까지 눌리게 한다. TextField는 글자 높이만큼만 눌려서
+    /// 감싼 상자의 빈 곳을 눌러도 초점이 가지 않는다(U10-A-04).
+    func focusesInputOnTap(_ focus: @escaping () -> Void) -> some View {
+        contentShape(Rectangle()).onTapGesture(perform: focus)
+    }
+}

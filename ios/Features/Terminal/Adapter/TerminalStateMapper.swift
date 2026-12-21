@@ -17,7 +17,7 @@ public enum TerminalStateMapper {
                 processingCount: state.processingCount,
                 isOffline: state.isOffline
             ),
-            blocks: mapBlocks(lines: state.lines, pickedNumbers: pickedNumbers),
+            blocks: mapBlocks(lines: state.lines, pickedNumbers: pickedNumbers, limits: state.limits),
             selection: state.selection.map {
                 TerminalItemRef(number: $0.number, title: $0.title, tag: PickWord.tag(kind: $0.kind, source: $0.source, title: $0.title, number: $0.number))
             },
@@ -119,7 +119,8 @@ public enum TerminalStateMapper {
 
     private static func mapBlocks(
         lines: [TerminalViewState.Line],
-        pickedNumbers: Set<Int>
+        pickedNumbers: Set<Int>,
+        limits: TerminalLimits
     ) -> [TerminalOutputBlock] {
         var grouped: [[TerminalViewState.Line]] = []
         for line in lines {
@@ -137,7 +138,14 @@ public enum TerminalStateMapper {
                 if case .unknownCommand = line { return true }
                 return false
             }
-            let mapped = blockLines.flatMap { mapLine($0, failed: failed, pickedNumbers: pickedNumbers) }
+            // 같은 블록에 찾아두기 결과가 있으면 그 찾기는 이미 찾아둔 검색어다(웹 `savedInBlock`).
+            let savedInBlock = blockLines.contains { line in
+                if case .searchSaved = line { return true }
+                return false
+            }
+            let mapped = blockLines.flatMap {
+                mapLine($0, failed: failed, pickedNumbers: pickedNumbers, savedInBlock: savedInBlock, limits: limits)
+            }
             return TerminalOutputBlock(id: index, lines: mapped)
         }
     }
@@ -146,20 +154,22 @@ public enum TerminalStateMapper {
     private static func mapLine(
         _ line: TerminalViewState.Line,
         failed: Bool,
-        pickedNumbers: Set<Int>
+        pickedNumbers: Set<Int>,
+        savedInBlock: Bool,
+        limits: TerminalLimits
     ) -> [TerminalOutputBlockLine] {
         switch line {
         case .prompt, .unknownCommand, .missingArgument, .missingTag, .cancelled, .commandFailed,
              .welcome, .guide, .about, .reconnected:
             return mapIntroLine(line, failed: failed)
         case .saved, .alreadySaved, .inTrash, .saveFailed:
-            return mapKeepLine(line, pickedNumbers: pickedNumbers)
+            return mapKeepLine(line, pickedNumbers: pickedNumbers, limits: limits)
         case .recentList, .searchResult, .noResults:
-            return mapPeriodLine(line, pickedNumbers: pickedNumbers)
+            return mapPeriodLine(line, pickedNumbers: pickedNumbers, savedInBlock: savedInBlock)
         case .picked, .notFound, .invalidNumber, .unpicked, .pickCleared:
             return mapPickLine(line)
         case .handedOff, .handoffFailed, .handoffConfirm:
-            return mapHandoffLine(line)
+            return mapHandoffLine(line, limits: limits)
         case .dropConfirm, .dropped, .revived, .binList, .binEmptyConfirm, .binEmptied:
             return mapTrashLine(line)
         case .revised, .tagsRemoved:
@@ -177,11 +187,11 @@ public enum TerminalStateMapper {
         case .connectionList, .disconnectConfirm, .disconnected, .connectionNotFound, .connectionEnded:
             return mapConnectionLine(line)
         case .shareFailed(let notices):
-            return mapShareFailures(notices)
+            return mapShareFailures(notices, limits: limits)
         case .itemDetail, .oneNumberOnly:
             return mapDetailLine(line, pickedNumbers: pickedNumbers)
         case .importPrompt, .importProgress, .importFinished, .importTooLarge, .importSuggest:
-            return mapImportLine(line)
+            return mapImportLine(line, limits: limits)
         }
     }
 }

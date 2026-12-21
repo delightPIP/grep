@@ -175,7 +175,7 @@ public struct TerminalView: View {
                 TerminalBurrowView(cue: presentation.mole)
             }
             .background(palette.surface)
-            .onChange(of: presentation.blocks.count) { _, _ in
+            .onChange(of: presentation.outputLineCount) { _, _ in
                 withAnimation(.easeOut(duration: 0.15)) {
                     proxy.scrollTo("terminalBottom", anchor: .bottom)
                 }
