@@ -17,6 +17,24 @@ private final class InMemorySessionStore: AuthSessionStore {
     func clear() { session = nil }
 }
 
+/// 키체인 쓰기가 늘 실패하는 저장소. 읽기는 처음 넣어 둔 세션만 돌려준다.
+@MainActor
+private final class FailingSessionStore: AuthSessionStore {
+    var session: AuthSession?
+    private(set) var saveAttempts = 0
+
+    init(session: AuthSession? = nil) {
+        self.session = session
+    }
+
+    func load() -> AuthSession? { session }
+    func save(_ session: AuthSession) throws(AuthSessionStoreError) {
+        saveAttempts += 1
+        throw AuthSessionStoreError(status: errSecInteractionNotAllowed)
+    }
+    func clear() { session = nil }
+}
+
 @MainActor
 private final class StubWebSessionRunner: AuthWebSessionRunner {
     var requestedURLs: [URL] = []
@@ -225,6 +243,63 @@ struct PlatformPortsTests {
         #expect(result == .success)
         #expect(token == "acc-123")
         #expect(store.session?.refreshToken == "ref-456")
+    }
+
+    @Test func 키체인에쓸수없을때_토큰교환에성공하면_로그인을실패로돌리는지() async throws {
+        // given
+        StubURLProtocol.reset(
+            reply: .response(
+                status: 200,
+                body: Data(#"{"access_token":"acc-123","refresh_token":"ref-456","expires_in":3600}"#.utf8)
+            )
+        )
+        let webSession = StubWebSessionRunner()
+        webSession.result = .success(URL(string: "grep://auth-callback?code=pkce-code")!)
+        let store = FailingSessionStore()
+        let service = WebAuthService(
+            configuration: .init(supabaseURL: URL(string: "https://auth.test")!, publishableKey: "pub-key"),
+            webSession: webSession,
+            sessionStore: store,
+            urlSession: StubURLProtocol.makeSession()
+        )
+
+        // when
+        let result = try await service.signIn(.google)
+        let token = try await service.accessToken()
+
+        // then
+        #expect(result == .failed(reason: .denied))
+        #expect(token == nil)
+    }
+
+    @Test func 키체인에쓸수없을때_갱신에성공하면_이번실행동안새세션을쓰는지() async throws {
+        // given
+        StubURLProtocol.reset(
+            reply: .response(
+                status: 200,
+                body: Data(#"{"access_token":"new-token","refresh_token":"new-refresh","expires_in":3600}"#.utf8)
+            )
+        )
+        let now = Date(timeIntervalSince1970: 2000)
+        let store = FailingSessionStore(
+            session: AuthSession(accessToken: "old-token", refreshToken: "old-refresh", expiresAt: Date(timeIntervalSince1970: 1000))
+        )
+        let service = WebAuthService(
+            configuration: .init(supabaseURL: URL(string: "https://auth.test")!, publishableKey: "pub-key"),
+            webSession: StubWebSessionRunner(),
+            sessionStore: store,
+            urlSession: StubURLProtocol.makeSession(),
+            now: { now }
+        )
+
+        // when
+        let first = try await service.accessToken()
+        let second = try await service.accessToken()
+
+        // then
+        #expect(first == "new-token")
+        #expect(second == "new-token")
+        #expect(store.saveAttempts == 1)
     }
 
     @Test func 접근토큰이만료됐을때_갱신토큰이거부되면_세션을지우고nil을돌려주는지() async throws {

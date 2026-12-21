@@ -14,11 +14,21 @@ public struct AuthSession: Codable, Equatable, Sendable {
     }
 }
 
+/// 세션을 저장하지 못했다(키체인 오류 코드).
+public struct AuthSessionStoreError: Error, Equatable, Sendable {
+    public let status: OSStatus
+
+    public init(status: OSStatus) {
+        self.status = status
+    }
+}
+
 /// 세션 저장소 계약. 기본 구현은 키체인이다.
 @MainActor
 public protocol AuthSessionStore: AnyObject {
     func load() -> AuthSession?
-    func save(_ session: AuthSession)
+    /// 저장하지 못하면 던진다. 삼키면 로그인·갱신은 성공했는데 세션이 없는 상태가 된다(U13-A-11).
+    func save(_ session: AuthSession) throws(AuthSessionStoreError)
     func clear()
 }
 
@@ -65,7 +75,8 @@ public final class KeychainSessionStore: AuthSessionStore {
         guard let legacy = read(legacyQuery) else { return nil }
         // 그룹 없는 질의는 접근할 수 있는 모든 그룹을 뒤지므로, 옮긴 뒤에 지우면 새 세션까지 지운다. 먼저 지운다.
         SecItemDelete(legacyQuery as CFDictionary)
-        save(legacy)
+        // 옮기지 못해도 이번 실행에서는 읽은 세션을 쓴다.
+        try? save(legacy)
         return legacy
     }
 
@@ -79,19 +90,20 @@ public final class KeychainSessionStore: AuthSessionStore {
         return try? JSONDecoder().decode(AuthSession.self, from: data)
     }
 
-    public func save(_ session: AuthSession) {
-        guard let data = try? JSONEncoder().encode(session) else { return }
+    public func save(_ session: AuthSession) throws(AuthSessionStoreError) {
+        guard let data = try? JSONEncoder().encode(session) else { throw AuthSessionStoreError(status: errSecParam) }
         let query = baseQuery
         let attributes: [String: Any] = [
             kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]
         let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if updateStatus == errSecItemNotFound {
-            var addQuery = query
-            addQuery.merge(attributes) { _, new in new }
-            SecItemAdd(addQuery as CFDictionary, nil)
-        }
+        if updateStatus == errSecSuccess { return }
+        guard updateStatus == errSecItemNotFound else { throw AuthSessionStoreError(status: updateStatus) }
+        var addQuery = query
+        addQuery.merge(attributes) { _, new in new }
+        let addStatus = SecItemAdd(addQuery as CFDictionary, nil)
+        guard addStatus == errSecSuccess else { throw AuthSessionStoreError(status: addStatus) }
     }
 
     public func clear() {

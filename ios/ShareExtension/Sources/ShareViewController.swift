@@ -23,7 +23,10 @@ final class ShareViewController: UIViewController {
             show(.unreadable)
             return
         }
-        let inputs = await ShareInputReader.read(extensionContext?.inputItems as? [NSExtensionItem] ?? [])
+        let inputs = await ShareInputReader.read(
+            extensionContext?.inputItems as? [NSExtensionItem] ?? [],
+            staging: queue.stagingDirectory
+        )
         // MOB-003 규칙 2: 만료됐으면 갱신 토큰으로 새로 받는다. 갱신에 실패하면 로그인 안 됨으로 본다.
         let token = await Self.accessToken()
         let transfer = BackgroundShareTransfer(

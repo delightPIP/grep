@@ -1,6 +1,7 @@
 import AuthenticationServices
 import Foundation
 import GrepCore
+import os
 
 /// `ASWebAuthenticationSession` + PKCE로 구현한 iOS `AuthService`(ACC-001).
 /// Supabase Auth REST API(`/auth/v1/authorize`, `/auth/v1/token`)만 부른다(ADR-BCK-006).
@@ -28,6 +29,7 @@ public final class WebAuthService: AuthService {
     }
 
     private static let refreshLeeway: TimeInterval = 30
+    private static let logger = Logger(subsystem: "com.unwrap.grep", category: "auth")
     private static let successStatuses = 200..<300
     /// 로그아웃 요청에서 이미 끝난 세션으로 보는 응답(supabase-js `signOut`과 같음).
     private static let endedSessionStatuses: Set<Int> = [401, 403, 404]
@@ -42,6 +44,32 @@ public final class WebAuthService: AuthService {
     private var inFlightRefresh: Task<String?, Never>?
     /// 로그인·로그아웃마다 올린다. 그 전에 시작한 갱신의 응답은 버린다.
     var sessionGeneration = 0
+    /// 갱신한 세션을 키체인에 쓰지 못했을 때 이번 실행 동안 들고 있는 세션.
+    /// 버리면 회전된 옛 갱신 토큰으로 다시 갱신해 세션이 끊길 수 있다(U13-A-11).
+    var unsavedSession: AuthSession?
+
+    func currentSession() -> AuthSession? {
+        unsavedSession ?? sessionStore.load()
+    }
+
+    func clearSession() {
+        unsavedSession = nil
+        sessionStore.clear()
+    }
+
+    /// 키체인에 쓴다. 못 쓰면 이번 실행 동안 들고 있고 false를 돌려준다.
+    @discardableResult
+    func persist(_ session: AuthSession) -> Bool {
+        do {
+            try sessionStore.save(session)
+            unsavedSession = nil
+            return true
+        } catch {
+            Self.logger.error("세션 저장 실패: \(error.status, privacy: .public)")
+            unsavedSession = session
+            return false
+        }
+    }
 
     public init(
         configuration: Configuration,
@@ -74,16 +102,16 @@ public final class WebAuthService: AuthService {
 
     public func signOut() async throws(AuthServiceError) {
         sessionGeneration += 1
-        sessionStore.clear()
+        clearSession()
     }
 
     /// ACC-002 규칙 4·5: 서버의 모든 갱신 토큰을 끊은 뒤에 이 기기를 로그아웃한다(웹 `signOut({ scope: "global" })`과 같음).
     /// 끊지 못하면 이 기기 세션을 그대로 두고 실패를 올려, 다시 칠 수 있게 한다.
     /// 다른 기기는 접근 토큰이 만료될 때(최대 1시간) 로그아웃된다.
     public func signOutEverywhere() async throws(AuthServiceError) {
-        guard let session = sessionStore.load() else {
+        guard let session = currentSession() else {
             sessionGeneration += 1
-            sessionStore.clear()
+            clearSession()
             return
         }
         guard var components = URLComponents(
@@ -106,16 +134,16 @@ public final class WebAuthService: AuthService {
             throw .unreachable
         }
         sessionGeneration += 1
-        sessionStore.clear()
+        clearSession()
     }
 
     public func accessToken() async throws(AuthServiceError) -> String? {
-        guard let session = sessionStore.load() else { return nil }
+        guard let session = currentSession() else { return nil }
         if session.expiresAt > now().addingTimeInterval(Self.refreshLeeway) {
             return session.accessToken
         }
         guard let refreshToken = session.refreshToken, !refreshToken.isEmpty else {
-            sessionStore.clear()
+            clearSession()
             return nil
         }
         if let existing = inFlightRefresh {

@@ -105,4 +105,13 @@ struct ShareSheetStateTests {
         #expect(ShareSheetState.queued(count: 1).symbol == "·")
         #expect(ShareSheetState.saving.symbol == nil)
     }
+
+    @Test func 휴지통에있는자료면_정책문구대로번호와되살리기를보이는지() {
+        // given
+        let state = ShareSheetState.inTrash(number: 9)
+
+        // when / then
+        #expect(state.headline == "휴지통에 있음 → 9번. 되살리기 9")
+        #expect(!state.autoCloses)
+    }
 }

@@ -13,6 +13,11 @@ public final class BackgroundShareTransfer: NSObject, HTTPTransport, ShareFileUp
     private var session: URLSession!
     private let collector = TaskCollector()
 
+    /// 전송 하나가 연결을 기다리며 버티는 최대 시간. 넘으면 실패하고 대기열 칸은 다음 비우기에서 다시 보낸다.
+    static let resourceTimeout: TimeInterval = 24 * 60 * 60
+    /// 이보다 오래된 본문 파일은 끝난 전송의 것이다. 프로세스가 끝나 `defer`로 못 지운 파일을 치운다(U13-A-08).
+    static let bodyRetention: TimeInterval = resourceTimeout * 2
+
     /// - Parameters:
     ///   - identifier: 백그라운드 세션 이름. 앱과 확장이 같은 이름을 쓰면 서로의 전송을 이어받는다.
     ///   - sharedContainerIdentifier: 확장이 쓸 때 필요한 앱 그룹. 전송할 파일은 이 컨테이너 안에 있어야 한다.
@@ -29,8 +34,24 @@ public final class BackgroundShareTransfer: NSObject, HTTPTransport, ShareFileUp
         let configuration = URLSessionConfiguration.background(withIdentifier: identifier)
         configuration.sharedContainerIdentifier = sharedContainerIdentifier
         configuration.sessionSendsLaunchEvents = true
+        configuration.timeoutIntervalForResource = Self.resourceTimeout
         session = URLSession(configuration: configuration, delegate: collector, delegateQueue: nil)
+        Self.removeStaleBodies(in: bodyDirectory, olderThan: Self.bodyRetention, now: Date())
     }
+
+    /// `olderThan`보다 오래 고치지 않은 본문 파일을 지운다. 폴더가 없으면 할 일이 없다.
+    static func removeStaleBodies(in directory: URL, olderThan age: TimeInterval, now: Date) {
+        let fileManager = FileManager.default
+        let keys: [URLResourceKey] = [.contentModificationDateKey]
+        guard let files = try? fileManager.contentsOfDirectory(at: directory, includingPropertiesForKeys: keys) else { return }
+        for file in files where file.lastPathComponent.hasPrefix(bodyFilePrefix) {
+            guard let modified = try? file.resourceValues(forKeys: Set(keys)).contentModificationDate,
+                  now.timeIntervalSince(modified) > age else { continue }
+            try? fileManager.removeItem(at: file)
+        }
+    }
+
+    private static let bodyFilePrefix = "body-"
 
     // MARK: HTTPTransport
 
@@ -78,7 +99,7 @@ public final class BackgroundShareTransfer: NSObject, HTTPTransport, ShareFileUp
 
     private func writeBody(_ body: String) throws -> URL {
         try FileManager.default.createDirectory(at: bodyDirectory, withIntermediateDirectories: true)
-        let file = bodyDirectory.appendingPathComponent("body-\(UUID().uuidString).json")
+        let file = bodyDirectory.appendingPathComponent("\(Self.bodyFilePrefix)\(UUID().uuidString).json")
         try Data(body.utf8).write(to: file, options: .atomic)
         return file
     }

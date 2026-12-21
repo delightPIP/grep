@@ -7,7 +7,8 @@ import Foundation
 public enum ShareInput: Equatable, Sendable {
     case link(URL)
     case text(String)
-    case file(Data, fileName: String)
+    /// 공유 시트가 넘긴 파일을 복사해 둔 곳. 메모리에 올리지 않고 대기열에 넣을 때 옮긴다(U13-A-03).
+    case file(URL, fileName: String)
 }
 
 /// 서버가 돌려준 저장 결과 하나(시트에 보일 것).
@@ -63,9 +64,17 @@ public final class ShareExtensionFlow {
 
     public func run(_ inputs: [ShareInput]) async -> ShareFlowOutcome {
         guard hasSession() else { return .loginRequired }
-        guard !inputs.isEmpty, let ids = try? enqueue(inputs) else { return .unreadable }
+        guard !inputs.isEmpty, let ids = try? enqueue(inputs) else {
+            discardStagedFiles(inputs)
+            return .unreadable
+        }
 
-        await drainWithinLimit()
+        let drained = await drainWithinLimit()
+        // MOB-003 규칙 2: 갱신 토큰이 거절되면 규칙 1처럼 저장하지 않고 대기열에도 두지 않는다(U13-A-05).
+        if drained?.isSessionExpired == true {
+            ids.forEach { try? queue.remove(id: $0) }
+            return .loginRequired
+        }
 
         let remaining = queue.pending().filter { ids.contains($0.id) }.count
         if remaining > 0 { return .queued(count: remaining) }
@@ -74,50 +83,65 @@ public final class ShareExtensionFlow {
     }
 
     /// 비우기가 끝나거나 `waitLimit`이 지나면 돌아온다. 비우기는 멈추지 않고 이어 간다.
-    private func drainWithinLimit() async {
+    /// 시간 안에 끝났으면 그 결과, 아니면 nil.
+    private func drainWithinLimit() async -> ShareDrainResult? {
         let drainer = ShareQueueDrainer(queue: queue, saver: saver, failureLog: failureLog)
         let limit = waitLimit
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        return await withCheckedContinuation { (continuation: CheckedContinuation<ShareDrainResult?, Never>) in
             let gate = ResumeOnce(continuation)
             Task { @MainActor in
-                await drainer.drain()
-                gate.resume()
+                gate.resume(returning: await drainer.drain())
             }
             Task { @MainActor in
                 try? await Task.sleep(for: limit)
-                gate.resume()
+                gate.resume(returning: nil)
             }
         }
     }
 
+    /// 하나라도 넣지 못하면 앞서 넣은 칸도 빼고 던진다. 일부만 올라간 채 `읽지 못함`을 보이지 않는다(U13-A-10).
     private func enqueue(_ inputs: [ShareInput]) throws -> [UUID] {
-        try inputs.map { input in
-            let entry = ShareQueueEntry(payload: try payload(of: input), ownerSubject: ownerSubject)
-            try queue.enqueue(entry)
-            return entry.id
+        var added: [ShareQueueEntry] = []
+        do {
+            for input in inputs {
+                let entry = ShareQueueEntry(payload: try payload(of: input), ownerSubject: ownerSubject)
+                try queue.enqueue(entry)
+                added.append(entry)
+            }
+        } catch {
+            added.forEach { try? queue.remove(id: $0.id) }
+            throw error
         }
+        return added.map(\.id)
     }
 
     private func payload(of input: ShareInput) throws -> ShareQueueEntry.Payload {
         switch input {
         case .link(let url): .link(url: url.absoluteString)
         case .text(let text): .text(text)
-        case .file(let data, let fileName): try queue.storeFile(data, fileName: fileName)
+        case .file(let url, let fileName): try queue.storeFile(movingFrom: url, fileName: fileName)
+        }
+    }
+
+    /// 대기열에 넣지 못한 파일의 복사본을 지운다. 이미 옮긴 것은 없어서 지울 것이 없다.
+    private func discardStagedFiles(_ inputs: [ShareInput]) {
+        for case .file(let url, _) in inputs {
+            try? FileManager.default.removeItem(at: url)
         }
     }
 }
 
 /// 먼저 끝난 쪽만 이어 가게 한다.
 @MainActor
-private final class ResumeOnce {
-    private var continuation: CheckedContinuation<Void, Never>?
+private final class ResumeOnce<Value: Sendable> {
+    private var continuation: CheckedContinuation<Value, Never>?
 
-    init(_ continuation: CheckedContinuation<Void, Never>) {
+    init(_ continuation: CheckedContinuation<Value, Never>) {
         self.continuation = continuation
     }
 
-    func resume() {
-        continuation?.resume()
+    func resume(returning value: Value) {
+        continuation?.resume(returning: value)
         continuation = nil
     }
 }
