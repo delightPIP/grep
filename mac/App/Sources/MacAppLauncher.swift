@@ -10,6 +10,8 @@ final class MacAppLauncher {
     let host = SwiftUIViewHost<RootScreen>()
     let authService: any AuthService
     let httpTransport: any HTTPTransport
+    /// 두더지 카드가 빠른 창 터미널에 명령을 넘기는 통로(DSK-002 `되살리기`).
+    let commandSink: QuickCommandSink
     private let app: GrepApp<MacAppViewFactory>
     private var isStarted = false
 
@@ -25,8 +27,12 @@ final class MacAppLauncher {
         )
         self.authService = authService
         self.httpTransport = httpTransport
+        let commandSink = QuickCommandSink()
+        self.commandSink = commandSink
         self.app = GrepApp(
-            viewFactory: MacAppViewFactory(authService: authService, httpTransport: httpTransport, onStatus: onStatus),
+            viewFactory: MacAppViewFactory(
+                authService: authService, httpTransport: httpTransport, commandSink: commandSink, onStatus: onStatus
+            ),
             platform: platform
         )
     }

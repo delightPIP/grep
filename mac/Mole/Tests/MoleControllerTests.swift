@@ -16,6 +16,7 @@ private final class FakeMoleHandler: MoleEffectHandler {
     var saveResult: MoleDropResult?
     var savedTexts: [String] = []
     var openQuickCount = 0
+    var revivedNumbers: [[Int]] = []
 
     func saveText(_ text: String) async -> MoleDropResult? {
         savedTexts.append(text)
@@ -23,6 +24,7 @@ private final class FakeMoleHandler: MoleEffectHandler {
     }
 
     func openQuick() { openQuickCount += 1 }
+    func revive(_ numbers: [Int]) { revivedNumbers.append(numbers) }
 }
 
 @MainActor
@@ -112,6 +114,20 @@ struct MoleControllerTests {
 
         // then
         #expect(controller.card?.title == "✗ 저장 안 됨: 로그인 필요")
+    }
+
+    @Test func 휴지통카드에서되살리기를눌렀을때_그번호들을되살리게하는지() throws {
+        // given
+        let controller = makeController()
+        controller.send(.dropFinished(MoleDropResult(inTrash: 2, inTrashNumbers: [3, 9])))
+        let card = try #require(controller.card)
+
+        // when
+        controller.send(.cardButtonPressed(id: card.id, index: 0))
+
+        // then
+        #expect(handler.revivedNumbers == [[3, 9]])
+        #expect(handler.openQuickCount == 0)
     }
 
     @Test func 결과카드를눌렀을때_빠른창을여는지() async throws {

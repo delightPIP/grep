@@ -8,6 +8,8 @@ public protocol MoleEffectHandler: AnyObject {
     /// 저장 결과. 로그인 전이면 nil.
     func saveText(_ text: String) async -> MoleDropResult?
     func openQuick()
+    /// 휴지통 카드의 `되살리기`(DSK-002). 빠른 창 터미널에 `되살리기 N…`을 실행하고 빠른 창을 연다(Windows 두더지와 같다).
+    func revive(_ numbers: [Int])
 }
 
 /// core `MoleSession`(ADR-0020)에 소식을 넘긴다. 카드 닫을 시간을 재고, 시킨 일을 handler에 맡긴다.
@@ -75,8 +77,8 @@ public final class MoleController {
                 let result = await handler.saveText(text)
                 self?.send(result.map(MoleEvent.dropFinished) ?? .dropUnavailable)
             }
-        case .revive:
-            handler.openQuick()
+        case .revive(let numbers):
+            handler.revive(numbers)
         }
     }
 }
