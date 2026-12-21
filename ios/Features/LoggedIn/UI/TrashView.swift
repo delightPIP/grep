@@ -78,7 +78,7 @@ public struct TrashView: View {
     private var backButton: some View {
         Button(action: onBack) {
             Text("‹ 설정")
-                .font(.system(size: 14, weight: .bold, design: .monospaced))
+                .scaledFont(size: 14, weight: .bold, design: .monospaced)
                 .foregroundStyle(palette.command)
                 .frame(minHeight: 44, alignment: .leading)
         }
@@ -95,13 +95,13 @@ public struct TrashView: View {
                 .frame(maxWidth: .infinity, minHeight: 88)
         } else if presentation.isEmpty {
             Text("휴지통 비어 있음")
-                .font(.system(size: 14, design: .monospaced))
+                .scaledFont(size: 14, design: .monospaced)
                 .foregroundStyle(palette.inkMuted)
                 .frame(minHeight: 44, alignment: .leading)
                 .accessibilityIdentifier("trashEmptyLabel")
         } else if let countText = presentation.countText {
             (Text(countText).bold() + Text("  지운 날 최신순").foregroundColor(palette.inkMuted))
-                .font(.system(size: 14, design: .monospaced))
+                .scaledFont(size: 14, design: .monospaced)
                 .foregroundStyle(palette.ink)
                 .padding(.bottom, 4)
             ForEach(presentation.rows) { row in
@@ -145,7 +145,7 @@ public struct TrashView: View {
                 .foregroundStyle(palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .font(.system(size: 14, design: .monospaced))
+        .scaledFont(size: 14, design: .monospaced)
         .frame(minHeight: 32, alignment: .leading)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("trashNotice")

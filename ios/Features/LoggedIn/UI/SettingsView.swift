@@ -84,7 +84,7 @@ public struct SettingsView: View {
                             sectionHeader("AI 도구 연결")
                             if presentation.hasLoadedConnections && presentation.connections.isEmpty {
                                 Text("· 연결 0개")
-                                    .font(.system(size: 14, design: .monospaced))
+                                    .scaledFont(size: 14, design: .monospaced)
                                     .foregroundStyle(palette.inkMuted)
                                     .padding(.vertical, 6)
                                     .accessibilityIdentifier("settingsNoConnections")
@@ -210,7 +210,7 @@ public struct SettingsView: View {
 
     private func sectionHeader(_ title: String, isFirst: Bool = false) -> some View {
         Text(title)
-            .font(.system(size: 14, weight: .bold, design: .monospaced))
+            .scaledFont(size: 14, weight: .bold, design: .monospaced)
             .foregroundStyle(palette.ink)
             .padding(.top, isFirst ? 0 : 12)
     }

@@ -66,10 +66,10 @@ struct GrepUIButton: View {
             HStack(spacing: 6) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 14, weight: .bold))
+                        .scaledFont(size: 14, weight: .bold)
                 }
                 Text(label)
-                    .font(.system(size: 14, weight: kind == .quiet ? .regular : .bold, design: .monospaced))
+                    .scaledFont(size: 14, weight: kind == .quiet ? .regular : .bold, design: .monospaced)
                     .lineLimit(1)
             }
             .foregroundStyle(foregroundColor)

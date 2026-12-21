@@ -106,7 +106,7 @@ public struct ArchiveView: View {
             ProgressView()
                 .tint(palette.prompt)
             Text("· 자료 불러오는 중")
-                .font(.system(size: 14, design: .monospaced))
+                .scaledFont(size: 14, design: .monospaced)
                 .foregroundStyle(palette.inkMuted)
             Spacer()
         }
@@ -128,10 +128,10 @@ public struct ArchiveView: View {
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("✗")
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .scaledFont(size: 14, weight: .bold, design: .monospaced)
                     .foregroundStyle(palette.danger)
                 Text("불러오기 안 됨")
-                    .font(.system(size: 14, design: .monospaced))
+                    .scaledFont(size: 14, design: .monospaced)
                     .foregroundStyle(palette.ink)
             }
             GrepUIButton("다시 시도", kind: .secondary, size: .md) {
@@ -152,14 +152,14 @@ public struct ArchiveView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("·")
-                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .scaledFont(size: 14, weight: .bold, design: .monospaced)
                         .foregroundStyle(palette.command)
                     Text("자료 0건")
-                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .scaledFont(size: 14, weight: .bold, design: .monospaced)
                         .foregroundStyle(palette.ink)
                 }
                 Text("터미널 탭에서 링크나 글을 저장하면 여기에 최근 순으로 모입니다.")
-                    .font(.system(size: 14, design: .monospaced))
+                    .scaledFont(size: 14, design: .monospaced)
                     .foregroundStyle(palette.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
                 GrepUIButton("새로고침", kind: .secondary, size: .md) {
@@ -197,7 +197,7 @@ public struct ArchiveView: View {
                         }
 
                         Text("· 왼쪽 칸: 고르기")
-                            .font(.system(size: 12, design: .monospaced))
+                            .scaledFont(size: 12, design: .monospaced)
                             .foregroundStyle(palette.inkMuted)
                             .padding(.top, 10)
                     }
@@ -205,7 +205,7 @@ public struct ArchiveView: View {
                     if presentation.isFailed {
                         HStack(spacing: 8) {
                             Text("✗ 불러오기 안 됨")
-                                .font(.system(size: 12, design: .monospaced))
+                                .scaledFont(size: 12, design: .monospaced)
                                 .foregroundStyle(palette.danger)
                             Spacer()
                             // 다시 받기와 더 보기 중 무엇이 실패했는지 core가 알려 주지 않으므로 첫 쪽부터 다시 받는다.
@@ -222,7 +222,7 @@ public struct ArchiveView: View {
                                 .controlSize(.small)
                                 .tint(palette.prompt)
                             Text("· 더 불러오는 중")
-                                .font(.system(size: 12, design: .monospaced))
+                                .scaledFont(size: 12, design: .monospaced)
                                 .foregroundStyle(palette.inkMuted)
                         }
                         .frame(minHeight: 44, alignment: .leading)
@@ -235,7 +235,7 @@ public struct ArchiveView: View {
                                     .underline()
                                     .foregroundStyle(palette.command)
                             }
-                            .font(.system(size: 14, weight: .bold, design: .monospaced))
+                            .scaledFont(size: 14, weight: .bold, design: .monospaced)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         }
                         .buttonStyle(.plain)
@@ -275,7 +275,7 @@ public struct ArchiveView: View {
                     Button(action: onOpenTrash) {
                         Text("휴지통")
                             .underline()
-                            .font(.system(size: 13, design: .monospaced))
+                            .scaledFont(size: 13, design: .monospaced)
                             .foregroundStyle(palette.command)
                             .frame(minHeight: 44)
                     }
@@ -283,7 +283,7 @@ public struct ArchiveView: View {
                     .accessibilityIdentifier("archiveTrash")
                 }
                 Text("전체")
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .scaledFont(size: 14, weight: .bold, design: .monospaced)
                     .foregroundStyle(palette.ink)
                     .accessibilityAddTraits(.isHeader)
             }
@@ -312,7 +312,7 @@ public struct ArchiveView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         if let title = section.title {
                             Text(title)
-                                .font(.system(size: 12, design: .monospaced))
+                                .scaledFont(size: 12, design: .monospaced)
                                 .foregroundStyle(palette.inkMuted)
                                 .accessibilityAddTraits(.isHeader)
                         }
@@ -342,7 +342,7 @@ public struct ArchiveView: View {
                         .foregroundStyle(palette.inkMuted)
                 }
             }
-            .font(.system(size: 13, design: .monospaced))
+            .scaledFont(size: 13, design: .monospaced)
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
             .background(entry.isCurrent ? palette.select : palette.surfaceRaised)
@@ -359,7 +359,7 @@ public struct ArchiveView: View {
         if !presentation.periodChips.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text("날짜 더하기")
-                    .font(.system(size: 12, design: .monospaced))
+                    .scaledFont(size: 12, design: .monospaced)
                     .foregroundStyle(palette.inkMuted)
                     .accessibilityAddTraits(.isHeader)
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -381,7 +381,7 @@ public struct ArchiveView: View {
         } label: {
             Text(chip.isCurrent ? "\(chip.label) ✕" : chip.label)
                 .foregroundStyle(chip.isCurrent ? palette.command : palette.ink)
-                .font(.system(size: 13, design: .monospaced))
+                .scaledFont(size: 13, design: .monospaced)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
                 .background(chip.isCurrent ? palette.select : palette.surfaceRaised)
@@ -419,13 +419,13 @@ public struct ArchiveView: View {
 
             HStack(alignment: .center, spacing: 8) {
                 Text(item.isPicked ? "▸\(item.number)" : "\(item.number)")
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .scaledFont(size: 14, weight: .bold, design: .monospaced)
                     .foregroundStyle(item.isPicked ? palette.command : palette.inkMuted)
                     .frame(minWidth: 36, alignment: .trailing)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.title)
-                        .font(.system(size: 14, design: .monospaced))
+                        .scaledFont(size: 14, design: .monospaced)
                         .foregroundStyle(palette.ink)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -466,7 +466,7 @@ public struct ArchiveView: View {
                     .foregroundStyle(palette.inkMuted)
             }
         }
-        .font(.system(size: 12, design: .monospaced))
+        .scaledFont(size: 12, design: .monospaced)
         .lineLimit(1)
         .truncationMode(.tail)
     }

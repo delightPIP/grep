@@ -27,16 +27,16 @@ struct GrepTopBar: View {
         HStack(spacing: 8) {
             if plain {
                 Text(title)
-                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .scaledFont(size: 14, weight: .bold, design: .monospaced)
                     .foregroundStyle(palette.ink)
                     .lineLimit(1)
             } else {
                 HStack(spacing: 4) {
                     Text("그렙")
-                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .scaledFont(size: 14, weight: .bold, design: .monospaced)
                         .foregroundStyle(palette.prompt)
                     Text("— \(title)")
-                        .font(.system(size: 14, weight: .bold, design: .monospaced))
+                        .scaledFont(size: 14, weight: .bold, design: .monospaced)
                         .foregroundStyle(palette.ink)
                         .lineLimit(1)
                 }
@@ -44,7 +44,7 @@ struct GrepTopBar: View {
             Spacer(minLength: 8)
             if !status.isEmpty {
                 let statusText = Text(status)
-                    .font(.system(size: 12, design: .monospaced))
+                    .scaledFont(size: 12, design: .monospaced)
                     .foregroundStyle(palette.inkMuted)
                     .lineLimit(1)
                 if let statusAccessibilityId {
@@ -55,7 +55,7 @@ struct GrepTopBar: View {
             }
         }
         .padding(.horizontal, 16)
-        .frame(height: 52)
+        .frame(minHeight: 52)
         .background(palette.surfaceRaised.ignoresSafeArea(edges: .top))
         .overlay(alignment: .bottom) {
             Rectangle().fill(palette.line).frame(height: 1)
