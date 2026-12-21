@@ -31,6 +31,10 @@ final class SettingsInteractor: PresentableInteractor<any SettingsViewContract>,
     func handle(_ action: SettingsViewAction) {
         switch action {
         case .open: open()
+        case .itemsRestored:
+            listener?.settingsDidRestoreItems()
+            // 설정 계정 칸의 `자료 N`도 바뀌었다. 연 적이 있으면 다시 받는다.
+            if state != nil { open() }
         }
     }
 

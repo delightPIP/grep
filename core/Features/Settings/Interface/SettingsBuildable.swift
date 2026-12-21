@@ -13,6 +13,8 @@ public protocol SettingsDependency: Dependency {
 public protocol SettingsListener: AnyObject {
     /// 서버가 세션 만료로 답했거나 접근 토큰을 받지 못했다.
     func settingsDidExpire()
+    /// 설정 › 휴지통에서 자료를 되살렸다. 터미널 `자료 N`을 다시 받아야 한다.
+    func settingsDidRestoreItems()
 }
 
 /// 부모(컨테이너) → 설정.

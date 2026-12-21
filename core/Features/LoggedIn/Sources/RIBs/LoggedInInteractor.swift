@@ -141,6 +141,22 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         expire(input: terminal?.input ?? "")
     }
 
+    /// 터미널을 거치지 않고 되살린 자료가 있다. 터미널 `자료 N`을 다시 받는다(U12-B-06).
+    func settingsDidRestoreItems() {
+        startTask { [weak self] in
+            guard let self else { return }
+            let token = try? await authService.accessToken()
+            guard !Task.isCancelled, let token else { return }
+            let outcome = await accountRepository.loadItemCount(accessToken: token)
+            guard !Task.isCancelled else { return }
+            switch outcome {
+            case .success(let itemCount): terminal?.showItemCount(itemCount)
+            case .sessionExpired: expire(input: terminal?.input ?? "")
+            case .failed, .cancelled: break
+            }
+        }
+    }
+
     /// 모르는 사이 끊긴 AI 도구 연결을 그렙을 열 때 한 번 알린다(ACC-002 규칙 11).
     private func announceConnectionNotices(accessToken: String) async {
         let notices = await connectionRepository.takeNotices(accessToken: accessToken)

@@ -340,7 +340,8 @@ export type SettingsViewState = {
 };
 
 export type SettingsViewAction =
-  | { kind: "open" };
+  | { kind: "open" }
+  | { kind: "itemsRestored" };
 
 export type TerminalViewState = {
   itemCount: number | null;

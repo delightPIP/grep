@@ -14,6 +14,8 @@ public final class TrashScreenModel {
     @ObservationIgnored private let client: any TrashClient
     @ObservationIgnored private let pageLimit: Int
     @ObservationIgnored private let onSessionExpired: (@MainActor () -> Void)?
+    /// 되살린 뒤 부른다. 터미널을 거치지 않았으니 core에 자료 건수를 다시 받게 알린다(U12-B-06).
+    @ObservationIgnored private let onRestored: (@MainActor () -> Void)?
     @ObservationIgnored private var entries: [TrashListEntry] = []
     @ObservationIgnored private var nextCursor: String?
     /// 목록이 바뀔 때마다 올린다. 요청 전과 값이 다르면 그 응답은 낡았으니 목록을 덮지 않는다(U12-A-09).
@@ -22,11 +24,13 @@ public final class TrashScreenModel {
     public init(
         client: any TrashClient,
         pageLimit: Int = TrashScreenModel.defaultPageLimit,
-        onSessionExpired: (@MainActor () -> Void)? = nil
+        onSessionExpired: (@MainActor () -> Void)? = nil,
+        onRestored: (@MainActor () -> Void)? = nil
     ) {
         self.client = client
         self.pageLimit = pageLimit
         self.onSessionExpired = onSessionExpired
+        self.onRestored = onRestored
     }
 
     /// 화면을 열 때마다 처음 쪽부터 다시 받는다. 터미널에서 버리거나 되살린 것이 바로 보이게 한다.
@@ -84,6 +88,7 @@ public final class TrashScreenModel {
         switch outcome {
         case .restored(let numbers):
             remove(numbers, notice: TrashNotice(tone: .ok, boldPrefix: "되살림 \(numbers.count)건"))
+            if !numbers.isEmpty { onRestored?() }
         case .notFound(let numbers):
             // 30일이 지나 영구 삭제된 번호다. 목록에서도 뺀다(ARC-001).
             let list = numbers.map(String.init).joined(separator: ", ")

@@ -70,4 +70,20 @@ final class SettingsInteractorTests: SettingsDependency {
         // then
         #expect(state == SettingsState(account: SettingsAccount(authProvider: .google, itemCount: 3), connections: [], status: .idle))
     }
+
+    @Test func 설정을연뒤_휴지통에서되살렸다고알리면_부모에알리고계정을다시받는지() async {
+        // given: U12-B-06
+        repository.accountOutcome = .success(SettingsAccount(authProvider: .google, itemCount: 3))
+        repository.connectionsOutcome = .success([])
+        await attachAndOpen()
+        repository.accountOutcome = .success(SettingsAccount(authProvider: .google, itemCount: 4))
+
+        // when
+        views.views.last?.onAction?(.itemsRestored)
+        await runCurrent()
+
+        // then
+        #expect(listener.restoredCount == 1)
+        #expect(state?.account == SettingsAccount(authProvider: .google, itemCount: 4))
+    }
 }

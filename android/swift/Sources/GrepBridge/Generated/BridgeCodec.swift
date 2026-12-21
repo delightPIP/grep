@@ -1871,6 +1871,7 @@ func decodeSettingsViewState(_ json: JSONValue) throws -> SettingsViewState {
 func encodeSettingsViewAction(_ value: SettingsViewAction) -> JSONValue {
     switch value {
     case .open: return .object(["kind": .string("open")])
+    case .itemsRestored: return .object(["kind": .string("itemsRestored")])
     }
 }
 
@@ -1879,6 +1880,7 @@ func decodeSettingsViewAction(_ json: JSONValue) throws -> SettingsViewAction {
     let kind = try bridgeField(map, "kind").bridgeString()
     switch kind {
     case "open": return .open
+    case "itemsRestored": return .itemsRestored
     default: throw BridgeJSONError.unknownCase(kind)
     }
 }
