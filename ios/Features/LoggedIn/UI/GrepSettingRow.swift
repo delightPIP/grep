@@ -18,11 +18,11 @@ struct GrepSettingRow: View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
-                    .font(.system(size: 14, design: .monospaced))
+                    .scaledFont(size: 14, design: .monospaced)
                     .foregroundStyle(palette.ink)
                 if !sub.isEmpty {
                     Text(sub)
-                        .font(.system(size: 12, design: .monospaced))
+                        .scaledFont(size: 12, design: .monospaced)
                         .foregroundStyle(palette.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }

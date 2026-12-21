@@ -13,10 +13,10 @@ struct ArchiveSearchField: View {
     var body: some View {
         HStack(spacing: 8) {
             Text("찾기")
-                .font(.system(size: 13, design: .monospaced))
+                .scaledFont(size: 13, design: .monospaced)
                 .foregroundStyle(palette.inkMuted)
             TextField("낱말 또는 #태그, 엔터", text: $text)
-                .font(.system(size: 14, design: .monospaced))
+                .scaledFont(size: 14, design: .monospaced)
                 .foregroundStyle(palette.ink)
                 .plainTextInput()
                 .submitLabel(.search)
@@ -65,7 +65,7 @@ struct ArchiveEnteredHead: View {
                     .foregroundStyle(palette.inkMuted)
             }
         }
-        .font(.system(size: 14, design: .monospaced))
+        .scaledFont(size: 14, design: .monospaced)
     }
 }
 
@@ -102,7 +102,7 @@ struct ArchiveImageGrid: View {
                         .foregroundStyle(palette.ink)
                         .lineLimit(1)
                 }
-                .font(.system(size: 12, design: .monospaced))
+                .scaledFont(size: 12, design: .monospaced)
                 .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -179,7 +179,7 @@ private struct ArchiveThumb: View {
 
     private var placeholder: some View {
         Text("이미지")
-            .font(.system(size: 12, design: .monospaced))
+            .scaledFont(size: 12, design: .monospaced)
             .foregroundStyle(palette.inkMuted)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(palette.bg)

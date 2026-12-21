@@ -17,10 +17,10 @@ struct GrepPickBar: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Text("선택 \(count)")
-                    .font(.system(size: 13, weight: .bold, design: .monospaced))
+                    .scaledFont(size: 13, weight: .bold, design: .monospaced)
                     .foregroundStyle(palette.command)
                 Text(summary)
-                    .font(.system(size: 13, design: .monospaced))
+                    .scaledFont(size: 13, design: .monospaced)
                     .foregroundStyle(palette.inkMuted)
                     .lineLimit(1)
                     .truncationMode(.tail)

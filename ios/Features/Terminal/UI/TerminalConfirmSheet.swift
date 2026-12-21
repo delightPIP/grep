@@ -61,7 +61,8 @@ struct TerminalConfirmSheet: View {
     }
 }
 
-/// `pendingConfirm`이 있으면 시트를 띄운다. 시트 높이는 내용에 맞춘다(Dynamic Type에서도 잘리지 않게).
+/// `pendingConfirm`이 있으면 시트를 띄운다. 시트 높이는 내용에 맞춘다(문구 길이가 달라도 잘리지 않게).
+/// 터미널 탭 글꼴은 고정폭 줄 맞춤 때문에 기기 글자 크기를 따르지 않는다(U10-A-09).
 struct TerminalConfirmSheetModifier: ViewModifier {
     let prompt: TerminalConfirmPrompt?
     let palette: TerminalPalette

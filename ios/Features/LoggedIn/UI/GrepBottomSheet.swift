@@ -29,12 +29,12 @@ struct GrepBottomSheet: View {
                     .accessibilityHidden(true)
 
                 Text(title)
-                    .font(.system(size: 16, weight: .bold, design: .monospaced))
+                    .scaledFont(size: 16, weight: .bold, design: .monospaced)
                     .foregroundStyle(palette.ink)
 
                 ForEach(lines, id: \.self) { line in
                     Text(line)
-                        .font(.system(size: 14))
+                        .scaledFont(size: 14)
                         .foregroundStyle(palette.inkMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
