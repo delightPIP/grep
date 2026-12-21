@@ -55,22 +55,21 @@ struct TerminalHandoffConfirmView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             TerminalStatusRow(tone: .warn, boldPrefix: nil, text: "\(total)건: 바로 복사 안 함 (\(instantLimit)건 초과)", palette: palette)
-            VStack(spacing: 6) {
+            // COM-008 둘째 줄. 버튼에는 낱말만 단다(MOB-002 값, U14-B-13).
+            Text("→ " + choices.map { "\($0.command): \($0.label)" }.joined(separator: " · "))
+                .font(.system(size: 14, design: .monospaced))
+                .foregroundStyle(palette.inkMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 6) {
                 ForEach(choices) { choice in
                     Button {
                         onSubmit(choice.input)
                     } label: {
-                        HStack(spacing: 8) {
-                            Text(choice.command)
-                                .font(.system(size: 14, weight: .bold, design: .monospaced))
-                                .foregroundStyle(palette.command)
-                            Text(choice.label)
-                                .font(.system(size: 14, design: .monospaced))
-                                .foregroundStyle(palette.ink)
-                            Spacer()
-                        }
-                        .padding(.horizontal, 12)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        Text(choice.command)
+                            .font(.system(size: 14, weight: .bold, design: .monospaced))
+                            .foregroundStyle(palette.command)
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                         .background(palette.surfaceRaised)
                         .clipShape(RoundedRectangle(cornerRadius: 3))
                         .overlay(

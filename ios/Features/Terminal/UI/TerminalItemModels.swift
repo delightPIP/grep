@@ -29,6 +29,8 @@ public struct TerminalItemRow: Equatable, Sendable, Identifiable {
     public let isPicked: Bool
     /// 시점이 여러 주에 걸치면 주가 바뀌는 행 앞에 `── 10/26~11/1 ──`(commands 6절 시점을 붙인 결과). 아니면 nil.
     public let dividerBefore: String?
+    /// 요약 꼬리표를 누르면 실행할 명령. `! 본문 못 가져옴 → 고치기 N`이면 `고치기 N`(MOB-002 규칙 2, U14-B-07).
+    public let summaryCommand: String?
 
     public init(
         number: Int,
@@ -39,7 +41,8 @@ public struct TerminalItemRow: Equatable, Sendable, Identifiable {
         matchLabel: String?,
         tags: [String],
         isPicked: Bool = false,
-        dividerBefore: String? = nil
+        dividerBefore: String? = nil,
+        summaryCommand: String? = nil
     ) {
         self.id = number
         self.number = number
@@ -51,6 +54,7 @@ public struct TerminalItemRow: Equatable, Sendable, Identifiable {
         self.tags = tags
         self.isPicked = isPicked
         self.dividerBefore = dividerBefore
+        self.summaryCommand = summaryCommand
     }
 
     /// 행을 눌렀을 때 보낼 명령(MOB-002 예외 표). 이미 고른 행이면 선택에서 뺀다(U10-A-02).
@@ -69,7 +73,8 @@ public struct TerminalItemRow: Equatable, Sendable, Identifiable {
             matchLabel: matchLabel,
             tags: tags,
             isPicked: isPicked,
-            dividerBefore: dividerBefore
+            dividerBefore: dividerBefore,
+            summaryCommand: summaryCommand
         )
     }
 }

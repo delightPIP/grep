@@ -60,7 +60,7 @@ struct TerminalReviseMapperTests {
 
         // then
         #expect(lines == [
-            .status(tone: .ok, boldPrefix: "고침", body: "  25번  겨울 음료 트렌드 보고서.pdf"),
+            .status(tone: .ok, boldPrefix: "고침", body: "  25번 겨울 음료 트렌드 보고서.pdf"),
             .plain(text: "요약 (직접 고침)  겨울 음료 수요와 텀블러 할인 반응 정리.", dim: true),
         ])
     }
@@ -76,7 +76,7 @@ struct TerminalReviseMapperTests {
 
         // then
         #expect(lines == [
-            .status(tone: .ok, boldPrefix: "고침", body: "  25번  겨울 음료 트렌드 보고서.pdf"),
+            .status(tone: .ok, boldPrefix: "고침", body: "  25번 겨울 음료 트렌드 보고서.pdf"),
         ])
     }
 
@@ -91,6 +91,6 @@ struct TerminalReviseMapperTests {
         let lines = TerminalStateMapper.map(state).blocks.first?.lines
 
         // then
-        #expect(lines?.last == .status(tone: .ok, boldPrefix: "태그 지움", body: " #할인 #음료 (25번)"))
+        #expect(lines?.last == .status(tone: .ok, boldPrefix: "태그 지움", body: "  #할인 #음료 (25번)"))
     }
 }

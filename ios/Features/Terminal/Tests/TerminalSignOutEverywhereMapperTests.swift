@@ -36,7 +36,7 @@ struct TerminalSignOutEverywhereMapperTests {
         #expect(presentation.pendingConfirm?.question == "로그아웃? 모든 기기 · AI 도구 연결 2개 (다른 기기는 최대 1시간 뒤)")
     }
 
-    @Test func 연결이0개일때_매핑하면_연결칸을빼는지() {
+    @Test func 연결이0개일때_매핑하면_연결0개를보이는지() {
         // given
         let state = TerminalViewState(lines: [.signOutEverywhereConfirm(connectionCount: 0)])
 
@@ -44,7 +44,7 @@ struct TerminalSignOutEverywhereMapperTests {
         let line = TerminalStateMapper.map(state).blocks.first?.lines.first
 
         // then
-        #expect(line == .status(tone: .warn, boldPrefix: "로그아웃?", body: " 모든 기기 (다른 기기는 최대 1시간 뒤)"))
+        #expect(line == .status(tone: .warn, boldPrefix: "로그아웃?", body: " 모든 기기 · AI 도구 연결 0개 (다른 기기는 최대 1시간 뒤)"))
     }
 
     @Test func 확인뒤취소됐을때_매핑하면_시트를닫는지() {

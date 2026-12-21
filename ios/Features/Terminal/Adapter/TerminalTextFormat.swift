@@ -39,7 +39,8 @@ enum TerminalTextFormat {
     }
 
     static func megabytes(_ bytes: Int) -> String {
-        let rounded = (Double(bytes) / bytesPerMB * 10).rounded() / 10
+        // 소수 첫째 자리까지 올림(U8-A-09). 20.04MB가 `20MB 넘음 (… · 20MB)`처럼 모순되게 보이지 않게 한다.
+        let rounded = (Double(bytes) / bytesPerMB * 10).rounded(.up) / 10
         return rounded.truncatingRemainder(dividingBy: 1) == 0
             ? "\(Int(rounded))MB"
             : String(format: "%.1fMB", rounded)

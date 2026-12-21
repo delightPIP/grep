@@ -88,7 +88,8 @@ extension TerminalStateMapper {
             summaryIsWarning: item.status == .blocked || item.status == .failed,
             matchLabel: matchLabel,
             tags: Array(item.tags.prefix(listTagLimit)),
-            isPicked: isPicked
+            isPicked: isPicked,
+            summaryCommand: item.status == .blocked ? "고치기 \(item.number)" : nil
         )
     }
 

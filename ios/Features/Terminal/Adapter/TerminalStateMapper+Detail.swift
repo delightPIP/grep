@@ -10,7 +10,9 @@ extension TerminalStateMapper {
         case .itemDetail(let detail):
             return [.itemDetail(itemDetail(detail, isPicked: pickedNumbers.contains(detail.item.number)))]
         case .oneNumberOnly(let command):
-            return [.status(tone: .error, boldPrefix: nil, body: "번호 하나만  예: \(TerminalTextFormat.commandLabel(command)) 131")]
+            // `연결`의 번호 하나 예시는 끊기다(U4-B-11, 웹과 같음).
+            let example = command == .plug ? "연결 끊기" : TerminalTextFormat.commandLabel(command)
+            return [.status(tone: .error, boldPrefix: nil, body: "번호 하나만  예: \(example) 131")]
         default:
             return []
         }

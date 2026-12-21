@@ -33,7 +33,7 @@ struct TerminalImportMapperTests {
         ])
     }
 
-    @Test func 다가져왔을때_실패와상한초과가있으면_실패링크줄과나눠서다시칩을보이는지() {
+    @Test func 다가져왔을때_실패와상한초과가있으면_실패링크줄과한번에상한줄을보이는지() {
         // given / when
         let result = lines(.importFinished(saved: 180, skipped: 15, failed: 2, overLimit: 30, failedUrls: ["https://a.example", "https://b.example"]))
 
@@ -42,12 +42,7 @@ struct TerminalImportMapperTests {
             .status(tone: .ok, boldPrefix: nil, body: "저장 180건 · 건너뜀 15건 (이미 저장됨) · 실패 2건"),
             .plain(text: "  실패: https://a.example", dim: true),
             .plain(text: "  실패: https://b.example", dim: true),
-            .chipLine(
-                prefix: "\(importMax)건 넘어 안 가져옴 30건  → 나눠서 다시: ",
-                chips: [TerminalChip(label: "가져오기", command: "가져오기")],
-                suffix: "",
-                tone: .warn
-            ),
+            .status(tone: .warn, boldPrefix: nil, body: "가져옴 \(importMax)건 · 건너뜀 30건 (한 번에 \(importMax)건)"),
         ])
     }
 

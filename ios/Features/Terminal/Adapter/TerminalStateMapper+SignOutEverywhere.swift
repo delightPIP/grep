@@ -11,9 +11,9 @@ extension TerminalStateMapper {
         return [.status(tone: .warn, boldPrefix: "로그아웃?", body: signOutEverywhereBody(connectionCount))]
     }
 
-    /// ACC-002 사용자 문구. 끊길 AI 도구 연결이 있으면 `· AI 도구 연결 N개`, 없거나 모르면 그 칸을 뺀다(웹과 같음).
+    /// ACC-002 사용자 문구. 끊길 AI 도구 연결 수를 알면 `· AI 도구 연결 N개`(0개 포함, U4-B-10), 모르면 그 칸을 뺀다(웹과 같음).
     static func signOutEverywhereBody(_ connectionCount: Int?) -> String {
-        let connections = connectionCount.flatMap { $0 > 0 ? " · AI 도구 연결 \($0)개" : nil } ?? ""
+        let connections = connectionCount.map { " · AI 도구 연결 \($0)개" } ?? ""
         return " 모든 기기\(connections) (다른 기기는 최대 1시간 뒤)"
     }
 }

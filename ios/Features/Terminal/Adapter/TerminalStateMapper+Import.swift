@@ -25,11 +25,9 @@ extension TerminalStateMapper {
             ]
             result += failedUrls.map { .plain(text: "  실패: \($0)", dim: true) }
             if overLimit > 0 {
-                result.append(.chipLine(
-                    prefix: "\(importMax)건 넘어 안 가져옴 \(overLimit)건  → 나눠서 다시: ",
-                    chips: [TerminalChip(label: "가져오기", command: "가져오기")],
-                    suffix: "",
-                    tone: .warn
+                // COM-005 사용자 문구(U4-B-06, 웹과 같음).
+                result.append(.status(
+                    tone: .warn, boldPrefix: nil, body: "가져옴 \(importMax)건 · 건너뜀 \(overLimit)건 (한 번에 \(importMax)건)"
                 ))
             }
             return result
