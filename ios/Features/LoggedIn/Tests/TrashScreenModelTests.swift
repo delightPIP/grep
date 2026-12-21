@@ -153,6 +153,24 @@ struct TrashScreenModelTests {
         #expect(model.presentation.notice == TrashNotice(tone: .error, boldPrefix: "휴지통 안 됨:", body: " 응답 없음"))
         #expect(model.presentation.total == nil)
     }
+
+    @Test func 더보기가진행중일때_비우기가끝나면_늦은응답이빈목록을덮지않는지() async {
+        // given
+        let client = GatedTrashClient(firstPage: .page(total: 3, entries: [entry(number: 3), entry(number: 2)], nextCursor: "c2"))
+        let model = TrashScreenModel(client: client, pageLimit: 2)
+        await model.refresh()
+        let loadingMore = Task { await model.loadMore() }
+        await client.waitUntilGated()
+
+        // when
+        await model.empty()
+        client.release(.page(total: 3, entries: [entry(number: 1)], nextCursor: nil))
+        await loadingMore.value
+
+        // then
+        #expect(model.presentation.rows.isEmpty)
+        #expect(model.presentation.total == 0)
+    }
 }
 
 private func entry(
@@ -209,4 +227,42 @@ private final class StubTrashClient: TrashClient {
         emptyCallCount += 1
         return emptyOutcome
     }
+}
+
+/// 처음 쪽은 바로 주고, 다음 쪽은 `release`할 때까지 붙잡는다.
+@MainActor
+private final class GatedTrashClient: TrashClient {
+    private var firstPage: TrashPageOutcome?
+    private var gate: CheckedContinuation<TrashPageOutcome, Never>?
+    private var gatedWaiter: CheckedContinuation<Void, Never>?
+
+    init(firstPage: TrashPageOutcome) {
+        self.firstPage = firstPage
+    }
+
+    func loadPage(limit: Int, cursor: String?) async -> TrashPageOutcome {
+        if let page = firstPage {
+            firstPage = nil
+            return page
+        }
+        return await withCheckedContinuation { continuation in
+            gate = continuation
+            gatedWaiter?.resume()
+            gatedWaiter = nil
+        }
+    }
+
+    func waitUntilGated() async {
+        guard gate == nil else { return }
+        await withCheckedContinuation { gatedWaiter = $0 }
+    }
+
+    func release(_ page: TrashPageOutcome) {
+        gate?.resume(returning: page)
+        gate = nil
+    }
+
+    func restore(numbers: [Int]) async -> TrashRestoreOutcome { .restored(numbers: numbers) }
+
+    func empty() async -> TrashEmptyOutcome { .emptied(count: 2) }
 }

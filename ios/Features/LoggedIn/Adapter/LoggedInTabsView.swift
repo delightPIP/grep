@@ -1,5 +1,8 @@
 import FeatureLoggedInUI
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// 하단 탭(넓으면 레일·사이드바, COM-011) 컨테이너에 터미널·보관함·설정 화면을 엮는 어댑터 뷰.
 public struct LoggedInTabsView<TerminalContent: View>: View {
@@ -36,7 +39,8 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
         LoggedInTabContainerView(
             selectedTab: $model.selectedTab,
             layout: layout,
-            hidesTabBar: hidesTabBar || isSettingsModalPresented || model.isPickingInArchive,
+            // 설정 화면의 시트는 설정 탭이 보일 때만 탭 막대를 가린다(U12-A-04).
+            hidesTabBar: hidesTabBar || (isSettingsModalPresented && model.selectedTab == .settings) || model.isPickingInArchive,
             // 웹 사이드바처럼 보관함 구역 중 묶음만 보인다.
             sidebarSections: model.archivePresentation.sections.filter { $0.id == "bundle" },
             onSelectSection: { id in
@@ -67,11 +71,22 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
             // MOB-001 규칙 8: 설정 탭을 다시 누르면 설정 첫 화면으로 돌아간다.
             isTrashOpen = false
         }
+        .onChange(of: isTrashOpen) { _, _ in
+            // 휴지통 화면이 시트를 연 채 사라지면 닫힘 알림이 오지 않는다(U12-A-04).
+            isSettingsModalPresented = false
+        }
         .onChange(of: model.selectedTab, initial: true) { _, tab in
+            // 레일·사이드바에서는 키보드가 떠 있어도 탭을 옮길 수 있다. 숨은 입력칸의 초점을 푼다(U12-A-07).
+            Self.endEditing()
             // 탭을 열 때마다 core에 알린다. 늦게 온 응답은 core가 버린다.
             switch tab {
             case .archive: model.openArchive()
-            case .settings: model.openSettings()
+            case .settings:
+                model.openSettings()
+                // 휴지통 화면은 탭에 다시 들어올 때도 새로 받는다(U12-A-05).
+                if isTrashOpen, let trashModel {
+                    Task { await trashModel.refresh() }
+                }
             case .terminal: break
             }
         }
@@ -132,6 +147,12 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 onBundlePicked: model.canStageBundle ? { model.stageBundleForPicked() } : nil
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private static func endEditing() {
+        #if canImport(UIKit)
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        #endif
     }
 
     @ViewBuilder

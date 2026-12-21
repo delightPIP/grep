@@ -88,8 +88,20 @@ public struct ArchiveView: View {
         }
     }
 
+    /// 들어간 화면은 로딩·오류 때도 `‹ 보관함` 머리를 둔다. 계속 실패하는 조건에서 빠져나갈 길이다(U12-A-06).
+    /// 첫 화면은 풀 조건이 없어 머리 없이 그대로 둔다.
+    @ViewBuilder
+    private var stateTopArea: some View {
+        if !presentation.isHome {
+            topArea
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+        }
+    }
+
     private var loadingView: some View {
         VStack(spacing: 12) {
+            stateTopArea
             Spacer()
             ProgressView()
                 .tint(palette.prompt)
@@ -103,6 +115,15 @@ public struct ArchiveView: View {
     }
 
     private var errorView: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            stateTopArea
+            errorBody
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityIdentifier("archiveErrorView")
+    }
+
+    private var errorBody: some View {
         VStack(alignment: .leading, spacing: 12) {
             Spacer()
             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -121,7 +142,6 @@ public struct ArchiveView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .accessibilityIdentifier("archiveErrorView")
     }
 
     private var emptyView: some View {
