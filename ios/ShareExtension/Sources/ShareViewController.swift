@@ -29,8 +29,10 @@ final class ShareViewController: UIViewController {
         )
         // MOB-003 규칙 2: 만료됐으면 갱신 토큰으로 새로 받는다. 갱신에 실패하면 로그인 안 됨으로 본다.
         let token = await Self.accessToken()
+        // 확장은 실행마다 새 세션 이름을 쓴다. 끝난 전송의 이벤트는 앱이 이 이름으로 받는다(U13-A-07).
         let transfer = BackgroundShareTransfer(
             baseURL: Self.baseURL,
+            identifier: SharedContainer.makeExtensionSessionID(),
             bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true)
         )
         let saver = CoreShareSaver(

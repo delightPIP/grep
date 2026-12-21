@@ -12,6 +12,13 @@ public final class BackgroundShareTransfer: NSObject, HTTPTransport, ShareFileUp
     private let bodyDirectory: URL
     private var session: URLSession!
     private let collector = TaskCollector()
+    /// 시스템이 이 세션의 밀린 이벤트를 모두 넘겼다. 앱 대리자가 받은 완료 처리기를 이때 부른다.
+    public var onEventsFinished: (@MainActor () -> Void)? {
+        didSet {
+            let handler = onEventsFinished
+            collector.setFinishEvents { Task { @MainActor in handler?() } }
+        }
+    }
 
     /// 전송 하나가 연결을 기다리며 버티는 최대 시간. 넘으면 실패하고 대기열 칸은 다음 비우기에서 다시 보낸다.
     static let resourceTimeout: TimeInterval = 24 * 60 * 60
@@ -117,8 +124,19 @@ private final class TaskCollector: NSObject, URLSessionDataDelegate, @unchecked 
     private var received: [Int: Data] = [:]
     private var completions: [Int: @Sendable (TaskResult) -> Void] = [:]
 
+    private var finishEvents: (@Sendable () -> Void)?
+
     func register(_ taskID: Int, completion: @escaping @Sendable (TaskResult) -> Void) {
         lock.withLock { completions[taskID] = completion }
+    }
+
+    func setFinishEvents(_ handler: @escaping @Sendable () -> Void) {
+        lock.withLock { finishEvents = handler }
+    }
+
+    func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+        let handler = lock.withLock { finishEvents }
+        handler?()
     }
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {

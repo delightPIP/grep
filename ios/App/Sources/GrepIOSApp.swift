@@ -15,20 +15,26 @@ import Observation
 import RIBs
 import RIBsSwiftUI
 import SwiftUI
+import UIKit
 
 @main
 struct GrepIOSApp: App {
-    @State private var launcher = AppLauncher()
+    @UIApplicationDelegateAdaptor(GrepAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            RIBSlotView(slot: launcher.host.slot)
-                .onAppear { launcher.start() }
+            RIBSlotView(slot: appDelegate.launcher.host.slot)
+                .onAppear { appDelegate.launcher.start() }
         }
         .onChange(of: scenePhase) { _, phase in
+            switch phase {
             // #204: 공유 확장이 넣어 둔 대기열을 앱이 앞으로 나올 때 비운다.
-            if phase == .active { launcher.drainShareQueue() }
+            case .active: ShareUploadService.shared.drain()
+            // U13-A-06: 남은 칸이 있으면 앱이 열리지 않아도 연결이 돌아왔을 때 비우게 예약한다.
+            case .background: ShareUploadService.shared.scheduleRefreshIfNeeded()
+            default: break
+            }
         }
     }
 }
@@ -169,9 +175,6 @@ final class AppLauncher {
     let host = SwiftUIViewHost<RootScreen>()
     private let app: GrepApp<AppViewFactory>
     private var isStarted = false
-    /// 공유 확장 대기열(#204). 앱 그룹 권한이 없으면 nil.
-    private let shareDrainer: ShareQueueDrainer?
-    private var isDraining = false
 
     init() {
         let baseURL = AppLauncher.resolveBaseURL()
@@ -187,35 +190,14 @@ final class AppLauncher {
         )
         let viewFactory = AppViewFactory(authService: authService, httpTransport: httpTransport)
         self.app = GrepApp(viewFactory: viewFactory, platform: platform)
-        self.shareDrainer = AppLauncher.makeShareDrainer(baseURL: baseURL, authService: authService)
-    }
-
-    /// 대기열을 한 번 비운다. 이미 비우는 중이면 넘어간다.
-    func drainShareQueue() {
-        guard let shareDrainer, !isDraining else { return }
-        isDraining = true
-        Task {
-            await shareDrainer.drain()
-            isDraining = false
-        }
+        // #204 공유 대기열은 `ShareUploadService` 하나가 비운다. 로그인 인스턴스를 함께 쓴다.
+        ShareUploadService.shared.configure(baseURL: baseURL, authService: authService)
     }
 
     /// 계정이 바뀌면 공유 대기열을 지운다(#267). 앱 그룹 권한이 없으면 감싸지 않는다.
     private static func guardShareQueue(_ authService: any AuthService) -> any AuthService {
         guard let queue = FileShareQueue.appGroup() else { return authService }
         return ShareAccountGuard(wrapping: authService, queue: queue)
-    }
-
-    private static func makeShareDrainer(baseURL: URL, authService: any AuthService) -> ShareQueueDrainer? {
-        guard let queue = FileShareQueue.appGroup() else { return nil }
-        let transfer = BackgroundShareTransfer(baseURL: baseURL, bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true))
-        let saver = CoreShareSaver(
-            saveRepository: SaveRepositoryImpl(httpTransport: transfer),
-            accessToken: { try? await authService.accessToken() },
-            fileDirectory: queue.directory,
-            uploader: transfer
-        )
-        return ShareQueueDrainer(queue: queue, saver: saver, failureLog: FileShareFailureLog(directory: queue.directory))
     }
 
     /// 공유로 끝내 저장하지 못한 기록(#269). 터미널이 열릴 때 꺼내 첫 줄에 알린다.
