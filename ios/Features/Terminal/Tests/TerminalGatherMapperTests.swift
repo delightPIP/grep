@@ -99,4 +99,57 @@ struct TerminalGatherMapperTests {
             answer: "지우기"
         ))
     }
+
+    // MARK: - 찾기 결과 끝 `→ 찾아두기 <검색어>`(ARC-012 규칙 9, U10-B-02)
+
+    private func searchLines(isSavedSearch: Bool?, extra: [TerminalViewState.Line] = []) -> [TerminalOutputBlockLine] {
+        let search = TerminalViewState.Line.searchResult(
+            query: SearchQuery(text: "결제", words: "결제", tags: []),
+            total: 0,
+            items: [],
+            hasMore: false,
+            isSavedSearch: isSavedSearch
+        )
+        return TerminalStateMapper.map(TerminalViewState(lines: [.prompt(text: "찾기 결제")] + extra + [search]))
+            .blocks.first?.lines ?? []
+    }
+
+    private static let gatherChip = TerminalOutputBlockLine.chipLine(
+        prefix: "→ ",
+        chips: [TerminalChip(label: "찾아두기 결제", command: "찾아두기 결제")],
+        suffix: "",
+        tone: nil
+    )
+
+    @Test func 찾아두지않은검색어일때_찾기결과를매핑하면_끝에찾아두기칩을두는지() {
+        // given / when
+        let result = searchLines(isSavedSearch: false)
+
+        // then
+        #expect(result.last == Self.gatherChip)
+    }
+
+    @Test func 찾아둔지모를때_찾기결과를매핑하면_끝에찾아두기칩을두는지() {
+        // given / when
+        let result = searchLines(isSavedSearch: nil)
+
+        // then
+        #expect(result.last == Self.gatherChip)
+    }
+
+    @Test func 이미찾아둔검색어일때_찾기결과를매핑하면_찾아두기칩을두지않는지() {
+        // given / when
+        let result = searchLines(isSavedSearch: true)
+
+        // then
+        #expect(!result.contains(Self.gatherChip))
+    }
+
+    @Test func 같은블록에찾아두기결과가있을때_찾기결과를매핑하면_찾아두기칩을두지않는지() {
+        // given / when
+        let result = searchLines(isSavedSearch: nil, extra: [.searchSaved(query: "결제", total: 0, already: false)])
+
+        // then
+        #expect(!result.contains(Self.gatherChip))
+    }
 }

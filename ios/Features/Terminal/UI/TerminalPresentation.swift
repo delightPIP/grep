@@ -54,6 +54,12 @@ public struct TerminalPresentation: Equatable, Sendable {
     public var showsIntro: Bool {
         blocks.first?.lines.first != .welcome
     }
+
+    /// 출력 줄 수의 합. 새 블록이 생길 때뿐 아니라 네트워크 결과가 기존 블록에 붙을 때도 늘어서
+    /// 화면이 이 값이 바뀔 때 맨 아래로 내린다(U10-A-01).
+    public var outputLineCount: Int {
+        blocks.reduce(0) { $0 + $1.lines.count }
+    }
 }
 
 /// core `Mole`과 같은 모양의 두더지 동작(#233). `seq`가 바뀌면 같은 동작도 다시 튼다.

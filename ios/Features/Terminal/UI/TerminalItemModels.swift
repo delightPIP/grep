@@ -53,6 +53,11 @@ public struct TerminalItemRow: Equatable, Sendable, Identifiable {
         self.dividerBefore = dividerBefore
     }
 
+    /// 행을 눌렀을 때 보낼 명령(MOB-002 예외 표). 이미 고른 행이면 선택에서 뺀다(U10-A-02).
+    public var tapCommand: String {
+        isPicked ? "고르기 빼기 \(number)" : "고르기 \(number)"
+    }
+
     /// 같은 행에 주 구분선만 바꾼 값.
     public func with(dividerBefore: String?) -> TerminalItemRow {
         TerminalItemRow(

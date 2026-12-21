@@ -7,8 +7,8 @@ import GrepCore
 // `가져오기`를 친 안내만 앱 문구(MOB-002 규칙 8)다.
 // 한 번 상한은 core `TerminalLimits.importMax`에서 받는다(#195).
 extension TerminalStateMapper {
-    static func mapImportLine(_ line: TerminalViewState.Line) -> [TerminalOutputBlockLine] {
-        let importMax = TerminalLimits.current.importMax
+    static func mapImportLine(_ line: TerminalViewState.Line, limits: TerminalLimits) -> [TerminalOutputBlockLine] {
+        let importMax = limits.importMax
         switch line {
         case .importPrompt:
             // MOB-002 규칙 8: 앱에는 북마크 파일을 받을 길이 없어 안내 한 줄만 보이고 가져오기 칩은 두지 않는다.

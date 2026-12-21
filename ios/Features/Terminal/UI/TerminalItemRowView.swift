@@ -9,6 +9,12 @@ struct TerminalItemRowView: View {
     /// 줄 메뉴(#215). `⋯`나 길게 누르기로 연다. nil이면 메뉴를 두지 않는다.
     var onMenu: ((TerminalItemRow) -> Void)? = nil
 
+    /// 길게 눌러 메뉴를 연 뒤 손을 떼면 Button 동작도 불려 `고르기`가 같이 나간다.
+    /// 메뉴를 연 직후 잠깐 안에 들어온 누르기는 건너뛴다(U10-A-07).
+    /// 손을 뗄 때 Button이 불리지 않는 경우에도 다음 누르기를 막지 않게 시간으로 가둔다.
+    @State private var menuOpenedAt: Date?
+    private static let releaseWindow: TimeInterval = 2
+
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             rowButton
@@ -30,7 +36,12 @@ struct TerminalItemRowView: View {
 
     private var rowButton: some View {
         Button {
-            onSubmit("고르기 \(item.number)")
+            let openedAt = menuOpenedAt
+            menuOpenedAt = nil
+            if let openedAt, Date().timeIntervalSince(openedAt) < Self.releaseWindow {
+                return
+            }
+            onSubmit(item.tapCommand)
         } label: {
             HStack(alignment: .top, spacing: 8) {
                 Text(item.isPicked ? "▸\(item.number)" : "\(item.number)")
@@ -78,9 +89,15 @@ struct TerminalItemRowView: View {
             .frame(minHeight: 56, alignment: .center)
             .background(item.isPicked ? palette.select : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: 3))
+            // 글자 없는 빈 곳도 눌리게(U10-A-06).
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in onMenu?(item) })
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+            guard let onMenu else { return }
+            menuOpenedAt = Date()
+            onMenu(item)
+        })
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: "메뉴") { onMenu?(item) }
     }

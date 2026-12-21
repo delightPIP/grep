@@ -54,13 +54,16 @@ struct TerminalCommandBar: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
-                Button("닫기") {
+                Button {
                     showAllKeys = false
+                } label: {
+                    Text("닫기")
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.command)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
-                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                .foregroundStyle(palette.command)
                 .buttonStyle(.plain)
-                .frame(minHeight: 44)
             }
 
             let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 3)
@@ -163,6 +166,7 @@ struct TerminalCommandBar: View {
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
+            .focusesInputOnTap { isInputFocused.wrappedValue = true }
             .background(palette.surface)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .overlay(

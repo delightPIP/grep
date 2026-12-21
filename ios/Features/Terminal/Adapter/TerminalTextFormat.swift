@@ -6,23 +6,20 @@ import GrepCore
 enum TerminalTextFormat {
     private static let textTitleLimit = 24
     private static let bytesPerMB = 1024.0 * 1024.0
+    private static let seoulCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
+        return calendar
+    }()
 
     /// ARC-004 규칙 7: 저장 시각은 한국 시간(`Asia/Seoul`) `yyyy-MM-dd HH:mm`.
     static func savedAt(_ iso8601: String) -> String {
-        let parserWithFractional = ISO8601DateFormatter()
-        parserWithFractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let parserPlain = ISO8601DateFormatter()
-        parserPlain.formatOptions = [.withInternetDateTime]
-
-        guard let date = parserWithFractional.date(from: iso8601) ?? parserPlain.date(from: iso8601) else {
-            return iso8601
-        }
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "Asia/Seoul")
-        formatter.dateFormat = "yyyy-MM-dd HH:mm"
-        return formatter.string(from: date)
+        guard let date = ISO8601Date.parse(iso8601) else { return iso8601 }
+        let parts = seoulCalendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        return String(
+            format: "%04d-%02d-%02d %02d:%02d",
+            parts.year ?? 0, parts.month ?? 0, parts.day ?? 0, parts.hour ?? 0, parts.minute ?? 0
+        )
     }
 
     /// 웹 `toLocaleString("ko-KR")`과 같은 천 단위 쉼표.
@@ -49,11 +46,7 @@ enum TerminalTextFormat {
     }
 
     static func charCount(_ count: Int) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.locale = Locale(identifier: "ko_KR")
-        let formatted = formatter.string(from: NSNumber(value: count)) ?? String(count)
-        return "\(formatted)자"
+        "\(groupedCount(count))자"
     }
 
     static func commandLabel(_ command: CommandName) -> String {

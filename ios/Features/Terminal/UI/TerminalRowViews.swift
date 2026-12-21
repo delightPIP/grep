@@ -74,13 +74,19 @@ extension TerminalPalette {
     }
 }
 
-/// 누르면 명령을 입력줄에 올리는 힌트 줄. `→ 예: 찾기 결제` 같은 모양.
+/// 명령 힌트 줄. `→ 다시: 담기 …`, `→ 넘기기` 같은 모양.
+/// 인자가 다 찬 명령은 바로 실행하고, 모자란 명령은 입력줄에 올린다(MOB-002 규칙 2, U10-B-04).
 struct TerminalCommandHintRow: View {
     let prefix: String
     let command: String
     let suffix: String
     let palette: TerminalPalette
     let onStage: (String) -> Void
+    let onSubmit: (String) -> Void
+
+    private var submitsImmediately: Bool {
+        TerminalChip(label: command, command: command).submitsImmediately
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
@@ -89,14 +95,21 @@ struct TerminalCommandHintRow: View {
                     .foregroundStyle(palette.inkMuted)
             }
             Button {
-                onStage(command)
+                if submitsImmediately {
+                    onSubmit(command)
+                } else {
+                    onStage(command)
+                }
             } label: {
                 Text(command)
                     .bold()
                     .underline()
                     .foregroundStyle(palette.command)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityHint(submitsImmediately ? "바로 실행" : "입력줄에 넣기")
             if !suffix.isEmpty {
                 Text(suffix)
                     .foregroundStyle(palette.ink)

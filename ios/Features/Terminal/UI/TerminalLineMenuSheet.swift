@@ -85,11 +85,14 @@ struct TerminalLineMenuSheet: View {
                 .buttonStyle(.plain)
             }
 
-            Button("취소", action: onClose)
-                .font(.system(size: 15, design: .monospaced))
-                .foregroundStyle(palette.inkMuted)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .buttonStyle(.plain)
+            Button(action: onClose) {
+                Text("취소")
+                    .font(.system(size: 15, design: .monospaced))
+                    .foregroundStyle(palette.inkMuted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -135,24 +138,31 @@ struct TerminalBundleNameSheet: View {
                 .onSubmit(submit)
                 .padding(.horizontal, 12)
                 .frame(minHeight: 44)
+                .focusesInputOnTap { isNameFocused = true }
                 .background(palette.surface)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .accessibilityLabel("새 묶음 이름")
             HStack(spacing: 8) {
-                Button("넣기", action: submit)
-                    .font(.system(size: 15, weight: .bold, design: .monospaced))
-                    .foregroundStyle(palette.surface)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(Self.command(for: name) == nil ? palette.inkMuted : palette.prompt)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .buttonStyle(.plain)
-                    .disabled(Self.command(for: name) == nil)
-                Button("취소", action: onClose)
-                    .font(.system(size: 15, design: .monospaced))
-                    .foregroundStyle(palette.ink)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.line, lineWidth: 1))
-                    .buttonStyle(.plain)
+                Button(action: submit) {
+                    Text("넣기")
+                        .font(.system(size: 15, weight: .bold, design: .monospaced))
+                        .foregroundStyle(palette.surface)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(Self.command(for: name) == nil ? palette.inkMuted : palette.prompt)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(Self.command(for: name) == nil)
+                Button(action: onClose) {
+                    Text("취소")
+                        .font(.system(size: 15, design: .monospaced))
+                        .foregroundStyle(palette.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.line, lineWidth: 1))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(20)

@@ -89,6 +89,7 @@ struct TerminalReviseForm: View {
                 .padding(.horizontal, 10)
                 .padding(.vertical, 10)
                 .frame(minHeight: 44, alignment: .leading)
+                .focusesInputOnTap { focusedField = focus }
                 .background(palette.surface)
                 .clipShape(RoundedRectangle(cornerRadius: 3))
                 .overlay(

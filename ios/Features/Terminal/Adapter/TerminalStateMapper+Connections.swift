@@ -67,9 +67,7 @@ extension TerminalStateMapper {
 
     /// 한국 날짜 `M/D`(웹 `connectionDay`). 읽지 못하는 값은 그대로 둔다.
     private static func connectionDay(_ iso8601: String) -> String {
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let date = ISO8601DateFormatter().date(from: iso8601) ?? withFraction.date(from: iso8601) else { return iso8601 }
+        guard let date = ISO8601Date.parse(iso8601) else { return iso8601 }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Seoul") ?? .current
         let parts = calendar.dateComponents([.month, .day], from: date)

@@ -5,7 +5,11 @@ import GrepCore
 
 // 담기: 저장됨, 이미 저장됨, 휴지통에 있음, 저장 안 됨.
 extension TerminalStateMapper {
-    static func mapKeepLine(_ line: TerminalViewState.Line, pickedNumbers: Set<Int>) -> [TerminalOutputBlockLine] {
+    static func mapKeepLine(
+        _ line: TerminalViewState.Line,
+        pickedNumbers: Set<Int>,
+        limits: TerminalLimits
+    ) -> [TerminalOutputBlockLine] {
         switch line {
         case .saved(let item):
             let headline = item.kind == .text
@@ -22,7 +26,7 @@ extension TerminalStateMapper {
         case .inTrash(let number):
             return [.status(tone: .warn, boldPrefix: nil, body: "휴지통에 있음 → \(number)번. 되살리기 \(number)")]
         case .saveFailed(let reason, let recovery):
-            let headline = "저장 안 됨: \(failureText(reason))\(recoverySuffix(reason, recovery))"
+            let headline = "저장 안 됨: \(failureText(reason, limits: limits))\(recoverySuffix(reason, recovery))"
             var result: [TerminalOutputBlockLine] = [.status(tone: .error, boldPrefix: nil, body: headline)]
             if case .retry(let command) = recovery {
                 result.append(.commandHint(prefix: "→ 다시: ", command: command, suffix: ""))
@@ -60,13 +64,13 @@ extension TerminalStateMapper {
         return .plain(text: summary, dim: true)
     }
 
-    static func failureText(_ reason: SaveFailure) -> String {
+    static func failureText(_ reason: SaveFailure, limits: TerminalLimits) -> String {
         switch reason {
         case .disconnected: "연결 끊김"
         case .timedOut: "응답 없음"
         case .serverError: "서버 오류"
         case .unsupportedFormat(let ext): "받지 않는 형식 (.\(ext))"
-        case .tooLarge(let fileName, let bytes): "\(TerminalLimits.current.uploadMaxMegabytes)MB 넘음 (\(fileName) · \(TerminalTextFormat.megabytes(bytes)))"
+        case .tooLarge(let fileName, let bytes): "\(limits.uploadMaxMegabytes)MB 넘음 (\(fileName) · \(TerminalTextFormat.megabytes(bytes)))"
         case .textTooLarge(let bytes, let limitMegabytes): "\(limitMegabytes)MB 넘음 (글 · \(TerminalTextFormat.megabytes(bytes)))"
         }
     }
