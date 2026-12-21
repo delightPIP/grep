@@ -13,4 +13,6 @@ public enum SaveFailure: Equatable, Sendable {
     case tooLarge(fileName: String, bytes: Int)
     /// `✗ 저장 안 됨: 2MB 넘음 (글 · <크기>)`(COM-005 값). 크기는 바이트, 상한은 MB.
     case textTooLarge(bytes: Int, limitMegabytes: Int)
+    /// `✗ 저장 안 됨: 읽지 못함 (<파일 이름>)`(DSK-002). 폴더, 권한 없는 파일, 기기에서 읽기에 실패한 항목. 이름은 `SaveTally.failedFileNames`에 둔다.
+    case unreadable
 }

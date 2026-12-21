@@ -555,6 +555,7 @@ private func encodeSaveFailure(_ value: SaveFailure) -> JSONValue {
             "bytes": bridgeInt32(bytes),
             "limitMegabytes": bridgeInt32(limitMegabytes),
         ])
+    case .unreadable: return .object(["kind": .string("unreadable")])
     }
 }
 
@@ -579,6 +580,7 @@ private func decodeSaveFailure(_ json: JSONValue) throws -> SaveFailure {
             bytes: Int(try (try bridgeField(map, "bytes")).bridgeInteger(Int32.self)),
             limitMegabytes: Int(try (try bridgeField(map, "limitMegabytes")).bridgeInteger(Int32.self))
         )
+    case "unreadable": return .unreadable
     default: throw BridgeJSONError.unknownCase(kind)
     }
 }

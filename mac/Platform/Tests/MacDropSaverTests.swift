@@ -114,6 +114,56 @@ struct MacDropSaverTests {
         // then
         #expect(transport.requests.first?.body?.contains(#""kind":"link""#) == true)
     }
+
+    @Test func 폴더와링크를놓았을때_링크는저장되고폴더는읽지못함으로남는지() async throws {
+        // given
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("폴더-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let transport = QueuedTransport(responses: [Self.saved("saved")])
+
+        // when
+        let result = await makeSaver(transport).save([.file(folder), .link("https://example.com/a")])
+
+        // then
+        #expect(result == MoleDropResult(saved: 1, failures: [.unreadable], failedFileNames: [folder.lastPathComponent]))
+        #expect(transport.requests.map(\.path) == ["/items"])
+    }
+
+    @Test func 크기를못읽는파일을놓았을때_업로드하지않고읽지못함인지() async {
+        // given
+        let missing = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString)-없는파일.pdf")
+        let transport = QueuedTransport(responses: [])
+
+        // when
+        let result = await makeSaver(transport).save([.file(missing)])
+
+        // then
+        #expect(result == MoleDropResult(failures: [.unreadable], failedFileNames: [missing.lastPathComponent]))
+        #expect(transport.requests.isEmpty)
+    }
+
+    @Test func 읽기에실패한항목만놓았을때_로그인전이어도읽지못함결과인지() async {
+        // given
+        let transport = QueuedTransport(responses: [])
+
+        // when
+        let result = await makeSaver(transport, token: nil).save([.unreadable(name: "메모.rtf")])
+
+        // then
+        #expect(result == MoleDropResult(failures: [.unreadable], failedFileNames: ["메모.rtf"]))
+    }
+
+    @Test func 링크와읽기실패를섞어놓았을때_성공만이아니라실패줄도담기는지() async {
+        // given
+        let transport = QueuedTransport(responses: [Self.saved("saved")])
+
+        // when
+        let result = await makeSaver(transport).save([.link("https://example.com/a"), .unreadable(name: "")])
+
+        // then
+        #expect(result?.saved == 1)
+        #expect(result?.failures == [.unreadable])
+    }
 }
 
 @MainActor

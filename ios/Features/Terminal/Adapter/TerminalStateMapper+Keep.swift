@@ -72,6 +72,7 @@ extension TerminalStateMapper {
         case .unsupportedFormat(let ext): "받지 않는 형식 (.\(ext))"
         case .tooLarge(let fileName, let bytes): "\(limits.uploadMaxMegabytes)MB 넘음 (\(fileName) · \(TerminalTextFormat.megabytes(bytes)))"
         case .textTooLarge(let bytes, let limitMegabytes): "\(limitMegabytes)MB 넘음 (글 · \(TerminalTextFormat.megabytes(bytes)))"
+        case .unreadable: "읽지 못함"
         }
     }
 
@@ -81,7 +82,7 @@ extension TerminalStateMapper {
             return "  입력은 남겨 둠"
         case .file(let name):
             switch reason {
-            case .disconnected, .timedOut, .serverError:
+            case .disconnected, .timedOut, .serverError, .unreadable:
                 return " (\(name))"
             case .unsupportedFormat, .tooLarge, .textTooLarge:
                 return ""

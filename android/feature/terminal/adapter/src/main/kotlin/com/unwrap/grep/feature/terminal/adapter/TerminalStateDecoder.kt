@@ -224,12 +224,15 @@ private fun decodeLineEntries(
                 "unsupportedFormat" -> "받지 않는 형식 (.$fileExt)"
                 "tooLarge" -> "${limits.uploadMaxMegabytes}MB 넘음 ($fileName · ${TerminalFormat.formatMegabytes(bytes)})"
                 "textTooLarge" -> "${reasonObject.optInt("limitMegabytes")}MB 넘음 (글 · ${TerminalFormat.formatMegabytes(bytes)})"
+                "unreadable" -> "읽지 못함"
                 else -> "오류"
             }
             val isNetworkFailure = failure == "disconnected" || failure == "timedOut" || failure == "serverError"
+            // 읽지 못한 파일은 이유에 무엇인지가 없어 이름을 붙인다(DSK-002).
+            val showsFileName = isNetworkFailure || failure == "unreadable"
             val recoverySuffix = when (recovery) {
                 "inputKept" -> "  입력은 남겨 둠"
-                "file" -> if (isNetworkFailure && fileName.isNotEmpty()) " ($fileName)" else ""
+                "file" -> if (showsFileName && fileName.isNotEmpty()) " ($fileName)" else ""
                 else -> ""
             }
             buildList {

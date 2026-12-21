@@ -167,6 +167,19 @@ struct MoleLogicTests {
         #expect(state.card?.title == "✗ 저장 안 됨: 받지 않는 형식 (.zip) (archive.zip) · 연결 없음 (doc.pdf)")
     }
 
+    @Test func 폴더나읽지못한항목을놓았을때_읽지못함과이름을묶어보이는지() {
+        // given / when: U9-A-03·04 (DSK-002)
+        let tally = MoleDropResult(
+            saved: 1,
+            failures: [.unreadable, .unreadable],
+            failedFileNames: ["사진 폴더", "메모.rtf"]
+        )
+        let (state, _) = run([.dropFinished(tally)])
+
+        // then
+        #expect(lines(state.card) == ["✗ 저장 안 됨: 읽지 못함 (사진 폴더, 메모.rtf)", "✓ 저장됨  1건"])
+    }
+
     @Test func 빠른창이받지못할때_로그인필요카드에서로그인을누르면빠른창을여는지() {
         // given
         let (state, _) = run([.dropUnavailable])
