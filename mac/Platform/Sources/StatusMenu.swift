@@ -30,15 +30,18 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         }
     }
 
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let item: NSStatusItem?
+    let menu = NSMenu()
     private let actions: Actions
     let autostartItem = NSMenuItem(title: "컴퓨터 켤 때 시작", action: #selector(toggleAutostart), keyEquivalent: "")
     private let linksItem = NSMenuItem(title: "복사한 링크 알림", action: #selector(toggleLinks), keyEquivalent: "")
 
-    public init(actions: Actions, clipboardLinksOn: Bool) {
+    /// - statusBar: 붙일 메뉴 막대. 테스트는 nil로 메뉴만 만든다(화면 없는 CI에서 메뉴 막대 항목을 만들지 않는다).
+    public init(actions: Actions, clipboardLinksOn: Bool, statusBar: NSStatusBar? = .system) {
         self.actions = actions
+        self.item = statusBar?.statusItem(withLength: NSStatusItem.squareLength)
         super.init()
-        if let button = item.button {
+        if let button = item?.button {
             // 두더지 실루엣(앱 에셋 `MenuBarIcon`, `Scripts/make-app-icons.py`가 만든다). 에셋이 없는 테스트 실행에서는 시스템 기호로.
             let mole = NSImage(named: "MenuBarIcon")
             mole?.accessibilityDescription = "그렙"
@@ -48,7 +51,6 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         }
         autostartItem.state = actions.isAutostartOn() ? .on : .off
         linksItem.state = clipboardLinksOn ? .on : .off
-        let menu = NSMenu()
         menu.addItem(menuItem("빠른 창 열기", #selector(openQuick)))
         menu.addItem(menuItem("1시간 숨기기", #selector(hideForAnHour)))
         menu.addItem(menuItem("다시 보이기", #selector(showMole)))
@@ -60,7 +62,7 @@ public final class StatusMenu: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         menu.delegate = self
-        item.menu = menu
+        item?.menu = menu
     }
 
     public func menuNeedsUpdate(_ menu: NSMenu) {

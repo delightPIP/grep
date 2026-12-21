@@ -21,16 +21,17 @@ struct StatusMenuTests {
                 },
                 setClipboardLinks: { _ in }
             ),
-            clipboardLinksOn: true
+            clipboardLinksOn: true,
+            statusBar: nil
         )
     }
 
     @Test
-    func 메뉴를만든뒤로그인항목이켜졌을때_메뉴를열면_시작체크가켜지는지() throws {
+    func 메뉴를만든뒤로그인항목이켜졌을때_메뉴를열면_시작체크가켜지는지() {
         // given
         let state = LoginState()
         let statusMenu = makeMenu(state)
-        let menu = try #require(statusMenu.autostartItem.menu)
+        let menu = statusMenu.menu
         #expect(statusMenu.autostartItem.state == .off)
 
         // when
