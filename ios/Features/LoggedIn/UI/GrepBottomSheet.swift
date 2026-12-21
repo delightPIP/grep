@@ -12,7 +12,7 @@ struct GrepBottomSheet: View {
     let onPrimary: () -> Void
     let onCancel: () -> Void
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     var body: some View {
         ZStack(alignment: .bottom) {

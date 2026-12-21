@@ -271,7 +271,7 @@ private struct BurrowDust: View {
                 }
             }
             .padding()
-            .background(TerminalPalette.dark.surface)
+            .background(TerminalPalette.system.surface)
         }
     }
     return Demo()

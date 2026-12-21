@@ -59,7 +59,7 @@ struct GrepUIButton: View {
         self.action = action
     }
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     var body: some View {
         Button(action: action) {

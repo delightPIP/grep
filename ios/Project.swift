@@ -295,6 +295,8 @@ let appDependencies: [TargetDependency] = features.map { .target(name: "Feature\
 
 let appInfoPlist: InfoPlist = .extendingDefault(with: [
     "UILaunchScreen": .dictionary([:]),
+    // U12-B-09: 아이폰은 세로 고정. 아이패드는 그대로 둔다.
+    "UISupportedInterfaceOrientations~iphone": .array(["UIInterfaceOrientationPortrait"]),
     // ACC-001 로그인. 값은 Config/App.xcconfig → 커밋하지 않는 Secrets.xcconfig에서 온다.
     "SUPABASE_URL": "$(SUPABASE_URL)",
     "SUPABASE_PUBLISHABLE_KEY": "$(SUPABASE_PUBLISHABLE_KEY)",

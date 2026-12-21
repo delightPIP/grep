@@ -34,7 +34,7 @@ public struct SettingsView: View {
         self.onModalVisibilityChange = onModalVisibilityChange
     }
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     public var body: some View {
         ZStack {
@@ -115,11 +115,11 @@ public struct SettingsView: View {
                             sectionHeader("화면")
                             GrepSettingRow(
                                 label: "테마",
-                                sub: "어두운 · 준비 중",
-                                actionLabel: "바꾸기",
+                                sub: "기기 설정 따름",
+                                actionLabel: nil,
                                 actionKind: .secondary,
                                 isActionDisabled: true,
-                                actionAccessibilityId: "settingsFuture_theme",
+                                actionAccessibilityId: nil,
                                 onAction: nil
                             )
 
@@ -199,7 +199,6 @@ public struct SettingsView: View {
                 )
             }
         }
-        .preferredColorScheme(.dark)
         .onChange(of: showSignOutSheet) { _, visible in
             onModalVisibilityChange?(visible)
         }

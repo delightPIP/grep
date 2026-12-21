@@ -52,7 +52,7 @@ public struct TerminalView: View {
         self.onKeyboardVisibilityChange = onKeyboardVisibilityChange
     }
 
-    private let palette = TerminalPalette.dark
+    private let palette = TerminalPalette.system
 
     private var runCommand: (String) -> Void { onRun ?? onSubmit }
 
@@ -86,7 +86,6 @@ public struct TerminalView: View {
             )
         }
         .background(palette.surface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
         .sheet(item: $menuRow) { row in
             TerminalLineMenuSheet(
                 row: row,

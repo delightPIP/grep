@@ -12,7 +12,7 @@ struct GrepSettingRow: View {
     let actionAccessibilityId: String?
     let onAction: (() -> Void)?
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {

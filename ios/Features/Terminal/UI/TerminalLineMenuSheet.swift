@@ -99,7 +99,6 @@ struct TerminalLineMenuSheet: View {
         .background(palette.surfaceRaised)
         .presentationDetents([.height(350)])
         .presentationDragIndicator(.visible)
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -169,7 +168,6 @@ struct TerminalBundleNameSheet: View {
         .background(palette.surfaceRaised)
         .presentationDetents([.height(260)])
         .presentationDragIndicator(.visible)
-        .preferredColorScheme(.dark)
         .onAppear { isNameFocused = true }
     }
 

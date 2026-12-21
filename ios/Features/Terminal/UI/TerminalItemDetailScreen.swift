@@ -6,7 +6,7 @@ public struct TerminalItemDetailScreen: View {
     private let detail: TerminalItemDetailPresentation?
     private let onCommand: (String) -> Void
     private let onClose: () -> Void
-    private let palette = TerminalPalette.dark
+    private let palette = TerminalPalette.system
 
     public init(detail: TerminalItemDetailPresentation?, onCommand: @escaping (String) -> Void, onClose: @escaping () -> Void) {
         self.detail = detail

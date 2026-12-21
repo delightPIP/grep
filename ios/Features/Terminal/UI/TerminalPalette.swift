@@ -1,4 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 struct TerminalPalette {
     let bg: Color
@@ -13,17 +18,41 @@ struct TerminalPalette {
     let danger: Color
     let select: Color
 
-    static let dark = TerminalPalette(
-        bg: Color(red: 0x0b / 255, green: 0x0d / 255, blue: 0x10 / 255),
-        surface: Color(red: 0x14 / 255, green: 0x17 / 255, blue: 0x1c / 255),
-        surfaceRaised: Color(red: 0x1c / 255, green: 0x20 / 255, blue: 0x27 / 255),
-        line: Color(red: 0x2e / 255, green: 0x34 / 255, blue: 0x3d / 255),
-        ink: Color(red: 0xe7 / 255, green: 0xe9 / 255, blue: 0xec / 255),
-        inkMuted: Color(red: 0x99 / 255, green: 0xa2 / 255, blue: 0xad / 255),
-        prompt: Color(red: 0x7f / 255, green: 0xe0 / 255, blue: 0xa3 / 255),
-        command: Color(red: 0x86 / 255, green: 0xc8 / 255, blue: 0xff / 255),
-        notice: Color(red: 0xf2 / 255, green: 0xc8 / 255, blue: 0x6b / 255),
-        danger: Color(red: 0xff / 255, green: 0x8f / 255, blue: 0x86 / 255),
-        select: Color(red: 0x1f / 255, green: 0x3a / 255, blue: 0x52 / 255)
+    /// 기기의 밝은·어두운 모드를 따른다(COM-012, U16-B-05).
+    static let system = TerminalPalette(
+        bg: adaptive(light: 0xe9ebe6, dark: 0x0b0d10),
+        surface: adaptive(light: 0xfbfbf8, dark: 0x14171c),
+        surfaceRaised: adaptive(light: 0xf0f1ec, dark: 0x1c2027),
+        line: adaptive(light: 0xd6d9d1, dark: 0x2e343d),
+        ink: adaptive(light: 0x1b1e23, dark: 0xe7e9ec),
+        inkMuted: adaptive(light: 0x5b636c, dark: 0x99a2ad),
+        prompt: adaptive(light: 0x13723f, dark: 0x7fe0a3),
+        command: adaptive(light: 0x0a5c9e, dark: 0x86c8ff),
+        notice: adaptive(light: 0x835600, dark: 0xf2c86b),
+        danger: adaptive(light: 0xb0281f, dark: 0xff8f86),
+        select: adaptive(light: 0xd4e5f4, dark: 0x1f3a52)
     )
 }
+
+/// 기기의 밝은·어두운 모드를 따라 바뀌는 색(COM-012 규칙 2, U16-B-05). 값은 웹 `styles/tokens.css`와 같다.
+private func adaptive(light: UInt32, dark: UInt32) -> Color {
+    #if canImport(UIKit)
+    Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark) : UIColor(rgb: light) })
+    #else
+    Color(NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(rgb: dark) : NSColor(rgb: light) })
+    #endif
+}
+
+#if canImport(UIKit)
+private extension UIColor {
+    convenience init(rgb: UInt32) {
+        self.init(red: CGFloat((rgb >> 16) & 0xff) / 255, green: CGFloat((rgb >> 8) & 0xff) / 255, blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+    }
+}
+#else
+private extension NSColor {
+    convenience init(rgb: UInt32) {
+        self.init(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255, green: CGFloat((rgb >> 8) & 0xff) / 255, blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+    }
+}
+#endif
