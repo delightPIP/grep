@@ -64,3 +64,4 @@
 | [ADR-0027](ADR-0027-mole-link-lookup-in-core.md) | 이미 저장한 링크 확인은 core 두더지 세션이 끝내고, 플랫폼에는 카드와 남은 할 일만 준다 | 채택 | 2026-12-04 |
 | [ADR-0028](ADR-0028-state-view-contract.md) | 피처 뷰 계약은 라이브러리 `StateViewContract`의 별칭으로 두고, 채널 화면은 범용 클래스를 쓴다 | 채택 | 2026-12-04 |
 | [ADR-0029](ADR-0029-core-microfeature-clean-architecture.md) | 공유 코어를 µFeature × 클린 아키텍처로 나눈다: 화면은 Features, 나머지는 Core 계층·업무 영역 모듈 | 채택 | 2026-12-07 |
+| [ADR-IOS-010](ios/ADR-IOS-010-share-background-drain.md) | 공유 백그라운드 전송은 앱·확장 세션을 나누고, 남은 대기열은 앱이 백그라운드에서 비운다 | 채택 | 2026-12-21 |
