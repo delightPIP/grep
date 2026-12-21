@@ -30,7 +30,7 @@ public struct TrashView: View {
         self.onModalVisibilityChange = onModalVisibilityChange
     }
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     public var body: some View {
         ZStack {
@@ -69,7 +69,6 @@ public struct TrashView: View {
                 )
             }
         }
-        .preferredColorScheme(.dark)
         .onChange(of: showEmptySheet) { _, visible in
             onModalVisibilityChange?(visible)
         }

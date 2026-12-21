@@ -84,7 +84,6 @@ struct TerminalConfirmSheetModifier: ViewModifier {
                 .presentationDragIndicator(.visible)
                 .presentationBackground(palette.surface)
                 .presentationCornerRadius(8)
-                .preferredColorScheme(.dark)
             }
         }
     }

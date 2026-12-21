@@ -153,11 +153,11 @@ private struct TerminalDetailRowView: View {
                     TerminalChip(label: "고치기 131", command: "고치기 131"),
                 ]
             ),
-            palette: .dark,
+            palette: .system,
             onStage: { _ in },
             onSubmit: { _ in }
         )
         .padding()
     }
-    .background(TerminalPalette.dark.bg)
+    .background(TerminalPalette.system.bg)
 }

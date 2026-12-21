@@ -64,7 +64,7 @@ public struct LoggedInTabContainerView<
         self.settingsContent = settingsContent
     }
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     public var body: some View {
         // 화면 묶음은 한 자리에 두고 이동 줄만 바꾼다. 배치가 바뀌어도 화면 상태가 남는다(COM-011 규칙 5).
@@ -81,7 +81,6 @@ public struct LoggedInTabContainerView<
             }
         }
         .background(palette.surface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private var screens: some View {

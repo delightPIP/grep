@@ -49,7 +49,7 @@ public struct ArchiveView: View {
         self.onBundlePicked = onBundlePicked
     }
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -72,7 +72,6 @@ public struct ArchiveView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(palette.surface.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     @ViewBuilder

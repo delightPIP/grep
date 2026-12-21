@@ -1,4 +1,9 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#else
+import AppKit
+#endif
 
 // 순수 뷰(ADR-0015). 값과 콜백만 받아 그린다. 이 타깃(`FeatureLoggedOutUI`)은 SwiftUI에만 의존하고 공유 코어와 RIBs를 모른다.
 // 배치는 모바일 시안 M7(로그인 · 탭바 없음), 문구는 docs/policies/account/ACC-001-social-login-required.md "사용자 문구" 원문이다.
@@ -43,7 +48,7 @@ public struct LoggedOutView: View {
         self.onSignIn = onSignIn
     }
 
-    private let palette = TerminalPalette.dark
+    private let palette = TerminalPalette.system
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -75,7 +80,6 @@ public struct LoggedOutView: View {
             .background(palette.bg)
         }
         .background(palette.bg.ignoresSafeArea())
-        .preferredColorScheme(.dark)
     }
 
     private var topBar: some View {
@@ -116,15 +120,10 @@ public struct LoggedOutView: View {
             if let notice {
                 noticeLine(notice)
             } else {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("그렙 ~ $")
-                        .font(.system(size: 14, weight: .bold, design: .monospaced))
-                        .foregroundStyle(palette.prompt)
-                    Text("로그인 필요")
-                        .font(.system(size: 14, weight: .bold, design: .monospaced))
-                        .foregroundStyle(palette.ink)
-                }
-                .accessibilityElement(children: .combine)
+                // U16-B-06: `그렙 ~ $`는 배너에만 둔다. 안내 줄은 `로그인 필요`만.
+                Text("로그인 필요")
+                    .font(.system(size: 14, weight: .bold, design: .monospaced))
+                    .foregroundStyle(palette.ink)
                 .accessibilityIdentifier("loggedOutPrompt")
             }
         }
@@ -262,17 +261,18 @@ private struct TerminalPalette {
     let notice: Color
     let danger: Color
 
-    static let dark = TerminalPalette(
-        bg: Color(red: 0x0b / 255, green: 0x0d / 255, blue: 0x10 / 255),
-        surface: Color(red: 0x14 / 255, green: 0x17 / 255, blue: 0x1c / 255),
-        surfaceRaised: Color(red: 0x1c / 255, green: 0x20 / 255, blue: 0x27 / 255),
-        line: Color(red: 0x2e / 255, green: 0x34 / 255, blue: 0x3d / 255),
-        ink: Color(red: 0xe7 / 255, green: 0xe9 / 255, blue: 0xec / 255),
-        inkMuted: Color(red: 0x99 / 255, green: 0xa2 / 255, blue: 0xad / 255),
-        prompt: Color(red: 0x7f / 255, green: 0xe0 / 255, blue: 0xa3 / 255),
-        command: Color(red: 0x86 / 255, green: 0xc8 / 255, blue: 0xff / 255),
-        notice: Color(red: 0xf2 / 255, green: 0xc8 / 255, blue: 0x6b / 255),
-        danger: Color(red: 0xff / 255, green: 0x8f / 255, blue: 0x86 / 255)
+    /// 기기의 밝은·어두운 모드를 따른다(COM-012, U16-B-05). 두더지 그림 색은 테마와 상관없다(규칙 6).
+    static let system = TerminalPalette(
+        bg: adaptive(light: 0xe9ebe6, dark: 0x0b0d10),
+        surface: adaptive(light: 0xfbfbf8, dark: 0x14171c),
+        surfaceRaised: adaptive(light: 0xf0f1ec, dark: 0x1c2027),
+        line: adaptive(light: 0xd6d9d1, dark: 0x2e343d),
+        ink: adaptive(light: 0x1b1e23, dark: 0xe7e9ec),
+        inkMuted: adaptive(light: 0x5b636c, dark: 0x99a2ad),
+        prompt: adaptive(light: 0x13723f, dark: 0x7fe0a3),
+        command: adaptive(light: 0x0a5c9e, dark: 0x86c8ff),
+        notice: adaptive(light: 0x835600, dark: 0xf2c86b),
+        danger: adaptive(light: 0xb0281f, dark: 0xff8f86)
     )
 }
 
@@ -283,3 +283,26 @@ private struct TerminalPalette {
 #Preview("만료") {
     LoggedOutView(notice: .expired, isSigningIn: false, onSignIn: { _ in })
 }
+
+/// 기기의 밝은·어두운 모드를 따라 바뀌는 색(COM-012 규칙 2, U16-B-05). 값은 웹 `styles/tokens.css`와 같다.
+private func adaptive(light: UInt32, dark: UInt32) -> Color {
+    #if canImport(UIKit)
+    Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(rgb: dark) : UIColor(rgb: light) })
+    #else
+    Color(NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(rgb: dark) : NSColor(rgb: light) })
+    #endif
+}
+
+#if canImport(UIKit)
+private extension UIColor {
+    convenience init(rgb: UInt32) {
+        self.init(red: CGFloat((rgb >> 16) & 0xff) / 255, green: CGFloat((rgb >> 8) & 0xff) / 255, blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+    }
+}
+#else
+private extension NSColor {
+    convenience init(rgb: UInt32) {
+        self.init(srgbRed: CGFloat((rgb >> 16) & 0xff) / 255, green: CGFloat((rgb >> 8) & 0xff) / 255, blue: CGFloat(rgb & 0xff) / 255, alpha: 1)
+    }
+}
+#endif

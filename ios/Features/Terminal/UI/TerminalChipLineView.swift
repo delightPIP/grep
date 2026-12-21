@@ -81,7 +81,7 @@ struct TerminalChipButton: View {
             separator: " 또는 ",
             suffix: "",
             tone: nil,
-            palette: .dark,
+            palette: .system,
             onStage: { _ in },
             onSubmit: { _ in }
         )
@@ -91,11 +91,11 @@ struct TerminalChipButton: View {
             separator: " 또는 ",
             suffix: " 으로 만들기",
             tone: .warn,
-            palette: .dark,
+            palette: .system,
             onStage: { _ in },
             onSubmit: { _ in }
         )
     }
     .padding()
-    .background(TerminalPalette.dark.bg)
+    .background(TerminalPalette.system.bg)
 }

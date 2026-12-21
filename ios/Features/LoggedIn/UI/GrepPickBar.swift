@@ -11,7 +11,7 @@ struct GrepPickBar: View {
     var onBundle: (() -> Void)? = nil
     let onClear: () -> Void
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

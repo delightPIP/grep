@@ -21,7 +21,7 @@ struct GrepTopBar: View {
         self.statusAccessibilityId = statusAccessibilityId
     }
 
-    private let palette = LoggedInPalette.dark
+    private let palette = LoggedInPalette.system
 
     var body: some View {
         HStack(spacing: 8) {
