@@ -301,6 +301,9 @@ let appInfoPlist: InfoPlist = .extendingDefault(with: [
     "GREP_API_BASE_URL": .string(apiBaseURL),
     // #204 공유 확장과 함께 쓰는 키체인 그룹. 서명 팀이 없으면 접두가 비어 앱만 쓴다(SharedContainer).
     "GrepKeychainAccessGroup": "$(AppIdentifierPrefix)com.unwrap.grep.shared",
+    // U13-A-06 ADR-IOS-009: 공유 대기열이 남으면 연결이 돌아왔을 때 앱을 열지 않고 비운다.
+    "UIBackgroundModes": .array(["fetch"]),
+    "BGTaskSchedulerPermittedIdentifiers": .array(["com.unwrap.grep.share-drain"]),
     "CFBundleURLTypes": .array([
         .dictionary([
             "CFBundleURLName": .string(bundlePrefix),
