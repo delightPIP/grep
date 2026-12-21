@@ -69,34 +69,51 @@ public final class FileShareQueue: ShareQueue {
     }
 
     public func enqueue(_ entry: ShareQueueEntry) throws {
-        try write(pending() + [entry])
+        try update { $0 + [entry] }
     }
 
     public func pending() -> [ShareQueueEntry] {
-        guard let data = try? Data(contentsOf: fileURL) else { return [] }
-        return (try? JSONDecoder().decode([ShareQueueEntry].self, from: data)) ?? []
+        (try? load()) ?? []
     }
 
     public func remove(id: UUID) throws {
-        let entries = pending()
-        if case .file(_, let stored, _) = entries.first(where: { $0.id == id })?.payload {
-            try? FileManager.default.removeItem(at: directory.appendingPathComponent(stored))
+        try update { entries in
+            if case .file(_, let stored, _) = entries.first(where: { $0.id == id })?.payload {
+                try? FileManager.default.removeItem(at: directory.appendingPathComponent(stored))
+            }
+            return entries.filter { $0.id != id }
         }
-        try write(entries.filter { $0.id != id })
     }
 
     public func recordFailure(id: UUID) throws {
-        try write(pending().map { entry in
-            guard entry.id == id else { return entry }
-            var next = entry
-            next.attempts += 1
-            return next
-        })
+        try update { entries in
+            entries.map { entry in
+                guard entry.id == id else { return entry }
+                var next = entry
+                next.attempts += 1
+                return next
+            }
+        }
     }
 
     public func removeAll() throws {
         guard FileManager.default.fileExists(atPath: directory.path) else { return }
         try FileManager.default.removeItem(at: directory)
+    }
+
+    /// 복사해 둔 파일을 대기열 폴더로 옮기고 파일 칸을 만든다. 바이트를 메모리에 올리지 않는다.
+    public func storeFile(movingFrom source: URL, fileName: String) throws -> ShareQueueEntry.Payload {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let stored = "\(UUID().uuidString)-\(fileName)"
+        let target = directory.appendingPathComponent(stored)
+        try FileManager.default.moveItem(at: source, to: target)
+        let size = (try FileManager.default.attributesOfItem(atPath: target.path)[.size] as? NSNumber)?.intValue ?? 0
+        return .file(fileName: fileName, storedFileName: stored, size: size)
+    }
+
+    /// 공유 확장이 첨부를 복사해 둘 폴더. 대기열에 넣을 때 여기서 옮긴다.
+    public var stagingDirectory: URL {
+        directory.appendingPathComponent("Incoming", isDirectory: true)
     }
 
     /// 받은 파일 바이트를 대기열 폴더에 복사하고 파일 칸을 만든다.
@@ -107,9 +124,46 @@ public final class FileShareQueue: ShareQueue {
         return .file(fileName: fileName, storedFileName: stored, size: data.count)
     }
 
-    private func write(_ entries: [ShareQueueEntry]) throws {
+    /// 앱과 확장이 같은 파일을 고치므로 읽고 고쳐 쓰는 동안 잠근다(U13-A-09).
+    /// 파일을 읽지 못하면 빈 대기열로 덮지 않고 던진다.
+    private func update(_ transform: ([ShareQueueEntry]) throws -> [ShareQueueEntry]) throws {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try ShareQueueFileLock.withLock(at: directory.appendingPathComponent("queue.lock")) {
+            try write(transform(load()))
+        }
+    }
+
+    /// 파일이 없으면 빈 대기열. 읽기 오류는 던진다. 내용이 깨졌으면 옆에 옮겨 두고 빈 대기열로 시작한다.
+    private func load() throws -> [ShareQueueEntry] {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [] }
+        let data = try Data(contentsOf: fileURL)
+        do {
+            return try JSONDecoder().decode([ShareQueueEntry].self, from: data)
+        } catch {
+            let aside = directory.appendingPathComponent("queue-corrupt-\(UUID().uuidString).json")
+            try FileManager.default.moveItem(at: fileURL, to: aside)
+            return []
+        }
+    }
+
+    private func write(_ entries: [ShareQueueEntry]) throws {
         try JSONEncoder().encode(entries).write(to: fileURL, options: .atomic)
+    }
+}
+
+/// 프로세스 사이 배타 잠금(`flock`). 잠근 구간은 짧은 동기 파일 작업뿐이다.
+enum ShareQueueFileLock {
+    struct LockError: Error {
+        let code: Int32
+    }
+
+    static func withLock<T>(at url: URL, _ body: () throws -> T) throws -> T {
+        let descriptor = open(url.path, O_CREAT | O_RDWR, 0o600)
+        guard descriptor >= 0 else { throw LockError(code: errno) }
+        defer { close(descriptor) }
+        guard flock(descriptor, LOCK_EX) == 0 else { throw LockError(code: errno) }
+        defer { flock(descriptor, LOCK_UN) }
+        return try body()
     }
 }
 

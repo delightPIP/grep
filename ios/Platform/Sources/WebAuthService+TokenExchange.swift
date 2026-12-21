@@ -46,7 +46,11 @@ extension WebAuthService {
                 expiresAt: now().addingTimeInterval(expiresIn)
             )
             sessionGeneration += 1
-            sessionStore.save(session)
+            // 키체인에 못 쓰면 로그인을 실패로 돌린다. 성공으로 보이고 다음 실행에 세션이 없으면 안 된다(U13-A-11).
+            guard persist(session) else {
+                unsavedSession = nil
+                return .failed(reason: .denied)
+            }
             return .success
         } catch let urlError as URLError {
             return .failed(reason: Self.failureReason(for: urlError))
@@ -77,7 +81,7 @@ extension WebAuthService {
         let generation = sessionGeneration
         let result = try? await urlSession.data(for: request)
         // 갱신하는 사이 로그아웃했거나 다시 로그인했다. 늦게 온 응답으로 세션을 바꾸지 않는다.
-        guard generation == sessionGeneration else { return sessionStore.load()?.accessToken }
+        guard generation == sessionGeneration else { return currentSession()?.accessToken }
         // 연결 끊김·시간 초과는 일시적이다. 오프라인으로 처리하도록 마지막 토큰을 유지한다.
         guard let (data, response) = result, let http = response as? HTTPURLResponse else { return fallbackToken }
 
@@ -92,12 +96,12 @@ extension WebAuthService {
                 refreshToken: decoded.refreshToken ?? refreshToken,
                 expiresAt: now().addingTimeInterval(expiresIn)
             )
-            sessionStore.save(updated)
+            persist(updated)
             return updated.accessToken
         }
         if (400..<500).contains(http.statusCode), !Self.retryableStatuses.contains(http.statusCode) {
             // 갱신 토큰이 만료·거부됐다. 로그인 만료로 본다(ACC-001 규칙 6).
-            sessionStore.clear()
+            clearSession()
             return nil
         }
         // 5xx와 요청 제한(429)·시간 초과(408)는 일시적이다. 세션을 남기고 다음 요청 때 다시 갱신한다.

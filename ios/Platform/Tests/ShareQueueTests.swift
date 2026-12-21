@@ -31,6 +31,79 @@ struct ShareQueueTests {
         #expect(pending.map(\.payload) == [first.payload, second.payload])
     }
 
+    @Test func 대기열파일이깨졌을때_넣으면_깨진파일을옆에두고새칸만남는지() throws {
+        // given
+        let directory = makeDirectory()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Data("not json".utf8).write(to: directory.appendingPathComponent("queue.json"))
+        let queue = FileShareQueue(directory: directory)
+        let added = entry(.text("새 글"))
+
+        // when
+        try queue.enqueue(added)
+
+        // then
+        #expect(queue.pending().map(\.id) == [added.id])
+        let names = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+        #expect(names.contains { $0.hasPrefix("queue-corrupt-") })
+    }
+
+    @Test func 대기열파일을읽을수없을때_넣으면_빈대기열로덮지않고던지는지() throws {
+        // given
+        let directory = makeDirectory()
+        // queue.json 자리에 폴더를 두면 읽기가 실패한다.
+        try FileManager.default.createDirectory(at: directory.appendingPathComponent("queue.json"), withIntermediateDirectories: true)
+        let queue = FileShareQueue(directory: directory)
+
+        // when / then
+        #expect(throws: (any Error).self) { try queue.enqueue(entry(.text("새 글"))) }
+        var isDirectory: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent("queue.json").path, isDirectory: &isDirectory))
+        #expect(isDirectory.boolValue)
+    }
+
+    @Test func 복사해둔첨부가있을때_대기열로옮기면_크기를적고원래자리는비우는지() throws {
+        // given
+        let queue = FileShareQueue(directory: makeDirectory())
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("staged-\(UUID().uuidString)")
+        try Data([1, 2, 3]).write(to: source)
+
+        // when
+        let payload = try queue.storeFile(movingFrom: source, fileName: "a.png")
+
+        // then
+        guard case .file(let fileName, let stored, let size) = payload else {
+            Issue.record("파일 칸이 아님: \(payload)")
+            return
+        }
+        #expect(fileName == "a.png")
+        #expect(size == 3)
+        #expect(!FileManager.default.fileExists(atPath: source.path))
+        #expect(FileManager.default.fileExists(atPath: queue.directory.appendingPathComponent(stored).path))
+    }
+
+    @Test func 오래된본문파일과새본문파일이있을때_치우면_오래된것만지우는지() throws {
+        // given
+        let directory = makeDirectory()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let old = directory.appendingPathComponent("body-old.json")
+        let fresh = directory.appendingPathComponent("body-fresh.json")
+        let other = directory.appendingPathComponent("keep.json")
+        for file in [old, fresh, other] { try Data("{}".utf8).write(to: file) }
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-3_000)], ofItemAtPath: old.path)
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-10)], ofItemAtPath: fresh.path)
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-3_000)], ofItemAtPath: other.path)
+
+        // when
+        BackgroundShareTransfer.removeStaleBodies(in: directory, olderThan: 1_000, now: now)
+
+        // then
+        #expect(!FileManager.default.fileExists(atPath: old.path))
+        #expect(FileManager.default.fileExists(atPath: fresh.path))
+        #expect(FileManager.default.fileExists(atPath: other.path))
+    }
+
     @Test func 항목이둘있을때_하나를빼면_남은것만읽히는지() throws {
         // given
         let queue = FileShareQueue(directory: makeDirectory())

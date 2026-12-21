@@ -7,6 +7,13 @@ import Testing
 struct ShareExtensionFlowTests {
     private let queue = FileShareQueue(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
 
+    /// 공유 확장이 복사해 둔 첨부 파일처럼 임시 파일을 만든다.
+    private func staged(_ bytes: [UInt8]) -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("staged-\(UUID().uuidString)")
+        try? Data(bytes).write(to: url)
+        return url
+    }
+
     private func makeFlow(hasSession: Bool = true, saver: SaverStub) -> ShareExtensionFlow {
         ShareExtensionFlow(queue: queue, hasSession: { hasSession }, saver: saver, detail: { saver.details[$0] })
     }
@@ -55,7 +62,7 @@ struct ShareExtensionFlowTests {
         let saver = SaverStub(result: .retryLater)
 
         // when
-        let outcome = await makeFlow(saver: saver).run([.text("메모"), .file(Data([1, 2]), fileName: "a.pdf")])
+        let outcome = await makeFlow(saver: saver).run([.text("메모"), .file(staged([1, 2]), fileName: "a.pdf")])
 
         // then
         #expect(outcome == .queued(count: 2))
@@ -67,7 +74,7 @@ struct ShareExtensionFlowTests {
         let saver = SaverStub(result: .rejected)
 
         // when
-        let outcome = await makeFlow(saver: saver).run([.file(Data([1]), fileName: "a.exe")])
+        let outcome = await makeFlow(saver: saver).run([.file(staged([1]), fileName: "a.exe")])
 
         // then
         #expect(outcome == .rejected)
@@ -106,6 +113,33 @@ struct ShareExtensionFlowTests {
 
         // then
         #expect(outcome == .unreadable)
+    }
+
+    @Test func 여러건중뒤의것을넣지못할때_공유하면_앞서넣은칸도빼고읽지못함인지() async {
+        // given
+        let saver = SaverStub(result: .done)
+
+        // when
+        let file = staged([1])
+        let outcome = await makeFlow(saver: saver).run([.text("메모"), .file(file, fileName: "없는폴더/a.pdf")])
+
+        // then
+        #expect(outcome == .unreadable)
+        #expect(queue.pending().isEmpty)
+        #expect(saver.saved.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test func 갱신토큰이거절됐을때_공유하면_대기열에남기지않고로그인필요인지() async {
+        // given
+        let saver = SaverStub(result: .sessionExpired)
+
+        // when
+        let outcome = await makeFlow(saver: saver).run([.link(URL(string: "https://example.com/a")!)])
+
+        // then
+        #expect(outcome == .loginRequired)
+        #expect(queue.pending().isEmpty)
     }
 }
 
