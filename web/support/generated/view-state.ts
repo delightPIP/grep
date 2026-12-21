@@ -106,7 +106,8 @@ export type SaveFailure =
   | { kind: "serverError" }
   | { kind: "unsupportedFormat"; fileExtension: string }
   | { kind: "tooLarge"; fileName: string; bytes: number }
-  | { kind: "textTooLarge"; bytes: number; limitMegabytes: number };
+  | { kind: "textTooLarge"; bytes: number; limitMegabytes: number }
+  | { kind: "unreadable" };
 
 export type SaveRecovery =
   | { kind: "inputKept" }

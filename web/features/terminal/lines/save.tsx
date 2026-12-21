@@ -22,13 +22,15 @@ function failureText(reason: SaveFailure, uploadMaxMegabytes: number): string {
       return `${uploadMaxMegabytes}MB 넘음 (${reason.fileName} · ${megabytes(reason.bytes)})`;
     case "textTooLarge":
       return `${reason.limitMegabytes}MB 넘음 (글 · ${megabytes(reason.bytes)})`;
+    case "unreadable":
+      return "읽지 못함";
   }
 }
 
 /** ARC-005 규칙 2. 크기·형식 거절은 COM-004 문구에 이미 무엇인지 들어 있어 파일 이름을 붙이지 않는다. */
 function recoverySuffix(reason: SaveFailure, recovery: SaveRecovery): string {
   if (recovery.kind === "inputKept") return "  입력은 남겨 둠";
-  if (recovery.kind === "file" && (reason.kind === "disconnected" || reason.kind === "timedOut" || reason.kind === "serverError")) {
+  if (recovery.kind === "file" && (reason.kind === "disconnected" || reason.kind === "timedOut" || reason.kind === "serverError" || reason.kind === "unreadable")) {
     return ` (${recovery.name})`;
   }
   return "";

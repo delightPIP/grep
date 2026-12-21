@@ -102,6 +102,7 @@ enum MoleCopy {
         case .serverError: "서버 오류"
         case .tooLarge(let fileName, let bytes): "\(uploadMaxMegabytes)MB 넘음 (\(fileName) · \(megabytes(bytes)))"
         case .textTooLarge(let bytes, let limitMegabytes): "\(limitMegabytes)MB 넘음 (글 · \(megabytes(bytes)))"
+        case .unreadable: "읽지 못함"
         }
     }
 

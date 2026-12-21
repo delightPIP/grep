@@ -44,6 +44,17 @@ struct MoleViewJSONTests {
         )))
     }
 
+    @Test func 놓기결과에읽지못함이있을때_읽으면_이름까지읽는지() {
+        // given: U9-A-04
+        let text = #"{"type":"dropFinished","saved":0,"already":0,"inTrash":0,"alreadyNumbers":[],"failures":[{"kind":"unreadable"}],"failedFileNames":["사진 폴더"]}"#
+
+        // when
+        let decoded = event(text)
+
+        // then
+        #expect(decoded == .dropFinished(MoleDropResult(failures: [.unreadable], failedFileNames: ["사진 폴더"])))
+    }
+
     @Test func 모르는소식이거나모양이틀리면_읽지않는지() {
         // given / when / then
         #expect(event(#"{"type":"nope"}"#) == nil)

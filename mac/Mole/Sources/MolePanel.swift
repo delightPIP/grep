@@ -144,10 +144,8 @@ public final class MolePanel {
             let things = await MoleDrop.things(from: providers)
             guard let self else { return }
             guard !things.isEmpty else {
-                // 읽을 수 있는 파일·링크·글이 없으면 `받지 않는 형식`(DSK-002).
-                let unreadable = MoleDropResult(
-                    saved: 0, already: 0, inTrash: 0, alreadyNumbers: [], failures: [.unsupportedFormat(fileExtension: "")]
-                )
+                // 놓은 것을 하나도 받지 못하면 `읽지 못함`(DSK-002).
+                let unreadable = MoleDropResult(failures: [.unreadable])
                 controller.send(.dropFinished(unreadable))
                 return
             }

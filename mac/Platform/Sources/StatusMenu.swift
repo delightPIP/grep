@@ -2,11 +2,13 @@ import AppKit
 
 /// 메뉴 막대 메뉴(Windows 트레이와 같은 항목·순서, DSK-001 규칙 6~8, COM-003 규칙 1). 설정 창이 없어 체크 항목이 설정을 대신한다.
 @MainActor
-public final class StatusMenu: NSObject {
+public final class StatusMenu: NSObject, NSMenuDelegate {
     public struct Actions {
         public let openQuick: () -> Void
         public let hideForAnHour: () -> Void
         public let showMole: () -> Void
+        /// 지금 로그인 항목이 켜졌는지. 메뉴를 열 때마다 다시 읽는다(첫 실행 자동 등록·시스템 설정에서 바꾼 것, U9-A-01).
+        public let isAutostartOn: () -> Bool
         /// 바꾼 뒤의 값을 받아 적용하고, 실제로 적용된 값을 돌려준다.
         public let setAutostart: (Bool) -> Bool
         public let setClipboardLinks: (Bool) -> Void
@@ -15,12 +17,14 @@ public final class StatusMenu: NSObject {
             openQuick: @escaping () -> Void,
             hideForAnHour: @escaping () -> Void,
             showMole: @escaping () -> Void,
+            isAutostartOn: @escaping () -> Bool,
             setAutostart: @escaping (Bool) -> Bool,
             setClipboardLinks: @escaping (Bool) -> Void
         ) {
             self.openQuick = openQuick
             self.hideForAnHour = hideForAnHour
             self.showMole = showMole
+            self.isAutostartOn = isAutostartOn
             self.setAutostart = setAutostart
             self.setClipboardLinks = setClipboardLinks
         }
@@ -28,10 +32,10 @@ public final class StatusMenu: NSObject {
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let actions: Actions
-    private let autostartItem = NSMenuItem(title: "컴퓨터 켤 때 시작", action: #selector(toggleAutostart), keyEquivalent: "")
+    let autostartItem = NSMenuItem(title: "컴퓨터 켤 때 시작", action: #selector(toggleAutostart), keyEquivalent: "")
     private let linksItem = NSMenuItem(title: "복사한 링크 알림", action: #selector(toggleLinks), keyEquivalent: "")
 
-    public init(actions: Actions, autostartOn: Bool, clipboardLinksOn: Bool) {
+    public init(actions: Actions, clipboardLinksOn: Bool) {
         self.actions = actions
         super.init()
         if let button = item.button {
@@ -42,7 +46,7 @@ public final class StatusMenu: NSObject {
             button.image?.isTemplate = true
             button.toolTip = "grep"
         }
-        autostartItem.state = autostartOn ? .on : .off
+        autostartItem.state = actions.isAutostartOn() ? .on : .off
         linksItem.state = clipboardLinksOn ? .on : .off
         let menu = NSMenu()
         menu.addItem(menuItem("빠른 창 열기", #selector(openQuick)))
@@ -55,7 +59,12 @@ public final class StatusMenu: NSObject {
         }
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "종료", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menu.delegate = self
         item.menu = menu
+    }
+
+    public func menuNeedsUpdate(_ menu: NSMenu) {
+        autostartItem.state = actions.isAutostartOn() ? .on : .off
     }
 
     private func menuItem(_ title: String, _ action: Selector) -> NSMenuItem {

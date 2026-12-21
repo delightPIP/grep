@@ -491,6 +491,9 @@ sealed interface SaveFailure {
             put("limitMegabytes", limitMegabytes)
         }
     }
+    data object Unreadable : SaveFailure {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "unreadable")
+    }
 
     companion object {
         fun fromJson(json: JSONObject): SaveFailure = when (val kind = json.getString("kind")) {
@@ -500,6 +503,7 @@ sealed interface SaveFailure {
             "unsupportedFormat" -> UnsupportedFormat(fileExtension = (json.opt("fileExtension") as String))
             "tooLarge" -> TooLarge(fileName = (json.opt("fileName") as String), bytes = bridgeInteger(json.opt("bytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
             "textTooLarge" -> TextTooLarge(bytes = bridgeInteger(json.opt("bytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), limitMegabytes = bridgeInteger(json.opt("limitMegabytes"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
+            "unreadable" -> Unreadable
             else -> error("Unknown SaveFailure kind: $kind")
         }
     }

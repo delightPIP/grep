@@ -62,13 +62,14 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         self.mole = mole
         mole.show()
 
-        statusMenu = makeStatusMenu()
         if let reason = shortcut.start(.quickDefault, onPress: { [weak self] in self?.toggleQuick() }) {
             controller.send(.shortcutFailed(reason))
         }
         if Autostart.enableOnce(settings: settings, loginItem: loginItem) {
             controller.send(.autostartEnabled)
         }
+        // 첫 실행 자동 등록 뒤에 만들어야 체크가 켜진 채로 시작한다(U9-A-01).
+        statusMenu = makeStatusMenu()
         let settings = settings
         let watcher = ClipboardLinkWatcher(
             pasteboard: SystemPasteboard(),
@@ -85,10 +86,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
                 openQuick: { [weak self] in self?.toggleQuick() },
                 hideForAnHour: { [weak self] in self?.hideMoleForAnHour() },
                 showMole: { [weak self] in self?.showMoleAgain() },
+                isAutostartOn: { [weak self] in self?.loginItem.isEnabled ?? false },
                 setAutostart: { [weak self] on in self?.setAutostart(on) ?? false },
                 setClipboardLinks: { [weak self] on in self?.settings.clipboardLinks = on }
             ),
-            autostartOn: loginItem.isEnabled,
             clipboardLinksOn: settings.clipboardLinks
         )
     }

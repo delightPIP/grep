@@ -328,5 +328,6 @@ private fun saveFailureText(reason: JSONObject, limits: TerminalLimits): String 
     "unsupportedFormat" -> "받지 않는 형식 (.${reason.optString("fileExtension")})"
     "tooLarge" -> "${limits.uploadMaxMegabytes}MB 넘음 (${reason.optString("fileName")} · ${TerminalFormat.formatMegabytes(reason.optInt("bytes"))})"
     "textTooLarge" -> "${reason.optInt("limitMegabytes")}MB 넘음 (글 · ${TerminalFormat.formatMegabytes(reason.optInt("bytes"))})"
+    "unreadable" -> "읽지 못함"
     else -> "서버 오류"
 }

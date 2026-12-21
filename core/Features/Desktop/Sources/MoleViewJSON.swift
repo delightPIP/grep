@@ -135,6 +135,7 @@ private extension SaveFailure {
         case "textTooLarge":
             guard let bytes = json["bytes"]?.int, let limit = json["limitMegabytes"]?.int else { return nil }
             self = .textTooLarge(bytes: bytes, limitMegabytes: limit)
+        case "unreadable": self = .unreadable
         default:
             return nil
         }
