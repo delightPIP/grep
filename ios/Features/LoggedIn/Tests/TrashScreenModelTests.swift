@@ -71,6 +71,23 @@ struct TrashScreenModelTests {
         #expect(model.presentation.notice == TrashNotice(tone: .ok, boldPrefix: "되살림 1건"))
     }
 
+    @Test func 휴지통에자료가있을때_되살리면_자료건수를다시받게알리는지() async {
+        // given: U12-B-06
+        let client = StubTrashClient(
+            pages: [.page(total: 1, entries: [entry(number: 29)], nextCursor: nil)],
+            restoreOutcome: .restored(numbers: [29])
+        )
+        var restoredCount = 0
+        let model = TrashScreenModel(client: client, onRestored: { restoredCount += 1 })
+        await model.refresh()
+
+        // when
+        await model.revive(number: 29)
+
+        // then
+        #expect(restoredCount == 1)
+    }
+
     @Test func 번호가이미영구삭제됐을때_되살리면_없는번호를알리고행을빼는지() async {
         // given
         let client = StubTrashClient(

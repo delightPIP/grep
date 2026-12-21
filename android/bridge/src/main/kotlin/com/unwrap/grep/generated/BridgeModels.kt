@@ -1816,10 +1816,14 @@ sealed interface SettingsViewAction {
     data object Open : SettingsViewAction {
         override fun toJson(): JSONObject = JSONObject().put("kind", "open")
     }
+    data object ItemsRestored : SettingsViewAction {
+        override fun toJson(): JSONObject = JSONObject().put("kind", "itemsRestored")
+    }
 
     companion object {
         fun fromJson(json: JSONObject): SettingsViewAction = when (val kind = json.getString("kind")) {
             "open" -> Open
+            "itemsRestored" -> ItemsRestored
             else -> error("Unknown SettingsViewAction kind: $kind")
         }
     }

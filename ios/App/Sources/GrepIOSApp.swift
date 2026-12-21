@@ -124,7 +124,9 @@ private struct LoggedInTabWrapper: View {
                     authService: authService, trashRepository: TrashRepositoryImpl(httpTransport: httpTransport)
                 ),
                 // 휴지통이 만료를 받으면 core 설정을 다시 열어 core의 만료 처리(로그인 화면)로 넘긴다(U12-A-01).
-                onSessionExpired: { [weak tabs] in tabs?.sendSettings(.open) }
+                onSessionExpired: { [weak tabs] in tabs?.sendSettings(.open) },
+                // 휴지통 화면은 core를 거치지 않으니 되살린 뒤 터미널 `자료 N`을 다시 받게 한다(U12-B-06).
+                onRestored: { [weak tabs] in tabs?.sendSettings(.itemsRestored) }
             )
         )
     }

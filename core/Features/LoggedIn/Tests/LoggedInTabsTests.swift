@@ -180,6 +180,22 @@ final class LoggedInTabsTests {
         #expect(settingsViews.views.last?.state?.connections == [])
     }
 
+    @Test func 설정을연적이없을때_휴지통에서되살렸다고알리면_터미널자료수를다시받는지() async {
+        // given: U12-B-06
+        await attach()
+        let requestsBefore = transport.requests.count
+
+        // when
+        settingsViews.views.last?.onAction?(.itemsRestored)
+        await runCurrent()
+        await respond(#"{"userId":"6f1c0a52-0000-4000-8000-000000000001","authProvider":"google","itemCount":35}"#)
+
+        // then
+        #expect(transport.requests.count == requestsBefore + 1)
+        #expect(transport.requests.last?.path == "/me")
+        #expect(terminalViews.views.last?.state?.itemCount == 35)
+    }
+
     @Test func 보관함이세션만료를알리면_치던줄과함께부모에만료를알리는지() async {
         // given
         await attach()

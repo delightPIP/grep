@@ -5,6 +5,8 @@ import RIBs
 public enum SettingsViewAction: Equatable, Sendable {
     /// 설정 탭을 열었다. 계정과 AI 도구 연결을 받는다.
     case open
+    /// 설정 › 휴지통에서 자료를 되살렸다. 자료 건수가 바뀌었으니 다시 받는다(U12-B-06).
+    case itemsRestored
 }
 
 /// 탭에 그릴 값. 처음 열기 전이면 [settings]가 nil이다.

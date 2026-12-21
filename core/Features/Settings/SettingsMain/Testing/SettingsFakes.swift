@@ -29,8 +29,10 @@ public final class FakeSettingsViewFactory: SettingsViewFactory {
 @MainActor
 public final class FakeSettingsListener: SettingsListener {
     public private(set) var expiredCount = 0
+    public private(set) var restoredCount = 0
 
     public init() {}
 
     public func settingsDidExpire() { expiredCount += 1 }
+    public func settingsDidRestoreItems() { restoredCount += 1 }
 }
