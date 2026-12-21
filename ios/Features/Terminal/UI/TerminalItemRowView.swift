@@ -66,8 +66,7 @@ struct TerminalItemRowView: View {
                     if item.summary != nil || item.matchLabel != nil || !item.tags.isEmpty {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             if let summary = item.summary {
-                                Text(summary)
-                                    .foregroundStyle(item.summaryIsWarning ? palette.notice : palette.inkMuted)
+                                summaryText(summary)
                             }
                             if let matchLabel = item.matchLabel {
                                 Text("· \(matchLabel)")
@@ -145,6 +144,24 @@ struct TerminalListBlockView: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("moreButton")
             }
+        }
+    }
+}
+
+extension TerminalItemRowView {
+    /// 꼬리표에 명령이 있으면 그 글을 눌러 실행한다. 행 단추 안이라 행의 `고르기`보다 먼저 받는다(U14-B-07).
+    @ViewBuilder
+    private func summaryText(_ summary: String) -> some View {
+        let text = Text(summary).foregroundStyle(item.summaryIsWarning ? palette.notice : palette.inkMuted)
+        if let command = item.summaryCommand {
+            text
+                .underline()
+                .contentShape(Rectangle())
+                .onTapGesture { onSubmit(command) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(command)
+        } else {
+            text
         }
     }
 }

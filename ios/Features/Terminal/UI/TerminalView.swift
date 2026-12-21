@@ -9,6 +9,8 @@ public struct TerminalView: View {
     let scrollToBottomTrigger: Int
     let onInputChange: (String) -> Void
     let onSubmit: (String) -> Void
+    /// 칩·버튼·줄 누르기로 명령을 실행한다. 입력줄에 치던 글은 지우지 않는다(U16-A-12). 없으면 `onSubmit`.
+    let onRun: ((String) -> Void)?
     let onPaste: (String) -> Void
     let onMoreRequested: () -> Void
     let onReviseSubmit: (Int, String, String) -> Void
@@ -29,6 +31,7 @@ public struct TerminalView: View {
         scrollToBottomTrigger: Int = 0,
         onInputChange: @escaping (String) -> Void,
         onSubmit: @escaping (String) -> Void,
+        onRun: ((String) -> Void)? = nil,
         onPaste: @escaping (String) -> Void,
         onMoreRequested: @escaping () -> Void,
         onReviseSubmit: @escaping (Int, String, String) -> Void = { _, _, _ in },
@@ -40,6 +43,7 @@ public struct TerminalView: View {
         self.scrollToBottomTrigger = scrollToBottomTrigger
         self.onInputChange = onInputChange
         self.onSubmit = onSubmit
+        self.onRun = onRun
         self.onPaste = onPaste
         self.onMoreRequested = onMoreRequested
         self.onReviseSubmit = onReviseSubmit
@@ -49,6 +53,8 @@ public struct TerminalView: View {
     }
 
     private let palette = TerminalPalette.dark
+
+    private var runCommand: (String) -> Void { onRun ?? onSubmit }
 
     public var body: some View {
         VStack(spacing: 0) {
@@ -64,7 +70,7 @@ public struct TerminalView: View {
                 TerminalSelectionBar(
                     selection: presentation.selection,
                     palette: palette,
-                    onSubmit: onSubmit,
+                    onSubmit: runCommand,
                     onBundle: { isBundleSheetShown = true }
                 )
             }
@@ -75,6 +81,7 @@ public struct TerminalView: View {
                 palette: palette,
                 onInputChange: onInputChange,
                 onSubmit: onSubmit,
+                onRun: runCommand,
                 onPaste: onPaste
             )
         }
@@ -85,21 +92,21 @@ public struct TerminalView: View {
                 row: row,
                 pickedNumbers: Set(presentation.selection.map(\.number)),
                 palette: palette,
-                onSubmit: onSubmit,
+                onSubmit: runCommand,
                 onPickThen: { pickFollowUp = $0 },
                 onClose: { menuRow = nil }
             )
         }
         .onChange(of: presentation) { _, newValue in runPickFollowUp(newValue) }
         .sheet(isPresented: $isBundleSheetShown) {
-            TerminalBundleNameSheet(count: presentation.selection.count, palette: palette, onSubmit: onSubmit) {
+            TerminalBundleNameSheet(count: presentation.selection.count, palette: palette, onSubmit: runCommand) {
                 isBundleSheetShown = false
             }
         }
         .modifier(TerminalConfirmSheetModifier(
             prompt: presentation.pendingConfirm,
             palette: palette,
-            onSubmit: onSubmit
+            onSubmit: runCommand
         ))
         .onChange(of: isInputFocused) { _, focused in
             onKeyboardVisibilityChange?(focused)
@@ -114,7 +121,7 @@ public struct TerminalView: View {
         switch followUp.next(selection: presentation.selection, blocks: presentation.blocks) {
         case .send(let command):
             pickFollowUp = nil
-            onSubmit(command)
+            runCommand(command)
         case .drop:
             pickFollowUp = nil
         case .wait:
@@ -133,7 +140,7 @@ public struct TerminalView: View {
                             itemCountLine: presentation.itemCountLine,
                             palette: palette,
                             onStage: stage,
-                            onSubmit: onSubmit
+                            onSubmit: runCommand
                         )
                     }
                     if !presentation.blocks.isEmpty {
@@ -145,7 +152,7 @@ public struct TerminalView: View {
                                         palette: palette,
                                         welcome: welcomeBlock,
                                         onStage: stage,
-                                        onSubmit: onSubmit,
+                                        onSubmit: runCommand,
                                         onMoreRequested: onMoreRequested,
                                         onMenu: { menuRow = $0 }
                                     )

@@ -65,6 +65,23 @@ struct TerminalLineView: View {
             TerminalGuideBlockView(rows: rows, palette: palette, onStage: onStage)
         case .welcome:
             welcome
+        case .samplesFailed:
+            VStack(alignment: .leading, spacing: 2) {
+                TerminalStatusRow(tone: .error, boldPrefix: nil, text: "샘플을 넣지 못함", palette: palette)
+                HStack(spacing: 0) {
+                    Text("→ ").foregroundStyle(palette.inkMuted)
+                    Button(action: welcome.onSamplesRequest) {
+                        Text("샘플")
+                            .bold()
+                            .underline()
+                            .foregroundStyle(palette.command)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+                .font(.system(size: 14, design: .monospaced))
+            }
         case .chipLine(let prefix, let chips, let separator, let suffix, let tone):
             TerminalChipLineView(
                 prefix: prefix,

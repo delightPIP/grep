@@ -112,6 +112,7 @@ private struct TerminalContent: View {
                 scrollToBottomTrigger: scrollToBottomTrigger,
                 onInputChange: { send(.inputChanged(text: $0)) },
                 onSubmit: { send(.submitted(text: $0)) },
+                onRun: { send(.submittedPreservingInput(text: $0)) },
                 onPaste: { send(.pasted(text: $0)) },
                 onMoreRequested: { send(.moreRequested) },
                 onReviseSubmit: { number, title, summary in
@@ -128,8 +129,9 @@ private struct TerminalContent: View {
                 scrollToBottomTrigger: $scrollToBottomTrigger,
                 itemCount: model.itemCount,
                 pickedNumbers: model.pickedNumbers,
+                // 탭·보관함 버튼으로 실행한다. 터미널 입력줄에 치던 글은 지우지 않는다(U16-A-12).
                 sendCommand: { command in
-                    send(.submitted(text: command))
+                    send(.submittedPreservingInput(text: command))
                 },
                 stageInput: { text in
                     send(.inputChanged(text: text))

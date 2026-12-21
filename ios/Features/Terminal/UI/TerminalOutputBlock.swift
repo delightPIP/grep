@@ -24,6 +24,8 @@ public enum TerminalOutputBlockLine: Equatable, Sendable {
     case handoffConfirm(total: Int, instantLimit: Int, choices: [TerminalChoiceItem])
     case guide(rows: [TerminalGuideRow])
     case welcome
+    /// `✗ 샘플을 넣지 못함`과 다시 넣는 `샘플` 칩(ARC-010, U4-B-04·U10-B-05). 칩은 명령이 아니라 샘플 요청이다.
+    case samplesFailed
     /// `prefix [칩] separator [칩] suffix` 한 줄. `tone`이 있으면 앞에 그 기호를 단다.
     case chipLine(prefix: String, chips: [TerminalChip], separator: String = " 또는 ", suffix: String, tone: TerminalLineTone?)
     case itemDetail(TerminalItemDetailPresentation)

@@ -53,7 +53,20 @@ extension TerminalStateMapper {
         case .welcome:
             return [.welcome]
         case .guide:
-            return [.guide(rows: guideRows)]
+            // 예시와 `설명` 안내 칩(U14-B-03b, 웹 `GuideLines`와 같음).
+            return [
+                .guide(rows: guideRows),
+                .chipLine(
+                    prefix: "→ 예: ",
+                    chips: [
+                        TerminalChip(label: "찾기 결제 | 넘기기", command: "찾기 결제 | 넘기기"),
+                        TerminalChip(label: "설명 찾기", command: "설명 찾기"),
+                    ],
+                    separator: " · 자세히: ",
+                    suffix: "",
+                    tone: nil
+                ),
+            ]
         case .about(let command):
             return [.status(tone: .info, boldPrefix: "\(TerminalTextFormat.commandLabel(command))", body: "  \(aboutDescription(command))")]
         case .reconnected:

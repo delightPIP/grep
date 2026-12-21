@@ -11,7 +11,10 @@ struct TerminalCommandBar: View {
 
     /// 키보드 위에서 격자가 차지하는 최대 높이(4줄 남짓). 넘치면 격자 안에서 스크롤한다.
     private static let gridMaxHeight: CGFloat = 232
+    /// 입력줄에 친 것을 실행한다.
     let onSubmit: (String) -> Void
+    /// 명령 키를 눌러 실행한다. 치던 글은 지우지 않는다(U16-A-12).
+    let onRun: (String) -> Void
     let onPaste: (String) -> Void
 
     var body: some View {
@@ -86,7 +89,7 @@ struct TerminalCommandBar: View {
     /// 인자 없는 명령은 바로 실행, `_` 명령은 입력줄에 넣고 커서를 둔다(PRD US-7).
     private func run(_ key: TerminalCommandKey) {
         if key.submitsImmediately {
-            onSubmit(key.command)
+            onRun(key.command)
         } else {
             onInputChange(key.command)
             isInputFocused.wrappedValue = true
@@ -151,7 +154,7 @@ struct TerminalCommandBar: View {
                             }
                         }
                     ),
-                    prompt: Text("명령 · 링크").foregroundStyle(palette.inkMuted)
+                    prompt: Text("명령 입력 또는 링크 붙여 넣기").foregroundStyle(palette.inkMuted)
                 )
                 .font(.system(size: 16, design: .monospaced))
                 .foregroundStyle(palette.ink)

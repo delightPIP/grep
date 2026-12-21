@@ -19,7 +19,7 @@ struct TerminalLineMenuItem: Equatable, Sendable {
 }
 
 /// 목록 줄의 메뉴 항목(시안 M3). core에 한 건만 넘기는 명령이 없어 `이것만 넘기기`는 그 줄을 고른 뒤 `넘기기`를 보낸다.
-/// 다른 자료가 골라져 있으면 그 선택을 지우지 않으려고 뺀다(MOB-002 규칙 7, Android와 같음).
+/// 고른 자료가 하나라도 있으면 뺀다. 넘기기는 고른 것 전체로 한다(MOB-002 규칙 7, U14-B-14, Android와 같음).
 enum TerminalLineMenu {
     static func items(for row: TerminalItemRow, pickedNumbers: Set<Int>) -> [TerminalLineMenuItem] {
         var items = [
@@ -28,7 +28,7 @@ enum TerminalLineMenu {
                 ? TerminalLineMenuItem(label: "빼기", command: "고르기 빼기 \(row.number)", isDestructive: false)
                 : TerminalLineMenuItem(label: "고르기", command: "고르기 \(row.number)", isDestructive: false),
         ]
-        if pickedNumbers.subtracting([row.number]).isEmpty {
+        if pickedNumbers.isEmpty {
             items.append(TerminalLineMenuItem(label: "이것만 넘기기", command: "넘기기", isDestructive: false, picksFirst: !row.isPicked))
         }
         items.append(TerminalLineMenuItem(label: "버리기", command: "버리기 \(row.number)", isDestructive: true))

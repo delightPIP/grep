@@ -7,7 +7,7 @@ import GrepCore
 extension TerminalStateMapper {
     static func mapSamplesLine(_ line: TerminalViewState.Line, pickedNumbers: Set<Int>) -> [TerminalOutputBlockLine] {
         if case .samplesFailed = line {
-            return [.status(tone: .error, boldPrefix: "샘플을 넣지 못함", body: ". 다시 누르기")]
+            return [.samplesFailed]
         }
         guard case .samplesSaved(let firstNumber, let lastNumber, let items) = line else { return [] }
         // ARC-010 규칙 4·6 사용자 문구. 받은 번호 범위와 치우는 법, 이어서 `최근`과 같은 목록.

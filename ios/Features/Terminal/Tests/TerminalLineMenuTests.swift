@@ -29,12 +29,12 @@ struct TerminalLineMenuTests {
         ])
     }
 
-    @Test func 이줄만골라져있을때_메뉴를만들면_고르지않고바로넘기는지() {
-        // given / when
+    @Test func 이줄만골라져있을때_메뉴를만들면_이것만넘기기를빼는지() {
+        // given / when: MOB-002 규칙 7, U14-B-14. 고른 자료가 하나라도 있으면 뺀다.
         let items = TerminalLineMenu.items(for: row(number: 131, isPicked: true), pickedNumbers: [131])
 
         // then
-        #expect(items.contains(TerminalLineMenuItem(label: "이것만 넘기기", command: "넘기기", isDestructive: false)))
+        #expect(!items.map(\.label).contains("이것만 넘기기"))
     }
 
     @Test func 다른자료가골라져있을때_메뉴를만들면_이것만넘기기를빼는지() {
