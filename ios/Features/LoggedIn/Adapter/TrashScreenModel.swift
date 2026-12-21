@@ -16,6 +16,8 @@ public final class TrashScreenModel {
     @ObservationIgnored private let onSessionExpired: (@MainActor () -> Void)?
     @ObservationIgnored private var entries: [TrashListEntry] = []
     @ObservationIgnored private var nextCursor: String?
+    /// 목록이 바뀔 때마다 올린다. 요청 전과 값이 다르면 그 응답은 낡았으니 목록을 덮지 않는다(U12-A-09).
+    @ObservationIgnored private var listVersion = 0
 
     public init(
         client: any TrashClient,
@@ -32,10 +34,13 @@ public final class TrashScreenModel {
         guard !presentation.isLoading else { return }
         presentation.isLoading = true
         presentation.notice = nil
+        listVersion += 1
+        let version = listVersion
         let outcome = await client.loadPage(limit: pageLimit, cursor: nil)
         presentation.isLoading = false
         switch outcome {
         case .page(let total, let page, let cursor):
+            guard version == listVersion else { return }
             entries = page
             nextCursor = cursor
             rebuild(total: total)
@@ -51,10 +56,12 @@ public final class TrashScreenModel {
     public func loadMore() async {
         guard let cursor = nextCursor, !presentation.isLoading, !presentation.isLoadingMore else { return }
         presentation.isLoadingMore = true
+        let version = listVersion
         let outcome = await client.loadPage(limit: pageLimit, cursor: cursor)
         presentation.isLoadingMore = false
         switch outcome {
         case .page(let total, let page, let next):
+            guard version == listVersion else { return }
             let known = Set(entries.map(\.item.number))
             entries += page.filter { !known.contains($0.item.number) }
             nextCursor = next
@@ -98,6 +105,7 @@ public final class TrashScreenModel {
         presentation.isBusy = false
         switch outcome {
         case .emptied(let count):
+            listVersion += 1
             entries = []
             nextCursor = nil
             rebuild(total: 0)
@@ -113,6 +121,7 @@ public final class TrashScreenModel {
     }
 
     private func remove(_ numbers: [Int], notice: TrashNotice) {
+        listVersion += 1
         let removed = Set(numbers)
         let before = entries.count
         entries.removeAll { removed.contains($0.item.number) }

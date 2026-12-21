@@ -119,9 +119,13 @@ private struct LoggedInTabWrapper: View {
         )
         self._model = State(initialValue: model)
         self._trashModel = State(
-            initialValue: TrashScreenModel(client: HTTPTrashClient(
-                authService: authService, trashRepository: TrashRepositoryImpl(httpTransport: httpTransport)
-            ))
+            initialValue: TrashScreenModel(
+                client: HTTPTrashClient(
+                    authService: authService, trashRepository: TrashRepositoryImpl(httpTransport: httpTransport)
+                ),
+                // 휴지통이 만료를 받으면 core 설정을 다시 열어 core의 만료 처리(로그인 화면)로 넘긴다(U12-A-01).
+                onSessionExpired: { [weak tabs] in tabs?.sendSettings(.open) }
+            )
         )
     }
 
