@@ -32,6 +32,20 @@ final class RootScreen: RootViewControllable, SwiftUIRenderable {
     }
 }
 
+/// 빠른 창 밖(두더지 카드)에서 빠른 창 터미널에 명령을 실행하는 통로. 로그인한 터미널이 떠 있을 때만 붙는다.
+@MainActor
+final class QuickCommandSink {
+    fileprivate var send: (@MainActor (String) -> Void)?
+
+    /// 터미널이 없으면(로그인 전) 아무것도 하지 않고 false.
+    @discardableResult
+    func run(_ command: String) -> Bool {
+        guard let send else { return false }
+        send(command)
+        return true
+    }
+}
+
 /// 피처 어댑터 모듈의 팩토리를 모아 `GrepAppViewFactory`를 채운다.
 @MainActor
 final class MacAppViewFactory: GrepAppViewFactory {
@@ -42,6 +56,7 @@ final class MacAppViewFactory: GrepAppViewFactory {
     init(
         authService: any AuthService,
         httpTransport: any HTTPTransport,
+        commandSink: QuickCommandSink,
         onStatus: @escaping @MainActor (_ itemCount: Int, _ selectionCount: Int) -> Void
     ) {
         let tabs = tabs
@@ -53,6 +68,7 @@ final class MacAppViewFactory: GrepAppViewFactory {
                     tabs: tabs,
                     context: context,
                     terminalView: terminalView,
+                    commandSink: commandSink,
                     onStatus: onStatus
                 )
             )
@@ -71,6 +87,7 @@ private struct MacLoggedInTabWrapper: View {
     let tabs: LoggedInTabsComposer
     let context: TerminalHostContext
     let terminalView: AnyView
+    let commandSink: QuickCommandSink
     @State private var model: LoggedInTabsModel
     @State private var trashModel: TrashScreenModel
 
@@ -80,11 +97,13 @@ private struct MacLoggedInTabWrapper: View {
         tabs: LoggedInTabsComposer,
         context: TerminalHostContext,
         terminalView: AnyView,
+        commandSink: QuickCommandSink,
         onStatus: @escaping @MainActor (_ itemCount: Int, _ selectionCount: Int) -> Void
     ) {
         self.tabs = tabs
         self.context = context
         self.terminalView = terminalView
+        self.commandSink = commandSink
         let sendCommand = context.sendCommand
         let stageInput = context.stageInput
         let model = LoggedInTabsModel(
@@ -126,6 +145,7 @@ private struct MacLoggedInTabWrapper: View {
             terminalView
         }
         .onAppear {
+            commandSink.send = context.sendCommand
             tabs.attach(model)
             model.updateTerminalContext(itemCount: context.itemCount, pickedNumbers: context.pickedNumbers)
         }
@@ -138,5 +158,7 @@ private struct MacLoggedInTabWrapper: View {
         .onChange(of: model.terminalScrollToBottomTrigger) { _, newValue in
             context.scrollToBottomTrigger.wrappedValue = newValue
         }
+        // 로그아웃으로 터미널이 내려가면 두더지 카드가 명령을 보내지 않게 끊는다.
+        .onDisappear { commandSink.send = nil }
     }
 }

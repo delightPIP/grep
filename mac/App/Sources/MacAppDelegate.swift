@@ -210,6 +210,13 @@ extension MacAppDelegate: MoleEffectHandler {
     }
 
     func openQuick() { showQuick() }
+
+    func revive(_ numbers: [Int]) {
+        if !numbers.isEmpty {
+            launcher?.commandSink.run("되살리기 " + numbers.map(String.init).joined(separator: " "))
+        }
+        showQuick()
+    }
 }
 
 extension MacAppDelegate: NSWindowDelegate {
