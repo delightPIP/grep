@@ -14,8 +14,19 @@ public enum ArchiveItemMapper {
             summaryIsWarning: ItemRowText.isWarning(item),
             tags: ItemRowText.tags(item),
             isPicked: isPicked,
-            previewUrl: item.previewUrl
+            previewUrl: item.previewUrl,
+            statusLabel: statusLabel(item)
         )
+    }
+
+    /// 격자 칸의 처리 상태(U8-B2-05, 웹 `imageStatusLabel`과 같음).
+    static func statusLabel(_ item: ItemSummary) -> String? {
+        switch item.status {
+        case .received, .processing: "· 요약 생성 중"
+        case .blocked: "! 본문 못 가져옴"
+        case .failed: "! 요약 못 만듦"
+        case .ready: nil
+        }
     }
 
     public static func errorMessage(_ reason: ArchiveLoadFailure) -> String {

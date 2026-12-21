@@ -144,7 +144,9 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 onOpenTrash: {
                     model.openTrashInTerminal()
                 },
-                onBundlePicked: model.canStageBundle ? { model.stageBundleForPicked() } : nil
+                onBundlePicked: model.canStageBundle ? { model.stageBundleForPicked() } : nil,
+                onRetryPick: { model.retryPick() },
+                onThumbnailFailed: { model.thumbnailFailed() }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -189,6 +191,9 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onModalVisibilityChange: { visible in
                     isSettingsModalPresented = visible
+                },
+                onRetryLoad: {
+                    model.openSettings()
                 }
             )
         }

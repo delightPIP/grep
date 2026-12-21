@@ -13,6 +13,8 @@ public struct SettingsPresentation: Equatable, Sendable {
     public var hasLoadedConnections: Bool
     /// 끊기·연결 주소를 터미널 명령으로 보낼 수 있는지. 앱이 이어 주지 않으면 버튼을 막는다.
     public var canManageConnections: Bool
+    /// 계정·연결을 받지 못했다(core `SettingsStatus.error`). `✗ 불러오지 못함 · 다시`를 보인다(U16-A-13).
+    public var isLoadFailed = false
 
     public init(
         accountLabel: String? = nil,

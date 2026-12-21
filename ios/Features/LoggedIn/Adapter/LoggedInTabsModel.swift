@@ -115,6 +115,7 @@ public final class LoggedInTabsModel {
         presentation.accountDetail = state?.account.map { "자료 \($0.itemCount)" }
         presentation.connections = (state?.connections ?? []).map(Self.connectionRow)
         presentation.hasLoadedConnections = state != nil
+        presentation.isLoadFailed = state?.status == .error
         settingsPresentation = presentation
     }
 
@@ -247,6 +248,17 @@ public final class LoggedInTabsModel {
         onSignOutEverywhere()
     }
 
+    /// `✗ 고르기 안 됨 · 다시`의 `다시`. 탭을 옮기지 않고 실패한 고르기를 다시 보낸다(U16-A-11).
+    public func retryPick() {
+        guard let command = archivePresentation.pickErrorCommand else { return }
+        onRunCommand?(command)
+    }
+
+    /// 썸네일 주소가 만료돼 못 그렸다. core가 목록을 한 번 다시 받아 새 주소를 얻는다(U16-A-14).
+    public func thumbnailFailed() {
+        onArchiveAction(.thumbnailFailed)
+    }
+
     /// 고른 자료를 다시 누르면 뺀다(시안 M6 `빼기`). 빼기 콜백이 없으면 고르기 콜백이 스스로 넣고 뺀다(Example).
     public func togglePick(number: Int) {
         if pickedNumbers.contains(number), let onUnpickItem {
@@ -316,8 +328,10 @@ public final class LoggedInTabsModel {
             filterTitle: ArchiveSectionMapper.title(for: archive?.filter ?? .all, period: archive?.period),
             periodChips: periodChips(),
             isHome: archive.map(ArchiveSectionMapper.isHome) ?? true,
-            headCount: archive.flatMap(ArchiveSectionMapper.knownCount),
-            isImageGrid: ArchiveSectionMapper.isImageGrid(archive?.filter ?? .all)
+            // 구역 건수를 모르면(`전체`, 날짜가 걸림) 서버가 준 전체 건수를 쓴다(U5-B-09).
+            headCount: archive.flatMap { ArchiveSectionMapper.knownCount($0) ?? $0.total },
+            isImageGrid: ArchiveSectionMapper.isImageGrid(archive?.filter ?? .all),
+            pickErrorCommand: archive?.pickError
         )
     }
 

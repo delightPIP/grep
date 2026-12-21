@@ -105,10 +105,15 @@ private struct LoggedInTabWrapper: View {
         self.terminalView = terminalView
         let sendCommand = context.sendCommand
         let stageInput = context.stageInput
+        let isAwaitingAnswer = context.isAwaitingAnswer
         let model = LoggedInTabsModel(
             onArchiveAction: { [weak tabs] action in tabs?.sendArchive(action) },
             onSettingsAction: { [weak tabs] action in tabs?.sendSettings(action) },
-            onSignOut: { sendCommand("로그아웃") },
+            // 확인 질문을 기다리는 중이면 먼저 빈 답으로 취소한다. `모든 기기 로그아웃?`에 `로그아웃`이 답으로 들어가지 않게 한다(U16-A-01).
+            onSignOut: {
+                if isAwaitingAnswer() { sendCommand("") }
+                sendCommand("로그아웃")
+            },
             // 설정 시트에서 이미 확인했으므로 코어 확인(`로그아웃 모든기기`)에 실행 낱말로 바로 답한다(COM-007).
             onSignOutEverywhere: {
                 sendCommand("로그아웃 모든기기")

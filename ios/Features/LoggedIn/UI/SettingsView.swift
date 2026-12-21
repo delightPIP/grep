@@ -10,6 +10,8 @@ public struct SettingsView: View {
     let onDisconnect: ((Int) -> Void)?
     let onShowConnectionAddress: (() -> Void)?
     let onModalVisibilityChange: ((Bool) -> Void)?
+    /// `✗ 불러오지 못함 · 다시`의 `다시`(U16-A-13).
+    let onRetryLoad: (() -> Void)?
 
     @State private var showSignOutSheet = false
     @State private var showSignOutEverywhereSheet = false
@@ -22,7 +24,8 @@ public struct SettingsView: View {
         onSignOutEverywhere: (() -> Void)? = nil,
         onDisconnect: ((Int) -> Void)? = nil,
         onShowConnectionAddress: (() -> Void)? = nil,
-        onModalVisibilityChange: ((Bool) -> Void)? = nil
+        onModalVisibilityChange: ((Bool) -> Void)? = nil,
+        onRetryLoad: (() -> Void)? = nil
     ) {
         self.presentation = presentation
         self.resetToRootTrigger = resetToRootTrigger
@@ -32,9 +35,31 @@ public struct SettingsView: View {
         self.onDisconnect = onDisconnect
         self.onShowConnectionAddress = onShowConnectionAddress
         self.onModalVisibilityChange = onModalVisibilityChange
+        self.onRetryLoad = onRetryLoad
     }
 
     private let palette = LoggedInPalette.system
+
+    /// 설정을 받지 못한 줄(U16-A-13, 웹·Android와 같음).
+    private var loadFailedLine: some View {
+        HStack(spacing: 0) {
+            Text("✗ 불러오지 못함 · ")
+                .foregroundStyle(palette.danger)
+            Button {
+                onRetryLoad?()
+            } label: {
+                Text("다시")
+                    .bold()
+                    .underline()
+                    .foregroundStyle(palette.command)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("settingsRetryLoad")
+        }
+        .scaledFont(size: 13, design: .monospaced)
+    }
 
     public var body: some View {
         ZStack {
@@ -47,6 +72,9 @@ public struct SettingsView: View {
                             Color.clear.frame(height: 1).id("settingsTop")
 
                             sectionHeader("계정", isFirst: true)
+                            if presentation.isLoadFailed {
+                                loadFailedLine
+                            }
                             if let accountLabel = presentation.accountLabel {
                                 GrepSettingRow(
                                     label: accountLabel,

@@ -16,6 +16,10 @@ public struct ArchiveView: View {
     let onSearch: ((String) -> Void)?
     let onOpenTrash: (() -> Void)?
     let onBundlePicked: (() -> Void)?
+    /// `✗ 고르기 안 됨 · 다시`의 `다시`(U16-A-11).
+    let onRetryPick: (() -> Void)?
+    /// 격자 썸네일을 못 그렸다(U16-A-14).
+    let onThumbnailFailed: (() -> Void)?
 
     public init(
         presentation: ArchivePresentation,
@@ -31,7 +35,9 @@ public struct ArchiveView: View {
         onBackHome: (() -> Void)? = nil,
         onSearch: ((String) -> Void)? = nil,
         onOpenTrash: (() -> Void)? = nil,
-        onBundlePicked: (() -> Void)? = nil
+        onBundlePicked: (() -> Void)? = nil,
+        onRetryPick: (() -> Void)? = nil,
+        onThumbnailFailed: (() -> Void)? = nil
     ) {
         self.presentation = presentation
         self.scrollToTopTrigger = scrollToTopTrigger
@@ -47,6 +53,8 @@ public struct ArchiveView: View {
         self.onSearch = onSearch
         self.onOpenTrash = onOpenTrash
         self.onBundlePicked = onBundlePicked
+        self.onRetryPick = onRetryPick
+        self.onThumbnailFailed = onThumbnailFailed
     }
 
     private let palette = LoggedInPalette.system
@@ -111,6 +119,28 @@ public struct ArchiveView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("archiveLoadingView")
+    }
+
+    /// 보관함 고르기 확인 실패 줄(MOB-002 규칙 9, U16-A-11).
+    private var pickErrorLine: some View {
+        HStack(spacing: 0) {
+            Text("✗ 고르기 안 됨 · ")
+                .foregroundStyle(palette.danger)
+            Button {
+                onRetryPick?()
+            } label: {
+                Text("다시")
+                    .bold()
+                    .underline()
+                    .foregroundStyle(palette.command)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("archivePickRetry")
+        }
+        .scaledFont(size: 12, design: .monospaced)
+        .padding(.top, 6)
     }
 
     private var errorView: some View {
@@ -187,7 +217,8 @@ public struct ArchiveView: View {
                             items: presentation.items,
                             palette: palette,
                             onTogglePick: onTogglePick,
-                            onOpenItem: onOpenItem
+                            onOpenItem: onOpenItem,
+                            onThumbnailFailed: onThumbnailFailed
                         )
                         .padding(.top, 8)
                     } else {
@@ -199,6 +230,10 @@ public struct ArchiveView: View {
                             .scaledFont(size: 12, design: .monospaced)
                             .foregroundStyle(palette.inkMuted)
                             .padding(.top, 10)
+                    }
+
+                    if presentation.pickErrorCommand != nil {
+                        pickErrorLine
                     }
 
                     if presentation.isFailed {
