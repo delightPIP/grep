@@ -12,6 +12,8 @@ public struct ArchiveItemRow: Identifiable, Equatable, Sendable {
     public let isPicked: Bool
     /// 이미지 미리보기 서명 URL(10분, #305). 격자 칸에 그린다. 없으면 자리표시.
     public let previewUrl: String?
+    /// 이미지 격자 칸의 처리 상태(`· 요약 생성 중`·`! 본문 못 가져옴`·`! 요약 못 만듦`). 준비됐으면 nil(U8-B2-05).
+    public let statusLabel: String?
 
     public init(
         number: Int,
@@ -21,7 +23,8 @@ public struct ArchiveItemRow: Identifiable, Equatable, Sendable {
         summaryIsWarning: Bool,
         tags: [String],
         isPicked: Bool,
-        previewUrl: String? = nil
+        previewUrl: String? = nil,
+        statusLabel: String? = nil
     ) {
         self.number = number
         self.title = title
@@ -31,6 +34,7 @@ public struct ArchiveItemRow: Identifiable, Equatable, Sendable {
         self.tags = tags
         self.isPicked = isPicked
         self.previewUrl = previewUrl
+        self.statusLabel = statusLabel
     }
 }
 
@@ -57,6 +61,8 @@ public struct ArchivePresentation: Equatable, Sendable {
     public var headCount: Int?
     /// 형식 이미지를 볼 때는 목록 대신 격자로 그린다.
     public var isImageGrid: Bool
+    /// 보관함에서 고르기 확인에 실패한 명령. 있으면 `✗ 고르기 안 됨 · 다시`를 보인다(MOB-002 규칙 9, U16-A-11).
+    public var pickErrorCommand: String?
 
     public init(
         statusText: String = "자료",
@@ -72,7 +78,8 @@ public struct ArchivePresentation: Equatable, Sendable {
         periodChips: [ArchivePeriodChip] = [],
         isHome: Bool = true,
         headCount: Int? = nil,
-        isImageGrid: Bool = false
+        isImageGrid: Bool = false,
+        pickErrorCommand: String? = nil
     ) {
         self.statusText = statusText
         self.items = items
@@ -88,6 +95,7 @@ public struct ArchivePresentation: Equatable, Sendable {
         self.isHome = isHome
         self.headCount = headCount
         self.isImageGrid = isImageGrid
+        self.pickErrorCommand = pickErrorCommand
     }
 }
 

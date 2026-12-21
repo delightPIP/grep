@@ -75,7 +75,9 @@ struct ArchiveImageGrid: View {
     let palette: LoggedInPalette
     let onTogglePick: ((Int) -> Void)?
     let onOpenItem: ((Int) -> Void)?
+    var onThumbnailFailed: (() -> Void)? = nil
 
+    private static let gridTagLimit = 3
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
 
     var body: some View {
@@ -89,7 +91,9 @@ struct ArchiveImageGrid: View {
 
     private func cell(_ item: ArchiveItemRow) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            ArchiveThumb(url: item.previewUrl, title: item.title, isPicked: item.isPicked, palette: palette)
+            ArchiveThumb(
+                url: item.previewUrl, title: item.title, isPicked: item.isPicked, palette: palette, onFailed: onThumbnailFailed
+            )
                 .overlay(alignment: .topTrailing) { checkBox(item) }
             Button {
                 onOpenItem?(item.number)
@@ -110,6 +114,19 @@ struct ArchiveImageGrid: View {
             .disabled(onOpenItem == nil)
             .accessibilityLabel("\(item.number) \(item.title) 열기")
             .accessibilityIdentifier("archiveOpen_\(item.number)")
+            // 처리 상태와 태그(앞 3개, U8-B2-05, 웹과 같음).
+            if let status = item.statusLabel {
+                Text(status)
+                    .scaledFont(size: 11, design: .monospaced)
+                    .foregroundStyle(item.summaryIsWarning ? palette.notice : palette.inkMuted)
+                    .lineLimit(1)
+            }
+            if !item.tags.isEmpty {
+                Text(item.tags.prefix(Self.gridTagLimit).map { "#\($0)" }.joined(separator: " "))
+                    .scaledFont(size: 11, design: .monospaced)
+                    .foregroundStyle(palette.inkMuted)
+                    .lineLimit(1)
+            }
         }
     }
 
@@ -147,6 +164,8 @@ private struct ArchiveThumb: View {
     let title: String
     let isPicked: Bool
     let palette: LoggedInPalette
+    /// 주소가 있는데 못 그렸다(만료 등). core에 알려 새 주소를 받는다(U16-A-14). core가 한 번만 다시 받는다.
+    var onFailed: (() -> Void)? = nil
 
     var body: some View {
         Color.clear
@@ -168,6 +187,8 @@ private struct ArchiveThumb: View {
                         .resizable()
                         .scaledToFill()
                         .accessibilityLabel("\(title) 미리보기")
+                } else if case .failure = phase {
+                    placeholder.onAppear { onFailed?() }
                 } else {
                     placeholder
                 }

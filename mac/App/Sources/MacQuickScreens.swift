@@ -106,10 +106,15 @@ private struct MacLoggedInTabWrapper: View {
         self.commandSink = commandSink
         let sendCommand = context.sendCommand
         let stageInput = context.stageInput
+        let isAwaitingAnswer = context.isAwaitingAnswer
         let model = LoggedInTabsModel(
             onArchiveAction: { [weak tabs] action in tabs?.sendArchive(action) },
             onSettingsAction: { [weak tabs] action in tabs?.sendSettings(action) },
-            onSignOut: { sendCommand("로그아웃") },
+            // 확인 질문을 기다리는 중이면 먼저 빈 답으로 취소한다. `모든 기기 로그아웃?`에 `로그아웃`이 답으로 들어가지 않게 한다(U16-A-01).
+            onSignOut: {
+                if isAwaitingAnswer() { sendCommand("") }
+                sendCommand("로그아웃")
+            },
             onSignOutEverywhere: {
                 sendCommand("로그아웃 모든기기")
                 sendCommand("로그아웃")

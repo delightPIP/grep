@@ -16,6 +16,8 @@ public struct TerminalHostContext {
     public let sendCommand: @MainActor (String) -> Void
     /// 입력줄에 글을 찍는다(실행하지 않음). 보관함 선택 바 `묶음 _`가 쓴다.
     public let stageInput: @MainActor (String) -> Void
+    /// 지금 확인 질문(`버리기?`·`로그아웃?` 등)의 답을 기다리는지. 부를 때마다 최신 상태를 읽는다.
+    public let isAwaitingAnswer: @MainActor () -> Bool
     /// 그 번호를 마지막으로 연 자세히 보기(#273). 아직 응답 전이면 nil.
     let itemDetail: @MainActor (Int) -> TerminalItemDetailPresentation?
 
@@ -26,6 +28,7 @@ public struct TerminalHostContext {
         pickedNumbers: Set<Int>,
         sendCommand: @escaping @MainActor (String) -> Void,
         stageInput: @escaping @MainActor (String) -> Void = { _ in },
+        isAwaitingAnswer: @escaping @MainActor () -> Bool = { false },
         itemDetail: @escaping @MainActor (Int) -> TerminalItemDetailPresentation? = { _ in nil }
     ) {
         self.isKeyboardVisible = isKeyboardVisible
@@ -34,6 +37,7 @@ public struct TerminalHostContext {
         self.pickedNumbers = pickedNumbers
         self.sendCommand = sendCommand
         self.stageInput = stageInput
+        self.isAwaitingAnswer = isAwaitingAnswer
         self.itemDetail = itemDetail
     }
 
@@ -136,6 +140,7 @@ private struct TerminalContent: View {
                 stageInput: { text in
                     send(.inputChanged(text: text))
                 },
+                isAwaitingAnswer: { [model] in model.presentation.pendingConfirm != nil },
                 itemDetail: { [model] number in model.presentation.latestItemDetail(number: number) }
             )
             wrapContent(terminalView, context)
