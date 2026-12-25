@@ -40,9 +40,22 @@ violations = []
 audited_platforms = []
 
 
+# 규칙 속 숫자. 이스케이프(\d, \[), 문자 묶음([0-9]), 반복 횟수({0,300})의 숫자는 값이 아니라 건너뛴다.
+PATTERN_NUMBER = re.compile(r"\\.|\[[^\]]*\]|\{\d+(?:,\d*)?\}|(\d+(?:(?:_|\\\.)\d+)*)")
+
+
+def exact_numbers(pattern):
+    """규칙에 적은 숫자가 더 긴 숫자의 일부와 맞지 않게 한다(`8초`는 `18초`·`1.8초`와, `8000`은 `80000`과 맞지 않는다)."""
+    def bounded(match):
+        number = match.group(1)
+        return match.group(0) if number is None else rf"(?<!\d)(?<!\d[._]){number}(?!\d)(?![._]\d)"
+
+    return PATTERN_NUMBER.sub(bounded, pattern)
+
+
 def check_invariants(platform, module_name, combined_text, rules):
     for label, pattern in rules:
-        if not re.search(pattern, combined_text, re.MULTILINE | re.DOTALL):
+        if not re.search(exact_numbers(pattern), combined_text, re.MULTILINE | re.DOTALL):
             violations.append(
                 f"[{platform} / {module_name}] 필수 정책 경계값/어설션 누락: {label} (패턴: {pattern})"
             )
@@ -50,6 +63,7 @@ def check_invariants(platform, module_name, combined_text, rules):
 
 # 프로젝트의 플랫폼별 테스트 디렉터리에 맞게 아래 규칙(rules)을 추가·갱신하세요.
 # 규칙을 넣을 때 audited_platforms.append(...)도 함께 호출해야 "검사함"으로 집계됩니다.
+# 패턴은 테스트 이름이나 주석이 아니라 어설션 줄과 맞게 적습니다. 숫자의 앞뒤 경계는 exact_numbers가 붙입니다.
 # 예:
 # apple_tests_dir = os.path.join(root, "Apps", "Apple", "Projects", "Core", "Domain", "Tests")
 # if os.path.isdir(apple_tests_dir):
@@ -83,12 +97,12 @@ if mole_tests or rust_sources:
     audited_platforms.append("Desktop")
     desktop_tests = read_all(mole_tests) + chr(10) + rust_test_modules(rust_sources)
     check_invariants("Desktop", "COM-003 복사한 링크 알림", desktop_tests, [
-        ("COM-003 규칙 1 기본 꺼짐", r"clipboard_links.{0,300}(false|꺼)"),
-        ("COM-003 값 알림 8초", r"8초"),
+        ("COM-003 규칙 1 기본 꺼짐", r"from_json\(&empty\).{0,80}assert!\(!settings\.clipboard_links\(\)"),
+        ("COM-003 값 알림 8초", r"\"! 복사한 링크\".{0,200}closeAfterMs == 8000"),
     ])
     check_invariants("Desktop", "DSK 데스크톱 두더지", desktop_tests, [
-        ("DSK-001 값 숨기기 1시간", r"HIDE_FOR.{0,120}(60\s*\*\s*60|3600)"),
-        ("DSK-002 로그 카드 3초", r"3초"),
+        ("DSK-001 값 숨기기 1시간", r"assert_eq!\(HIDE_FOR, Duration::from_secs\((60 \* 60|3600)\)\)"),
+        ("DSK-002 로그 카드 3초", r"\"✓ 저장됨  1건\".{0,200}closeAfterMs == 3000"),
         ("DSK-002 결과 대기 놓은 개수 × 90초", r"advanceTimersByTime\(2 \* 90_000 - 1\).{0,300}saved: 2"),
         ("DSK-003 기본 단축키", r"QUICK_SHORTCUT.{0,120}CommandOrControl\+Shift\+G"),
         ("DSK-003 맥 기본 단축키 ⌃⇧G", r"kVK_ANSI_G.{0,80}controlKey\s*\|\s*shiftKey"),
@@ -137,7 +151,7 @@ if server_tests:
         ("ARC-008 30일 남음", r"daysLeft.{0,80}30"),
     ])
     check_invariants("Server", "COM-004 받는 파일", server_text, [
-        ("COM-004 20MB 넘음", r"20MB"),
+        ("COM-004 20MB 넘음", r"ByteArray\(20 \* 1024 \* 1024 \+ 1\).{0,500}isPayloadTooLarge\(\)"),
     ])
     check_invariants("Server", "ARC-006 링크 가져오기", server_text, [
         ("ARC-006 전체 30초", r"ofSeconds\(30\),\s*HttpLinkFetcher\.TOTAL_TIMEOUT"),

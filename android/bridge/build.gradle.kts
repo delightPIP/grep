@@ -33,6 +33,7 @@ val swiftAbis = mapOf(
     "x86_64" to ("x86_64" to "x86_64-linux-android"),
 )
 // libGrepBridge.so는 동적 라이브러리라 Swift 런타임을 SDK의 .so로 함께 넣는다.
+// 필요한 것이 빠져도 빌드는 성공한다. CI가 만든 APK를 Scripts/check-apk-libs.sh로 확인한다.
 val swiftRuntimeLibs = listOf(
     "libswiftCore.so", "libswift_Concurrency.so", "libswift_StringProcessing.so", "libswift_RegexParser.so",
     "libswift_Builtin_float.so", "libswift_math.so", "libswiftAndroid.so", "libswiftObservation.so",
