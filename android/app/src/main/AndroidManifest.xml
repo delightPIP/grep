@@ -26,7 +26,10 @@
                 <data android:scheme="grep" android:host="auth-callback" />
             </intent-filter>
         </activity>
-        <!-- 다른 앱의 공유로 저장(ADR-AND-001, 시안 M4). 앱을 열지 않고 반투명 시트로 받는다. -->
+        <!--
+            다른 앱의 공유로 저장(ADR-AND-001, 시안 M4). 앱을 열지 않고 반투명 시트로 받는다.
+            받는 형식은 COM-004의 8종이다(ADR-0031). `image/jpg`는 표준 이름이 아니지만 JPEG를 이 이름으로 보내는 앱이 있다.
+        -->
         <activity
             android:name=".ShareReceiveActivity"
             android:exported="true"
@@ -39,14 +42,27 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
-                <data android:mimeType="image/*" />
+                <data android:mimeType="text/markdown" />
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/jpg" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/heic" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="image/*" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="text/markdown" />
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/jpg" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/heic" />
             </intent-filter>
         </activity>
     </application>

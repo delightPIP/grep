@@ -1,5 +1,6 @@
 import Foundation
 import GrepCore
+import UniformTypeIdentifiers
 
 // 공유 확장 한 번의 흐름(#216). 받은 것을 #204 대기열에 넣고 바로 비워 본다.
 // 저장은 대기열로만 한다. 확장이 끝나 결과를 못 받으면 칸이 남아 앱이 다음에 비운다.
@@ -10,6 +11,22 @@ public enum ShareInput: Equatable, Sendable {
     case text(String)
     /// 공유 시트가 넘긴 파일을 복사해 둔 곳. 메모리에 올리지 않고 대기열에 넣을 때 옮긴다(U13-A-03).
     case file(URL, fileName: String)
+}
+
+extension ShareInput {
+    /// 여러 건 결과에서 종류별로 세는 낱말(MOB-003 규칙 5). Android `shareKindWord`와 같다.
+    public var kindWord: String {
+        switch self {
+        case .link: return "링크"
+        case .text: return "글"
+        case .file(_, let fileName):
+            // 확장자가 없거나 모르는 파일은 형식을 밝히지 않은 이미지뿐이다(`ShareInputReader`).
+            guard let type = UTType(filenameExtension: (fileName as NSString).pathExtension), type.isDeclared,
+                  !type.conforms(to: .image)
+            else { return "이미지" }
+            return type.conforms(to: .pdf) ? "PDF" : "파일"
+        }
+    }
 }
 
 /// 서버가 돌려준 저장 결과 하나(시트에 보일 것).

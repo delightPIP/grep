@@ -234,6 +234,28 @@ let sharedEntitlements: Entitlements = .dictionary([
     "keychain-access-groups": .array([.string("$(AppIdentifierPrefix)com.unwrap.grep.shared")]),
 ])
 
+/// 공유 시트에 그렙이 보이는 조건(ADR-0031). COM-004의 파일 8종·웹 주소·글이 1~10개 있을 때만 보인다.
+/// 받지 않는 첨부가 섞였으면 받는 것만 저장하고 빠진 것을 알린다(MOB-003 규칙 10).
+/// 형식을 바꾸면 `Platform/Sources/ShareFileFormat.swift`도 같이 바꾼다.
+let shareActivationRule: String = {
+    let formats = [
+        "public.png", "public.jpeg", "org.webmproject.webp", "public.heic",
+        "com.adobe.pdf", "org.openxmlformats.wordprocessingml.document",
+        // 글 자체와 md·txt 파일.
+        "net.daringfireball.markdown", "public.plain-text",
+    ].map { "ANY $a.registeredTypeIdentifiers UTI-CONFORMS-TO \"\($0)\"" }
+    let others = [
+        // 화면 캡처 편집처럼 형식을 밝히지 않은 이미지.
+        "ANY $a.registeredTypeIdentifiers UTI-EQUALS \"public.image\"",
+        // 디스크의 파일은 형식과 상관없이 `public.url`도 알리므로 파일은 뺀다.
+        "(ANY $a.registeredTypeIdentifiers UTI-EQUALS \"public.url\""
+            + " AND NOT (ANY $a.registeredTypeIdentifiers UTI-EQUALS \"public.file-url\"))",
+    ]
+    let acceptedCount = "SUBQUERY($i.attachments, $a, \((formats + others).joined(separator: " || "))).@count"
+    // iOS는 `BETWEEN {1, 10}`처럼 배열이 든 식을 안전하지 않다고 보고 규칙을 늘 거짓으로 친다. 견주기 두 개로 나눈다.
+    return "SUBQUERY(extensionItems, $i, \(acceptedCount) >= 1 AND \(acceptedCount) <= 10).@count >= 1"
+}()
+
 let shareExtensionTarget: Target = .target(
     name: "GrepShareExtension",
     destinations: .iOS,
@@ -251,12 +273,7 @@ let shareExtensionTarget: Target = .target(
             "NSExtensionPointIdentifier": "com.apple.share-services",
             "NSExtensionPrincipalClass": "$(PRODUCT_MODULE_NAME).ShareViewController",
             "NSExtensionAttributes": .dictionary([
-                "NSExtensionActivationRule": .dictionary([
-                    "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
-                    "NSExtensionActivationSupportsText": true,
-                    "NSExtensionActivationSupportsImageWithMaxCount": 10,
-                    "NSExtensionActivationSupportsFileWithMaxCount": 10,
-                ]),
+                "NSExtensionActivationRule": .string(shareActivationRule),
             ]),
         ]),
     ]),

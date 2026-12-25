@@ -106,6 +106,27 @@ class ShareSheetTest {
     }
 
     @Test
+    fun 여러건이모두이미저장됐을때_시트를만들면_이미저장됨건수를제목으로쓰고저절로닫는지() {
+        // given: 휴지통에 있는 것도 이미 저장된 것으로 센다
+        val rows = listOf(ShareRowState.Duplicate("a", 4), ShareRowState.InTrash("b", 5))
+
+        // when
+        val content = shareSheetContent(rows)
+
+        // then: MOB-003 사용자 문구
+        assertEquals(ShareLine(ShareTone.OK, "이미 저장됨 2건"), content.headline)
+        assertTrue(content.body.isEmpty())
+        assertEquals("→ 2초 뒤 닫힘 · 시트에 손대면 멈춤", content.footer)
+        assertTrue(shareSheetClosesByItself(rows))
+    }
+
+    @Test
+    fun 한건만이미저장됐을때_닫기를정하면_사용자가읽도록닫지않는지() {
+        // given & when & then
+        assertFalse(shareSheetClosesByItself(listOf(ShareRowState.Duplicate("a", 4))))
+    }
+
+    @Test
     fun 아직올리는중일때_시트를만들면_저장하는중과받은것이름인지() {
         // given & when
         val content = shareSheetContent(listOf(ShareRowState.Saving("https://a.com"), saved("b", 2)))

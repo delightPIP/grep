@@ -4,7 +4,6 @@ import GrepPlatform
 import ItemData
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 /// 공유 확장 진입점(#216). 받은 것을 #204 대기열에 넣고 바로 올려 본 뒤 결과를 보인다.
 @MainActor
@@ -23,7 +22,7 @@ final class ShareViewController: UIViewController {
             show(.unreadable)
             return
         }
-        let inputs = await ShareInputReader.read(
+        let read = await ShareInputReader.read(
             extensionContext?.inputItems as? [NSExtensionItem] ?? [],
             staging: queue.stagingDirectory
         )
@@ -49,11 +48,11 @@ final class ShareViewController: UIViewController {
             detail: saver.detail(for:),
             failureLog: FileShareFailureLog(directory: queue.directory)
         )
-        show(ShareSheetState(await flow.run(inputs), inputs: inputs))
+        show(ShareSheetState(await flow.run(read.inputs), read: read), hasUnreadable: read.hasUnreadable)
     }
 
-    private func show(_ state: ShareSheetState) {
-        let sheet = ShareSheetView(state: state) { [weak self] in self?.close() }
+    private func show(_ state: ShareSheetState, hasUnreadable: Bool = false) {
+        let sheet = ShareSheetView(state: state, hasUnreadable: hasUnreadable) { [weak self] in self?.close() }
         if let host {
             host.rootView = sheet
             return

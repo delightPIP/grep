@@ -136,12 +136,59 @@ struct ShareSheetStateTests {
         #expect(state == .savedMany(count: 3, breakdown: "이미지 2 · PDF 1 · 이미 저장됨 1건 · 실패 1건"))
     }
 
-    @Test func 여러건이모두이미저장됐을때_저장됨0건으로세는지() {
+    @Test func 여러건이모두이미저장됐을때_시트를만들면_이미저장됨건수를제목으로쓰고2초뒤닫히는지() {
         // given / when
         let state = ShareSheetState.many([.alreadySaved, .alreadySaved])
 
+        // then: MOB-003 사용자 문구 `✓ 이미 저장됨 N건`
+        #expect(state.symbol == "✓")
+        #expect(state.headline == "이미 저장됨 2건")
+        #expect(state.lines.isEmpty)
+        #expect(state.autoCloses)
+        #expect(!state.isFailure)
+    }
+
+    @Test func 이미저장됨에실패가섞였을때_시트를만들면_저장됨0건과건수를그대로보이는지() {
+        // given / when
+        let state = ShareSheetState.many([.alreadySaved, .failed])
+
         // then
-        #expect(state == .savedMany(count: 0, breakdown: "이미 저장됨 2건"))
+        #expect(state == .savedMany(count: 0, breakdown: "이미 저장됨 1건 · 실패 1건"))
+    }
+
+    @Test(arguments: [
+        (ShareSheetState.saved(number: 131), ["요약 생성 중", "! 일부 첨부를 읽지 못함"]),
+        (.savedMany(count: 2, breakdown: "이미지 2"), ["이미지 2", "! 일부 첨부를 읽지 못함"]),
+        (.alreadySaved(number: 30), ["! 일부 첨부를 읽지 못함"]),
+        (.queued(count: 1), ["연결되면 올림", "! 일부 첨부를 읽지 못함"]),
+        (.rejected, ["! 일부 첨부를 읽지 못함"]),
+    ])
+    func 첨부일부를읽지못했을때_본문줄을만들면_읽지못했다는줄을덧붙이는지(state: ShareSheetState, expected: [String]) {
+        // given / when
+        let lines = state.lines(hasUnreadable: true)
+
+        // then: MOB-003 사용자 문구
+        #expect(lines == expected)
+    }
+
+    @Test(arguments: [ShareSheetState.saving, .loginRequired, .unreadable])
+    func 저장을시도하지않은상태일때_본문줄을만들면_읽지못했다는줄을붙이지않는지(state: ShareSheetState) {
+        // given / when
+        let lines = state.lines(hasUnreadable: true)
+
+        // then
+        #expect(lines == state.lines)
+    }
+
+    @Test func 첨부를모두읽었을때_본문줄을만들면_원래줄그대로인지() {
+        // given
+        let state = ShareSheetState.saved(number: 131)
+
+        // when
+        let lines = state.lines(hasUnreadable: false)
+
+        // then
+        #expect(lines == ["요약 생성 중"])
     }
 
     @Test func 상태마다_정책의앞기호를붙이는지() {
