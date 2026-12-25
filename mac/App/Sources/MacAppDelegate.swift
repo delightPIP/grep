@@ -17,7 +17,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     /// 1시간 숨기기(DSK-001 규칙 7)와 숨기기 전 안내 카드 시간(규칙 11).
     static let hideFor: Duration = .seconds(60 * 60)
     static let hidingCardFor: Duration = .seconds(3)
-    private static let hideReason = "1시간 숨기기"
 
     private let settings = MoleSettings()
     private var launcher: MacAppLauncher?
@@ -30,6 +29,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     private let loginItem = MainAppLoginItem()
     private var hideTask: Task<Void, Never>?
     private var clipboardWatcher: ClipboardLinkWatcher?
+    private var fullScreenWatcher: FullScreenWatcher?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let launcher = MacAppLauncher(onStatus: { [weak self] itemCount, selectionCount in
@@ -38,7 +38,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         self.launcher = launcher
         let controller = MoleController(
             logic: MoleLogic(platform: .mac),
-            links: MoleLinkRepositoryImpl(transport: launcher.httpTransport, authService: launcher.authService),
             handler: self
         )
         self.controller = controller
@@ -61,13 +60,13 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         )
         self.mole = mole
         mole.show()
+        let fullScreen = FullScreenWatcher(onChange: { [weak mole] in mole?.setHidden($0, reason: .fullScreen) })
+        fullScreen.start()
+        fullScreenWatcher = fullScreen
 
-        if let reason = shortcut.start(.quickDefault, onPress: { [weak self] in self?.toggleQuick() }) {
-            controller.send(.shortcutFailed(reason))
-        }
-        if Autostart.enableOnce(settings: settings, loginItem: loginItem) {
-            controller.send(.autostartEnabled)
-        }
+        let shortcutFailure = shortcut.start(.quickDefault, onPress: { [weak self] in self?.toggleQuick() })
+        let autostartEnabled = Autostart.enableOnce(settings: settings, loginItem: loginItem)
+        controller.sendStartupNotices(autostartEnabled: autostartEnabled, shortcutFailure: shortcutFailure)
         // 첫 실행 자동 등록 뒤에 만들어야 체크가 켜진 채로 시작한다(U9-A-01).
         statusMenu = makeStatusMenu()
         let settings = settings
@@ -102,10 +101,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: Self.hidingCardFor)
             guard !Task.isCancelled else { return }
             self?.controller?.dismissCard()
-            self?.mole?.setHidden(true, reason: Self.hideReason)
+            self?.mole?.setHidden(true, reason: .hour)
             try? await Task.sleep(for: Self.hideFor)
             guard !Task.isCancelled else { return }
-            self?.mole?.setHidden(false, reason: Self.hideReason)
+            self?.mole?.setHidden(false, reason: .hour)
             self?.hideTask = nil
         }
     }
@@ -115,7 +114,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         if hideTask != nil { controller?.dismissCard() }
         hideTask?.cancel()
         hideTask = nil
-        mole?.setHidden(false, reason: Self.hideReason)
+        mole?.setHidden(false, reason: .hour)
     }
 
     /// 켜진 채로 다시 실행했을 때(DSK-001 규칙 13): Dock 아이콘, Finder·Launchpad·Spotlight로 다시 열기.
@@ -139,15 +138,13 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 
     func showQuick() {
         guard let quickWindow else { return }
-        if let mole {
-            let origin = MolePlacement.quickOrigin(
-                moleFrame: mole.moleFrame,
-                quickSize: quickWindow.frame.size,
-                areas: NSScreen.screens.map(\.visibleFrame),
-                gap: Self.quickGap
-            )
-            quickWindow.setFrameOrigin(origin)
-        }
+        quickWindow.setFrameOrigin(MolePlacement.quickOrigin(
+            visibleMole: mole?.visibleMoleFrame,
+            cursor: NSEvent.mouseLocation,
+            quickSize: quickWindow.frame.size,
+            displays: NSScreen.screens.map { DisplayArea(frame: $0.frame, workArea: $0.visibleFrame) },
+            gap: Self.quickGap
+        ))
         NSApp.setActivationPolicy(QuickWindow.activationPolicy(isOpen: true))
         NSApp.activate()
         quickWindow.makeKeyAndOrderFront(nil)

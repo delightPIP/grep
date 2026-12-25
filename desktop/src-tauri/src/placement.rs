@@ -1,5 +1,6 @@
 //! 두더지 자리(DSK-001 규칙 4·5): 옮긴 자리를 기억하고, 놓으면 가까운 화면 가장자리에 붙인다.
 //! 기억한 자리가 지금 연결된 모니터 밖이면(모니터를 뺀 경우) 기본 자리(주 모니터 오른쪽 아래)로 돌린다.
+//! 두더지를 숨긴 동안의 빠른 창 자리(DSK-003 규칙 6)도 여기서 셈한다.
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
@@ -142,6 +143,18 @@ fn snap_in_area(
     PhysicalPosition::new(x, y)
 }
 
+/// 작업 영역의 아래 가운데. 창이 영역보다 크면 왼쪽 위에 맞춰 창 위쪽이 화면 밖으로 나가지 않게 한다.
+pub fn bottom_center(area: PhysicalRect<i32, u32>, size: PhysicalSize<u32>) -> PhysicalPosition<i32> {
+    let free_width = (area.size.width as i32 - size.width as i32).max(0);
+    let free_height = (area.size.height as i32 - size.height as i32).max(0);
+    PhysicalPosition::new(area.position.x + free_width / 2, area.position.y + free_height)
+}
+
+/// 배율이 [from]인 모니터에 있는 창을 배율이 [to]인 모니터로 옮겼을 때의 크기.
+pub fn rescaled(size: PhysicalSize<u32>, from: f64, to: f64) -> PhysicalSize<u32> {
+    size.to_logical::<f64>(from).to_physical(to)
+}
+
 fn file(app: &AppHandle) -> Option<std::path::PathBuf> {
     app.path().app_config_dir().ok().map(|dir| dir.join(FILE_NAME))
 }
@@ -258,5 +271,39 @@ mod tests {
 
         // then
         assert_eq!(snapped, PhysicalPosition::new(800, 600));
+    }
+
+    #[test]
+    fn 두더지를숨기고커서가둘째모니터일때_기본자리를정하면_그작업영역아래가운데인지() {
+        // given: DSK-003 규칙 6. 아래 48px은 작업 표시줄이다
+        let area = screen(1920, 0).work_area;
+
+        // when
+        let position = bottom_center(area, PhysicalSize::new(420, 548));
+
+        // then
+        assert_eq!(position, PhysicalPosition::new(1920 + (1920 - 420) / 2, 1032 - 548));
+    }
+
+    #[test]
+    fn 빠른창이작업영역보다클때_기본자리를정하면_작업영역왼쪽위인지() {
+        // given: 창 위쪽(닫기 단추)이 화면 밖으로 나가면 안 된다
+        let area = screen(1920, 0).work_area;
+
+        // when
+        let position = bottom_center(area, PhysicalSize::new(2000, 1200));
+
+        // then
+        assert_eq!(position, PhysicalPosition::new(1920, 0));
+    }
+
+    #[test]
+    fn 배율이다른모니터로옮길때_창크기를셈하면_그모니터배율의크기인지() {
+        // given: 빠른 창은 100% 모니터에 있고 커서는 150% 모니터에 있다. 옮기면 창이 1.5배가 된다
+        let size = PhysicalSize::new(420, 548);
+
+        // when / then
+        assert_eq!(rescaled(size, 1.0, 1.5), PhysicalSize::new(630, 822));
+        assert_eq!(rescaled(size, 1.5, 1.5), size);
     }
 }

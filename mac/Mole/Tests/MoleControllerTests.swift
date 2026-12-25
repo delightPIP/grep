@@ -5,13 +5,6 @@ import GrepCoreTesting
 import Testing
 
 @MainActor
-private final class FakeLinkRepository: MoleLinkRepository {
-    var lookup: MoleLinkLookup = .notSaved
-
-    func lookUp(_ link: String) async -> MoleLinkLookup { lookup }
-}
-
-@MainActor
 private final class FakeMoleHandler: MoleEffectHandler {
     var saveResult: MoleDropResult?
     var savedTexts: [String] = []
@@ -30,11 +23,10 @@ private final class FakeMoleHandler: MoleEffectHandler {
 @MainActor
 struct MoleControllerTests {
     private let handler = FakeMoleHandler()
-    private let links = FakeLinkRepository()
     private let sleeper = FakeSleeper()
 
     private func makeController() -> MoleController {
-        MoleController(links: links, handler: handler, sleeper: sleeper)
+        MoleController(handler: handler, sleeper: sleeper)
     }
 
     private func savedOne() -> MoleDropResult {
@@ -123,14 +115,56 @@ struct MoleControllerTests {
         #expect(controller.card?.tone == .ok)
     }
 
-    @Test func 이미저장한링크를복사했을때_카드가뜨지않는지() async {
-        // given
-        links.lookup = .saved
+    @Test func 링크를복사했을때_담기를누르기전이면_카드만뜨고저장하지않는지() async {
+        // given: COM-003 규칙 5·8
         let controller = makeController()
 
         // when
         controller.send(.clipboardLink("https://example.com/a"))
+        let shown = controller.card
         await runCurrent()
+
+        // then
+        #expect(shown?.title == "! 복사한 링크")
+        #expect(handler.savedTexts.isEmpty)
+    }
+
+    @Test func 첫실행이고단축키도실패했을때_시작소식을보내면_첫실행카드를닫은뒤단축키카드가뜨는지() async throws {
+        // given: DSK-003 규칙 4
+        let controller = makeController()
+
+        // when
+        controller.sendStartupNotices(autostartEnabled: true, shortcutFailure: "다른 앱이 ⌃⇧G를 쓰는 중")
+        let first = try #require(controller.card)
+        controller.send(.cardButtonPressed(id: first.id, index: 0))
+        let second = controller.card
+        await runCurrent()
+        await sleeper.advance(by: .milliseconds(MoleLogic.promptCardMs))
+
+        // then
+        #expect(first.title == "컴퓨터 켤 때 시작함")
+        #expect(second?.title == "✗ 단축키를 쓰지 못함")
+        #expect(second?.detail == ["다른 앱이 ⌃⇧G를 쓰는 중"])
+        #expect(controller.card == nil)
+    }
+
+    @Test func 단축키만실패했을때_시작소식을보내면_단축키카드가바로뜨는지() {
+        // given
+        let controller = makeController()
+
+        // when
+        controller.sendStartupNotices(autostartEnabled: false, shortcutFailure: "다른 앱이 ⌃⇧G를 쓰는 중")
+
+        // then
+        #expect(controller.card?.title == "✗ 단축키를 쓰지 못함")
+    }
+
+    @Test func 알릴일이없을때_시작소식을보내면_카드가없는지() {
+        // given
+        let controller = makeController()
+
+        // when
+        controller.sendStartupNotices(autostartEnabled: false, shortcutFailure: nil)
 
         // then
         #expect(controller.card == nil)

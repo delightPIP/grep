@@ -1,8 +1,19 @@
-import CoreGraphics
+import Foundation
 
 /// 카드를 두더지 어느 쪽에 열지.
 public enum CardSide: Equatable, Sendable {
     case left, right
+}
+
+/// 화면 한 대. 커서가 어느 화면인지는 [frame]으로 보고, 창은 메뉴 막대·Dock을 뺀 [workArea] 안에 둔다.
+public struct DisplayArea: Equatable, Sendable {
+    public let frame: CGRect
+    public let workArea: CGRect
+
+    public init(frame: CGRect, workArea: CGRect) {
+        self.frame = frame
+        self.workArea = workArea
+    }
 }
 
 /// 두더지 창 자리 계산(Windows `placement.rs`·`card.rs`와 같은 값). 좌표는 AppKit 기준(왼쪽 아래가 원점).
@@ -38,6 +49,16 @@ public enum MolePlacement {
         return windowFrame.minX - area.minX <= leftEdgeSlack ? .right : .left
     }
 
+    /// 빠른 창 자리. 두더지가 보이면 두더지 위(DSK-003 규칙 2), 숨어 있으면([visibleMole]이 nil) 기본 자리(규칙 6)다.
+    public static func quickOrigin(
+        visibleMole: CGRect?, cursor: CGPoint, quickSize: CGSize, displays: [DisplayArea], gap: CGFloat
+    ) -> CGPoint {
+        guard let visibleMole else {
+            return quickDefaultOrigin(cursor: cursor, quickSize: quickSize, displays: displays)
+        }
+        return quickOrigin(moleFrame: visibleMole, quickSize: quickSize, areas: displays.map(\.workArea), gap: gap)
+    }
+
     /// 빠른 창을 두더지 바로 위, 오른쪽 끝을 맞춰 띄운다(DSK-003 규칙 2, Windows `place_quick_above_mole`).
     /// 작업 영역 밖으로 나가면 안으로 넣는다.
     public static func quickOrigin(moleFrame: CGRect, quickSize: CGSize, areas: [CGRect], gap: CGFloat) -> CGPoint {
@@ -47,6 +68,15 @@ public enum MolePlacement {
         let maxX = max(area.minX, area.maxX - quickSize.width)
         let maxY = max(area.minY, area.maxY - quickSize.height)
         return CGPoint(x: min(max(wanted.x, area.minX), maxX), y: min(max(wanted.y, area.minY), maxY))
+    }
+
+    /// 두더지를 숨긴 동안의 빠른 창 자리(DSK-003 규칙 6, Windows `place_quick_at_default`).
+    /// 지금 커서가 있는 화면의 작업 영역 아래 가운데다. 커서가 있는 화면을 모르면 주 화면이다.
+    public static func quickDefaultOrigin(cursor: CGPoint, quickSize: CGSize, displays: [DisplayArea]) -> CGPoint {
+        // 화면 맨 위의 마우스 y는 화면 높이와 같아 `CGRect.contains`로는 빠진다.
+        let display = displays.first { NSMouseInRect(cursor, $0.frame, false) } ?? displays.first
+        guard let area = display?.workArea else { return .zero }
+        return CGPoint(x: area.minX + max(0, (area.width - quickSize.width) / 2), y: area.minY)
     }
 
     /// 창이 놓인 화면. 창 중심이 든 화면, 없으면 가장 많이 겹친 화면, 그것도 없으면 주 화면이다.

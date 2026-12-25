@@ -1,4 +1,3 @@
-@_exported import ItemDomain
 import GrepDomain
 
 /// 두더지가 뜬 데스크톱. 카드 문구만 다르다(DSK-001 맥 문구).
@@ -48,7 +47,7 @@ public struct MoleCard: Equatable, Sendable {
 
     /// 카드가 무엇 때문에 떴는지. 마우스를 내리거나 끌기를 그만두거나 숨김 안내가 끝날 때 그 카드만 닫으려고 둔다.
     public enum Kind: Equatable, Sendable {
-        case hover, drag, saving, result, prompt, notice, hiding
+        case hover, drag, saving, result, prompt, autostart, notice, hiding
     }
 
     public let id: Int
@@ -84,11 +83,11 @@ public enum MoleEvent: Equatable, Sendable {
     case dragEntered
     case dragLeft
     case dropSaving
-    case dropFinished(MoleDropResult)
+    /// [skipped]는 한 번에 놓는 항목 수(DSK-002 규칙 13)를 넘어 저장하지 않은 수.
+    case dropFinished(MoleDropResult, skipped: Int = 0)
     /// 받는 쪽(로그인한 빠른 창)이 없다.
     case dropUnavailable
     case clipboardLink(String)
-    case linkLookedUp(link: String, MoleLinkLookup)
     case autostartEnabled
     case hiding
     /// 숨김 안내를 다 보였거나(창을 숨기기 직전) 숨김을 풀었다.
@@ -103,7 +102,6 @@ public enum MoleEvent: Equatable, Sendable {
 
 /// 두더지 판단이 플랫폼에 시키는 일.
 public enum MoleEffect: Equatable, Sendable {
-    case lookUpLink(String)
     case saveText(String)
     case openQuick
     case revive([Int])
@@ -116,8 +114,8 @@ public struct MoleState: Equatable, Sendable {
     public var status: MoleStatus?
     /// 이번 실행에서 이미 물은 링크(COM-003 규칙 6). 메모리에만 둔다.
     public var askedLinks: Set<String>
-    /// 가장 최근에 복사한 링크. 늦게 온 옛 링크의 확인 응답을 버리는 데 쓴다(U5-A-04).
-    public var latestClipboardLink: String?
+    /// 첫 실행 카드가 닫히기를 기다리는 단축키 등록 실패 이유(DSK-003 규칙 4).
+    public var waitingShortcutFailure: String?
     public var nextCardId: Int
 
     public init(
@@ -125,14 +123,14 @@ public struct MoleState: Equatable, Sendable {
         isCardHovered: Bool = false,
         status: MoleStatus? = nil,
         askedLinks: Set<String> = [],
-        latestClipboardLink: String? = nil,
+        waitingShortcutFailure: String? = nil,
         nextCardId: Int = 1
     ) {
         self.card = card
         self.isCardHovered = isCardHovered
         self.status = status
         self.askedLinks = askedLinks
-        self.latestClipboardLink = latestClipboardLink
+        self.waitingShortcutFailure = waitingShortcutFailure
         self.nextCardId = nextCardId
     }
 }

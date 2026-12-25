@@ -3,6 +3,14 @@ import FeatureDesktop
 import GrepMacPlatform
 import SwiftUI
 
+/// 두더지를 숨기는 이유(DSK-001). Windows `hiding.rs` `should_show`의 두 조건과 같다.
+public enum MoleHideReason: Hashable, CaseIterable, Sendable {
+    /// `1시간 숨기기`(규칙 7).
+    case hour
+    /// 전체 화면 앱이 앞에 있음(규칙 3).
+    case fullScreen
+}
+
 /// 두더지 창(ADR-0021): 항상 위·투명·포커스를 뺏지 않는 패널. 자리 기억·가장자리 붙이기·클릭 통과·마우스 올림을 맡는다.
 @MainActor
 public final class MolePanel {
@@ -23,7 +31,7 @@ public final class MolePanel {
     private var isHovering = false
     private var isHoveringCard = false
     /// 숨긴 이유들. 하나라도 있으면 숨긴다.
-    private var hideReasons: Set<String> = []
+    private var hideReasons: Set<MoleHideReason> = []
 
     public init(
         controller: MoleController,
@@ -60,11 +68,11 @@ public final class MolePanel {
         startHitTesting()
     }
 
-    /// 빠른 창을 두더지 위에 둘 때 쓰는 두더지 그림 영역(화면 좌표).
-    public var moleFrame: CGRect { moleRect(in: panel.frame) }
+    /// 빠른 창을 두더지 위에 둘 때 쓰는 두더지 그림 영역(화면 좌표). 숨어 있으면 이유와 상관없이 nil이다(DSK-003 규칙 6).
+    public var visibleMoleFrame: CGRect? { hideReasons.isEmpty ? moleRect(in: panel.frame) : nil }
 
     /// [reason] 때문에 숨기거나 다시 보인다. 이유가 하나도 없을 때만 보인다.
-    public func setHidden(_ hidden: Bool, reason: String) {
+    public func setHidden(_ hidden: Bool, reason: MoleHideReason) {
         if hidden { hideReasons.insert(reason) } else { hideReasons.remove(reason) }
         if hideReasons.isEmpty {
             panel.orderFrontRegardless()
@@ -88,7 +96,7 @@ public final class MolePanel {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        // 전체 화면 앱(발표·게임·영상)의 Space에는 뜨지 않는다(DSK-001 규칙 3). `.fullScreenAuxiliary`를 넣지 않는 이유다.
+        // 모든 Space에 뜬다. 전체 화면 앱의 Space에도 떠서(macOS 27.0.1에서 확인), 그때는 `FullScreenWatcher`로 숨긴다(DSK-001 규칙 3).
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary]
         return panel
     }
@@ -142,16 +150,8 @@ public final class MolePanel {
         scene.play(.save)
         controller.send(.dropSaving)
         Task { [weak self] in
-            let things = await MoleDrop.things(from: providers)
             guard let self else { return }
-            guard !things.isEmpty else {
-                // 놓은 것을 하나도 받지 못하면 `읽지 못함`(DSK-002).
-                let unreadable = MoleDropResult(failures: [.unreadable])
-                controller.send(.dropFinished(unreadable))
-                return
-            }
-            let result = await saveDropped(things)
-            controller.send(result.map(MoleEvent.dropFinished) ?? .dropUnavailable)
+            controller.send(await MoleDrop.save(providers, with: saveDropped))
         }
         return true
     }

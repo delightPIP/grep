@@ -49,7 +49,7 @@ struct MoleLogicTests {
 
     @Test func 다른카드가떠있을때_마우스를올리고내려도_그카드를두는지() {
         // given
-        let (prompt, _) = run([.clipboardLink("https://a.test/x"), .linkLookedUp(link: "https://a.test/x", .notSaved)])
+        let (prompt, _) = run([.clipboardLink("https://a.test/x")])
 
         // when
         let (state, _) = run([.hoverChanged(true), .hoverChanged(false)], from: prompt)
@@ -180,6 +180,44 @@ struct MoleLogicTests {
         #expect(lines(state.card) == ["✗ 저장 안 됨: 읽지 못함 (사진 폴더, 메모.rtf)", "✓ 저장됨  1건"])
     }
 
+    @Test func 스무개를넘게놓았을때_앞20개를저장하면_나머지수를닫기까지알리는지() {
+        // given: DSK-002 규칙 13, 값 한 번에 놓는 항목 수 20개
+        let dropped = 25
+
+        // when
+        let (state, _) = run([.dropFinished(result(saved: MoleLogic.maxDropItems), skipped: dropped - MoleLogic.maxDropItems)])
+
+        // then: ✗ 줄이라 저절로 닫지 않는다(규칙 8)
+        #expect(MoleLogic.maxDropItems == 20)
+        #expect(lines(state.card) == ["✗ 저장 안 됨: 20개 넘음 (나머지 5개)", "✓ 저장됨  20건"])
+        #expect(state.card?.tone == .error)
+        #expect(state.card?.closeAfterMs == nil)
+        #expect(state.card?.buttons == [MoleCardButton(label: "닫기", action: .close)])
+    }
+
+    @Test func 스무개를넘게놓고실패도있을때_결과를보이면_넘은수가파일이름보다앞에오는지() {
+        // given: 파일 이름은 길어서 카드에서 잘릴 수 있다
+        let tally = MoleDropResult(saved: 19, failures: [.unsupportedFormat(fileExtension: "zip")], failedFileNames: ["a.zip"])
+
+        // when
+        let (state, _) = run([.dropFinished(tally, skipped: 1)])
+
+        // then
+        #expect(lines(state.card) == ["✗ 저장 안 됨: 20개 넘음 (나머지 1개) · 받지 않는 형식 (.zip) (a.zip)", "✓ 저장됨  19건"])
+    }
+
+    @Test func 스무개를넘게놓았는데휴지통에있던것이있을때_결과를보이면_되살리기버튼도두는지() {
+        // given
+        let tally = MoleDropResult(saved: 19, inTrash: 1, inTrashNumbers: [3])
+
+        // when
+        let (state, _) = run([.dropFinished(tally, skipped: 2)])
+
+        // then
+        #expect(lines(state.card) == ["✗ 저장 안 됨: 20개 넘음 (나머지 2개)", "✓ 저장됨  19건", "! 휴지통에 있음 → 3번"])
+        #expect(state.card?.buttons.map(\.label) == ["되살리기", "닫기"])
+    }
+
     @Test func 빠른창이받지못할때_로그인필요카드에서로그인을누르면빠른창을여는지() {
         // given
         let (state, _) = run([.dropUnavailable])
@@ -195,37 +233,24 @@ struct MoleLogicTests {
         #expect(effects == [.openQuick])
     }
 
-    @Test func 복사한링크가오면_이미저장했는지먼저묻고같은링크는다시묻지않는지() {
-        // given / when: COM-003 규칙 5·6
-        let (_, effects) = run([.clipboardLink("https://a.test/x"), .clipboardLink("https://a.test/x")])
-
-        // then
-        #expect(effects == [.lookUpLink("https://a.test/x")])
-    }
-
-    @Test func 이미저장해서묻지않은링크를_다시복사하면_저장했는지다시확인하는지() {
-        // given / when: 다시 묻지 않는 것은 무시했거나 사라진 링크다(COM-003 규칙 6). 그 사이 휴지통에 갔으면 알려야 한다(규칙 5)
-        let link = "https://a.test/x"
-        let (_, effects) = run([.clipboardLink(link), .linkLookedUp(link: link, .saved), .clipboardLink(link)])
-
-        // then
-        #expect(effects == [.lookUpLink(link), .lookUpLink(link)])
-    }
-
-    @Test func 이미저장한링크이면_담기를묻지않는지() {
-        // given / when
-        let (state, _) = run([.clipboardLink("https://a.test/x"), .linkLookedUp(link: "https://a.test/x", .saved)])
-
-        // then
-        #expect(state.card == nil)
-    }
-
-    @Test func 저장하지않았거나확인못한링크이면_담기카드를8초보이고담기를누르면저장하는지() {
-        // given
-        let (state, _) = run([.clipboardLink("https://a.test/x"), .linkLookedUp(link: "https://a.test/x", .unknown)])
+    @Test func 링크를복사했을때_담을지물으면_도메인과경로만보이고시키는일이없는지() {
+        // given: COM-003 규칙 5. 담기를 누르기 전에는 복사한 링크를 서버로 보내지 않는다
+        let link = "https://a.test/x?token=secret#part"
 
         // when
-        let (saving, effects) = run([.cardButtonPressed(id: state.card!.id, index: 0)], from: state)
+        let (state, effects) = run([.clipboardLink(link)])
+
+        // then
+        #expect(lines(state.card) == ["! 복사한 링크", "a.test/x · 담기?"])
+        #expect(effects.isEmpty)
+    }
+
+    @Test func 담기카드가떠있을때_담기를누르면_그때링크를저장하게하는지() throws {
+        // given
+        let (state, _) = run([.clipboardLink("https://a.test/x")])
+
+        // when
+        let (saving, effects) = run([.cardButtonPressed(id: try #require(state.card?.id), index: 0)], from: state)
 
         // then: COM-003 값 알림 8초, 규칙 8 담기를 누를 때만 저장(U5-B-04)
         #expect(lines(state.card) == ["! 복사한 링크", "a.test/x · 담기?"])
@@ -235,20 +260,30 @@ struct MoleLogicTests {
         #expect(lines(saving.card) == ["저장 중…"])
     }
 
-    @Test func 새링크를복사한뒤옛링크응답이늦게오면_현재카드를덮지않는지() {
-        // given: U5-A-04
-        let (afterB, _) = run([
-            .clipboardLink("https://a.test/1"),
-            .clipboardLink("https://b.test/2"),
-            .linkLookedUp(link: "https://b.test/2", .notSaved),
-        ])
+    @Test func 무시한링크가있을때_다시복사하면_묻지않는지() throws {
+        // given: COM-003 규칙 6
+        let (prompt, _) = run([.clipboardLink("https://a.test/x")])
+        let (ignored, _) = run([.cardButtonPressed(id: try #require(prompt.card?.id), index: 1)], from: prompt)
 
         // when
-        let (afterLateA, _) = run([.linkLookedUp(link: "https://a.test/1", .notSaved)], from: afterB)
+        let (again, effects) = run([.clipboardLink("https://a.test/x")], from: ignored)
 
         // then
-        #expect(afterLateA.card == afterB.card)
-        #expect(lines(afterLateA.card) == ["! 복사한 링크", "b.test/2 · 담기?"])
+        #expect(again.card == nil)
+        #expect(effects.isEmpty)
+    }
+
+    @Test func 담기카드가떠있을때_다른링크를복사하면_새링크로바뀌고앞링크는다시묻지않는지() {
+        // given: COM-003 규칙 7
+        let (first, _) = run([.clipboardLink("https://a.test/1")])
+
+        // when
+        let (second, _) = run([.clipboardLink("https://b.test/2")], from: first)
+        let (again, _) = run([.clipboardLink("https://a.test/1")], from: second)
+
+        // then
+        #expect(lines(second.card) == ["! 복사한 링크", "b.test/2 · 담기?"])
+        #expect(again.card == second.card)
     }
 
     @Test func 카드시간이지났다는소식이예전카드것이면_지금카드를두는지() {
@@ -294,7 +329,7 @@ struct MoleLogicTests {
 
     @Test func 담기카드가떠있을때_카드에마우스를올리면_8초그대로인지() {
         // given: COM-003 값. 누르지 않으면 8초 뒤 닫힌다
-        let (prompt, _) = run([.clipboardLink("https://a.test/x"), .linkLookedUp(link: "https://a.test/x", .notSaved)])
+        let (prompt, _) = run([.clipboardLink("https://a.test/x")])
 
         // when
         let (hovered, _) = run([.cardHoverChanged(true)], from: prompt)
@@ -306,7 +341,7 @@ struct MoleLogicTests {
     @Test func 담기를누른채마우스를카드에두었을때_결과카드가뜨면_멈춘채뜨는지() {
         // given: 카드가 그 자리에서 바뀌면 마우스가 다시 들어왔다는 소식이 오지 않는다
         let link = "https://a.test/x"
-        let (prompt, _) = run([.clipboardLink(link), .linkLookedUp(link: link, .notSaved), .cardHoverChanged(true)])
+        let (prompt, _) = run([.clipboardLink(link), .cardHoverChanged(true)])
         let (saving, _) = run([.cardButtonPressed(id: prompt.card!.id, index: 0)], from: prompt)
 
         // when
@@ -377,6 +412,47 @@ struct MoleLogicTests {
         // then
         #expect(lines(state.card) == ["✗ 단축키를 쓰지 못함", "이미 쓰는 중"])
         #expect(state.card?.closeAfterMs == 8000)
+    }
+
+    @Test func 첫실행카드가떠있을때_단축키등록이실패하면_첫실행카드를닫은뒤에보이는지() throws {
+        // given: DSK-003 규칙 4. 두 소식은 앱이 켜질 때 한꺼번에 온다
+        let (first, _) = run([.autostartEnabled, .shortcutFailed("이미 쓰는 중")])
+
+        // when
+        let (closed, _) = run([.cardButtonPressed(id: try #require(first.card?.id), index: 0)], from: first)
+        let (expired, _) = run([.cardExpired(id: try #require(closed.card?.id))], from: closed)
+
+        // then
+        #expect(first.card?.title == "컴퓨터 켤 때 시작함")
+        #expect(lines(closed.card) == ["✗ 단축키를 쓰지 못함", "이미 쓰는 중"])
+        #expect(closed.card?.closeAfterMs == 8000)
+        #expect(expired.card == nil)
+    }
+
+    @Test func 단축키실패가기다릴때_첫실행카드대신다른카드가뜨면_그카드가닫힌뒤에보이는지() throws {
+        // given: 첫 실행 카드를 닫지 않고 파일을 놓았다
+        let (waiting, _) = run([.autostartEnabled, .shortcutFailed("이미 쓰는 중"), .dragEntered, .dropSaving])
+
+        // when
+        let (saved, _) = run([.dropFinished(result(saved: 1))], from: waiting)
+        let (closed, _) = run([.cardExpired(id: try #require(saved.card?.id))], from: saved)
+
+        // then
+        #expect(saved.card?.title == "✓ 저장됨  1건")
+        #expect(closed.card?.title == "✗ 단축키를 쓰지 못함")
+    }
+
+    @Test func 단축키실패가기다릴때_숨김안내가끝나면_숨은두더지에띄우지않고다음카드뒤로미루는지() {
+        // given: 첫 실행 카드를 둔 채 1시간 숨기기를 눌렀다
+        let (hiding, _) = run([.autostartEnabled, .shortcutFailed("이미 쓰는 중"), .hiding])
+
+        // when
+        let (hidden, _) = run([.hidingEnded, .statusChanged(nil)], from: hiding)
+        let (shown, _) = run([.hoverChanged(true), .hoverChanged(false)], from: hidden)
+
+        // then
+        #expect(hidden.card == nil)
+        #expect(shown.card?.title == "✗ 단축키를 쓰지 못함")
     }
 
     @Test func 맥두더지일때_마우스올림과숨김과켤때시작카드가뜨면_맥단축키와메뉴막대로쓰는지() {

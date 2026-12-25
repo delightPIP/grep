@@ -10,7 +10,6 @@ import JavaScriptKit
         let channel = AppChannel.start(host: channelHost)
         let platform = AppChannel.platform(on: channel, deviceTime: BrowserTime.deviceTime())
         GrepWebApp.start(viewFactory: WebViewFactory(channel: channel), platform: platform)
-        WebMole.start(platform: platform)
     }
 }
 

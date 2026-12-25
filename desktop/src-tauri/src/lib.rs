@@ -207,9 +207,9 @@ fn listen_open_quick(app: &AppHandle) {
 
 fn show_quick(app: &AppHandle) {
     let Some(quick) = app.get_webview_window(QUICK) else { return };
-    place_quick_above_mole(app, &quick);
-    // 최소화돼 있으면 보이기만으로는 뜨지 않는다.
+    // 최소화돼 있으면 보이기만으로는 뜨지 않고, 창 크기도 작게 나와 자리를 잘못 셈한다.
     let _ = quick.unminimize();
+    place_quick(app, &quick);
     let _ = quick.show();
     let _ = quick.set_focus();
 }
@@ -269,8 +269,43 @@ fn on_close_requested(label: &str) -> OnClose {
     }
 }
 
+/// 빠른 창을 둘 자리.
+#[derive(Debug, PartialEq)]
+enum QuickSpot {
+    /// 두더지 위(DSK-003 규칙 2).
+    AboveMole,
+    /// 커서가 있는 모니터의 아래 가운데(규칙 6).
+    Default,
+}
+
+/// 두더지가 보이면 두더지 위, `1시간 숨기기`나 전체 화면 때문에 숨어 있으면 기본 자리다.
+fn quick_spot(mole_visible: bool) -> QuickSpot {
+    if mole_visible { QuickSpot::AboveMole } else { QuickSpot::Default }
+}
+
+fn place_quick(app: &AppHandle, quick: &tauri::WebviewWindow) {
+    let mole_visible = app.get_webview_window(MOLE).is_some_and(|mole| mole.is_visible().unwrap_or(false));
+    match quick_spot(mole_visible) {
+        QuickSpot::AboveMole => place_quick_above_mole(app, quick),
+        QuickSpot::Default => place_quick_at_default(app, quick),
+    }
+}
+
+/// 빠른 창을 기본 자리, 곧 지금 커서가 있는 모니터의 작업 영역 아래 가운데에 띄운다(DSK-003 규칙 6).
+/// 커서가 있는 모니터를 모르면 주 모니터다.
+fn place_quick_at_default(app: &AppHandle, quick: &tauri::WebviewWindow) {
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|cursor| app.monitor_from_point(cursor.x, cursor.y).ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let (Some(monitor), Ok(size), Ok(scale)) = (monitor, quick.outer_size(), quick.scale_factor()) else { return };
+    // 배율이 다른 모니터로 옮기면 창 크기가 바뀐다. 지금 크기로 셈하면 가운데를 벗어나고 아래로 넘친다.
+    let size = placement::rescaled(size, scale, monitor.scale_factor());
+    let _ = quick.set_position(placement::bottom_center(*monitor.work_area(), size));
+}
+
 /// 빠른 창을 두더지 바로 위, 오른쪽 끝을 맞춰 띄운다(DSK-003 규칙 2). 화면 밖으로 나가면 작업 영역 안으로 넣는다.
-/// 두더지를 숨긴 동안에도 두더지 창의 마지막 자리(기본 자리) 위에 뜬다(규칙 6).
 fn place_quick_above_mole(app: &AppHandle, quick: &tauri::WebviewWindow) {
     let Some(mole) = app.get_webview_window(MOLE) else { return };
     let (Ok(mole_pos), Some(mole_right), Ok(quick_size)) = (mole.outer_position(), card::mole_right(&mole), quick.outer_size()) else {
@@ -430,6 +465,42 @@ mod tests {
 
         // then
         assert_eq!(notices, vec![("autostart-enabled", None)]);
+    }
+
+    #[test]
+    fn 첫실행이고단축키도실패했을때_시작소식을만들면_첫실행이먼저인지() {
+        // given: DSK-003 규칙 4. 두더지는 첫 실행 카드를 닫은 뒤에 단축키 카드를 보인다
+        let shortcut_error = Some("다른 앱이 쓰는 중".to_string());
+
+        // when
+        let notices = startup_notices(true, shortcut_error);
+
+        // then
+        assert_eq!(notices.iter().map(|(name, _)| *name).collect::<Vec<_>>(), vec!["autostart-enabled", "shortcut-failed"]);
+    }
+
+    #[test]
+    fn 한시간숨기기나전체화면으로두더지가숨었을때_빠른창자리를고르면_기본자리인지() {
+        // given: DSK-003 규칙 6. (사용자가 숨김, 전체 화면 앱이 앞에 있음)
+        let hidden = [(true, false), (false, true), (true, true)];
+
+        // when
+        let spots = hidden.map(|(user_hidden, fullscreen)| quick_spot(hiding::should_show(user_hidden, fullscreen)));
+
+        // then
+        assert_eq!(spots, [QuickSpot::Default, QuickSpot::Default, QuickSpot::Default]);
+    }
+
+    #[test]
+    fn 두더지가보일때_빠른창자리를고르면_두더지위인지() {
+        // given: DSK-003 규칙 2
+        let mole_visible = hiding::should_show(false, false);
+
+        // when
+        let spot = quick_spot(mole_visible);
+
+        // then
+        assert_eq!(spot, QuickSpot::AboveMole);
     }
 
     #[test]

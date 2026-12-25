@@ -283,6 +283,41 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, ADR-0020)", () =>
     ]);
   });
 
+  it("파일25개를놓았을때_앞20개만넘기면_나머지수를결과와함께알리는지", async () => {
+    // given: DSK-002 규칙 13, 값 한 번에 놓는 항목 수 20개
+    const { brain, sent } = fakeBrain();
+    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => done({ saved: 20 }));
+    render(<MoleScreen brain={brain} relay={relay} />);
+    const files = Array.from({ length: 25 }, (_, index) => new File(["a"], `${index}.pdf`));
+
+    // when
+    fireEvent.drop(burrow(), drag(["Files"], {}, files));
+    await act(async () => {});
+
+    // then
+    expect(relay).toHaveBeenCalledWith({ kind: "files", files: files.slice(0, 20) });
+    expect(sent).toEqual([
+      { type: "dropSaving" },
+      { type: "dropFinished", saved: 20, already: 0, inTrash: 0, alreadyNumbers: [], failures: [], skipped: 5 },
+    ]);
+  });
+
+  it("파일20개를놓았을때_넘기면_모두넘기고나머지를알리지않는지", async () => {
+    // given: DSK-002 규칙 13 경계
+    const { brain, sent } = fakeBrain();
+    const relay = vi.fn(async (_item: DropItem): Promise<DropResult> => done({ saved: 20 }));
+    render(<MoleScreen brain={brain} relay={relay} />);
+    const files = Array.from({ length: 20 }, (_, index) => new File(["a"], `${index}.pdf`));
+
+    // when
+    fireEvent.drop(burrow(), drag(["Files"], {}, files));
+    await act(async () => {});
+
+    // then
+    expect(relay).toHaveBeenCalledWith({ kind: "files", files });
+    expect(sent.at(-1)).toEqual({ type: "dropFinished", saved: 20, already: 0, inTrash: 0, alreadyNumbers: [], failures: [] });
+  });
+
   it("링크를놓으면_첫링크를글로넘기고받는쪽이없으면받을수없음을알리는지", async () => {
     // given: DSK-002 규칙 11
     const { brain, sent } = fakeBrain();

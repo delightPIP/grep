@@ -36,7 +36,6 @@ extension MoleCard {
 extension MoleEffect {
     var viewJSON: ViewJSON {
         switch self {
-        case .lookUpLink(let link): .kind("lookUpLink", ["link": .string(link)])
         case .saveText(let text): .kind("saveText", ["text": .string(text)])
         case .openQuick: .kind("openQuick")
         case .revive(let numbers): .kind("revive", ["numbers": .array(numbers.map(ViewJSON.int))])
@@ -61,13 +60,10 @@ extension MoleEvent {
         case "dropUnavailable": self = .dropUnavailable
         case "dropFinished":
             guard let result = MoleDropResult(viewJSON: json) else { return nil }
-            self = .dropFinished(result)
+            self = .dropFinished(result, skipped: json["skipped"]?.int ?? 0)
         case "clipboardLink":
             guard let link = json["link"]?.string else { return nil }
             self = .clipboardLink(link)
-        case "linkLookedUp":
-            guard let link = json["link"]?.string, let found = MoleLinkLookup(json["result"]?.string) else { return nil }
-            self = .linkLookedUp(link: link, found)
         case "autostartEnabled": self = .autostartEnabled
         case "hiding": self = .hiding
         case "hidingEnded": self = .hidingEnded
@@ -88,17 +84,6 @@ extension MoleEvent {
             self = .cardHoverChanged(entering)
         default:
             return nil
-        }
-    }
-}
-
-private extension MoleLinkLookup {
-    init?(_ value: String?) {
-        switch value {
-        case "saved": self = .saved
-        case "notSaved": self = .notSaved
-        case "unknown": self = .unknown
-        default: return nil
         }
     }
 }
