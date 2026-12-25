@@ -24,13 +24,4 @@ public struct TerminalLimits: Equatable, Sendable {
         self.importMax = importMax
         self.uploadMaxMegabytes = uploadMaxMegabytes
     }
-
-    public var viewJSON: ViewJSON {
-        .object([
-            "handoffInstant": .int(handoffInstant),
-            "handoffFirstPage": .int(handoffFirstPage),
-            "importMax": .int(importMax),
-            "uploadMaxMegabytes": .int(uploadMaxMegabytes),
-        ])
-    }
 }

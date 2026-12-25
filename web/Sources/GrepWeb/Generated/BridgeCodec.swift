@@ -4,12 +4,16 @@ import protocol RIBsChannel.ChannelFeature
 import enum RIBsChannel.ShellCallResult
 import protocol RIBsChannel.ShellCallError
 import AccountDomain
+import BundleDomain
+import ConnectionDomain
 import FeatureArchiveInterface
 import FeatureLoggedOutInterface
 import FeatureSettingsInterface
 import FeatureTerminalInterface
 import GrepCore
 import GrepDomain
+import HandoffDomain
+import ItemDomain
 import SearchDomain
 import TerminalDomain
 

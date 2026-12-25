@@ -2,7 +2,6 @@ import ConnectionDomain
 import GrepCore
 import GrepCoreTesting
 import TerminalCommandKitTesting
-import TerminalDomain
 import Testing
 
 @testable import TerminalConnections

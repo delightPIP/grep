@@ -3,7 +3,6 @@ import GrepCore
 import GrepCoreTesting
 import ItemDomain
 import TerminalCommandKitTesting
-import TerminalDomain
 import Testing
 
 @testable import TerminalCollections

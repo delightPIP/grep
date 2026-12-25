@@ -1,4 +1,5 @@
 import GrepDomain
+import TerminalDomain
 
 // 터미널 화면 계약의 JSON(ADR-0018). 필드 이름과 문자열 값의 원본은 `web/support/view-state.ts`의 `LoggedInState`·`TerminalLine`이다.
 // 줄 종류를 더하면 여기 인코드·디코드 두 곳과 각 플랫폼 화면만 고친다.
@@ -77,6 +78,17 @@ extension Mole: ViewJSONConvertible {
             return nil
         }
         self.init(action: action, seq: seq)
+    }
+}
+
+extension TerminalLimits {
+    public var viewJSON: ViewJSON {
+        .object([
+            "handoffInstant": .int(handoffInstant),
+            "handoffFirstPage": .int(handoffFirstPage),
+            "importMax": .int(importMax),
+            "uploadMaxMegabytes": .int(uploadMaxMegabytes),
+        ])
     }
 }
 

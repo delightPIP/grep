@@ -34,6 +34,8 @@ IMPORT_BASELINE=(
 	"core/Core/Domain/Sources/Search/SeekCommand.swift: Foundation"
 	"core/Core/Domain/Sources/Values/DeviceTime.swift: Foundation"
 	"core/Core/Domain/Sources/ViewJSON/ViewJSON.swift: Foundation"
+	"core/Core/Domain/Terminal/Sources/Commands/GatherCommand.swift: Foundation"
+	"core/Core/Domain/Terminal/Sources/Commands/RecentCommand.swift: Foundation"
 	# Data
 	"core/Core/Data/Account/Sources/AccountRepositoryImpl.swift: GrepCore GrepData"
 	"core/Core/Data/Account/Sources/SettingsAPI.swift: GrepCore GrepData"
@@ -94,11 +96,8 @@ IMPORT_BASELINE=(
 	"core/Features/Terminal/Interface/TerminalBuildable.swift: Foundation GrepCore"
 	"core/Features/Terminal/Interface/TerminalInterface.swift: GrepCore"
 	"core/Features/Terminal/Interface/View/TerminalViewContract.swift: GrepCore"
-	"core/Features/Terminal/Shared/CommandKit/Sources/TerminalCommandBase.swift: GrepCore"
-	"core/Features/Terminal/Shared/CommandKit/Sources/TerminalContext.swift: GrepCore"
-	"core/Features/Terminal/Shared/Domain/Sources/Commands/GatherCommand.swift: Foundation"
-	"core/Features/Terminal/Shared/Domain/Sources/Commands/RecentCommand.swift: Foundation"
-	"core/Features/Terminal/Shared/Domain/Sources/ViewState/TerminalViewState+Building.swift: Foundation"
+	"core/Features/Terminal/TerminalCommandKit/Sources/TerminalCommandBase.swift: GrepCore"
+	"core/Features/Terminal/TerminalCommandKit/Sources/TerminalContext.swift: GrepCore"
 	"core/Features/Terminal/TerminalBrowse/Sources/TerminalBrowseCommands+Gather.swift: GrepCore"
 	"core/Features/Terminal/TerminalBrowse/Sources/TerminalBrowseCommands+Peek.swift: GrepCore"
 	"core/Features/Terminal/TerminalBrowse/Sources/TerminalBrowseCommands.swift: GrepCore"
@@ -261,7 +260,7 @@ check_core_import() {
 			name="${name%%/*}"
 			case "$file" in
 				*/Tests/* | */Testing/*) check_screen_test_import "$name" "$module" ;;
-				core/Features/Common/* | */Shared/Domain/*) check_domain_import "$module" ;;
+				core/Features/Common/*) check_domain_import "$module" ;;
 				*/Interface/*) check_interface_import "$module" ;;
 				*) check_screen_import "$name" "$module" ;;
 			esac
@@ -330,6 +329,17 @@ while IFS="$TAB" read -r file module; do
 			;;
 	esac
 done < <(list_imports 'ios/*.swift' 'mac/*.swift' 'android/swift/Sources/*.swift' 'web/Sources/*.swift')
+
+# 6. core 파일이 목표 구조(docs/architecture.md 0절) 밖에 있음. 표에 없는 자리는 4번 검사를 지나치므로 자리부터 막는다.
+while IFS= read -r -d '' file; do
+	case "$file" in
+		core/*/Package.swift | core/App/Sources/* | core/App/Tests/*) ;;
+		core/Features/*/Shared/*) report "$file: 목표 구조에 없는 자리(업무 규칙은 core/Core, 화면 코드는 화면 모듈에 둔다)" ;;
+		core/Features/*/*) ;;
+		core/Core/*) ;;
+		*) report "$file: 목표 구조에 없는 자리" ;;
+	esac
+done < <(git ls-files -z -- 'core/*.swift')
 
 if [ "$violations" -gt 0 ]; then
 	echo "구조 검사 실패: ${violations}건. 규칙은 docs/architecture.md"

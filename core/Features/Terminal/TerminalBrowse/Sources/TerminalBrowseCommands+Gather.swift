@@ -1,7 +1,8 @@
-import TerminalDomain
+import FeatureTerminalInterface
 import GrepCore
 import SearchDomain
 import TerminalCommandKit
+import TerminalDomain
 import TerminalDomain
 
 // MARK: 찾아두기(#134, ARC-012)

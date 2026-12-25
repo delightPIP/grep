@@ -1,7 +1,8 @@
+import FeatureTerminalInterface
 import GrepDomain
+import TerminalDomain
 import Testing
 
-@testable import TerminalDomain
 
 /// 터미널 화면 계약 JSON(ADR-0018). 모양의 원본은 `web/support/view-state.ts`다.
 struct TerminalViewJSONTests {

@@ -1,5 +1,4 @@
 import GrepCore
-import TerminalDomain
 
 /// `담기 <링크 또는 글>`(commands 3절). 저장 요청 본문을 정한다.
 enum KeepCommand {

@@ -4,7 +4,6 @@ import ItemDomain
 import SearchDomain
 import TerminalCommandKit
 import TerminalCommandKitTesting
-import TerminalDomain
 import Testing
 
 @testable import TerminalBrowse

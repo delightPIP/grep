@@ -1,3 +1,4 @@
+import FeatureTerminalInterface
 import GrepCore
 import GrepCoreTesting
 import TerminalCommandKitTesting

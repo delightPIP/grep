@@ -19,7 +19,8 @@ CONTRACTS=(
   --features-dir ../core/Features
   --core-dir ../core/Core/Domain/Sources
   --core-dir ../core/Core/Ports/Sources
-  --core-dir ../core/Features/Terminal/Shared/Domain/Sources
+  --core-dir ../core/Core/Domain/Terminal/Sources
+  --core-dir ../core/Features/Terminal/Interface
   --core-dir ../core/Core/Domain/Search/Sources
   --core-dir ../core/Features/Archive/Interface
   --core-dir ../core/Core/Domain/Account/Sources

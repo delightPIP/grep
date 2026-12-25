@@ -3,12 +3,11 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-@testable import FeatureTerminal
 import FeatureTerminalInterface
-import TerminalDomain
 import GrepCore
 import GrepCoreTesting
 import Testing
+@testable import FeatureTerminal
 
 @MainActor
 struct TerminalPeriodTests {

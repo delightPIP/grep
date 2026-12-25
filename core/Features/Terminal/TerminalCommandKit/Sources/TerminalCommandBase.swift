@@ -1,10 +1,10 @@
 import BundleDomain
-import SearchDomain
-import HandoffDomain
 import ConnectionDomain
-import ItemDomain
+import FeatureTerminalInterface
 import GrepCore
-import TerminalDomain
+import HandoffDomain
+import ItemDomain
+import SearchDomain
 
 /// 명령 모듈의 공통 부모. `TerminalContext`의 것을 같은 이름으로 넘겨, 명령 코드는 터미널 안에 있을 때와 같이 쓴다.
 /// 터미널 RIB이 명령 모듈을 쥐므로 `context`는 약하게 든다. RIB이 사라진 뒤 끝나는 작업은 화면을 바꾸지 않는다.

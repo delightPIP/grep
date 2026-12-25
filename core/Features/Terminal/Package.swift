@@ -2,10 +2,11 @@
 import PackageDescription
 
 // 터미널 화면 피처(commands 2절, ADR-0015, ADR-0017). MusicSearch `Features/<피처>`와 같은 배치.
-//   Shared/Domain      TerminalDomain      줄·상태 값, 명령 해석기
-//   Shared/CommandKit  TerminalCommandKit  명령 모듈 계약(TerminalContext·TerminalCommand)과 공통 부모
-//   Terminal<명령>     TerminalSave·TerminalBrowse·TerminalHandoff·TerminalCollections·TerminalConnections 명령 모듈
-//   TerminalMain       FeatureTerminalInterface(화면 계약) · FeatureTerminal(RIB) · FeatureTerminalTesting(가짜) · 테스트
+// 명령 해석기와 명령 값은 core `Terminal` 영역(TerminalDomain)에 있다(ADR-0029).
+//   Interface           FeatureTerminalInterface  화면 계약(TerminalViewState·TerminalViewAction)
+//   TerminalCommandKit  명령 모듈 계약(TerminalContext·TerminalCommand)과 공통 부모, 그 가짜
+//   Terminal<명령>      TerminalSave·TerminalBrowse·TerminalHandoff·TerminalCollections·TerminalConnections 명령 모듈
+//   TerminalMain        FeatureTerminal(RIB) · FeatureTerminalTesting(가짜) · 테스트
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
@@ -13,7 +14,7 @@ func core(_ name: String) -> Target.Dependency { .product(name: name, package: "
 let package = Package(
     name: "FeatureTerminal",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: ["TerminalDomain", "FeatureTerminalInterface", "FeatureTerminal", "FeatureTerminalTesting"].map {
+    products: ["FeatureTerminalInterface", "FeatureTerminal", "FeatureTerminalTesting"].map {
         .library(name: $0, targets: [$0])
     },
     dependencies: [
@@ -21,120 +22,134 @@ let package = Package(
         .package(path: "../../Core"),
     ],
     targets: [
-        .target(name: "TerminalDomain", dependencies: [core("GrepDomain")], path: "Shared/Domain/Sources"),
-        .testTarget(
-            name: "TerminalDomainTests",
-            dependencies: ["TerminalDomain", core("GrepDomain")],
-            path: "Shared/Domain/Tests"
-        ),
         .target(
             name: "TerminalCommandKit",
-            dependencies: [core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain"],
-            path: "Shared/CommandKit/Sources"
+            dependencies: [
+                core("BundleDomain"), core("ConnectionDomain"), core("GrepCore"), core("HandoffDomain"),
+                core("ItemDomain"), core("SearchDomain"), "FeatureTerminalInterface",
+            ],
+            path: "TerminalCommandKit/Sources"
         ),
         .target(
             name: "TerminalBrowse",
-            dependencies: [core("GrepCore"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
+            dependencies: [
+                core("GrepCore"), core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
+                "FeatureTerminalInterface", "TerminalCommandKit",
+            ],
             path: "TerminalBrowse/Sources"
         ),
         .target(
             name: "TerminalCollections",
             dependencies: [
-                core("GrepCore"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"),
-                "TerminalDomain", "TerminalCommandKit",
+                core("BundleDomain"), core("GrepCore"), core("ItemDomain"), core("SearchDomain"),
+                core("TerminalDomain"), "FeatureTerminalInterface", "TerminalCommandKit",
             ],
             path: "TerminalCollections/Sources"
         ),
         .target(
             name: "TerminalHandoff",
-            dependencies: [core("GrepCore"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
+            dependencies: [
+                core("GrepCore"), core("HandoffDomain"), core("SearchDomain"), core("TerminalDomain"),
+                "FeatureTerminalInterface", "TerminalCommandKit",
+            ],
             path: "TerminalHandoff/Sources"
         ),
         .target(
             name: "TerminalSave",
-            dependencies: [core("GrepCore"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), "TerminalDomain", "TerminalCommandKit"],
+            dependencies: [
+                core("GrepCore"), core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
+                "FeatureTerminalInterface", "TerminalCommandKit",
+            ],
             path: "TerminalSave/Sources"
         ),
         .target(
             name: "TerminalConnections",
-            dependencies: [core("GrepCore"), core("ConnectionDomain"), "TerminalDomain", "TerminalCommandKit"],
+            dependencies: [
+                core("ConnectionDomain"), core("GrepCore"), core("TerminalDomain"), "FeatureTerminalInterface",
+                "TerminalCommandKit",
+            ],
             path: "TerminalConnections/Sources"
         ),
         .target(
             name: "TerminalCommandKitTesting",
             dependencies: [
-                core("GrepCore"), core("GrepCoreTesting"), core("ConnectionDomain"), core("ConnectionTesting"),
-                core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("ItemTesting"), core("HandoffTesting"), core("SearchTesting"), core("BundleDomain"), core("BundleTesting"),
-                "TerminalDomain", "TerminalCommandKit",
+                core("BundleDomain"), core("BundleTesting"), core("ConnectionDomain"), core("ConnectionTesting"),
+                core("GrepCore"), core("GrepCoreTesting"), core("HandoffDomain"), core("HandoffTesting"),
+                core("ItemDomain"), core("ItemTesting"), core("SearchDomain"), core("SearchTesting"),
+                "FeatureTerminalInterface", "TerminalCommandKit",
             ],
-            path: "Shared/CommandKit/Testing"
+            path: "TerminalCommandKit/Testing"
         ),
         .testTarget(
             name: "TerminalSaveTests",
             dependencies: [
-                "TerminalSave", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
-                core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"), core("HandoffDomain"),
+                core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"), "TerminalCommandKitTesting",
+                "TerminalSave",
             ],
             path: "TerminalSave/Tests"
         ),
         .testTarget(
             name: "TerminalBrowseTests",
             dependencies: [
-                "TerminalBrowse", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting", core("SearchDomain"), core("ItemDomain"), core("HandoffDomain"),
-                core("GrepCore"), core("GrepCoreTesting"),
+                core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"), core("SearchDomain"), "TerminalBrowse",
+                "TerminalCommandKit", "TerminalCommandKitTesting",
             ],
             path: "TerminalBrowse/Tests"
         ),
         .testTarget(
             name: "TerminalHandoffTests",
             dependencies: [
-                "TerminalHandoff", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
-                core("GrepCore"), core("GrepCoreTesting"),
+                core("GrepCore"), core("GrepCoreTesting"), core("TerminalDomain"), "FeatureTerminalInterface",
+                "TerminalCommandKitTesting", "TerminalHandoff",
             ],
             path: "TerminalHandoff/Tests"
         ),
         .testTarget(
             name: "TerminalCollectionsTests",
             dependencies: [
-                "TerminalCollections", core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting",
-                core("GrepCore"), core("GrepCoreTesting"),
+                core("BundleDomain"), core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"),
+                "TerminalCollections", "TerminalCommandKitTesting",
             ],
             path: "TerminalCollections/Tests"
         ),
         .testTarget(
             name: "TerminalConnectionsTests",
             dependencies: [
-                "TerminalConnections", "TerminalDomain", "TerminalCommandKit", "TerminalCommandKitTesting", core("ConnectionDomain"),
-                core("GrepCore"), core("GrepCoreTesting"),
+                core("ConnectionDomain"), core("GrepCore"), core("GrepCoreTesting"), "TerminalCommandKitTesting",
+                "TerminalConnections",
             ],
             path: "TerminalConnections/Tests"
         ),
         .target(
             name: "FeatureTerminalInterface",
-            dependencies: [ribs, core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"), "TerminalDomain"],
+            dependencies: [
+                ribs, core("BundleDomain"), core("ConnectionDomain"), core("GrepCore"), core("GrepDomain"),
+                core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
+            ],
             path: "Interface"
         ),
         .target(
             name: "FeatureTerminal",
             dependencies: [
-                ribs, core("GrepCore"), core("ConnectionDomain"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("BundleDomain"),
-                "TerminalDomain", "TerminalCommandKit", "FeatureTerminalInterface",
-                "TerminalBrowse", "TerminalCollections", "TerminalConnections", "TerminalHandoff", "TerminalSave",
+                ribs, core("BundleDomain"), core("ConnectionDomain"), core("GrepCore"), core("HandoffDomain"),
+                core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"), "FeatureTerminalInterface",
+                "TerminalBrowse", "TerminalCollections", "TerminalCommandKit", "TerminalConnections", "TerminalHandoff",
+                "TerminalSave",
             ],
             path: "TerminalMain/Sources"
         ),
         .target(
             name: "FeatureTerminalTesting",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "TerminalDomain", "FeatureTerminalInterface"],
+            dependencies: [ribs, core("GrepCoreTesting"), "FeatureTerminalInterface"],
             path: "TerminalMain/Testing"
         ),
         .testTarget(
             name: "FeatureTerminalTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"), core("GrepData"),
-                core("ConnectionDomain"), core("ConnectionData"), core("ItemDomain"), core("HandoffDomain"), core("SearchDomain"), core("ItemData"), core("HandoffData"), core("SearchData"),
-                core("BundleDomain"), core("BundleData"),
-                "TerminalDomain", "FeatureTerminalInterface", "FeatureTerminal", "FeatureTerminalTesting",
+                ribs, core("BundleData"), core("BundleDomain"), core("ConnectionData"), core("ConnectionDomain"),
+                core("GrepCore"), core("GrepCoreTesting"), core("GrepDomain"), core("HandoffData"),
+                core("HandoffDomain"), core("ItemData"), core("ItemDomain"), core("SearchData"), core("SearchDomain"),
+                core("TerminalDomain"), "FeatureTerminal", "FeatureTerminalInterface", "FeatureTerminalTesting",
             ],
             path: "TerminalMain/Tests"
         ),

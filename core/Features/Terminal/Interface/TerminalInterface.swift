@@ -1,6 +1,5 @@
 import GrepCore
 import RIBs
-import TerminalDomain
 
 /// 터미널 화면의 자식 자리. 로그인한 화면의 탭(보관함·설정)이 여기에 놓인다.
 /// 탭을 어떻게 보여 줄지(옆에 둘지, 바꿔 보일지)는 플랫폼 뷰가 정한다.

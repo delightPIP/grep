@@ -1,10 +1,10 @@
 import BundleDomain
-import SearchDomain
-import HandoffDomain
 import ConnectionDomain
-import ItemDomain
+import FeatureTerminalInterface
 import GrepCore
-import TerminalDomain
+import HandoffDomain
+import ItemDomain
+import SearchDomain
 
 /// `더 보기`로 이어 받을 목록이 어디서 왔는지.
 public enum TerminalListSource: Equatable, Sendable {

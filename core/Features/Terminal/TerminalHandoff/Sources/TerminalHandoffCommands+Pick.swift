@@ -1,7 +1,8 @@
-import TerminalDomain
+import FeatureTerminalInterface
 import GrepCore
 import SearchDomain
 import TerminalCommandKit
+import TerminalDomain
 import TerminalDomain
 
 // MARK: 고르기(#62)

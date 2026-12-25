@@ -1,10 +1,5 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
-
 import GrepDomain
+import TerminalDomain
 
 extension TerminalViewState {
     public func with(input: String) -> TerminalViewState {

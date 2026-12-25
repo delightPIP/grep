@@ -1,9 +1,8 @@
+import FeatureTerminalInterface
 import GrepCore
 import GrepCoreTesting
 import Testing
-import TerminalDomain
 @testable import FeatureTerminal
-import FeatureTerminalInterface
 
 /// #336 2-2: 두더지 창이 넘긴 것을 저장하고, 합친 결과를 터미널 상태(`finishedDrops`)로 돌려준다(DSK-002).
 @MainActor

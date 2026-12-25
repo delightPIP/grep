@@ -20,7 +20,7 @@ let features = ["LoggedOut", "Terminal", "Archive", "Settings"]
 let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn"]
 func corePackage(of product: String) -> String {
     if product == "GrepAppRoot" { return "App" }
-    if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") || product.hasPrefix($0) }) {
+    if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") }) {
         return feature
     }
     return "Core"
@@ -64,7 +64,8 @@ let package = Package(
                 "GrepAndroid", "GrepAndroidSupport", ribsAndroid, ribsChannel,
                 core("GrepCore"), core("GrepDomain"), core("GrepAppRoot"),
                 // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
-                core("TerminalDomain"), core("SearchDomain"), core("AccountDomain"),
+                core("AccountDomain"), core("BundleDomain"), core("ConnectionDomain"), core("HandoffDomain"),
+                core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
             }
