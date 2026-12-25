@@ -8,7 +8,7 @@ import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import GrepAppRoot
 import GrepCore
-import ItemData
+import ItemDomain
 import RIBs
 import RIBsSwiftUI
 import SwiftUI
@@ -55,7 +55,7 @@ final class MacAppViewFactory: GrepAppViewFactory {
 
     init(
         authService: any AuthService,
-        httpTransport: any HTTPTransport,
+        trashRepository: any TrashRepository,
         commandSink: QuickCommandSink,
         onStatus: @escaping @MainActor (_ itemCount: Int, _ selectionCount: Int) -> Void
     ) {
@@ -64,7 +64,7 @@ final class MacAppViewFactory: GrepAppViewFactory {
             AnyView(
                 MacLoggedInTabWrapper(
                     authService: authService,
-                    httpTransport: httpTransport,
+                    trashRepository: trashRepository,
                     tabs: tabs,
                     context: context,
                     terminalView: terminalView,
@@ -93,7 +93,7 @@ private struct MacLoggedInTabWrapper: View {
 
     init(
         authService: any AuthService,
-        httpTransport: any HTTPTransport,
+        trashRepository: any TrashRepository,
         tabs: LoggedInTabsComposer,
         context: TerminalHostContext,
         terminalView: AnyView,
@@ -128,9 +128,7 @@ private struct MacLoggedInTabWrapper: View {
         )
         self._model = State(initialValue: model)
         self._trashModel = State(
-            initialValue: TrashScreenModel(client: HTTPTrashClient(
-                authService: authService, trashRepository: TrashRepositoryImpl(httpTransport: httpTransport)
-            ))
+            initialValue: TrashScreenModel(client: HTTPTrashClient(authService: authService, trashRepository: trashRepository))
         )
     }
 

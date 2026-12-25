@@ -283,7 +283,7 @@ let shareExtensionTarget: Target = .target(
         .target(name: "FeatureShareUI"),
         .target(name: "GrepPlatform"),
         .package(product: "GrepCore"),
-        .package(product: "ItemData"),
+        .package(product: "GrepAppRoot"),
     ],
     settings: .settings(
         base: ["SWIFT_VERSION": "6.0"],
@@ -303,7 +303,7 @@ let appDependencies: [TargetDependency] = features.map { .target(name: "Feature\
     .package(product: "RIBsSwiftUI"),
     .package(product: "GrepCore"),
     .package(product: "GrepAppRoot"),
-    .package(product: "ItemData"),
+    .package(product: "ItemDomain"),
     .package(product: "FeatureLoggedOutInterface"),
     .package(product: "FeatureTerminalInterface"),
     .package(product: "FeatureArchiveInterface"),

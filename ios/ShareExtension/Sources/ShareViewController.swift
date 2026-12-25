@@ -1,7 +1,7 @@
 import FeatureShareUI
+import GrepAppRoot
 import GrepCore
 import GrepPlatform
-import ItemData
 import SwiftUI
 import UIKit
 
@@ -35,7 +35,7 @@ final class ShareViewController: UIViewController {
             bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true)
         )
         let saver = CoreShareSaver(
-            saveRepository: SaveRepositoryImpl(httpTransport: transfer),
+            saveRepository: ShareSaveAssembly.makeSaveRepository(httpTransport: transfer),
             accessToken: { token },
             fileDirectory: queue.directory,
             uploader: transfer

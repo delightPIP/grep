@@ -111,7 +111,7 @@ let appTarget: Target = .target(
         ios("FeatureLoggedInUI"),
         .package(product: "GrepAppRoot"),
         .package(product: "GrepCore"),
-        .package(product: "ItemData"),
+        .package(product: "ItemDomain"),
         .package(product: "RIBs"),
         .package(product: "RIBsSwiftUI"),
         .package(product: "FeatureDesktop"),
