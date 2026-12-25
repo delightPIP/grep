@@ -59,7 +59,7 @@ class TerminalStateDecoderTest {
     }
 
     @Test
-    fun 넘기기완료와도움말JSON이있을때_디코드하면_복사요약과13줄목록이나오는지() {
+    fun 넘기기완료와도움말JSON이있을때_디코드하면_복사요약과18줄목록이나오는지() {
         // given
         val json = """
             {
@@ -91,7 +91,7 @@ class TerminalStateDecoderTest {
         assertEquals("복사됨  1건 · 1,248자 (제목·출처·저장 시각·요약)", handedOff.summaryLine)
         assertEquals(1, handedOff.missingSummaryCount)
         val guide = state.blocks[1].entries.single() as TerminalEntryUi.Guide
-        assertEquals(13, guide.rows.size)
+        assertEquals(18, guide.rows.size)
     }
 
     @Test

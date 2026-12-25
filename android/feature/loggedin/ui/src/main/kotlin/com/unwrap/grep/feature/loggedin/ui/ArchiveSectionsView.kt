@@ -119,26 +119,28 @@ internal fun knownArchiveCount(sections: ArchiveSections): Int? {
         ArchiveFilterValue.All -> null
         is ArchiveFilterValue.Auto -> sections.groups.firstOrNull { it.group == filter.group && it.value == filter.value }?.count
         is ArchiveFilterValue.Bundle -> sections.bundles.firstOrNull { it.name == filter.name }?.count
-        is ArchiveFilterValue.SavedSearch -> sections.savedSearches.firstOrNull { it.name == filter.query }?.count
+        is ArchiveFilterValue.SavedSearch -> savedSearchOf(sections, filter.query)?.count
     }
 }
 
 /**
  * 보관함 첫 화면 머리(ARC-007 규칙 13, 웹 `ArchiveHome`). 찾기 칸, 구역 버튼(묶음 → 저장한 찾기 → 형식·출처·날짜·태그),
- * `휴지통`, 그 아래 목록 이름 `전체`. 찾기 칸은 엔터로 그 낱말의 `찾기` 결과를 띄운다(저장한 찾기와 같은 거르기, ARC-012).
+ * `휴지통`, 그 아래 목록 이름 `전체`. 찾기 칸은 엔터로 그 낱말의 `찾기` 결과를 띄운다.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ArchiveHomeHead(
     sections: ArchiveSections,
     onSelect: (ArchiveFilterValue) -> Unit,
+    /** 찾기 칸에 검색어를 넣었다. */
+    onSearch: (String) -> Unit,
     onRun: (String) -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth().testTag("archiveSections"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ArchiveSearchBox(onSearch = { onSelect(ArchiveFilterValue.SavedSearch(it)) })
+        ArchiveSearchBox(onSearch = onSearch)
         // 전체는 첫 화면 자체라 버튼으로 두지 않는다.
         archiveSectionGroups(sections).filter { it.title != null }.forEach { group ->
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -168,31 +170,47 @@ internal fun ArchiveHomeHead(
 /**
  * 들어간 화면 머리(ARC-007 규칙 13, 웹 `ArchiveEnteredHead`): `‹ 보관함 / <조건> N건`, 그 아래 날짜 더하기 칩 줄(규칙 12).
  * 날짜 칩은 건수로 고르는 묶음이 아니라 걸린 조건에 덧붙이는 범위라 건수 없이 가로로 넘긴다. 걸린 날짜를 다시 누르면 푼다.
+ * 찾기 결과면 줄 끝에 `이 찾기 저장`·`저장한 찾기`·`지우기` 가운데 하나를 둔다(ARC-012 규칙 10·11).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ArchiveEnteredHead(
     sections: ArchiveSections,
+    typedQuery: String?,
     onGoHome: () -> Unit,
     onPeriod: (String?) -> Unit,
+    onRun: (String) -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SectionChip(
-                entry = ArchiveSectionEntry("‹ 보관함", null, ArchiveFilterValue.All),
-                isCurrent = false,
-                onSelect = { onGoHome() },
-                testTag = "archiveBackButton",
-                spokenLabel = "보관함으로 돌아가기",
-            )
-            MonoText(text = "/", color = LoggedInPalette.InkMuted, size = 13)
-            MonoText(
-                text = archiveTitle(sections.filter, sections.period),
-                color = LoggedInPalette.Ink,
-                bold = true,
-                size = 13,
-                modifier = Modifier.weight(1f, fill = false).testTag("archiveFilterTitle"),
-            )
-            knownArchiveCount(sections)?.let { MonoText(text = "${it}건", color = LoggedInPalette.InkMuted, size = 12) }
+        // 검색어가 길거나 글자가 커서 한 줄에 다 못 들어가면 저장한 찾기 칸을 아랫줄로 내린다(iOS와 같다).
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier.padding(end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SectionChip(
+                    entry = ArchiveSectionEntry("‹ 보관함", null, ArchiveFilterValue.All),
+                    isCurrent = false,
+                    onSelect = { onGoHome() },
+                    testTag = "archiveBackButton",
+                    spokenLabel = "보관함으로 돌아가기",
+                )
+                MonoText(text = "/", color = LoggedInPalette.InkMuted, size = 13)
+                MonoText(
+                    text = archiveTitle(sections.filter, sections.period),
+                    color = LoggedInPalette.Ink,
+                    bold = true,
+                    size = 13,
+                    modifier = Modifier.weight(1f, fill = false).testTag("archiveFilterTitle"),
+                )
+                knownArchiveCount(sections)?.let { MonoText(text = "${it}건", color = LoggedInPalette.InkMuted, size = 12) }
+            }
+            savedSearchControl(sections, typedQuery)?.let { SavedSearchControlView(it, onRun) }
         }
         if (canAddArchivePeriod(sections.filter)) {
             Row(

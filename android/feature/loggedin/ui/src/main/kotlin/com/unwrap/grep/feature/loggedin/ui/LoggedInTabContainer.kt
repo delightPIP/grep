@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -117,23 +118,9 @@ fun LoggedInTabContainer(
             }
 
             if (selectedTab == LoggedInTab.ARCHIVE) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .zIndex(2f)
-                        .background(LoggedInPalette.Surface),
-                ) {
-                    archiveContent()
-                }
+                CoveringTab(archiveContent)
             } else if (selectedTab == LoggedInTab.SETTINGS) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .zIndex(2f)
-                        .background(LoggedInPalette.Surface),
-                ) {
-                    settingsContent()
-                }
+                CoveringTab(settingsContent)
             }
         }
 
@@ -145,6 +132,23 @@ fun LoggedInTabContainer(
                 },
             )
         }
+    }
+}
+
+/**
+ * 터미널을 덮는 탭 자리(U16-A-10). 터미널은 투명해도 컴포지션에 남아 있어서, 여기에 터치를 받는 것이 없는 곳(머리줄, 고르기 막대의
+ * 빈 곳)을 누르면 Compose가 아래 터미널로 터치를 넘긴다. 빈 `pointerInput`이 그 터치를 여기서 멈춘다(Material `Surface`와 같다).
+ */
+@Composable
+private fun CoveringTab(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(2f)
+            .background(LoggedInPalette.Surface)
+            .pointerInput(Unit) {},
+    ) {
+        content()
     }
 }
 

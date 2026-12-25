@@ -174,6 +174,50 @@ class LoggedInTabsModelTest {
     }
 
     @Test
+    fun 찾기칸에검색어를넣을때_상태를받으면_RIB에찾기를보내고넣은검색어가남는지() {
+        // given
+        model.searchArchive("텀블러 캠페인")
+
+        // when
+        model.applyArchiveState(
+            archive().copy(sections = ArchiveSections(filter = ArchiveFilterValue.SavedSearch("텀블러 캠페인"))),
+        )
+
+        // then
+        assertEquals(listOf("select ${ArchiveFilterValue.SavedSearch("텀블러 캠페인")}"), archiveActions.sent)
+        assertEquals("텀블러 캠페인", model.archivePresentation.typedQuery)
+    }
+
+    @Test
+    fun 찾기칸으로찾은적이있을때_구역에서같은저장한찾기를열면_넣은검색어를지우는지() {
+        // given: 구역에서 연 것은 머리줄에 `지우기`를 둔다(ARC-012 규칙 11)
+        model.searchArchive("텀블러 캠페인")
+
+        // when
+        model.selectArchiveFilter(ArchiveFilterValue.SavedSearch("텀블러 캠페인"))
+
+        // then
+        assertNull(model.archivePresentation.typedQuery)
+    }
+
+    @Test
+    fun 찾기칸으로찾은채화면을다시만들때_새모델이이어받으면_넣은검색어가남는지() {
+        // given
+        model.searchArchive("텀블러 캠페인")
+
+        // when: 화면 회전으로 모델을 새로 만든다(core 트리는 그대로)
+        val recreated = LoggedInTabsModel(
+            archiveActions = FakeArchiveActions(),
+            settingsActions = {},
+            sendCommand = {},
+            restored = model.snapshot(),
+        )
+
+        // then
+        assertEquals("텀블러 캠페인", recreated.archivePresentation.typedQuery)
+    }
+
+    @Test
     fun 날짜칩을누를때_RIB에날짜를그대로보내는지() {
         // given & when
         model.selectArchivePeriod("지난주")
