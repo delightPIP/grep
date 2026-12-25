@@ -13,11 +13,11 @@ public protocol RibController: AnyObject {
 
 /// 렌더러와 루트 화면 호스트 묶음. 두 컨트롤러가 함께 쓴다.
 @MainActor
-struct RenderStack {
-    let renderer: AndroidRenderer
-    let host: AndroidViewHost<HostRootScreen>
+package struct RenderStack {
+    package let renderer: AndroidRenderer
+    package let host: AndroidViewHost<HostRootScreen>
 
-    init(sink: @escaping (String) -> Void) {
+    package init(sink: @escaping (String) -> Void) {
         renderer = AndroidRenderer(sink: sink)
         host = AndroidViewHost(renderer: renderer)
     }

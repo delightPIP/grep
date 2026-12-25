@@ -1,7 +1,8 @@
 #!/bin/bash
 # APK 안 네이티브 라이브러리(.so) 검사(ADR-0015)
 #
-#   1. APK에 공유 코어 libGrepBridge.so가 들어 있다.
+#   1. APK에 공유 코어가 하나만 들어 있다. 전체 앱은 libGrepBridge.so, 테스트 대역을 쓰는 단독 실행 앱은 libGrepBridgeDemo.so다.
+#      데모 라이브러리가 GrepBridge를 통째로 품으므로, 둘이 함께 들어가면 제품에 대역이 섞였거나 공유 코어가 두 벌이다.
 #   2. APK의 모든 .so가 의존하는 라이브러리(ELF NEEDED)가 같은 ABI 폴더에 있거나 Android 시스템 라이브러리다.
 #      하나라도 없으면 앱이 라이브러리를 읽다가 꺼진다.
 #
@@ -14,6 +15,7 @@
 set -uo pipefail
 
 BRIDGE="libGrepBridge.so"
+DEMO_BRIDGE="libGrepBridgeDemo.so"
 # android/bridge/build.gradle.kts의 swiftAndroidApi와 같은 환경 변수, 같은 기본값이다.
 API="${SWIFT_ANDROID_API:-28}"
 
@@ -68,11 +70,18 @@ for apk in "$@"; do
     rm -rf "$WORK/apk"
     unzip -q "$apk" 'lib/*/*.so' -d "$WORK/apk"
     status=$?
-    # 11은 맞는 파일이 하나도 없다는 뜻이다. 아래에서 libGrepBridge.so가 없는 위반으로 알린다.
+    # 11은 맞는 파일이 하나도 없다는 뜻이다. 아래에서 공유 코어가 없는 위반으로 알린다.
     [ "$status" -eq 0 ] || [ "$status" -eq 11 ] || cannot_check "APK를 열 수 없음: $apk"
 
-    # AndroidX가 네 ABI를 모두 담고 있어, 빌드하지 않은 ABI 폴더에는 libGrepBridge.so가 없다. 한 폴더에라도 있으면 된다.
-    ls "$WORK"/apk/lib/*/"$BRIDGE" >/dev/null 2>&1 || report "$apk: ${BRIDGE}가 없음"
+    # AndroidX가 네 ABI를 모두 담고 있어, 빌드하지 않은 ABI 폴더에는 공유 코어가 없다. 한 폴더에라도 있으면 된다.
+    has_bridge=false
+    has_demo_bridge=false
+    ls "$WORK"/apk/lib/*/"$BRIDGE" >/dev/null 2>&1 && has_bridge=true
+    ls "$WORK"/apk/lib/*/"$DEMO_BRIDGE" >/dev/null 2>&1 && has_demo_bridge=true
+    case "$has_bridge$has_demo_bridge" in
+        falsefalse) report "$apk: ${BRIDGE}(단독 실행 앱은 ${DEMO_BRIDGE})가 없음" ;;
+        truetrue) report "$apk: ${BRIDGE}와 ${DEMO_BRIDGE}가 함께 들어 있음" ;;
+    esac
     for dir in "$WORK"/apk/lib/*/; do
         [ -d "$dir" ] && check_abi "$apk" "${dir%/}"
     done

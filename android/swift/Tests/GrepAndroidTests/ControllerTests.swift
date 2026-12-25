@@ -3,6 +3,7 @@ import FeatureLoggedOutInterface
 import FeatureTerminalInterface
 import GrepAndroid
 import GrepAppRoot
+import GrepBridgeDemo
 import GrepCore
 import GrepCoreTesting
 import Testing

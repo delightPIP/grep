@@ -19,7 +19,8 @@ val swiftAndroidApi: Int = System.getenv("SWIFT_ANDROID_API")?.toInt() ?: 28
 val swiftSdkBundle = "swift-6.4.2-RELEASE_android.artifactbundle"
 val swiftPackageDir = rootDir.resolve("swift")
 val swiftJniLibsDir = layout.buildDirectory.dir("swiftJniLibs")
-val swiftLibraryName = "GrepBridge"
+/** 단독 실행 앱 전용 라이브러리 폴더. `:bridge-demo`가 싣는다. */
+val swiftDemoJniLibsDir = layout.buildDirectory.dir("swiftDemoJniLibs")
 
 val swiftToolchainPath: String =
     listOfNotNull(file(swiftExecutable).parentFile?.takeIf { it.isAbsolute }?.path, System.getenv("PATH"))
@@ -81,15 +82,16 @@ fun Exec.swiftEnvironment() {
     environment(pathVariableName, swiftToolchainPath)
 }
 
-val swiftLibTasks = requestedAbis.map { abi ->
+/** SwiftPM 동적 제품 [product]를 ABI마다 빌드해 [jniLibsDir]에 넣는 작업들. [withRuntime]이면 Swift 런타임과 libc++도 넣는다. */
+fun registerSwiftLibrary(product: String, jniLibsDir: Provider<Directory>, withRuntime: Boolean) = requestedAbis.map { abi ->
     val (swiftArch, ndkTriple) = swiftAbis[abi] ?: throw GradleException("Unsupported ABI: $abi")
     val triple = "$swiftArch-unknown-linux-android$swiftAndroidApi"
     val variantName = abi.replace("-", "").replaceFirstChar(Char::uppercaseChar)
     val buildArgs = listOf("build", "--disable-sandbox", "--swift-sdk", triple, "-c", swiftConfiguration)
 
-    val build = tasks.register<Exec>("swiftBuild$variantName") {
+    val build = tasks.register<Exec>("swiftBuild$product$variantName") {
         swiftEnvironment()
-        commandLine(listOf(swiftExecutable) + buildArgs)
+        commandLine(listOf(swiftExecutable) + buildArgs + listOf("--product", product))
         inputs.file(swiftPackageDir.resolve("Package.swift"))
         inputs.dir(swiftPackageDir.resolve("Sources"))
         inputs.dir(rootDir.resolve("../core/Core"))
@@ -99,15 +101,17 @@ val swiftLibTasks = requestedAbis.map { abi ->
         onlyIf { findProperty("skipSwiftBuild") != "true" }
     }
 
-    tasks.register<Copy>("swiftCopy$variantName") {
+    tasks.register<Copy>("swiftCopy$product$variantName") {
         dependsOn(build)
-        from(provider { swiftSdkRoot().resolve("swift-android/ndk-sysroot/usr/lib/$ndkTriple") }) {
-            include("libc++_shared.so")
-        }
-        from(provider { swiftSdkRoot().resolve("swift-android/swift-resources/usr/lib/swift-$swiftArch/android") }) {
-            include(swiftRuntimeLibs)
-            // -Onone(debug) 빌드는 libswiftSwiftOnoneSupport.so에 의존한다. 빠지면 앱이 시작할 때 dlopen에 실패한다.
-            if (swiftConfiguration == "debug") include("libswiftSwiftOnoneSupport.so")
+        if (withRuntime) {
+            from(provider { swiftSdkRoot().resolve("swift-android/ndk-sysroot/usr/lib/$ndkTriple") }) {
+                include("libc++_shared.so")
+            }
+            from(provider { swiftSdkRoot().resolve("swift-android/swift-resources/usr/lib/swift-$swiftArch/android") }) {
+                include(swiftRuntimeLibs)
+                // -Onone(debug) 빌드는 libswiftSwiftOnoneSupport.so에 의존한다. 빠지면 앱이 시작할 때 dlopen에 실패한다.
+                if (swiftConfiguration == "debug") include("libswiftSwiftOnoneSupport.so")
+            }
         }
         from(provider {
             val output = providers.exec {
@@ -118,13 +122,18 @@ val swiftLibTasks = requestedAbis.map { abi ->
             }.standardOutput.asText.get().trim().lines().last()
             file(output)
         }) {
-            include("lib$swiftLibraryName.so")
+            include("lib$product.so")
         }
-        into(swiftJniLibsDir.map { it.dir(abi) })
+        into(jniLibsDir.map { it.dir(abi) })
     }
 }
 
+val swiftLibTasks = registerSwiftLibrary("GrepBridge", swiftJniLibsDir, withRuntime = true)
+// 런타임 라이브러리는 데모 앱도 `:bridge`에서 받는다.
+val swiftDemoLibTasks = registerSwiftLibrary("GrepBridgeDemo", swiftDemoJniLibsDir, withRuntime = false)
+
 tasks.named("preBuild") { dependsOn(swiftLibTasks) }
+tasks.register("swiftDemoLibs") { dependsOn(swiftDemoLibTasks) }
 
 dependencies {
     api(platform(libs.androidx.compose.bom))

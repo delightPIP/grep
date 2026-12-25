@@ -1,12 +1,14 @@
 // swift-tools-version: 6.1
 import PackageDescription
 
-// 그렙 Android 앱에 넣을 Swift 라이브러리(libGrepBridge.so) 하나(ADR-0015).
-// 피처별 Android 화면 모듈은 SwiftPM 타깃으로 나누고 한 .so로 링크한다.
+// 그렙 Android 앱에 넣을 Swift 라이브러리(libGrepBridge.so)와, 피처 단독 실행 앱에 넣을 라이브러리(libGrepBridgeDemo.so).
+// 피처별 Android 화면 모듈은 SwiftPM 타깃으로 나누고 한 .so로 링크한다(ADR-0015).
+// 데모 라이브러리는 GrepBridge를 통째로 품으므로 앱 하나에는 둘 중 하나만 싣는다.
 //   GrepAndroidSupport       루트 화면(채널 화면 기반 클래스는 RIBsChannel, 라이브러리 ADR-0047)
 //   FeatureXxxAndroid        피처의 Android 화면(뷰 계약 구현)과 뷰 팩토리. 자기 Interface만 안다
-//   GrepAndroid              전체 앱과 피처별 단독 실행(demo) 조립, 공유 저장. 호스트에서 테스트한다
+//   GrepAndroid              전체 앱 조립, 공유 저장. 호스트에서 테스트한다
 //   GrepBridge               JNI 진입점, 앱 채널 코덱·포트 프록시(Generated/BridgeCodec.swift, Scripts/bridge-gen.sh)
+//   GrepBridgeDemo           피처별 단독 실행 조립과 JNI 시작점. 테스트 대역(…Testing)을 쓰는 곳은 여기뿐이다
 // 피처 화면 상태·액션과 플랫폼 포트 호출은 앱 채널로 오간다(라이브러리 ADR-0037·0043, ADR-0026).
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
@@ -37,6 +39,7 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "GrepBridge", type: .dynamic, targets: ["GrepBridge"]),
+        .library(name: "GrepBridgeDemo", type: .dynamic, targets: ["GrepBridgeDemo"]),
     ],
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
@@ -49,32 +52,37 @@ let package = Package(
             name: "GrepAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "GrepAndroidSupport",
-                core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"), core("GrepAppRoot"),
-                core("FeatureLoggedInInterface"), core("FeatureLoggedIn"),
+                core("GrepCore"), core("ItemDomain"), core("GrepAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
-                    [
-                        .target(name: "Feature\(name)Android"),
-                        core("Feature\(name)Interface"), core("Feature\(name)"), core("Feature\(name)Testing"),
-                    ]
+                    [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
                 }
         ),
         .target(
             name: "GrepBridge",
             dependencies: [
                 "GrepAndroid", "GrepAndroidSupport", ribsAndroid, ribsChannel,
-                core("GrepCore"), core("GrepDomain"), core("ItemData"), core("GrepAppRoot"),
+                core("GrepCore"), core("GrepDomain"), core("GrepAppRoot"),
                 // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
                 core("TerminalDomain"), core("SearchDomain"), core("AccountDomain"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
             }
         ),
+        .target(
+            name: "GrepBridgeDemo",
+            dependencies: [
+                "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsAndroid,
+                core("GrepCore"), core("GrepCoreTesting"),
+                "FeatureLoggedOutAndroid", core("FeatureLoggedOutInterface"), core("FeatureLoggedOut"),
+                "FeatureTerminalAndroid", core("FeatureTerminalInterface"),
+            ]
+        ),
         .testTarget(
             name: "GrepAndroidTests",
             // 채널 코덱·포트 프록시를 쓰려고 GrepBridge를 가져온다.
             dependencies: [
-                "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel, core("GrepCore"), core("GrepCoreTesting"), core("ItemData"),
+                "GrepBridge", "GrepBridgeDemo", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel, core("GrepCore"), core("GrepCoreTesting"), core("ItemData"), core("GrepAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")] }
         ),
