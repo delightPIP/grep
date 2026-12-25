@@ -1,6 +1,5 @@
 import ConnectionDomain
 import FeatureTerminalInterface
-import GrepCore
 import TerminalCommandKit
 import TerminalDomain
 

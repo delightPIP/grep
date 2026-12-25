@@ -1,4 +1,10 @@
-import GrepDomain
+import BundleDomain
+import CommonDomain
+import ConnectionDomain
+import HandoffDomain
+import ItemDomain
+import PresentationCommon
+import SearchDomain
 import TerminalDomain
 
 // 터미널 화면 계약의 JSON(ADR-0018). 필드 이름과 문자열 값의 원본은 `web/support/view-state.ts`의 `LoggedInState`·`TerminalLine`이다.

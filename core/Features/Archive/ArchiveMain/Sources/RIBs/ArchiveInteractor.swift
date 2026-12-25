@@ -1,7 +1,8 @@
-import SearchDomain
+import CommonDomain
 import FeatureArchiveInterface
 import GrepCore
 import RIBs
+import SearchDomain
 
 /// 보관함 탭(#168, ARC-007). 처음 열 때 보던 조건의 첫 쪽, 자동 묶음, 묶음, 찾아둔 검색을 차례로 받아 오는 대로 그린다.
 /// 늦게 온 응답은 차례 번호로 버린다. 목록 쪽(`load`)과 옆 목록(`sideLoad`)을 따로 센다.

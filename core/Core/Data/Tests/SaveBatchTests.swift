@@ -1,6 +1,6 @@
-import GrepCore
 import GrepCoreTesting
 import GrepData
+import ItemDomain
 import Testing
 
 /// #336 2부: 여러 건 저장 → 건별 결과와 합친 결과(DSK-002, COM-004 규칙 3·8).

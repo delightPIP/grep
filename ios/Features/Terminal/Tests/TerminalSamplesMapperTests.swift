@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 샘플 8건 안내와 완료 줄(#103, ARC-010 규칙 1·4·6, 시안 15 Sample ①).

@@ -1,4 +1,3 @@
-import GrepDomain
 /// `고르기 <번호…>`·`고르기 빼기 <번호…>`·`고르기 비우기`(commands 3절, #108). 자료 번호를 읽는다(ARC-001 규칙 11·값).
 public enum PickCommand {
     public enum Parsed: Equatable {

@@ -1,5 +1,5 @@
 import FeatureDesktop
-import GrepDomain
+import PresentationCommon
 import Testing
 
 /// #316 두더지 소식·상태의 화면 JSON(웹 두더지 화면과 주고받는 모양, ADR-0020).

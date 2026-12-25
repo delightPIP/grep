@@ -1,5 +1,5 @@
 import Foundation
-import GrepCore
+import ItemDomain
 
 // 공유 확장 저장 대기열(#204, ADR-IOS-009 결정 3). 확장은 받은 자료를 넣기만 하고,
 // 앱(또는 확장의 백그라운드 전송)이 대기열을 비우며 core `SaveRepository`로 저장한다.

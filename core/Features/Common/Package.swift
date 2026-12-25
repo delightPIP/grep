@@ -1,0 +1,28 @@
+// swift-tools-version: 6.0
+import PackageDescription
+
+// 두 화면 이상이 함께 쓰는 표시 코드(ADR-0029 결정 8). 화면이 아니라서 `Feature` 접두어를 쓰지 않는다.
+//   Sources  PresentationCommon  화면 계약 JSON(ViewJSON), 보관함 행 글자(ItemRowText)
+
+func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
+
+let package = Package(
+    name: "PresentationCommon",
+    platforms: [.macOS(.v14), .iOS(.v17)],
+    products: [.library(name: "PresentationCommon", targets: ["PresentationCommon"])],
+    dependencies: [
+        .package(path: "../../Core"),
+    ],
+    targets: [
+        .target(
+            name: "PresentationCommon",
+            dependencies: [
+                core("BundleDomain"), core("CommonDomain"), core("ConnectionDomain"), core("HandoffDomain"),
+                core("ItemDomain"), core("SearchDomain"),
+            ],
+            path: "Sources"
+        ),
+        .testTarget(name: "PresentationCommonTests", dependencies: [core("ItemDomain"), "PresentationCommon"], path: "Tests"),
+    ],
+    swiftLanguageModes: [.v6]
+)

@@ -25,30 +25,30 @@ let package = Package(
     targets: [
         .target(
             name: "FeatureLoggedInInterface",
-            dependencies: [ribs, core("GrepCore"), core("AccountDomain"), core("ConnectionDomain")],
+            dependencies: [ribs, core("AccountDomain"), core("ConnectionDomain"), core("GrepCore")],
             path: "Interface"
         ),
         .target(
             name: "FeatureLoggedIn",
             dependencies: [
-                ribs, core("GrepCore"), core("AccountDomain"), core("ConnectionDomain"), "FeatureLoggedInInterface",
-                terminal("FeatureTerminalInterface"), archive("FeatureArchiveInterface"), settings("FeatureSettingsInterface"),
+                ribs, core("AccountDomain"), core("AuthDomain"), core("CommonDomain"), core("ConnectionDomain"),
+                core("GrepCore"), "FeatureLoggedInInterface", archive("FeatureArchiveInterface"),
+                settings("FeatureSettingsInterface"), terminal("FeatureTerminalInterface"),
             ],
             path: "Sources"
         ),
-        .target(
-            name: "FeatureLoggedInTesting",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "FeatureLoggedInInterface"],
-            path: "Testing"
-        ),
+        .target(name: "FeatureLoggedInTesting", dependencies: ["FeatureLoggedInInterface"], path: "Testing"),
         .testTarget(
             name: "FeatureLoggedInTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"), core("AccountDomain"), core("AccountData"), core("ConnectionDomain"), core("ConnectionData"), core("ItemDomain"), core("ItemData"), core("HandoffDomain"), core("HandoffData"), core("SearchDomain"), core("SearchData"), core("BundleDomain"), core("BundleData"),
-                "FeatureLoggedInInterface", "FeatureLoggedIn", "FeatureLoggedInTesting",
-                terminal("FeatureTerminalInterface"), terminal("FeatureTerminal"), terminal("FeatureTerminalTesting"),
-                archive("FeatureArchiveInterface"), archive("FeatureArchive"), archive("FeatureArchiveTesting"),
-                settings("FeatureSettingsInterface"), settings("FeatureSettings"), settings("FeatureSettingsTesting"),
+                ribs, core("AccountData"), core("AccountDomain"), core("BundleData"), core("BundleDomain"),
+                core("CommonDomain"), core("ConnectionData"), core("ConnectionDomain"), core("GrepCore"),
+                core("GrepCoreTesting"), core("HandoffData"), core("HandoffDomain"), core("ItemData"),
+                core("ItemDomain"), core("SearchData"), core("SearchDomain"), "FeatureLoggedIn",
+                "FeatureLoggedInInterface", "FeatureLoggedInTesting", archive("FeatureArchive"),
+                archive("FeatureArchiveInterface"), archive("FeatureArchiveTesting"), settings("FeatureSettings"),
+                settings("FeatureSettingsInterface"), settings("FeatureSettingsTesting"), terminal("FeatureTerminal"),
+                terminal("FeatureTerminalInterface"), terminal("FeatureTerminalTesting"),
             ],
             path: "Tests"
         ),

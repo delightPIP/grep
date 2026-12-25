@@ -1,5 +1,4 @@
-import GrepDomain
-
+import BundleDomain
 
 /// `묶음`·`묶음 <이름>`·`묶음 <이름> 빼기 <번호…>`·`묶음 <이름> 지우기`(commands 3절, ARC-003).
 public enum BundleCommand {

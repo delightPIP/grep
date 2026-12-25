@@ -1,7 +1,7 @@
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
 import Foundation
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 설정 › 휴지통 화면(#97, ARC-008 규칙 5·6·10·11).

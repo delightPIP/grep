@@ -1,6 +1,5 @@
 import BundleData
 import BundleDomain
-import GrepCore
 import GrepCoreTesting
 import Testing
 

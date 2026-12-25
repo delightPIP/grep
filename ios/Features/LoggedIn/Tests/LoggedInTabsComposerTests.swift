@@ -1,7 +1,7 @@
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureSettingsInterface
-import GrepCore
+import ItemDomain
 import Testing
 
 /// core 보관함·설정 RIB의 뷰와 탭 모델을 잇는 `LoggedInTabsComposer`(#203).

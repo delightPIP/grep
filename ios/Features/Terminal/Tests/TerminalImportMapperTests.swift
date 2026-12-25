@@ -1,7 +1,6 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
 import Testing
 
 /// 북마크 가져오기 줄(#210, commands 6절 가져오기, COM-004). 문구는 웹 `lines/import.tsx`·`output-line.tsx`와 같다.

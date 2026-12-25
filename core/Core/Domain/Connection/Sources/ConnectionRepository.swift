@@ -1,5 +1,3 @@
-import GrepDomain
-
 /// AI 도구 연결(ACC-002).
 @MainActor
 public protocol ConnectionRepository: AnyObject {

@@ -1,6 +1,8 @@
-import SearchDomain
+import CommonDomain
 import GrepCore
 import GrepData
+import ItemDomain
+import SearchDomain
 
 /// 보관함 API(api/openapi.yaml `listAutoGroups`·`listRecentItems`·`getBundle`·`searchItems`). 응답 해석까지만 한다.
 enum ArchiveAPI {

@@ -1,6 +1,8 @@
+import BundleDomain
 import FeatureTerminalInterface
-import GrepCore
 import GrepCoreTesting
+import HandoffDomain
+import ItemDomain
 import Testing
 
 @testable import FeatureTerminal

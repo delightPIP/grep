@@ -17,22 +17,26 @@ let package = Package(
         .package(path: "../../Core"),
     ],
     targets: [
-        .target(name: "FeatureLoggedOutInterface", dependencies: [ribs, core("GrepCore")], path: "Interface"),
+        .target(
+            name: "FeatureLoggedOutInterface",
+            dependencies: [ribs, core("AuthDomain"), core("GrepCore")],
+            path: "Interface"
+        ),
         .target(
             name: "FeatureLoggedOut",
-            dependencies: [ribs, core("GrepCore"), "FeatureLoggedOutInterface"],
+            dependencies: [ribs, core("AuthDomain"), core("GrepCore"), "FeatureLoggedOutInterface"],
             path: "Sources"
         ),
         .target(
             name: "FeatureLoggedOutTesting",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "FeatureLoggedOutInterface"],
+            dependencies: [ribs, core("GrepCoreTesting"), "FeatureLoggedOutInterface"],
             path: "Testing"
         ),
         .testTarget(
             name: "FeatureLoggedOutTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"),
-                "FeatureLoggedOutInterface", "FeatureLoggedOut", "FeatureLoggedOutTesting",
+                ribs, core("AuthDomain"), core("GrepCore"), core("GrepCoreTesting"), "FeatureLoggedOut",
+                "FeatureLoggedOutInterface", "FeatureLoggedOutTesting",
             ],
             path: "Tests"
         ),

@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 자료 한 건 보기·고치기(ARC-011, ARC-002·004).
 @MainActor

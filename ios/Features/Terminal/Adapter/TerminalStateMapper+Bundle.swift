@@ -1,7 +1,7 @@
+import BundleDomain
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 묶음 줄(ARC-003)과 폴더 안내(folderHint, ARC-007 규칙 11). 문구는 웹 `lines/bundle.tsx`·`output-line.tsx`와 같다.
 extension TerminalStateMapper {

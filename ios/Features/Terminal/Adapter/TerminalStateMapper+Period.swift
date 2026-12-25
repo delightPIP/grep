@@ -1,7 +1,8 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
+import ItemDomain
+import SearchDomain
 
 // 최근·찾기 목록과 0건, 목록 행.
 extension TerminalStateMapper {

@@ -4,8 +4,8 @@ import FoundationEssentials
 import Foundation
 #endif
 import FeatureTerminalInterface
-import GrepCore
 import GrepCoreTesting
+import SearchDomain
 import Testing
 @testable import FeatureTerminal
 

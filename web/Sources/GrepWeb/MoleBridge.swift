@@ -1,6 +1,6 @@
 import FeatureDesktop
-import GrepCore
 import JavaScriptKit
+import PresentationCommon
 
 // 두더지 판단(ADR-0020)을 JS로 내보낸다. 빠른 창의 웹 앱이 두더지 창이 보낸 소식을 넘기고, 카드와 할 일을 받아 되돌려 보낸다.
 // 받는 쪽 짝은 `web/features/desktop-mole/mole-brain.ts`.

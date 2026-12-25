@@ -1,5 +1,5 @@
 import Foundation
-import GrepDomain
+import ItemDomain
 import Testing
 
 /// 목록 한 줄의 미리보기 주소(#305, openapi `ItemSummary.previewUrl`). 이미지만 서명 URL, 나머지는 null.
@@ -21,26 +21,5 @@ struct ItemSummaryPreviewTests {
 
         // then
         #expect(item.previewUrl == nil)
-    }
-
-    @Test func 미리보기주소가있을때_화면JSON으로바꾸고되읽으면_주소가그대로인지() throws {
-        // given
-        let item = try JSONDecoder().decode(ItemSummary.self, from: Data(imageJSON.utf8))
-
-        // when
-        let json = item.viewJSON
-        let decoded = ItemSummary(viewJSON: json)
-
-        // then
-        #expect(json["previewUrl"] == .string("https://storage.test/items/a.png?expires=600"))
-        #expect(decoded == item)
-    }
-
-    @Test func 미리보기주소가없을때_화면JSON으로바꾸면_previewUrl키가null인지() throws {
-        // given
-        let item = try JSONDecoder().decode(ItemSummary.self, from: Data(oldJSON.utf8))
-
-        // when / then
-        #expect(item.viewJSON["previewUrl"] == .null)
     }
 }

@@ -1,4 +1,4 @@
-import GrepDomain
+import ItemDomain
 import TerminalDomain
 
 extension TerminalViewState {

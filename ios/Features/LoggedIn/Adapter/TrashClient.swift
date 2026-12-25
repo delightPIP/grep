@@ -1,3 +1,4 @@
+import CommonDomain
 import Foundation
 import GrepCore
 import ItemDomain

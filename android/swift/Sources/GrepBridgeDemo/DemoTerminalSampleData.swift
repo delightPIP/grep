@@ -1,13 +1,17 @@
+import BundleDomain
+import ConnectionDomain
 import FeatureLoggedOut
 import FeatureLoggedOutAndroid
 import FeatureLoggedOutInterface
 import FeatureTerminalAndroid
 import FeatureTerminalInterface
 import GrepAndroidSupport
-import GrepCore
 import GrepCoreTesting
+import HandoffDomain
+import ItemDomain
 import RIBs
 import RIBsAndroid
+import SearchDomain
 
 extension DemoTerminalInteractor {
     static let sampleItems: [ItemSummary] = [

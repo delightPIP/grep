@@ -1,7 +1,7 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
+import ItemDomain
 
 // 자세히 보기 줄(ARC-011 규칙 6·7): itemDetail·oneNumberOnly. 차례와 문구는 웹 `lines/detail.tsx`와 같다.
 extension TerminalStateMapper {

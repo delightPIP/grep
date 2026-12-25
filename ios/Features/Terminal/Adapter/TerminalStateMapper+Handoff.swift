@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 넘기기: 복사됨, 복사 안 됨, 5건 초과 확인.
 extension TerminalStateMapper {

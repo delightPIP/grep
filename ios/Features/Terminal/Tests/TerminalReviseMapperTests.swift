@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// `고치기` 편집 칸과 결과 줄(#100, ARC-002 규칙 2, ARC-004 규칙 1, 시안 20 Edit).

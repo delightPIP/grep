@@ -1,5 +1,3 @@
-import GrepDomain
-
 /// 자료 저장(ARC-005, COM-004). 한 건, 또는 여러 건을 하나씩.
 @MainActor
 public protocol SaveRepository: AnyObject {

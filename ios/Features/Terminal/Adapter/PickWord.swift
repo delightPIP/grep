@@ -1,5 +1,5 @@
 import Foundation
-import GrepCore
+import ItemDomain
 
 /// 선택 칩·선택 줄의 `<종류 낱말> <번호>`(ARC-003 규칙 14, 웹 `pick-word.ts`와 같은 규칙).
 /// 링크는 호스트, 글은 `글`, 파일은 형식(없으면 제목의 확장자)을 대문자로 쓴다.

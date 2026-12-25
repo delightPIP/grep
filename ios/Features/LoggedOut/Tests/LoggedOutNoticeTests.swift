@@ -1,8 +1,7 @@
-@testable import FeatureLoggedOutAdapter
 import FeatureLoggedOutInterface
-@testable import FeatureLoggedOutUI
-import GrepCore
 import Testing
+@testable import FeatureLoggedOutAdapter
+@testable import FeatureLoggedOutUI
 
 /// 로그인 화면 맨 위 알림 줄(ACC-001·ACC-002 사용자 문구).
 struct LoggedOutNoticeTests {

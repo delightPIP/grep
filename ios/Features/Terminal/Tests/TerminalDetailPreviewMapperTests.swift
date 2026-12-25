@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 자세히 보기 원본 미리보기(ARC-011 규칙 9, QA 3차 iOS-8): 이미지는 그림, PDF는 첫 쪽, 링크·글은 없음.

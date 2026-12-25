@@ -1,4 +1,5 @@
-import GrepDomain
+import CommonDomain
+import ItemDomain
 
 /// 자료 목록 조회(COM-008, ARC-002, ARC-005). 최근 저장 순·찾기·번호로 다시 받기.
 @MainActor

@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 선택 칩의 `<종류 낱말> <번호>`(ARC-003 규칙 14, #179, 웹 `pick-word.ts`).

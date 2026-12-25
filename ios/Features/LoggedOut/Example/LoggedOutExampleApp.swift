@@ -1,3 +1,4 @@
+import AuthDomain
 import FeatureLoggedOut
 import FeatureLoggedOutAdapter
 import FeatureLoggedOutInterface

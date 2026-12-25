@@ -1,11 +1,10 @@
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
-import FeatureTerminalInterface
-import FeatureTerminalTesting
 import FeatureLoggedOutInterface
 import FeatureLoggedOutTesting
+import FeatureTerminalInterface
+import FeatureTerminalTesting
 import GrepAppRoot
-import GrepCore
 import GrepCoreTesting
 import RIBs
 import Testing

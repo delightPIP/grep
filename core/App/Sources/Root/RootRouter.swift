@@ -4,7 +4,6 @@ import FeatureLoggedOut
 import FeatureLoggedOutInterface
 import FeatureTerminal
 import FeatureTerminalInterface
-import GrepCore
 import RIBs
 
 final class RootRouter<RootView: RootViewControllable>: LaunchRouter<RootInteractor, RootView>, RootRouting {

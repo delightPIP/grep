@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 담기 줄 아래 처리 결과(ARC-005 규칙 10). `· 요약 생성 중` 자리에 끝난 결과를 둔다.

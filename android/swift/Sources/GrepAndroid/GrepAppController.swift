@@ -8,7 +8,6 @@ import FeatureTerminalAndroid
 import FeatureTerminalInterface
 import GrepAndroidSupport
 import GrepAppRoot
-import GrepCore
 import RIBs
 import RIBsAndroid
 import RIBsChannel

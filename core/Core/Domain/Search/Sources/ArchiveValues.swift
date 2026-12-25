@@ -1,5 +1,3 @@
-import GrepDomain
-
 /// 자동 묶음의 갈래(ARC-007).
 public enum AutoGroup: String, Equatable, Sendable, CaseIterable {
     case format

@@ -1,5 +1,5 @@
-import GrepDomain
-
+import ItemDomain
+import SearchDomain
 
 /// 이어 쓰기 `<앞 명령> | <뒤 명령>`(commands 4절). 한 줄을 `|` 앞뒤로 나눈다.
 public enum PipeCommand {

@@ -1,5 +1,3 @@
-import GrepDomain
-
 /// `고치기 <번호>` 편집 중인 자료(화면 W24).
 public struct Revising: Equatable, Sendable, Codable {
     public let number: Int

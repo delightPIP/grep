@@ -17,7 +17,12 @@ LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT
 CONTRACTS=(
   --features-dir ../core/Features
-  --core-dir ../core/Core/Domain/Sources
+  --core-dir ../core/Core/Domain/Common/Sources
+  --core-dir ../core/Core/Domain/Auth/Sources
+  --core-dir ../core/Core/Domain/Item/Sources
+  --core-dir ../core/Core/Domain/Bundle/Sources
+  --core-dir ../core/Core/Domain/Connection/Sources
+  --core-dir ../core/Core/Domain/Handoff/Sources
   --core-dir ../core/Core/Ports/Sources
   --core-dir ../core/Core/Domain/Terminal/Sources
   --core-dir ../core/Features/Terminal/Interface

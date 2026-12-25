@@ -3,8 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import GrepDomain
-
+import SearchDomain
 
 /// `찾아두기`·`찾아두기 <검색어>`·`찾아두기 <검색어> 지우기`(commands 3절, ARC-012). 이어 쓰기는 부르는 쪽이 먼저 나눈다.
 public enum GatherCommand {

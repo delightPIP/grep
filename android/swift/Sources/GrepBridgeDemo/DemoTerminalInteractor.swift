@@ -1,14 +1,16 @@
-import Foundation
 import FeatureLoggedOut
 import FeatureLoggedOutAndroid
 import FeatureLoggedOutInterface
 import FeatureTerminalAndroid
 import FeatureTerminalInterface
+import Foundation
 import GrepAndroidSupport
-import GrepCore
 import GrepCoreTesting
+import HandoffDomain
+import ItemDomain
 import RIBs
 import RIBsAndroid
+import SearchDomain
 
 // MARK: - Terminal Demo Interactor (Testing 시나리오 12종)
 

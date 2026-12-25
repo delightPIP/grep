@@ -1,4 +1,3 @@
-import GrepCore
 import ItemDomain
 import SearchDomain
 import TerminalCommandKit

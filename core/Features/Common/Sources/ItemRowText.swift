@@ -3,6 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import ItemDomain
 
 /// 보관함 목록 한 행의 글자(ARC-004, ARC-005, #91). iOS·Android 보관함 화면이 같은 규칙을 쓴다.
 public enum ItemRowText {

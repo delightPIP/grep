@@ -1,6 +1,5 @@
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
-import GrepCore
 import Testing
 
 /// 보관함 탭에서 줄을 누르면 자세히 보기를 연다(#273, ARC-011 규칙 5·8·10·14).

@@ -1,5 +1,4 @@
-
-import GrepDomain
+import ItemDomain
 
 extension TerminalViewState {
     /// 화면 줄에 있는 처리 중(`received`·`processing`) 자료의 번호. 처음 나온 순서, 겹치지 않게(ARC-005 규칙 10).

@@ -3,9 +3,8 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import SearchDomain
-import GrepCore
 import GrepData
+import SearchDomain
 import Testing
 
 @testable import SearchData

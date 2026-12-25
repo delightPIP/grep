@@ -1,3 +1,10 @@
+import BundleDomain
+import CommonDomain
+import ConnectionDomain
+import HandoffDomain
+import ItemDomain
+import SearchDomain
+
 // 공용 값의 화면 계약 모양. 필드 이름과 문자열 값의 원본은 `web/support/view-state.ts`다.
 // `ItemSummary`의 Codable은 API 모양(`login_required`)이고, 화면 계약은 Swift case 이름(`loginRequired`)이다.
 
@@ -259,5 +266,17 @@ extension ItemDetail: ViewJSONConvertible {
             bodyLength: bodyLength, body: body, bodyFromImage: bodyFromImage, originalUrl: originalUrl,
             previewUrl: previewUrl
         )
+    }
+}
+
+extension ShareFailureNotice: ViewJSONConvertible {
+    public var viewJSON: ViewJSON {
+        .object(["name": .string(name), "reason": reason.viewJSON])
+    }
+
+    public init?(viewJSON json: ViewJSON) {
+        guard let name = json["name"]?.string,
+              let reason = json["reason"].flatMap(SaveFailure.init(viewJSON:)) else { return nil }
+        self.init(name: name, reason: reason)
     }
 }

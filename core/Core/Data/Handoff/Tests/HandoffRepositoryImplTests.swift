@@ -1,4 +1,3 @@
-import GrepCore
 import GrepCoreTesting
 import HandoffData
 import HandoffDomain

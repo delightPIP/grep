@@ -1,5 +1,6 @@
+import BundleDomain
+import CommonDomain
 import SearchDomain
-import GrepDomain
 
 /// 정한 결과를 돌려주고 받은 요청을 모으는 `ArchiveRepository`.
 @MainActor

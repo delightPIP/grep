@@ -4,7 +4,9 @@ import FoundationEssentials
 import Foundation
 #endif
 
+import CommonDomain
 import GrepCore
+import SearchDomain
 
 /// 찾아두기 API(api/openapi.yaml `listSavedSearches`·`saveSearch`·`deleteSavedSearch`). 응답 해석까지만 한다.
 public enum SavedSearchAPI {

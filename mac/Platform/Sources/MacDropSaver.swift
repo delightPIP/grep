@@ -1,8 +1,7 @@
 import FeatureDesktop
 import Foundation
-import GrepCore
-import ItemDomain
 import GrepPlatform
+import ItemDomain
 
 /// 두더지에 놓은 것 하나.
 public enum DroppedThing: Equatable, Sendable {

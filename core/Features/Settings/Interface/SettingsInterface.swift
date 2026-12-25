@@ -1,4 +1,3 @@
-import GrepCore
 import RIBs
 
 /// 뷰 → 코어. 연결 끊기·로그아웃·휴지통은 터미널에 있던 명령을 그대로 쓴다.

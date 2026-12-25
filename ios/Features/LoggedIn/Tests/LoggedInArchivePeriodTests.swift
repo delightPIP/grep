@@ -2,7 +2,6 @@ import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
 import Foundation
-import GrepCore
 import Testing
 
 /// 보관함 날짜 겹쳐 걸기(ARC-007 규칙 12, #278). 낱말·동작은 웹 `web/features/archive/archive-sections.tsx`와 같다.

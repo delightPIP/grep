@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 넘길 글 받기와 복사 측정 이벤트(COM-008, ARC-003, #105).
 @MainActor

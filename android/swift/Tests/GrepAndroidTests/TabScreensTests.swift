@@ -1,11 +1,10 @@
-@testable import GrepBridge
 import FeatureArchiveInterface
 import FeatureSettingsInterface
 import GrepAndroid
 import GrepAppRoot
-import GrepCore
 import GrepCoreTesting
 import Testing
+@testable import GrepBridge
 
 @MainActor
 struct TabScreensTests {

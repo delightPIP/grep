@@ -1,5 +1,4 @@
 import BundleDomain
-import GrepCore
 import GrepCoreTesting
 import ItemDomain
 import TerminalCommandKitTesting

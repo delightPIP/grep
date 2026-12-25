@@ -1,8 +1,10 @@
+import AuthDomain
 import Foundation
 import GrepCore
 import GrepCoreTesting
-@testable import GrepPlatform
+import ItemDomain
 import Testing
+@testable import GrepPlatform
 
 /// 계정이 바뀌면 공유 대기열을 지운다(#267, MOB-003 규칙 7, COM-006).
 @MainActor

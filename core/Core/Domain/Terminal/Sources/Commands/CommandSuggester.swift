@@ -1,6 +1,3 @@
-import GrepDomain
-
-
 /// 명령 오타 제안(#118, commands.md 207줄). 한글 자모 거리와 영문 문자 편집 거리로 가장 가까운 명령을 찾는다.
 public enum CommandSuggester {
     private static let koreanCommands = [

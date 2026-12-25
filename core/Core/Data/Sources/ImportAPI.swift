@@ -1,4 +1,4 @@
-
+import CommonDomain
 import GrepCore
 
 /// 북마크 가져오기 API(api/openapi.yaml `startImport`·`getImport`). 응답 해석까지만 한다.

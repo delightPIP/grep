@@ -1,5 +1,4 @@
 import FeatureArchiveInterface
-import GrepCore
 import RIBs
 
 public final class ArchiveBuilder: Builder<any ArchiveDependency>, ArchiveBuildable {

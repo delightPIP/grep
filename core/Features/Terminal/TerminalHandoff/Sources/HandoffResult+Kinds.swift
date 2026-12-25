@@ -1,5 +1,5 @@
-import GrepCore
 import HandoffDomain
+import ItemDomain
 import TerminalCommandKit
 
 extension HandoffResult {

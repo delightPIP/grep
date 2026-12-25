@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 휴지통(ARC-008). 버리기·되살리기·목록·비우기.
 @MainActor

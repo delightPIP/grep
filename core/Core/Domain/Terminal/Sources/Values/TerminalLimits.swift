@@ -1,4 +1,4 @@
-import GrepDomain
+import SearchDomain
 
 /// 화면 문구에 들어가는 정책 숫자. 뷰는 이 값을 받아 쓰고 직접 적지 않는다.
 public struct TerminalLimits: Equatable, Sendable {

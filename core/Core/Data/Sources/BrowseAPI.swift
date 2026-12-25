@@ -4,7 +4,10 @@ import FoundationEssentials
 import Foundation
 #endif
 
+import CommonDomain
 import GrepCore
+import ItemDomain
+import SearchDomain
 
 /// 자료 조회 API(api/openapi.yaml `listRecentItems`·`searchItems`·`getItemStatuses`·`getHealth`). 응답 해석까지만 한다.
 public enum BrowseAPI {

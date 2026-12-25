@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// `휴지통`·`휴지통 비우기` 결과 줄과 비우기 확인 시트(#97, ARC-008 규칙 5·6·10, COM-007).

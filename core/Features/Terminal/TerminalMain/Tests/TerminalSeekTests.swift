@@ -5,6 +5,7 @@ import Foundation
 #endif
 import BundleData
 import BundleDomain
+import CommonDomain
 import ConnectionData
 import ConnectionDomain
 import FeatureTerminalInterface

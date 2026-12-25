@@ -1,8 +1,8 @@
 import FeatureTerminal
 import FeatureTerminalInterface
-import TerminalDomain
-import GrepCore
 import GrepCoreTesting
+import ItemDomain
+import TerminalDomain
 import Testing
 
 @MainActor

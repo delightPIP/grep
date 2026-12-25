@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 전체 리뷰 #333 공통 결정의 iOS 터미널 반영(U14-B-03b·07, U4-B-04·11, U8-A-09). 문구는 웹·Android와 같다.

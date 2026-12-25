@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 연결 조회·끊기 결과(ACC-002).
 public enum ConnectionOutcome<Value: Equatable>: Equatable {

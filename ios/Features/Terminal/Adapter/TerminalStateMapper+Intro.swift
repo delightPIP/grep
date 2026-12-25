@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 명령 줄, 명령 오류, 첫 화면·도움말·설명, 연결 회복.
 extension TerminalStateMapper {

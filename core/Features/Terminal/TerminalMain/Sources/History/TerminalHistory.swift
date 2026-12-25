@@ -4,7 +4,8 @@ import FoundationEssentials
 import Foundation
 #endif
 import FeatureTerminalInterface
-import GrepCore
+import ItemDomain
+import PresentationCommon
 
 /// 이 기기에 남기는 터미널 기록의 모양(COM-009). `HistoryRecord.payload`에 JSON으로 넣는다.
 /// 줄과 선택은 코어 화면 계약 JSON(`ViewJSON`, ADR-0018)으로 남긴다. 버전 1 기록은 `TerminalHistoryV1`이 읽는다.

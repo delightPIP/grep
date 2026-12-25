@@ -1,3 +1,4 @@
+import ConnectionDomain
 import GrepCore
 
 /// 그렙을 열 때 부르는 연결 API(api/openapi.yaml `takeConnectionNotices`).

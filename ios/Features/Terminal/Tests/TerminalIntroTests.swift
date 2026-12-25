@@ -1,7 +1,6 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
 import Testing
 
 /// 출력 맨 위 터미널 머리(두더지·한 문장·표어, `· 자료 N건`, `· 명령 전체: 도움말`). COM-009 규칙 5, 웹 `TerminalIntro`.

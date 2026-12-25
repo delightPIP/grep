@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 /// `TerminalViewState`를 순수 뷰 모델(`TerminalPresentation`)로 변환한다.
 /// 정책 원문과 포맷 규칙은 `web/features/logged-in/view.tsx`와 동일하다.

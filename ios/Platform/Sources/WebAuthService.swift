@@ -1,3 +1,4 @@
+import AuthDomain
 import AuthenticationServices
 import Foundation
 import GrepCore
@@ -218,7 +219,6 @@ public final class WebAuthService: AuthService {
         components.queryItems = items
         return components.url
     }
-
 
     static func failureReason(for error: URLError) -> SignInFailureReason {
         switch error.code {

@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 가져오기 줄(commands 6절 가져오기, COM-004). 진행·결과 문구는 웹 `lines/import.tsx`·`output-line.tsx`와 같고,
 // `가져오기`를 친 안내만 앱 문구(MOB-002 규칙 8)다.

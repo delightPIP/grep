@@ -1,3 +1,4 @@
+import AuthDomain
 import FeatureLoggedOutInterface
 import GrepCore
 import RIBs

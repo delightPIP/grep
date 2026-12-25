@@ -1,4 +1,4 @@
-import GrepDomain
+import ItemDomain
 
 /// 두더지 창이 넘긴 것(`relayedDrop`·`relayedPaste`)을 다 저장한 결과(DSK-002, #336).
 /// 빠른 창 웹이 [id]로 기다리던 두더지 창에 [result]를 보낸다. [result]가 nil이면 로그인이 없거나 끝났다.

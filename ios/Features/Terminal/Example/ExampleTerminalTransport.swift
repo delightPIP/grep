@@ -1,6 +1,7 @@
 import FeatureTerminalInterface
 import Foundation
 import GrepCore
+import ItemDomain
 
 /// Example 앱 전용 가짜 `HTTPTransport`. 시나리오가 부르는 경로만 고정 응답을 준다.
 @MainActor

@@ -1,3 +1,4 @@
+import AuthDomain
 import FeatureTerminalInterface
 import GrepCore
 import SearchDomain

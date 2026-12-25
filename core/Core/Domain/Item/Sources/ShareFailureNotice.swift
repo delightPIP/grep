@@ -9,15 +9,3 @@ public struct ShareFailureNotice: Equatable, Sendable {
         self.reason = reason
     }
 }
-
-extension ShareFailureNotice: ViewJSONConvertible {
-    public var viewJSON: ViewJSON {
-        .object(["name": .string(name), "reason": reason.viewJSON])
-    }
-
-    public init?(viewJSON json: ViewJSON) {
-        guard let name = json["name"]?.string,
-              let reason = json["reason"].flatMap(SaveFailure.init(viewJSON:)) else { return nil }
-        self.init(name: name, reason: reason)
-    }
-}

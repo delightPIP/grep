@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 공유로 끝내 저장하지 못한 알림 줄(#269, MOB-003 규칙 6·사용자 문구 `✗ 공유로 저장 못 함 N건`).

@@ -1,4 +1,4 @@
-import GrepDomain
+import ItemDomain
 import Testing
 
 /// #336 3부: 공유 대기열 규칙(MOB-003 규칙 3·6, 값 다시 시도 상한 5회).

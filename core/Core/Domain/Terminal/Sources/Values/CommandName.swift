@@ -1,5 +1,3 @@
-import GrepDomain
-
 /// 데모 범위 명령(commands 2절). 한글·영문 이름은 코어가 해석한다.
 public enum CommandName: Equatable, Sendable, CaseIterable {
     /// `담기`(keep)

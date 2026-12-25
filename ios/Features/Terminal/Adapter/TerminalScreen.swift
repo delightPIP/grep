@@ -1,6 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Observation
 import RIBs
 import RIBsSwiftUI

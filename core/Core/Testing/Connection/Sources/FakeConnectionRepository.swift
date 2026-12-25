@@ -1,5 +1,4 @@
 import ConnectionDomain
-import GrepDomain
 
 /// `ConnectionRepository` 대역. 정해 둔 결과를 돌려주고 받은 호출을 남긴다.
 @MainActor

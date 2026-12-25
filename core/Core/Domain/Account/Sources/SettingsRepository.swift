@@ -1,4 +1,5 @@
-import GrepDomain
+import CommonDomain
+import ConnectionDomain
 
 /// 설정 탭이 받는 값(#168, ACC-002). 접근 토큰이 없으면 `sessionExpired`.
 @MainActor

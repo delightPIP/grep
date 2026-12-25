@@ -3,26 +3,27 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import AccountData
+import AccountDomain
+import BundleData
+import BundleDomain
+import CommonDomain
+import ConnectionData
+import ConnectionDomain
 import FeatureLoggedInInterface
 import FeatureLoggedInTesting
 import FeatureTerminal
 import FeatureTerminalInterface
 import FeatureTerminalTesting
-import AccountData
-import AccountDomain
-import ConnectionData
-import ConnectionDomain
-import BundleData
-import BundleDomain
-import SearchData
-import SearchDomain
+import GrepCore
+import GrepCoreTesting
 import HandoffData
 import HandoffDomain
-import GrepCore
 import ItemData
 import ItemDomain
-import GrepCoreTesting
 import RIBs
+import SearchData
+import SearchDomain
 import Testing
 
 @testable import FeatureLoggedIn

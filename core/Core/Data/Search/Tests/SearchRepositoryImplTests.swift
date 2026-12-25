@@ -1,4 +1,3 @@
-import GrepCore
 import GrepCoreTesting
 import SearchData
 import SearchDomain

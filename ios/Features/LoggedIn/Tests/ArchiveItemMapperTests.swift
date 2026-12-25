@@ -1,6 +1,6 @@
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
-import GrepCore
+import ItemDomain
 import Testing
 
 struct ArchiveItemMapperTests {

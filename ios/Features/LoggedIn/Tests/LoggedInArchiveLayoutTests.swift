@@ -1,7 +1,7 @@
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 보관함 첫 화면·들어간 화면·이미지 격자(ARC-007 규칙 13, 시안 10). 동작은 웹 `web/features/archive/`와 같다.

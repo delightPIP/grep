@@ -1,4 +1,4 @@
-import GrepCore
+import CommonDomain
 
 public extension BundleAPI.Outcome {
     var fetchOutcome: FetchOutcome<Value> {

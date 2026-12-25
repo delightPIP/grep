@@ -1,6 +1,3 @@
-import GrepDomain
-
-
 /// 입력줄 한 줄을 명령 이름과 인자로 나눈다. 명령 이름은 한글·영문을 같게 본다(commands 2절).
 public struct InputCommand: Equatable {
     /// 첫 낱말 그대로. 없는 명령 줄에 쓴다.

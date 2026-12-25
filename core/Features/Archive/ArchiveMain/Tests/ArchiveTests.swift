@@ -3,13 +3,17 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import SearchData
+import BundleDomain
 import FeatureArchiveInterface
 import FeatureArchiveTesting
 import GrepCore
 import GrepCoreTesting
+import ItemDomain
 import RIBs
+import SearchData
+import SearchDomain
 import Testing
+import TimeInfrastructure
 
 @testable import FeatureArchive
 

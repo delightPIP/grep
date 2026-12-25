@@ -1,4 +1,6 @@
 import AccountDomain
+import AuthDomain
+import CommonDomain
 import ConnectionDomain
 import FeatureArchiveInterface
 import FeatureLoggedInInterface

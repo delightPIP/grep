@@ -1,6 +1,5 @@
 import FeatureTerminal
 import FeatureTerminalInterface
-import GrepCore
 import GrepCoreTesting
 import Testing
 

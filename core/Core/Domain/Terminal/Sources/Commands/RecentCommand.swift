@@ -3,8 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import GrepDomain
-
+import SearchDomain
 
 /// `최근 [개수] [시점]`(commands 3절, #114). 한 쪽에 받을 건수와 시점 조건을 읽는다.
 public enum RecentCommand {

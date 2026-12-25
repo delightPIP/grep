@@ -1,4 +1,5 @@
-import GrepDomain
+import ItemDomain
+import PresentationCommon
 
 // 두더지 소식·상태의 화면 JSON(ADR-0020). 웹 두더지 화면이 보내는 소식을 읽고, 카드와 할 일을 써 돌려준다.
 // 받는 쪽 짝은 `web/features/desktop-mole/mole-brain.ts`.

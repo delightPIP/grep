@@ -1,7 +1,7 @@
+import ConnectionDomain
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
 import FeatureSettingsInterface
-import GrepCore
 import Testing
 
 /// 설정 탭 AI 도구 연결 목록·끊기(#214, ACC-002, 시안 26). 문구는 웹 `web/features/settings/settings.tsx`와 같다.

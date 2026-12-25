@@ -1,8 +1,8 @@
 import Foundation
-import GrepCore
 import GrepCoreTesting
-@testable import GrepPlatform
+import ItemDomain
 import Testing
+@testable import GrepPlatform
 
 /// 공유로 끝내 저장하지 못한 것을 쌓아 두고 터미널이 꺼내 가게 한다(#269, MOB-003 규칙 6).
 @MainActor

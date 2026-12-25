@@ -1,4 +1,3 @@
-import GrepDomain
 import TerminalDomain
 
 // MARK: 땅굴 두더지(#175, 디자인 시스템 9절)

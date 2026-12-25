@@ -1,6 +1,7 @@
 import AccountData
 import AccountDomain
-import SearchData
+import BundleData
+import BundleDomain
 import ConnectionData
 import ConnectionDomain
 import FeatureArchiveInterface
@@ -14,12 +15,12 @@ import FeatureTerminalInterface
 import GrepCore
 import HandoffData
 import HandoffDomain
-import SearchDomain
-import BundleData
-import BundleDomain
 import ItemData
 import ItemDomain
 import RIBs
+import SearchData
+import SearchDomain
+import TimeInfrastructure
 
 /// 피처 Dependency를 모두 채운다.
 final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependency, TerminalDependency,

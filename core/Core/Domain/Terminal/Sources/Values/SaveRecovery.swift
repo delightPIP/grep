@@ -1,5 +1,3 @@
-import GrepDomain
-
 /// 저장에 실패한 뒤 사용자가 다시 넣는 길(ARC-005 규칙 2, #57 사용자 결정 2026-11-27).
 public enum SaveRecovery: Equatable, Sendable {
     /// 넣으려던 줄을 입력줄에 되돌렸다. `  입력은 남겨 둠`

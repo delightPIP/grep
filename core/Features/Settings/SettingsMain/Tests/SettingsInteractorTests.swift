@@ -1,10 +1,9 @@
-import FeatureSettingsInterface
-import FeatureSettingsTesting
-import GrepCore
-import GrepCoreTesting
-import RIBs
 import AccountDomain
 import AccountTesting
+import FeatureSettingsInterface
+import FeatureSettingsTesting
+import GrepCoreTesting
+import RIBs
 import Testing
 
 @testable import FeatureSettings

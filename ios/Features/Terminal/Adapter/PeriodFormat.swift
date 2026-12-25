@@ -1,6 +1,6 @@
-import Foundation
 import FeatureTerminalInterface
-import GrepCore
+import Foundation
+import SearchDomain
 
 /// 시점(F22) 날짜 표시. 한국 시간(`Asia/Seoul`), 주는 월요일 시작(commands 3절 시점, 웹 `periodDays`·`weekStart`와 같음).
 enum PeriodFormat {

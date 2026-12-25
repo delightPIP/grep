@@ -1,5 +1,7 @@
+import BundleDomain
 import FeatureArchiveInterface
-import GrepCore
+import ItemDomain
+import SearchDomain
 
 extension ArchiveState {
     /// 준 값만 바꾼 새 상태.

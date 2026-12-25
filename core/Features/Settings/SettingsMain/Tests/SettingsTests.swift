@@ -1,5 +1,7 @@
-import FeatureSettingsInterface
 import AccountData
+import AccountDomain
+import ConnectionDomain
+import FeatureSettingsInterface
 import FeatureSettingsTesting
 import GrepCore
 import GrepCoreTesting

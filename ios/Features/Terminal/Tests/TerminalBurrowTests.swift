@@ -1,8 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
-@testable import FeatureTerminalUI
-import GrepCore
 import Testing
+@testable import FeatureTerminalUI
 
 /// 땅굴 두더지(#233, 디자인 시스템 9절, 시안 08). 동작 순서는 웹 `web/ui/burrow.tsx`와 같다.
 struct TerminalBurrowTests {

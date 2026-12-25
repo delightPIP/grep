@@ -3,7 +3,7 @@ import FeatureLoggedInAdapter
 import FeatureLoggedInUI
 import FeatureSettingsInterface
 import Foundation
-import GrepCore
+import ItemDomain
 import Testing
 
 @MainActor

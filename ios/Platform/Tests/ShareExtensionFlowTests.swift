@@ -1,7 +1,7 @@
 import Foundation
-import GrepCore
-@testable import GrepPlatform
+import ItemDomain
 import Testing
+@testable import GrepPlatform
 
 /// 공유 확장이 받은 것을 대기열에 넣고 바로 비워 보는 흐름(#216). 저장은 #204 대기열로만 한다.
 @MainActor

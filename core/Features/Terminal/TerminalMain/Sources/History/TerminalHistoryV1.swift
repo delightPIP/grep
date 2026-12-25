@@ -3,8 +3,14 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import BundleDomain
+import CommonDomain
+import ConnectionDomain
 import FeatureTerminalInterface
-import GrepCore
+import HandoffDomain
+import ItemDomain
+import PresentationCommon
+import SearchDomain
 import TerminalDomain
 
 /// 버전 1 기록의 모양. `decode`만 한다.

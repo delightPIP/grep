@@ -1,7 +1,7 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
+import SearchDomain
 
 // 찾아두기 줄(ARC-012). 문구는 웹 `lines/search.tsx`·`output-line.tsx`와 같다.
 // 찾아둔 뒤의 결과 목록은 core가 `searchResult` 줄로 이어 보내므로 `+Period`가 그린다.

@@ -28,12 +28,9 @@ HTTP_REQUEST_EXCEPTIONS=(
 # 파일에서 import를 지우면 여기서도 지운다. 남겨 두면 검사가 실패한다.
 IMPORT_BASELINE=(
 	# Domain
-	"core/Core/Domain/Sources/AccessTokenSubject.swift: Foundation"
-	"core/Core/Domain/Sources/Archive/ItemRowText.swift: Foundation"
-	"core/Core/Domain/Sources/Search/PeriodParser.swift: Foundation"
-	"core/Core/Domain/Sources/Search/SeekCommand.swift: Foundation"
-	"core/Core/Domain/Sources/Values/DeviceTime.swift: Foundation"
-	"core/Core/Domain/Sources/ViewJSON/ViewJSON.swift: Foundation"
+	"core/Core/Domain/Auth/Sources/AccessTokenSubject.swift: Foundation"
+	"core/Core/Domain/Search/Sources/PeriodParser.swift: Foundation"
+	"core/Core/Domain/Search/Sources/SeekCommand.swift: Foundation"
 	"core/Core/Domain/Terminal/Sources/Commands/GatherCommand.swift: Foundation"
 	"core/Core/Domain/Terminal/Sources/Commands/RecentCommand.swift: Foundation"
 	# Data
@@ -49,8 +46,8 @@ IMPORT_BASELINE=(
 	"core/Core/Data/Item/Sources/SaveRepositoryImpl.swift: GrepCore GrepData"
 	"core/Core/Data/Item/Sources/TrashRepositoryImpl.swift: GrepCore GrepData"
 	"core/Core/Data/Search/Sources/ArchiveAPI.swift: GrepCore GrepData"
-	"core/Core/Data/Search/Sources/ArchiveQuery.swift: Foundation GrepCore GrepData"
-	"core/Core/Data/Search/Sources/ArchiveRepositoryImpl.swift: GrepCore GrepData"
+	"core/Core/Data/Search/Sources/ArchiveQuery.swift: Foundation GrepData"
+	"core/Core/Data/Search/Sources/ArchiveRepositoryImpl.swift: GrepCore GrepData TimeInfrastructure"
 	"core/Core/Data/Search/Sources/SavedSearchRepositoryImpl.swift: GrepCore GrepData"
 	"core/Core/Data/Search/Sources/SearchRepositoryImpl.swift: GrepCore GrepData"
 	"core/Core/Data/Sources/BrowseAPI.swift: Foundation GrepCore"
@@ -58,7 +55,6 @@ IMPORT_BASELINE=(
 	"core/Core/Data/Sources/ConnectionNoticesAPI.swift: GrepCore"
 	"core/Core/Data/Sources/ConnectionsAPI.swift: GrepCore"
 	"core/Core/Data/Sources/EventsAPI.swift: GrepCore"
-	"core/Core/Data/Sources/FetchOutcome.swift: GrepCore"
 	"core/Core/Data/Sources/HandoffAPI.swift: GrepCore"
 	"core/Core/Data/Sources/ImportAPI.swift: GrepCore"
 	"core/Core/Data/Sources/ItemDetailAPI.swift: GrepCore"
@@ -69,60 +65,35 @@ IMPORT_BASELINE=(
 	"core/Core/Data/Sources/SaveBatch.swift: Foundation GrepCore"
 	"core/Core/Data/Sources/SavedSearchAPI.swift: Foundation GrepCore"
 	"core/Core/Data/Sources/TrashAPI.swift: Foundation GrepCore"
+	# Infrastructure
+	"core/Core/Ports/Sources/AuthService.swift: AuthDomain"
+	"core/Core/Ports/Sources/ShareFailureInbox.swift: ItemDomain"
 	# 화면
-	"core/Features/Archive/ArchiveMain/Sources/ArchiveState+With.swift: GrepCore"
-	"core/Features/Archive/ArchiveMain/Sources/RIBs/ArchiveBuilder.swift: GrepCore"
 	"core/Features/Archive/ArchiveMain/Sources/RIBs/ArchiveInteractor.swift: GrepCore"
-	"core/Features/Archive/Interface/ArchiveBuildable.swift: GrepCore"
-	"core/Features/Archive/Interface/ArchiveInterface.swift: GrepCore"
-	"core/Features/Archive/Interface/ArchiveState+ViewJSON.swift: GrepCore"
-	"core/Features/Archive/Interface/ArchiveState.swift: GrepCore"
+	"core/Features/Common/Sources/ItemRowText.swift: Foundation"
+	"core/Features/Common/Sources/ViewJSON.swift: Foundation"
 	"core/Features/Desktop/Sources/MoleCopy.swift: Foundation"
 	"core/Features/LoggedIn/Interface/LoggedInBuildable.swift: GrepCore"
-	"core/Features/LoggedIn/Sources/RIBs/LoggedInBuilder.swift: GrepCore"
 	"core/Features/LoggedIn/Sources/RIBs/LoggedInInteractor.swift: GrepCore"
-	"core/Features/LoggedIn/Sources/RIBs/LoggedInRouter.swift: GrepCore"
 	"core/Features/LoggedOut/Interface/LoggedOutBuildable.swift: GrepCore"
 	"core/Features/LoggedOut/Interface/LoggedOutInterface.swift: GrepCore"
-	"core/Features/LoggedOut/Sources/RIBs/LoggedOutBuilder.swift: GrepCore"
 	"core/Features/LoggedOut/Sources/RIBs/LoggedOutInteractor.swift: GrepCore"
-	"core/Features/LoggedOut/Sources/RIBs/LoggedOutRouter.swift: GrepCore"
-	"core/Features/Settings/Interface/SettingsBuildable.swift: GrepCore"
-	"core/Features/Settings/Interface/SettingsInterface.swift: GrepCore"
-	"core/Features/Settings/Interface/SettingsState+ViewJSON.swift: GrepCore"
-	"core/Features/Settings/Interface/SettingsState.swift: GrepCore"
-	"core/Features/Settings/SettingsMain/Sources/RIBs/SettingsBuilder.swift: GrepCore"
 	"core/Features/Settings/SettingsMain/Sources/RIBs/SettingsInteractor.swift: GrepCore"
 	"core/Features/Terminal/Interface/TerminalBuildable.swift: Foundation GrepCore"
 	"core/Features/Terminal/Interface/TerminalInterface.swift: GrepCore"
-	"core/Features/Terminal/Interface/View/TerminalViewContract.swift: GrepCore"
 	"core/Features/Terminal/TerminalCommandKit/Sources/TerminalCommandBase.swift: GrepCore"
 	"core/Features/Terminal/TerminalCommandKit/Sources/TerminalContext.swift: GrepCore"
-	"core/Features/Terminal/TerminalBrowse/Sources/TerminalBrowseCommands+Gather.swift: GrepCore"
-	"core/Features/Terminal/TerminalBrowse/Sources/TerminalBrowseCommands+Peek.swift: GrepCore"
-	"core/Features/Terminal/TerminalBrowse/Sources/TerminalBrowseCommands.swift: GrepCore"
-	"core/Features/Terminal/TerminalCollections/Sources/TerminalCollectionCommands+Bundle.swift: GrepCore"
-	"core/Features/Terminal/TerminalCollections/Sources/TerminalCollectionCommands+Revise.swift: GrepCore"
-	"core/Features/Terminal/TerminalCollections/Sources/TerminalCollectionCommands+Trash.swift: GrepCore"
-	"core/Features/Terminal/TerminalCollections/Sources/TerminalCollectionCommands.swift: GrepCore"
-	"core/Features/Terminal/TerminalConnections/Sources/TerminalConnectionCommands.swift: GrepCore"
-	"core/Features/Terminal/TerminalHandoff/Sources/HandoffResult+Kinds.swift: GrepCore"
 	"core/Features/Terminal/TerminalHandoff/Sources/TerminalHandoffCommands+Handoff.swift: GrepCore"
-	"core/Features/Terminal/TerminalHandoff/Sources/TerminalHandoffCommands+Pick.swift: GrepCore"
-	"core/Features/Terminal/TerminalHandoff/Sources/TerminalHandoffCommands+Pipe.swift: GrepCore"
-	"core/Features/Terminal/TerminalHandoff/Sources/TerminalHandoffCommands.swift: GrepCore"
-	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistory.swift: Foundation GrepCore"
-	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistoryV1.swift: Foundation GrepCore"
+	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistory.swift: Foundation"
+	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistoryV1.swift: Foundation"
 	"core/Features/Terminal/TerminalMain/Sources/RIBs/Interactor/TerminalInteractor+History.swift: GrepCore"
-	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalBuilder.swift: Foundation GrepCore"
+	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalBuilder.swift: Foundation"
 	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalInteractor.swift: Foundation GrepCore"
-	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalRouter.swift: Foundation GrepCore"
-	"core/Features/Terminal/TerminalSave/Sources/KeepCommand.swift: GrepCore"
+	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalRouter.swift: Foundation"
 	"core/Features/Terminal/TerminalSave/Sources/TerminalSaveCommands+Import.swift: GrepCore"
-	"core/Features/Terminal/TerminalSave/Sources/TerminalSaveCommands+Samples.swift: GrepCore"
 	"core/Features/Terminal/TerminalSave/Sources/TerminalSaveCommands.swift: Foundation GrepCore"
 	# 화면 테스트
-	"core/Features/Archive/ArchiveMain/Tests/ArchiveTests.swift: SearchData"
+	"core/Features/Archive/ArchiveMain/Tests/ArchiveTests.swift: SearchData TimeInfrastructure"
 	"core/Features/LoggedIn/Tests/LoggedInTabsTests.swift: AccountData BundleData ConnectionData FeatureArchive FeatureSettings FeatureTerminal HandoffData ItemData SearchData"
 	"core/Features/LoggedIn/Tests/LoggedInTests.swift: AccountData BundleData ConnectionData FeatureTerminal HandoffData ItemData SearchData"
 	"core/Features/Settings/SettingsMain/Tests/SettingsTests.swift: AccountData"
@@ -206,16 +177,23 @@ check_domain_import() {
 	esac
 }
 
+# 자기 Domain이 다른 영역 값을 담고 있으면 Data가 그 값을 만들어야 하므로 그 영역 Domain까지 가져올 수 있다(ADR-0034).
+# 영역이 없는 공용 GrepData(core/Core/Data/Sources)는 5단계에서 영역 DataSource로 나뉠 때까지 모든 Domain을 쓴다.
 check_data_import() {
-	case "$2" in
-		"$1Domain" | GrepDomain) ;;
-		*) problem="Data는 자기 <영역>Domain만 가져온다" ;;
+	local area="$1" module="$2"
+	case "$module" in
+		"${area}Domain") return ;;
+		*Domain)
+			[ "$area" = Sources ] && return
+			grep -rqsE "^${IMPORT_PREFIX}((struct|class|enum|protocol)[[:space:]]+)?${module}\b" "core/Core/Domain/$area/Sources" && return
+			;;
 	esac
+	problem="Data는 자기 <영역>Domain과 그 Domain이 쓰는 <영역>Domain만 가져온다"
 }
 
 check_infrastructure_import() {
 	case "$2" in
-		"$1Data" | "$1Domain" | "$1Infrastructure" | GrepDomain) ;;
+		"$1Data" | "$1Domain" | "$1Infrastructure") ;;
 		*Testing) problem="제품 코드는 테스트 대역을 가져오지 않는다" ;;
 		*Data | *Domain) problem="Infrastructure는 자기 영역의 Data·Domain만 가져온다" ;;
 		*Infrastructure)
@@ -236,8 +214,15 @@ check_screen_import() {
 
 check_interface_import() {
 	case "$1" in
-		RIBs | *Domain | Feature*Interface) ;;
-		*) problem="Interface는 RIBs·<영역>Domain·자식 화면 Interface만 가져온다" ;;
+		RIBs | *Domain | Feature*Interface | PresentationCommon) ;;
+		*) problem="Interface는 RIBs·<영역>Domain·자식 화면 Interface·PresentationCommon만 가져온다" ;;
+	esac
+}
+
+check_presentation_common_import() {
+	case "$1" in
+		RIBs | *Domain) ;;
+		*) problem="PresentationCommon은 RIBs와 <영역>Domain만 가져온다" ;;
 	esac
 }
 
@@ -260,7 +245,7 @@ check_core_import() {
 			name="${name%%/*}"
 			case "$file" in
 				*/Tests/* | */Testing/*) check_screen_test_import "$name" "$module" ;;
-				core/Features/Common/*) check_domain_import "$module" ;;
+				core/Features/Common/*) check_presentation_common_import "$module" ;;
 				*/Interface/*) check_interface_import "$module" ;;
 				*) check_screen_import "$name" "$module" ;;
 			esac
@@ -336,8 +321,12 @@ while IFS= read -r -d '' file; do
 		core/*/Package.swift | core/App/Sources/* | core/App/Tests/*) ;;
 		core/Features/*/Shared/*) report "$file: 목표 구조에 없는 자리(업무 규칙은 core/Core, 화면 코드는 화면 모듈에 둔다)" ;;
 		core/Features/*/*) ;;
-		core/Core/*) ;;
-		*) report "$file: 목표 구조에 없는 자리" ;;
+		core/Core/Domain/*/Sources/* | core/Core/Domain/*/Tests/*) ;;
+		core/Core/Data/*/Sources/* | core/Core/Data/*/Tests/* | core/Core/Data/Sources/* | core/Core/Data/Tests/*) ;;
+		core/Core/Infrastructure/*/Sources/* | core/Core/Infrastructure/*/Tests/*) ;;
+		core/Core/Testing/*/Sources/* | core/Core/Testing/*/Tests/*) ;;
+		core/Core/Ports/Sources/* | core/Core/Testing/Sources/*) ;;
+		*) report "$file: 목표 구조에 없는 자리(core/Core/<계층>/<영역>/Sources·Tests에 둔다)" ;;
 	esac
 done < <(git ls-files -z -- 'core/*.swift')
 

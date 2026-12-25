@@ -1,5 +1,5 @@
 import FeatureDesktop
-import GrepDomain
+import ItemDomain
 import Testing
 
 /// #316 두더지 판단(DSK-001·002, COM-003, ADR-0020).

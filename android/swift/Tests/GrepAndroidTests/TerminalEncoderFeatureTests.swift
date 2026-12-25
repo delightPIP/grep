@@ -1,8 +1,12 @@
-@testable import GrepBridge
+import BundleDomain
+import ConnectionDomain
 import FeatureTerminalInterface
 import Foundation
-import GrepCore
+import ItemDomain
+import PresentationCommon
+import SearchDomain
 import Testing
+@testable import GrepBridge
 
 struct TerminalEncoderFeatureTests {
     private static let item = ItemSummary(

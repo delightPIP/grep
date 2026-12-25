@@ -7,6 +7,7 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
+func common(_ name: String) -> Target.Dependency { .product(name: name, package: "Common") }
 
 let package = Package(
     name: "FeatureSettings",
@@ -17,28 +18,29 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../../Core"),
+        .package(path: "../Common"),
     ],
     targets: [
         .target(
             name: "FeatureSettingsInterface",
-            dependencies: [ribs, core("GrepCore"), core("AccountDomain")],
+            dependencies: [ribs, core("AccountDomain"), core("ConnectionDomain"), common("PresentationCommon")],
             path: "Interface"
         ),
         .target(
             name: "FeatureSettings",
-            dependencies: [ribs, core("GrepCore"), core("AccountDomain"), "FeatureSettingsInterface"],
+            dependencies: [ribs, core("AccountDomain"), core("GrepCore"), "FeatureSettingsInterface"],
             path: "SettingsMain/Sources"
         ),
         .target(
             name: "FeatureSettingsTesting",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "FeatureSettingsInterface"],
+            dependencies: [ribs, "FeatureSettingsInterface"],
             path: "SettingsMain/Testing"
         ),
         .testTarget(
             name: "FeatureSettingsTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"),
-                core("AccountDomain"), core("AccountData"), core("AccountTesting"), "FeatureSettingsInterface", "FeatureSettings",
+                ribs, core("AccountData"), core("AccountDomain"), core("AccountTesting"), core("ConnectionDomain"),
+                core("GrepCore"), core("GrepCoreTesting"), "FeatureSettings", "FeatureSettingsInterface",
                 "FeatureSettingsTesting",
             ],
             path: "SettingsMain/Tests"

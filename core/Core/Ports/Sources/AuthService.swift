@@ -1,3 +1,5 @@
+import AuthDomain
+
 import protocol RIBsChannel.ShellCallError
 import protocol RIBsChannel.ShellProvided
 

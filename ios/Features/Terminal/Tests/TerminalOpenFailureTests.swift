@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 보관함에서 연 자세히 보기는 `열기`가 실패로 끝나면 기다리는 표시 대신 그 실패 줄을 보인다(U12-A-02).

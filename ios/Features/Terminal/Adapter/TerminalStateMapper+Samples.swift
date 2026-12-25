@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 샘플 저장(ARC-010).
 extension TerminalStateMapper {

@@ -1,5 +1,3 @@
-import GrepDomain
-
 /// #175 땅굴 두더지의 동작. `seq`가 바뀌면 뷰가 같은 동작도 다시 튼다.
 public struct Mole: Equatable, Sendable {
     public enum Action: String, Equatable, Sendable {

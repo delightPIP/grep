@@ -1,5 +1,4 @@
 import FeatureSettingsInterface
-import GrepCore
 import RIBs
 
 public final class SettingsBuilder: Builder<any SettingsDependency>, SettingsBuildable {
