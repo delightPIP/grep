@@ -162,6 +162,7 @@ extension TerminalViewState.Line: ViewJSONConvertible {
         case .binEmptied(let count): .kind("binEmptied", ["count": .int(count)])
         case .revised(let item): .kind("revised", ["item": item.viewJSON])
         case .tagsRemoved(let item, let tags): .kind("tagsRemoved", ["item": item.viewJSON, "tags": .strings(tags)])
+        case .tagsNotFound(let number, let tags): .kind("tagsNotFound", ["number": .int(number), "tags": .strings(tags)])
         case .samplesSaved(let firstNumber, let lastNumber, let items):
             .kind("samplesSaved", ["firstNumber": .int(firstNumber), "lastNumber": .int(lastNumber), "items": items.viewJSON])
         case .samplesFailed: .kind("samplesFailed")
@@ -329,6 +330,9 @@ extension TerminalViewState.Line: ViewJSONConvertible {
         case "tagsRemoved":
             guard let item = item("item"), let tags = j.strings("tags") else { return nil }
             self = .tagsRemoved(item: item, tags: tags)
+        case "tagsNotFound":
+            guard let number = num("number"), let tags = j.strings("tags") else { return nil }
+            self = .tagsNotFound(number: number, tags: tags)
         case "samplesSaved":
             guard let first = num("firstNumber"), let last = num("lastNumber"), let items = items("items") else {
                 return nil

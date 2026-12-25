@@ -955,6 +955,12 @@ private func encodeTerminalViewStateLine(_ value: TerminalViewState.Line) -> JSO
             "item": encodeItemSummary(item),
             "tags": .array(tags.map { item in .string(item) }),
         ])
+    case .tagsNotFound(let number, let tags):
+        return .object([
+            "kind": .string("tagsNotFound"),
+            "number": bridgeInt32(number),
+            "tags": .array(tags.map { item in .string(item) }),
+        ])
     case .samplesSaved(let firstNumber, let lastNumber, let items):
         return .object([
             "kind": .string("samplesSaved"),
@@ -1273,6 +1279,11 @@ private func decodeTerminalViewStateLine(_ json: JSONValue) throws -> TerminalVi
     case "tagsRemoved":
         return .tagsRemoved(
             item: try decodeItemSummary((try bridgeField(map, "item"))),
+            tags: try (try bridgeField(map, "tags")).bridgeArray().map { item in try item.bridgeString() }
+        )
+    case "tagsNotFound":
+        return .tagsNotFound(
+            number: Int(try (try bridgeField(map, "number")).bridgeInteger(Int32.self)),
             tags: try (try bridgeField(map, "tags")).bridgeArray().map { item in try item.bridgeString() }
         )
     case "samplesSaved":

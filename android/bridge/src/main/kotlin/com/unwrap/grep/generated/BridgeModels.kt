@@ -1015,6 +1015,16 @@ sealed interface TerminalViewStateLine {
             put("tags", JSONArray().apply { tags.forEach { x0 -> put(x0) } })
         }
     }
+    data class TagsNotFound(
+        val number: Int,
+        val tags: List<String>
+    ) : TerminalViewStateLine {
+        override fun toJson(): JSONObject = JSONObject().apply {
+            put("kind", "tagsNotFound")
+            put("number", number)
+            put("tags", JSONArray().apply { tags.forEach { x0 -> put(x0) } })
+        }
+    }
     data class SamplesSaved(
         val firstNumber: Int,
         val lastNumber: Int,
@@ -1357,6 +1367,7 @@ sealed interface TerminalViewStateLine {
             "binEmptied" -> BinEmptied(count = bridgeInteger(json.opt("count"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())
             "revised" -> Revised(item = ItemSummary.fromJson(json.opt("item") as JSONObject))
             "tagsRemoved" -> TagsRemoved(item = ItemSummary.fromJson(json.opt("item") as JSONObject), tags = (json.opt("tags") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } })
+            "tagsNotFound" -> TagsNotFound(number = bridgeInteger(json.opt("number"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), tags = (json.opt("tags") as JSONArray).let { a0 -> List(a0.length()) { i0 -> (a0.get(i0) as String) } })
             "samplesSaved" -> SamplesSaved(firstNumber = bridgeInteger(json.opt("firstNumber"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), lastNumber = bridgeInteger(json.opt("lastNumber"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt(), items = (json.opt("items") as JSONArray).let { a0 -> List(a0.length()) { i0 -> ItemSummary.fromJson(a0.get(i0) as JSONObject) } })
             "samplesFailed" -> SamplesFailed
             "unpicked" -> Unpicked(items = (json.opt("items") as JSONArray).let { a0 -> List(a0.length()) { i0 -> ItemRef.fromJson(a0.get(i0) as JSONObject) } }, remaining = bridgeInteger(json.opt("remaining"), Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt())

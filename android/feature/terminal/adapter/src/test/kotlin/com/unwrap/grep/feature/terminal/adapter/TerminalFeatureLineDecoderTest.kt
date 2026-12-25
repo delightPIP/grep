@@ -115,6 +115,16 @@ class TerminalFeatureLineDecoderTest {
     }
 
     @Test
+    fun 자료에없는태그를지우라고쳤을때_디코드하면_오류로번호와없는태그를적는지() {
+        // given & when: commands 6절(#489)
+        val result = entries("""{"kind":"tagsNotFound","number":7,"tags":["할인","음료"]}""")
+
+        // then
+        assertEquals(listOf("7번에 없는 태그: #할인 #음료"), texts(result))
+        assertEquals(TerminalTone.ERROR, (result.single() as TextLine).tone)
+    }
+
+    @Test
     fun 모든기기로그아웃확인일때_연결수에따라_0개포함연결칸을넣고모르면빼는지() {
         // given & when: U4-B-10
         val withConnections = entries("""{"kind":"signOutEverywhereConfirm","connectionCount":2}""")

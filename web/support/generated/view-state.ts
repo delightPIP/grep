@@ -204,6 +204,7 @@ export type TerminalViewStateLine =
   | { kind: "binEmptied"; count: number }
   | { kind: "revised"; item: ItemSummary }
   | { kind: "tagsRemoved"; item: ItemSummary; tags: string[] }
+  | { kind: "tagsNotFound"; number: number; tags: string[] }
   | { kind: "samplesSaved"; firstNumber: number; lastNumber: number; items: ItemSummary[] }
   | { kind: "samplesFailed" }
   | { kind: "unpicked"; items: ItemRef[]; remaining: number }

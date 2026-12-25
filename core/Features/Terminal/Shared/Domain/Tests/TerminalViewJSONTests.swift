@@ -44,6 +44,7 @@ struct TerminalViewJSONTests {
         .dropConfirm(total: 2), .dropped(items: [ref]), .revived(items: [ref]),
         .binList(total: 1, items: [TrashEntry(item: item, trashedAt: "2026-11-27T10:00:00+09:00", daysLeft: 30)], hasMore: false),
         .binEmptyConfirm(total: 3), .binEmptied(count: 3), .revised(item: item), .tagsRemoved(item: item, tags: ["광고"]),
+        .tagsNotFound(number: 5, tags: ["광고", "스팸"]),
         .samplesSaved(firstNumber: 1, lastNumber: 8, items: [item]), .unpicked(items: [ref], remaining: 1),
         .pickCleared(count: 2), .signOutEverywhereConfirm(connectionCount: nil), .signOutEverywhereConfirm(connectionCount: 2),
         .bundleList(bundles: [BundleEntry(name: "pay", count: 0)]), .bundleAdded(name: "pay", count: 2, alreadyCount: 1),

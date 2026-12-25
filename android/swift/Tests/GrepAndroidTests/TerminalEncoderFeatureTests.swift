@@ -70,6 +70,20 @@ struct TerminalEncoderFeatureTests {
     }
 
     @Test
+    func 없는태그줄일때_인코딩하면_번호와태그가담기는지() throws {
+        // given
+        let lines: [TerminalViewState.Line] = [.tagsNotFound(number: 7, tags: ["할인", "음료"])]
+
+        // when
+        let encoded = try encodedLines(lines)
+
+        // then
+        #expect(encoded.first?["kind"] as? String == "tagsNotFound")
+        #expect(encoded.first?["number"] as? Int == 7)
+        #expect(encoded.first?["tags"] as? [String] == ["할인", "음료"])
+    }
+
+    @Test
     func 휴지통목록과자세히보기일때_인코딩하면_남은날과본문값이담기는지() throws {
         // given
         let lines = [Self.featureLines[3], Self.featureLines[22]]

@@ -113,42 +113,40 @@ extension TerminalCollectionCommands {
 
     private func openReviseEditor(number: Int, typed: String) {
         run(typed: typed) { [weak self] token in
-            guard let self else { return }
-            let outcome = await searchRepository.statuses(of: [number], accessToken: token)
-            guard !Task.isCancelled else { return }
-            switch outcome {
-            case .found(let items, _):
-                guard let item = items.first(where: { $0.number == number }) else {
-                    update(viewState.appending(lines: [.notFound(numbers: [number])]))
-                    return
-                }
-                update(viewState.with(revising: Revising(
-                    number: item.number,
-                    title: item.title,
-                    summary: item.listSummary ?? ""
-                )))
-            case .failed(let reason):
-                update(viewState.appending(lines: [.commandFailed(command: .revise, reason: reason, retry: typed)]))
-            case .unauthorized:
-                update(viewState.appending(lines: [.commandFailed(command: .revise, reason: .serverError, retry: typed)]))
-            case .sessionExpired:
-                expire(restoring: typed)
-            case .cancelled:
-                break
-            }
+            guard let self, let item = await lookUpItem(number, typed: typed, accessToken: token) else { return }
+            update(viewState.with(revising: Revising(
+                number: item.number,
+                title: item.title,
+                summary: item.listSummary ?? ""
+            )))
         }
     }
 
+    /// 자료에 있는 태그만 보내고, 없는 태그는 `✗ <번호>번에 없는 태그`로 알린다(commands 6절).
+    /// 서버는 없는 태그를 무시하고 성공으로 답하므로 보내기 전에 그 자료의 태그를 확인한다.
     private func removeTags(number: Int, tags: [String], typed: String) {
         run(typed: typed) { [weak self] token in
-            guard let self else { return }
+            guard let self, let current = await lookUpItem(number, typed: typed, accessToken: token) else { return }
+            // 서버도 대소문자를 가리지 않고 지운다(ARC-002 규칙 5와 같은 기준).
+            let attached = Set(current.tags.map { $0.lowercased() })
+            let present = tags.filter { attached.contains($0.lowercased()) }
+            let missing = tags.filter { !attached.contains($0.lowercased()) }
+            let missingLines: [TerminalViewState.Line] = missing.isEmpty ? [] : [.tagsNotFound(number: number, tags: missing)]
+            guard !present.isEmpty else {
+                update(viewState.appending(lines: missingLines))
+                return
+            }
             let outcome = await itemRepository.revise(
-                number: number, title: nil, summary: nil, removeTags: tags, accessToken: token
+                number: number, title: nil, summary: nil, removeTags: present, accessToken: token
             )
             guard !Task.isCancelled else { return }
             switch outcome {
             case .revised(let item):
-                update(viewState.replacingItems(with: [item]).appending(lines: [.tagsRemoved(item: item, tags: tags)]))
+                update(
+                    viewState
+                        .replacingItems(with: [item])
+                        .appending(lines: [.tagsRemoved(item: item, tags: present)] + missingLines)
+                )
                 notifyItemsChanged()
             case .notFound:
                 update(viewState.appending(lines: [.notFound(numbers: [number])]))
@@ -160,5 +158,25 @@ extension TerminalCollectionCommands {
                 break
             }
         }
+    }
+
+    /// 고칠 자료의 지금 값을 받는다. 없는 번호이거나 받지 못하면 그 줄을 찍고 nil을 돌려준다.
+    private func lookUpItem(_ number: Int, typed: String, accessToken: String) async -> ItemSummary? {
+        let outcome = await searchRepository.statuses(of: [number], accessToken: accessToken)
+        guard !Task.isCancelled else { return nil }
+        switch outcome {
+        case .found(let items, _):
+            if let item = items.first(where: { $0.number == number }) { return item }
+            update(viewState.appending(lines: [.notFound(numbers: [number])]))
+        case .failed(let reason):
+            update(viewState.appending(lines: [.commandFailed(command: .revise, reason: reason, retry: typed)]))
+        case .unauthorized:
+            update(viewState.appending(lines: [.commandFailed(command: .revise, reason: .serverError, retry: typed)]))
+        case .sessionExpired:
+            expire(restoring: typed)
+        case .cancelled:
+            break
+        }
+        return nil
     }
 }

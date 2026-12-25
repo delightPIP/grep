@@ -308,6 +308,87 @@ struct ArchiveTests {
         #expect(fixture.transport.requests.last == Fixture.get("/items?kind=link&limit=20"))
     }
 
+    // MARK: 다시 받는 중에 끼어들기(#489)
+
+    private static let refreshedBundlesJSON = #"{"bundles":[{"name":"결제","count":5,"updatedAt":"2026-11-28T10:00:00+09:00"}]}"#
+    private static let refreshedGroupsJSON = #"{"kinds":[{"key":"link","count":9}],"sources":[],"periods":[],"tags":[]}"#
+
+    @Test func 첫쪽을다시받는중일때_다른거르기를고르면_옆목록은새로받은값으로바꾸는지() async {
+        // given
+        await fixture.attach()
+        await open()
+        fixture.handle?.refreshIfOpened()
+        await runCurrent()
+
+        // when
+        await fixture.send(.select(filter: .auto(group: .format, value: "link")))
+        await fixture.respond(json: Self.pageJSON([9]))
+        await fixture.respond(json: Self.pageJSON([3]))
+        await fixture.respond(json: Self.refreshedGroupsJSON)
+        await fixture.respond(json: Self.refreshedBundlesJSON)
+        await fixture.respond(json: Self.searchesJSON)
+
+        // then: 목록은 고른 거르기의 것이고, 늦게 온 첫 쪽(9번)은 버린다
+        #expect(fixture.state?.filter == .auto(group: .format, value: "link"))
+        #expect(fixture.state?.items == [Fixture.item(3)])
+        #expect(fixture.state?.groups == [AutoGroupEntry(group: .format, value: "link", count: 9)])
+        #expect(fixture.state?.bundles == [BundleEntry(name: "결제", count: 5)])
+    }
+
+    @Test func 옆목록을받는중일때_더보기를누르면_옆목록도다음쪽도그리는지() async {
+        // given
+        await fixture.attach()
+        await fixture.send(.open)
+        await fixture.respond(json: Self.pageJSON([3, 2], nextCursor: "c2"))
+
+        // when
+        await fixture.send(.more)
+        await fixture.respond(json: Self.refreshedGroupsJSON)
+        await fixture.respond(json: Self.pageJSON([1]))
+        await fixture.respond(json: Self.refreshedBundlesJSON)
+        await fixture.respond(json: Self.searchesJSON)
+
+        // then
+        #expect(fixture.state?.items == [Fixture.item(3), Fixture.item(2), Fixture.item(1)])
+        #expect(fixture.state?.groups == [AutoGroupEntry(group: .format, value: "link", count: 9)])
+        #expect(fixture.state?.bundles == [BundleEntry(name: "결제", count: 5)])
+        #expect(fixture.state?.savedSearches == [SavedSearchEntry(query: "#swift", count: 3)])
+    }
+
+    @Test func 첫쪽을다시받는중에다른거르기를골랐을때_다시받던첫쪽이실패하면_옆목록은묻지않는지() async {
+        // given
+        await fixture.attach()
+        await open()
+        fixture.handle?.refreshIfOpened()
+        await runCurrent()
+        await fixture.send(.select(filter: .auto(group: .format, value: "link")))
+        let count = fixture.transport.requests.count
+
+        // when
+        await fixture.fail(.unreachable)
+
+        // then
+        #expect(fixture.transport.requests.count == count)
+        #expect(fixture.state?.status == .loading)
+    }
+
+    @Test func 옆목록을받는중에다시받기를했을때_앞서물은옆목록이늦게오면_버리고이어묻지않는지() async {
+        // given
+        await fixture.attach()
+        await fixture.send(.open)
+        await fixture.respond(json: Self.pageJSON([3, 2]))
+        fixture.handle?.refreshIfOpened()
+        await runCurrent()
+        let count = fixture.transport.requests.count
+
+        // when
+        await fixture.respond(json: Self.refreshedGroupsJSON)
+
+        // then
+        #expect(fixture.state?.groups == [])
+        #expect(fixture.transport.requests.count == count)
+    }
+
     @Test func 보관함을연적이없을때_자료가바뀌었다고하면_받지않는지() async {
         // given
         await fixture.attach()

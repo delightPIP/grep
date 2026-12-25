@@ -93,4 +93,18 @@ struct TerminalReviseMapperTests {
         // then
         #expect(lines?.last == .status(tone: .ok, boldPrefix: "태그 지움", body: "  #할인 #음료 (25번)"))
     }
+
+    @Test func 자료에없는태그를지우라고쳤을때_매핑하면_번호와없는태그를보이는지() {
+        // given
+        let state = TerminalViewState(lines: [
+            .prompt(text: "고치기 25 -#할인 -#음료"),
+            .tagsNotFound(number: 25, tags: ["할인", "음료"]),
+        ])
+
+        // when
+        let lines = TerminalStateMapper.map(state).blocks.first?.lines
+
+        // then
+        #expect(lines?.last == .status(tone: .error, boldPrefix: nil, body: "25번에 없는 태그: #할인 #음료"))
+    }
 }

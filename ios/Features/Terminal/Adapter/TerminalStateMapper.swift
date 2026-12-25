@@ -173,7 +173,7 @@ public enum TerminalStateMapper {
             return mapHandoffLine(line, limits: limits)
         case .dropConfirm, .dropped, .revived, .binList, .binEmptyConfirm, .binEmptied:
             return mapTrashLine(line)
-        case .revised, .tagsRemoved:
+        case .revised, .tagsRemoved, .tagsNotFound:
             return mapReviseLine(line)
         case .samplesSaved, .samplesFailed:
             return mapSamplesLine(line, pickedNumbers: pickedNumbers)

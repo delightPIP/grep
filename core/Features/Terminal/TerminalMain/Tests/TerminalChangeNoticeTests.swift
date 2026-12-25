@@ -104,6 +104,7 @@ struct TerminalChangeNoticeTests {
         // given
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5 -#광고")
+        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(5, tags: ["광고"])]))
 
         // when
         await fixture.respond(json: Fixture.json(Fixture.item(5)))

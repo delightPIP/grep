@@ -273,6 +273,7 @@
 | 270 | 2026-12-25 | [웹 보관함: 이 찾기 저장·저장한 찾기 지우기 버튼](270-web-archive-saved-search-buttons.md) |
 | 271 | 2026-12-25 | [두더지: 로그 카드 멈춤, 숨김 안내 카드, 모니터 판정, 절전 중 숨기기 시간](271-desktop-mole-card-hover-hiding-monitor.md) |
 | 272 | 2026-12-25 | [서버: 빈 본문 자료와 연결 끊김 알림](272-connection-notice-blank-body.md) |
+| 273 | 2026-12-25 | [코어: 보관함 옆 목록 갱신, 없는 태그 지우기](273-core-archive-sides-missing-tag.md) |
 | 274 | 2026-12-25 | [빌드·검사 빈틈: APK 라이브러리 검사, 정책 숫자 경계, 문서 앵커·참조 링크](274-build-check-gaps.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

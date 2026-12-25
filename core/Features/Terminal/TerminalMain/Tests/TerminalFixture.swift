@@ -138,10 +138,12 @@ final class TerminalFixture: TerminalDependency {
         await respond(json: Self.lookupJSON(numbers.map { Self.item($0) }))
     }
 
-    static func item(_ number: Int, status: ItemStatus = .ready, summary: String? = "요약") -> ItemSummary {
+    static func item(
+        _ number: Int, status: ItemStatus = .ready, summary: String? = "요약", tags: [String] = []
+    ) -> ItemSummary {
         ItemSummary(
             number: number, kind: .link, title: "자료 \(number)", source: "example.com", status: status,
-            listSummary: summary, summarySource: summary == nil ? nil : .ai, tags: [],
+            listSummary: summary, summarySource: summary == nil ? nil : .ai, tags: tags,
             savedAt: "2026-11-27T10:00:00+09:00"
         )
     }
@@ -155,9 +157,10 @@ final class TerminalFixture: TerminalDependency {
         let summary = item.listSummary.map { "\"\($0)\"" } ?? "null"
         let summarySource = item.summarySource.map { "\"\($0.rawValue)\"" } ?? "null"
         let source = item.source.map { "\"\($0)\"" } ?? "null"
+        let tags = item.tags.map { "\"\($0)\"" }.joined(separator: ",")
         return #"{"number":\#(item.number),"kind":"\#(item.kind.rawValue)","title":"\#(item.title)","source":\#(source),"#
             + #""status":"\#(item.status.rawValue)","blockedReason":null,"listSummary":\#(summary),"#
-            + #""summarySource":\#(summarySource),"partialNote":null,"tags":[],"matchedIn":null,"#
+            + #""summarySource":\#(summarySource),"partialNote":null,"tags":[\#(tags)],"matchedIn":null,"#
             + #""savedAt":"2026-11-27T10:00:00+09:00"}"#
     }
 
