@@ -20,7 +20,8 @@ struct FilePortTests {
 
         // when
         files.releaseLater("f1")
-        while files.released.isEmpty { await Task.yield() }
+        // 놓지 않으면 끝없이 기다리지 않고 아래 단언에서 실패한다.
+        for _ in 0..<50 where files.released.isEmpty { await Task.yield() }
 
         // then
         #expect(files.released == ["f1"])
