@@ -1,7 +1,7 @@
 // 보관함 구역(ARC-007, 시안 10). 사이드바에는 묶음만, 자동 조건·저장한 찾기는 본문 첫 화면 버튼으로 둔다(#292).
 // 들어간 화면은 머리 `‹ 보관함 / 조건 N건`과 날짜 더하기 칩 줄(#278)을 그린다. 순수 뷰다.
 import { useState, type ReactNode } from "react";
-import type { ArchiveFilter, ArchiveState, AutoGroup, AutoGroupEntry } from "../../support/view-state";
+import type { ArchiveFilter, ArchiveState, AutoGroup, AutoGroupEntry, SavedSearchEntry } from "../../support/view-state";
 
 /** ARC-007 값의 낱말. 형식·날짜는 정책 값 그대로, 출처의 `direct`는 "직접 넣음". */
 const FORMAT_LABEL: Record<string, string> = { link: "링크", text: "글", image: "이미지", file: "파일" };
@@ -57,6 +57,14 @@ export function canAddPeriod(filter: ArchiveFilter): boolean {
   return filter.kind === "all" || (filter.kind === "auto" && filter.group !== "date");
 }
 
+/** 앞뒤 공백을 지우고 낱말 사이 공백을 하나로 줄인다(ARC-012 규칙 2). */
+const spaceNormalized = (query: string) => query.trim().replace(/\s+/g, " ");
+
+/** 이미 저장된 검색어면 그 저장한 찾기. 0건이라 구역에 없는 것도 찾는다(ARC-012 규칙 12). */
+function savedSearchOf(archive: ArchiveState, query: string): SavedSearchEntry | undefined {
+  return archive.savedSearches.find((entry) => spaceNormalized(entry.query) === spaceNormalized(query));
+}
+
 /** 걸린 조건의 건수. 서버 묶음 건수로 알 수 있을 때만(날짜가 겹치면 모른다). */
 function knownCount(archive: ArchiveState): number | null {
   if (archive.period) return null;
@@ -69,7 +77,7 @@ function knownCount(archive: ArchiveState): number | null {
     case "bundle":
       return archive.bundles.find((entry) => entry.name === filter.name)?.count ?? null;
     case "savedSearch":
-      return archive.savedSearches.find((entry) => entry.query === filter.query)?.count ?? null;
+      return savedSearchOf(archive, filter.query)?.count ?? null;
   }
 }
 
@@ -123,8 +131,8 @@ export function ArchiveSidebar({ archive, onSelect }: { archive: ArchiveState | 
   );
 }
 
-/** 보관함 찾기 칸. 엔터로 그 낱말의 `찾기` 결과를 보관함에 띄운다(저장한 찾기와 같은 거르기, ARC-012 규칙). */
-function SearchBox({ onSelect }: { onSelect: (filter: ArchiveFilter) => void }) {
+/** 보관함 찾기 칸. 엔터로 그 낱말의 `찾기` 결과를 보관함에 띄운다. */
+function SearchBox({ onSearch }: { onSearch: (query: string) => void }) {
   const [text, setText] = useState("");
   return (
     <label className="gt-archive-search">
@@ -138,7 +146,7 @@ function SearchBox({ onSelect }: { onSelect: (filter: ArchiveFilter) => void }) 
         onKeyDown={(event) => {
           if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
           const query = text.trim();
-          if (query !== "") onSelect({ kind: "savedSearch", query });
+          if (query !== "") onSearch(query);
         }}
       />
     </label>
@@ -148,6 +156,8 @@ function SearchBox({ onSelect }: { onSelect: (filter: ArchiveFilter) => void }) 
 type HomeProps = {
   archive: ArchiveState;
   onSelect: (filter: ArchiveFilter) => void;
+  /** 찾기 칸에 검색어를 넣었다. */
+  onSearch: (query: string) => void;
   /** 터미널로 옮겨 명령을 실행한다(`휴지통`). */
   onRunInTerminal: (command: string) => void;
 };
@@ -156,14 +166,14 @@ type HomeProps = {
  * 보관함 첫 화면(시안 10 `Archive`). 머리(자료 건수·찾기 칸) 아래 구역 버튼. 차례는 묶음 → 저장한 찾기 → 형식·출처·날짜·태그.
  * 0건 저장한 찾기는 숨기고(ARC-012), 0건 자동 묶음은 서버가 뺀다(ARC-007 규칙 7).
  */
-export function ArchiveHome({ archive, onSelect, onRunInTerminal }: HomeProps) {
+export function ArchiveHome({ archive, onSelect, onSearch, onRunInTerminal }: HomeProps) {
   const savedSearches = archive.savedSearches.filter((entry) => entry.count > 0);
   return (
     <>
       <div className="gt-archive-head">
         <b>보관함</b>
         <span className="gt-archive-count">{`자료 ${totalCount(archive)}`}</span>
-        <SearchBox onSelect={onSelect} />
+        <SearchBox onSearch={onSearch} />
       </div>
       <div className="gt-sections gt-archive-home">
         <BundleSection archive={archive} onSelect={onSelect} />
@@ -229,14 +239,48 @@ function PeriodRow({ current, onPeriod }: { current: string | null | undefined; 
   );
 }
 
-type EnteredHeadProps = {
+type SavedSearchControlProps = {
   archive: ArchiveState;
+  /** 찾기 칸에 넣어 보고 있는 검색어. 구역에서 연 것이면 null. */
+  typedQuery: string | null;
+  /** 터미널로 옮겨 명령을 실행한다(`찾아두기`). */
+  onRunInTerminal: (command: string) => void;
+};
+
+/**
+ * 찾기 결과 머리줄 끝(ARC-012 규칙 10·11). 저장하지 않은 검색어면 `이 찾기 저장`, 저장한 검색어를 찾기 칸으로 찾았으면
+ * `저장한 찾기`라고만 쓰고, 구역에서 열었으면 `지우기`를 둔다. 지우기 확인은 터미널이 받는다(규칙 7).
+ */
+function SavedSearchControl({ archive, typedQuery, onRunInTerminal }: SavedSearchControlProps) {
+  if (archive.filter.kind !== "savedSearch") return null;
+  const { query } = archive.filter;
+  if (!savedSearchOf(archive, query)) {
+    return (
+      <button type="button" className="gt-chip" onClick={() => onRunInTerminal(`찾아두기 ${query}`)}>
+        이 찾기 저장
+      </button>
+    );
+  }
+  if (query === typedQuery) return <span className="gt-hint">저장한 찾기</span>;
+  return (
+    <button
+      type="button"
+      className="gt-chip"
+      aria-label="저장한 찾기 지우기"
+      onClick={() => onRunInTerminal(`찾아두기 ${query} 지우기`)}
+    >
+      지우기
+    </button>
+  );
+}
+
+type EnteredHeadProps = SavedSearchControlProps & {
   onSelect: (filter: ArchiveFilter) => void;
   onPeriod: (period: string | null) => void;
 };
 
 /** 들어간 화면 머리. `‹ 보관함`은 걸린 날짜와 조건을 모두 풀고 첫 화면으로 돌아간다. */
-export function ArchiveEnteredHead({ archive, onSelect, onPeriod }: EnteredHeadProps) {
+export function ArchiveEnteredHead({ archive, typedQuery, onSelect, onPeriod, onRunInTerminal }: EnteredHeadProps) {
   const count = knownCount(archive);
   function goHome() {
     // 날짜를 먼저 풀어야 코어가 전체로 바꿀 때 날짜를 남기지 않는다(전체는 날짜와 겹쳐 걸린다).
@@ -254,6 +298,7 @@ export function ArchiveEnteredHead({ archive, onSelect, onPeriod }: EnteredHeadP
         </span>
         <b className="gt-archive-title">{archiveTitle(archive.filter, archive.period)}</b>
         {count !== null && <span className="gt-archive-count">{`${count}건`}</span>}
+        <SavedSearchControl archive={archive} typedQuery={typedQuery} onRunInTerminal={onRunInTerminal} />
       </div>
       {canAddPeriod(archive.filter) && <PeriodRow current={archive.period} onPeriod={onPeriod} />}
     </>
