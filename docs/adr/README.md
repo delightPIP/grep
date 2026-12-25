@@ -69,3 +69,4 @@
 | [ADR-0031](ADR-0031-share-file-formats-by-type.md) | 공유로 받는 파일 형식은 COM-004의 8종으로 통일하고, OS의 형식 선언으로 거른다 | 채택 | 2026-12-25 |
 | [ADR-0032](ADR-0032-mole-no-lookup-before-save.md) | 두더지는 `담기` 전에 링크를 서버에 확인하지 않고, 두더지 세션은 통신을 모른다 | 채택 | 2026-12-25 |
 | [ADR-AND-033](android/ADR-AND-033-demo-swift-library.md) | Android 단독 실행 앱은 테스트 대역을 담은 Swift 라이브러리를 따로 싣는다 | 제안 | 2026-12-26 |
+| [ADR-0034](ADR-0034-import-table-adjustments.md) | import 허용 표를 재배치에서 드러난 네 곳만 고치고, 여러 영역이 쓰는 결과 값은 `CommonDomain`에 둔다 | 제안 | 2026-12-26 |

@@ -2,55 +2,56 @@
 
 core·플랫폼 코드를 어디에 두고 무엇을 무엇에 기대게 하는지 정한다. 결정의 이유는 ADR에 있고, 여기는 지켜야 할 규칙만 적는다. 기계로 볼 수 있는 규칙은 `bash Scripts/check-architecture.sh`가 CI에서 막는다.
 
-- 근거: [ADR-0015](adr/ADR-0015-mobile-feature-modules-per-issue.md)(피처 단위 모듈), [ADR-0017](adr/ADR-0017-core-archive-settings-features-data-module.md)(보관함·설정 피처와 데이터 모듈), [ADR-0029](adr/ADR-0029-core-microfeature-clean-architecture.md)(µFeature × 클린 아키텍처), PR #195(구조 정리)
-- 이전 중이다: 0절이 목표 구조이고, 1·2절은 아직 남아 있는 옛 배치(ADR-0018)다. 순서는 [이전 계획](planning/clean-architecture-migration-plan.md)을 따른다.
+- 근거: [ADR-0015](adr/ADR-0015-mobile-feature-modules-per-issue.md)(피처 단위 모듈), [ADR-0017](adr/ADR-0017-core-archive-settings-features-data-module.md)(보관함·설정 피처와 데이터 모듈), [ADR-0029](adr/ADR-0029-core-microfeature-clean-architecture.md)(µFeature × 클린 아키텍처), [ADR-0034](adr/ADR-0034-import-table-adjustments.md)(import 표 조정, 제안), PR #195(구조 정리)
+- 이전 중이다: 0절이 목표 구조다. 파일은 모두 목표 자리로 옮겼고, 1절은 아직 목표와 다른 곳이다. 순서는 [이전 계획](planning/clean-architecture-migration-plan.md)을 따른다.
 
 ## 0. 목표 구조 (ADR-0029)
 
 | 위치 | 계층 | 모듈 |
 |---|---|---|
 | `core/Features/<화면>` | Presentation | `Feature<화면>Interface`(Buildable·Listener, 화면 계약 `ViewState`·`ViewAction`·`Slot`), `Feature<화면>`, `Feature<화면>Testing`, `Feature<화면>Tests`. 터미널 명령 모듈도 여기 |
-| `core/Features/Common` | Presentation | `PresentationCommon`: 두 화면 이상이 쓰는 표시 코드(`ViewJSON` 등) |
+| `core/Features/Common` | Presentation | `PresentationCommon`: 두 화면 이상이 쓰는 표시 코드(`ViewJSON`, `ItemRowText`, `startTask`). 대역은 `PresentationCommonTesting` |
 | `core/Core/Domain/<영역>` | Domain | `<영역>Domain`: Entity, UseCase(+Impl), Repository 프로토콜, 도메인 오류, 의존 프로토콜 |
 | `core/Core/Data/<영역>` | Data | `<영역>Data`: `RepositoryImpl`, DataSource 프로토콜, DTO, DTO→Entity 변환 |
-| `core/Core/Infrastructure/<영역·기술>` | Infrastructure | `<영역>Infrastructure`(DataSource 구현), 기술 모듈(`NetworkInfrastructure` 등, 플랫폼 포트) |
-| `core/Core/Testing/<영역>` | — | `<영역>Testing`: UseCase Stub·Spy, Repository·DataSource Fake, 샘플 Entity |
+| `core/Core/Infrastructure/<영역·기술>` | Infrastructure | `<영역>Infrastructure`(DataSource 구현, 그 영역의 플랫폼 포트), 기술 모듈(`NetworkInfrastructure` 등, 플랫폼 포트) |
+| `core/Core/Testing/<영역·기술>` | — | `<영역>Testing`: UseCase Stub·Spy, Repository·DataSource Fake, 샘플 Entity. `<기술>Testing`: 포트 Fake |
 | `core/App` | Composition Root | `GrepAppRoot`: 구현체를 만들어 화면에 UseCase로 넘긴다 |
 
 import 허용:
 
 | 모듈 | 가져올 수 있는 것 |
 |---|---|
-| `Feature<화면>Interface` | `RIBs`, 쓰는 영역의 `<영역>Domain`, 자식 화면 Interface |
-| `Feature<화면>`·명령 모듈 | 위 + 자기 Interface, `PresentationCommon` |
-| `PresentationCommon` | `<영역>Domain` |
+| `Feature<화면>Interface` | `RIBs`, 쓰는 영역의 `<영역>Domain`, 자식 화면 Interface, `PresentationCommon` |
+| `Feature<화면>`·명령 모듈 | 위 + 자기 Interface |
+| `PresentationCommon` | `RIBs`, `<영역>Domain` |
 | `<영역>Domain` | 다른 `<영역>Domain`(한 방향). Foundation·플랫폼 프레임워크 금지 |
-| `<영역>Data` | 자기 `<영역>Domain` |
+| `<영역>Data` | 자기 `<영역>Domain`, 자기 Domain이 가져오는 다른 `<영역>Domain` |
 | `<영역>Infrastructure` | 자기 `<영역>Data`·`<영역>Domain`, 기술 Infrastructure |
 | `GrepAppRoot` | 전부 |
-| `Feature<화면>Tests` | 자기 화면, 다른 모듈의 `Testing`. `<영역>Data`·`<영역>Infrastructure` 금지 |
+| `Feature<화면>Tests` | 자기 화면, 다른 모듈의 `Testing`. `<영역>Data`·`<영역>Infrastructure` 금지. 기술 Infrastructure(포트)는 4단계까지 허용 |
 
 - 화면 동작마다 UseCase 하나를 둔다. 화면은 UseCase와 Entity만 안다.
 - Foundation은 Infrastructure에서만 가져온다.
 - 새 코드는 목표 구조에 둔다. 들어갈 목표 모듈이 아직 없으면 이전 계획의 해당 단계를 먼저 한다.
 - 표는 `check-architecture.sh`가 검사한다. 옛 배치에 남은 위반은 스크립트의 `IMPORT_BASELINE`에 파일별로 적혀 있고, 새 위반은 바로 실패한다. 목록에는 더하지 않는다. 위반을 치운 PR에서 그 줄도 지운다(남겨 두면 실패한다).
 
-## 1. core 패키지 배치 (옛 배치)
+업무 영역은 `core/Core/Domain` 폴더 이름과 같다: `Account`, `Auth`, `Bundle`, `Connection`, `Handoff`, `Item`, `Search`, `Terminal`(명령 해석). `Common`은 여러 영역이 함께 쓰는 결과 값(`CommandFailure`, `FetchOutcome`)만 둔다. 기술은 `Clipboard`, `File`, `History`, `Network`, `Time`이다. 이름이 업무 영역에 있으면 영역 Infrastructure로 본다(`AuthInfrastructure`, `ItemInfrastructure`).
 
-| 패키지 | 담는 것 |
-|---|---|
-| `core/Core` | `GrepDomain`(값·규칙·Repository 계약, 화면 계약 `ViewJSON`), `GrepCore`(플랫폼 포트), `GrepData`(서버 API 클라이언트), `GrepCoreTesting` |
-| `core/Features/<피처>` | 피처 하나. `LoggedOut`·`Terminal`·`Archive`·`Settings`·`LoggedIn` |
-| `core/App` | 조립. Root RIB과 Repository 구현을 Interactor에 넣는 일 |
+## 1. 아직 목표와 다른 곳
 
-## 2. 피처 안 배치 (옛 배치)
+| 지금 | 목표 | 단계 |
+|---|---|---|
+| 화면과 명령 모듈이 Repository와 플랫폼 포트(`AuthService`·`ClipboardPort`·`FilePort`·`HistoryStore`·`Sleeper` 등)를 직접 받는다 | UseCase만 받는다 | 4 |
+| 화면 테스트가 `<영역>Data`로 실제 Repository를 만들고 `FakeHTTPTransport`로 응답한다 | `<영역>Testing`의 UseCase 대역을 쓴다 | 4 |
+| `<영역>Data`가 공용 `GrepData`(서버 API 클라이언트, `core/Core/Data/Sources`)와 `NetworkInfrastructure`를 쓴다 | DataSource 프로토콜은 Data, 구현은 Infrastructure | 5 |
+| Domain·Data·표시 코드 일부가 Foundation을 쓴다 | Infrastructure에서만 쓴다 | 5 |
 
-- `Shared/Domain`: 그 피처의 값과 Repository 계약. `GrepData`를 가져오지 않는다.
-- `Shared/Data`: Repository 구현과 그 피처만 쓰는 API.
-- `Shared/Testing`: 그 피처의 가짜 구현.
+## 2. 피처 안 배치
+
 - `Interface`: 화면 계약. `<피처>Interface.swift`에 `<피처>ViewState`·`<피처>ViewAction`(자식 자리가 있으면 `<피처>Slot`)을 둔다. bridge-gen 규칙을 따른다(ADR-0023). `GrepData`를 가져오지 않는다.
-- `<피처>Main/{Sources/RIBs, Testing, Tests}`: RIB.
-- 터미널은 화면이 하나라 하위 모듈이 RIB이 아니라 명령 모듈이다: `TerminalSave`·`TerminalBrowse`·`TerminalHandoff`·`TerminalCollections`·`TerminalConnections`. 명령 모듈은 `TerminalContext`로 터미널 RIB을 쓴다.
+- `<피처>Main/{Sources/RIBs, Testing, Tests}`(또는 피처 바로 아래 `Sources`·`Testing`·`Tests`): RIB.
+- 터미널은 화면이 하나라 하위 모듈이 RIB이 아니라 명령 모듈이다: `TerminalSave`·`TerminalBrowse`·`TerminalHandoff`·`TerminalCollections`·`TerminalConnections`. 명령 모듈은 `TerminalCommandKit`의 `TerminalContext`로 터미널 RIB을 쓴다.
+- 피처 안에 `Shared`를 두지 않는다. 업무 규칙은 `core/Core`, 화면 코드는 화면 모듈에 둔다.
 
 ## 3. 코드 규칙
 
@@ -76,6 +77,7 @@ import 허용:
 | `ios/`·`mac/`·`android/swift/Sources`·`web/Sources`에서 `HTTPRequest(` 직접 생성 | 3절 3 |
 | `core/`의 import가 허용 표를 벗어남(`IMPORT_BASELINE` 제외) | 0절 |
 | `IMPORT_BASELINE`에 이미 치운 위반이 남음 | 0절 |
+| `core/`의 파일이 목표 자리 밖에 있음(`core/Core/<계층>/<영역>/Sources·Tests`, `core/Features/*/Shared` 금지) | 0절, 2절 |
 | 플랫폼 제품 코드의 `GrepData`·`<영역>Data` import | 3절 7 |
 | 플랫폼 제품 코드의 `…Testing` import | 3절 8 |
 
@@ -85,9 +87,9 @@ import 허용:
 
 RIB 단위가 아니라 모듈(타깃) 단위로 나누고, 계약을 바꾸는 일은 따로 떼어 먼저 끝낸다. RIB은 너무 굵고(터미널 RIB 하나 아래 명령 모듈이 다섯), 기능 하나는 여러 모듈을 지나기 때문이다.
 
-1. **계약 작업**(혼자, 먼저): core `TerminalDomain` 줄 case·값, `ViewJSON` 인코드·디코드를 고치고 `bash Scripts/bridge-gen.sh`로 웹 생성물을 다시 만든다. 작게 만들어 먼저 머지한다.
+1. **계약 작업**(혼자, 먼저): `FeatureTerminalInterface`의 줄 case·값(`Interface/View`)과 `ViewJSON` 인코드·디코드를 고치고 `bash Scripts/bridge-gen.sh`로 웹 생성물을 다시 만든다. 작게 만들어 먼저 머지한다.
 2. **모듈 작업**(동시에): 작업 하나가 모듈 하나의 `Sources`와 그 테스트만 고친다.
-   - core: 명령 모듈, `<피처>Main`, `Shared/Data`
+   - core: 명령 모듈, `<피처>Main`, `<영역>Data`
    - 웹: `web/features/<피처>/…`
    - iOS: `ios/Features/<피처>/Adapter`·`UI`
    - Android: `android/feature/<피처>/adapter`·`ui`
