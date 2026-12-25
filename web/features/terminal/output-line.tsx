@@ -191,6 +191,9 @@ export function OutputLine({ line, failed, savedInBlock, onMoreRequested }: Outp
     case "tagsRemoved":
       // 시안 Edit ③(문구 제안). 지운 태그는 다시 붙지 않는다(ARC-002 규칙 2, U14-B-15).
       return <Line tone="ok">{`태그 지움  ${line.tags.map((tag) => `#${tag}`).join(" ")} (${line.item.number}번)`}</Line>;
+    case "tagsNotFound":
+      // commands 6절 고치기 "없는 태그"(#489).
+      return <Line tone="error">{`${line.number}번에 없는 태그: ${line.tags.map((tag) => `#${tag}`).join(" ")}`}</Line>;
     case "revived":
       // ARC-008 사용자 문구.
       return <Line tone="ok">{`되살림 ${line.items.length}건`}</Line>;

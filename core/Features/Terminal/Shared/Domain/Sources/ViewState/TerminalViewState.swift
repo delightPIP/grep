@@ -124,6 +124,8 @@ public struct TerminalViewState: Equatable, Sendable {
         // #93 고치기(ARC-002·004)
         case revised(item: ItemSummary)
         case tagsRemoved(item: ItemSummary, tags: [String])
+        /// `✗ <번호>번에 없는 태그: #<태그>`(commands 6절). 여러 개면 `✓ 태그 지움`처럼 띄어 잇는다.
+        case tagsNotFound(number: Int, tags: [String])
         // #93 샘플(ARC-010)
         case samplesSaved(firstNumber: Int, lastNumber: Int, items: [ItemSummary])
         /// `✗ 샘플을 넣지 못함` 다음 `샘플` 칩(ARC-010, U4-B-04·U10-B-05).

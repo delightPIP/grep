@@ -13,6 +13,13 @@ import Testing
 struct TerminalCollectionCommandsTests {
     private let context = FakeTerminalContext()
 
+    private static func item(_ number: Int, tags: [String]) -> ItemSummary {
+        ItemSummary(
+            number: number, kind: .link, title: "자료 \(number)", source: "example.com", status: .ready,
+            tags: tags, savedAt: "2026-11-27T10:00:00+09:00"
+        )
+    }
+
     @Test func 한건을버릴때_옮겨지면_자료가바뀌었다고알리는지() async {
         // given
         let commands = TerminalCollectionCommands(context: context)
@@ -48,6 +55,7 @@ struct TerminalCollectionCommandsTests {
     @Test func 태그빼기로고칠때_없는번호면_빼려던태그만보내고없는번호줄을찍는지() async {
         // given
         let commands = TerminalCollectionCommands(context: context)
+        context.search.lookupOutcome = .found(items: [Self.item(3, tags: ["읽을거리"])], missing: [])
         context.items.reviseOutcome = .notFound
 
         // when
@@ -57,6 +65,89 @@ struct TerminalCollectionCommandsTests {
         // then
         #expect(context.items.revisions == [.init(number: 3, title: nil, summary: nil, removeTags: ["읽을거리"])])
         #expect(context.viewState.lines.last == .notFound(numbers: [3]))
+    }
+
+    // MARK: 없는 태그 지우기(#489, commands 6절)
+
+    @Test func 자료에없는태그일때_지우라고하면_보내지않고없는태그줄만찍는지() async {
+        // given
+        let commands = TerminalCollectionCommands(context: context)
+        context.search.lookupOutcome = .found(items: [Self.item(3, tags: ["읽을거리"])], missing: [])
+
+        // when
+        commands.reviseItem("3 -#광고 -#스팸", typed: "고치기 3 -#광고 -#스팸")
+        await runCurrent()
+
+        // then
+        #expect(context.search.lookedUpNumbers == [[3]])
+        #expect(context.items.revisions.isEmpty)
+        #expect(context.itemsChangedCount == 0)
+        #expect(context.viewState.lines == [
+            .prompt(text: "고치기 3 -#광고 -#스팸"), .tagsNotFound(number: 3, tags: ["광고", "스팸"]),
+        ])
+    }
+
+    @Test func 있는태그와없는태그를함께쳤을때_지우면_있는것만보내고없는태그줄을이어찍는지() async {
+        // given
+        let commands = TerminalCollectionCommands(context: context)
+        let revised = Self.item(3, tags: [])
+        context.search.lookupOutcome = .found(items: [Self.item(3, tags: ["읽을거리"])], missing: [])
+        context.items.reviseOutcome = .revised(revised)
+
+        // when
+        commands.reviseItem("3 -#광고 -#읽을거리", typed: "고치기 3 -#광고 -#읽을거리")
+        await runCurrent()
+
+        // then
+        #expect(context.items.revisions == [.init(number: 3, title: nil, summary: nil, removeTags: ["읽을거리"])])
+        #expect(context.viewState.lines.suffix(2) == [
+            .tagsRemoved(item: revised, tags: ["읽을거리"]), .tagsNotFound(number: 3, tags: ["광고"]),
+        ])
+        #expect(context.itemsChangedCount == 1)
+    }
+
+    @Test func 태그가영문소문자일때_대문자로지우면_같은태그로보고보내는지() async {
+        // given: 서버도 대소문자를 가리지 않고 지운다(ARC-002 규칙 5)
+        let commands = TerminalCollectionCommands(context: context)
+        let revised = Self.item(3, tags: [])
+        context.search.lookupOutcome = .found(items: [Self.item(3, tags: ["swift"])], missing: [])
+        context.items.reviseOutcome = .revised(revised)
+
+        // when
+        commands.reviseItem("3 -#Swift", typed: "고치기 3 -#Swift")
+        await runCurrent()
+
+        // then
+        #expect(context.items.revisions.map(\.removeTags) == [["Swift"]])
+        #expect(context.viewState.lines.last == .tagsRemoved(item: revised, tags: ["Swift"]))
+    }
+
+    @Test func 태그를지울번호가없을때_확인하면_보내지않고없는번호줄을찍는지() async {
+        // given
+        let commands = TerminalCollectionCommands(context: context)
+        context.search.lookupOutcome = .found(items: [], missing: [3])
+
+        // when
+        commands.reviseItem("3 -#광고", typed: "고치기 3 -#광고")
+        await runCurrent()
+
+        // then
+        #expect(context.items.revisions.isEmpty)
+        #expect(context.viewState.lines.last == .notFound(numbers: [3]))
+    }
+
+    @Test func 태그를지우려고번호를확인할때_서버에닿지못하면_다시에친명령을두는지() async {
+        // given
+        let commands = TerminalCollectionCommands(context: context)
+        context.search.lookupOutcome = .failed(.disconnected)
+
+        // when
+        commands.reviseItem("3 -#광고", typed: "고치기 3 -#광고")
+        await runCurrent()
+
+        // then
+        #expect(context.items.revisions.isEmpty)
+        #expect(context.viewState.lines.last == .commandFailed(command: .revise, reason: .disconnected, retry: "고치기 3 -#광고"))
     }
 
     @Test func 여러건버리기를확인했는데_서버에닿지못하면_다시에처음친명령을두는지() async {

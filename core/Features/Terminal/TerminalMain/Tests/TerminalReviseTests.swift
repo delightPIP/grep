@@ -102,12 +102,27 @@ struct TerminalReviseTests {
 
         // when
         await fixture.submit("고치기 5 -#광고 -#스팸")
+        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, tags: ["광고", "스팸"])]))
         await fixture.respond(json: TerminalFixture.json(updated))
 
         // then
         #expect(fixture.transport.requests.last?.method == .patch)
         #expect(fixture.transport.requests.last?.path == "/items/5")
         #expect(fixture.state.lines.contains(.tagsRemoved(item: updated, tags: ["광고", "스팸"])))
+    }
+
+    @Test func 자료에없는태그를지우라고쳤을때_번호를확인하면_PATCH없이없는태그줄을찍는지() async {
+        // given
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 5)
+        await fixture.submit("고치기 5 -#없음")
+
+        // when
+        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, tags: ["광고"])]))
+
+        // then
+        #expect(!fixture.transport.requests.contains { $0.method == .patch })
+        #expect(fixture.state.lines.last == .tagsNotFound(number: 5, tags: ["없음"]))
     }
 
     @Test func 고른파일자료를고칠때_제목을바꾸면_선택에종류와출처를그대로두는지() async {

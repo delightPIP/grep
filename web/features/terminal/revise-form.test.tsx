@@ -128,5 +128,19 @@ describe("LoggedInView", () => {
       // then
       expect(shown[1]).toBe("✓ 태그 지움  #할인 (25번)");
     });
+
+    it("자료에없는태그를지우라고쳤을때_화면을그리면_번호와없는태그를보이는지", () => {
+      // given
+      const lines: LoggedInState["lines"] = [
+        { kind: "prompt", text: "고치기 25 -#할인 -#음료" },
+        { kind: "tagsNotFound", number: 25, tags: ["할인", "음료"] },
+      ];
+
+      // when
+      const shown = shownOutput(lines);
+
+      // then
+      expect(shown[1]).toBe("✗ 25번에 없는 태그: #할인 #음료");
+    });
   });
 });

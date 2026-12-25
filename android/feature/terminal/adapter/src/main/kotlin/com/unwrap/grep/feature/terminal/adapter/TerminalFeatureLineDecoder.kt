@@ -40,6 +40,11 @@ internal fun decodeFeatureLine(line: JSONObject, pickedNumbers: Set<Int>, limits
             val number = line.optJSONObject("item")?.optInt("number")
             listOf(ok("태그 지움  $tags (${number}번)"))
         }
+        // commands 6절 고치기 "없는 태그"(#489)
+        "tagsNotFound" -> {
+            val tags = line.stringList("tags").joinToString(" ") { "#$it" }
+            listOf(error("${line.optInt("number")}번에 없는 태그: $tags"))
+        }
         "samplesSaved" -> samplesSaved(line, pickedNumbers)
         "samplesFailed" -> listOf(TerminalEntryUi.SamplesFailed)
         // commands 6절 선택 빼기
