@@ -1,4 +1,5 @@
 import Foundation
+import GrepCore
 @testable import GrepPlatform
 import Testing
 
@@ -78,6 +79,23 @@ struct ShareExtensionFlowTests {
 
         // then
         #expect(outcome == .rejected)
+    }
+
+    @Test(arguments: [
+        [SaveFailure.unsupportedFormat(fileExtension: "zip")],
+        [.tooLarge(fileName: "a.pdf", bytes: 25_165_824), .unsupportedFormat(fileExtension: "gif")],
+    ])
+    func 서버가이유를밝혀모두거절할때_공유하면_받은순서대로이유를담아끝나는지(reasons: [SaveFailure]) async {
+        // given
+        let saver = RejectingSaverStub(reasons: reasons)
+        let flow = ShareExtensionFlow(queue: queue, hasSession: { true }, saver: saver, detail: { _ in nil })
+
+        // when
+        let outcome = await flow.run(reasons.map { _ in .text("메모") })
+
+        // then
+        #expect(outcome == .rejectedBecause(reasons))
+        #expect(queue.pending().isEmpty)
     }
 
     @Test func 올리기가오래걸릴때_공유하면_기다리지않고대기건수로끝내는지() async {
@@ -179,5 +197,25 @@ private final class LinkOnlySaverStub: ShareSaving {
         guard case .link = entry.payload else { return .rejected }
         details[entry.id] = detail
         return .done
+    }
+}
+
+/// 받은 순서대로 정해 둔 이유를 대며 모두 거절하는 저장 대역.
+@MainActor
+private final class RejectingSaverStub: ShareSaving {
+    private var remaining: [SaveFailure]
+    private var reasons: [UUID: SaveFailure] = [:]
+
+    init(reasons: [SaveFailure]) {
+        remaining = reasons
+    }
+
+    func save(_ entry: ShareQueueEntry) async -> ShareSaveResult {
+        reasons[entry.id] = remaining.removeFirst()
+        return .rejected
+    }
+
+    func failureReason(for id: UUID) -> SaveFailure? {
+        reasons[id]
     }
 }

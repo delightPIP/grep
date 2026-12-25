@@ -1,4 +1,5 @@
 import Foundation
+import GrepCore
 
 // 공유 확장 한 번의 흐름(#216). 받은 것을 #204 대기열에 넣고 바로 비워 본다.
 // 저장은 대기열로만 한다. 확장이 끝나 결과를 못 받으면 칸이 남아 앱이 다음에 비운다.
@@ -26,8 +27,10 @@ public enum ShareFlowOutcome: Equatable, Sendable {
     case done([ShareSavedItem?])
     /// 아직 올리지 못해 대기열에 남은 칸 수.
     case queued(count: Int)
-    /// 받지 않는 형식·크기 초과로 거절됐다.
+    /// 모두 거절됐는데 이유를 모른다.
     case rejected
+    /// 모두 거절됐고 이유를 안다. 받은 순서대로 한 건에 하나씩이다(COM-004).
+    case rejectedBecause([SaveFailure])
     /// 공유한 것을 읽지 못했거나 대기열에 넣지 못했다.
     case unreadable
 }
@@ -79,7 +82,9 @@ public final class ShareExtensionFlow {
         let remaining = queue.pending().filter { ids.contains($0.id) }.count
         if remaining > 0 { return .queued(count: remaining) }
         let results = ids.map(detail)
-        return results.allSatisfy { $0 == nil } ? .rejected : .done(results)
+        guard results.allSatisfy({ $0 == nil }) else { return .done(results) }
+        let reasons = ids.compactMap { saver.failureReason(for: $0) }
+        return reasons.isEmpty ? .rejected : .rejectedBecause(reasons)
     }
 
     /// 비우기가 끝나거나 `waitLimit`이 지나면 돌아온다. 비우기는 멈추지 않고 이어 간다.

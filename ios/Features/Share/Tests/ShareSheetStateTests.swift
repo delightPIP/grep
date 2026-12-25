@@ -66,6 +66,55 @@ struct ShareSheetStateTests {
         #expect(state.isFailure)
     }
 
+    @Test(arguments: [
+        (ShareRejection.unsupportedFormat(fileExtension: "zip"), "저장 안 됨: 받지 않는 형식 (.zip)"),
+        (.tooLarge(fileName: "a.pdf", bytes: 25_165_824), "저장 안 됨: 20MB 넘음 (a.pdf · 24MB)"),
+        (.tooLarge(fileName: "a.pdf", bytes: 20_971_521), "저장 안 됨: 20MB 넘음 (a.pdf · 20.1MB)"),
+        (.textTooLarge(bytes: 2_306_867, limitMegabytes: 2), "저장 안 됨: 2MB 넘음 (글 · 2.2MB)"),
+    ])
+    func 형식이나크기로거절됐을때_시트를만들면_이유별정책문구를보이는지(reason: ShareRejection, headline: String) {
+        // given / when
+        let state = ShareSheetState.allRejected([reason])
+
+        // then: COM-004·COM-005 사용자 문구
+        #expect(state.headline == headline)
+    }
+
+    @Test func 이유를아는거절일때_시트를만들면_실패로표시하고닫기까지열어두는지() {
+        // given / when
+        let state = ShareSheetState.allRejected([.unsupportedFormat(fileExtension: "zip")])
+
+        // then
+        #expect(state.symbol == "✗")
+        #expect(state.isFailure)
+        #expect(!state.autoCloses)
+        #expect(state.lines.isEmpty)
+        #expect(state.footer == nil)
+    }
+
+    @Test func 여러건이서로다른이유로모두거절됐을때_시트를만들면_같은문구는한번만받은순서대로잇는지() {
+        // given
+        let reasons: [ShareRejection] = [
+            .unsupportedFormat(fileExtension: "gif"),
+            .tooLarge(fileName: "a.pdf", bytes: 25_165_824),
+            .unsupportedFormat(fileExtension: "gif"),
+        ]
+
+        // when
+        let state = ShareSheetState.allRejected(reasons)
+
+        // then
+        #expect(state.headline == "저장 안 됨: 받지 않는 형식 (.gif) · 20MB 넘음 (a.pdf · 24MB)")
+    }
+
+    @Test func 거절이유를모를때_시트를만들면_이유없는거절로남기는지() {
+        // given / when
+        let state = ShareSheetState.allRejected([])
+
+        // then
+        #expect(state == .rejected)
+    }
+
     @Test func 링크만받아저장했을때_본문못가져옴줄을함께보이는지() {
         // given
         let state = ShareSheetState.saved(number: 131, linkOnly: true)

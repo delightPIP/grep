@@ -1,4 +1,5 @@
 import FeatureShareUI
+import GrepCore
 import GrepPlatform
 
 extension ShareSheetState {
@@ -8,6 +9,7 @@ extension ShareSheetState {
         case .loginRequired: self = .loginRequired
         case .queued(let count): self = .queued(count: count)
         case .rejected: self = .rejected
+        case .rejectedBecause(let failures): self = .allRejected(failures.compactMap(Self.rejection))
         case .unreadable: self = .unreadable
         case .done(let items) where items.count == 1:
             self = items[0].map { Self.single($0, linkOnly: Self.isLinkOnly(inputs)) } ?? .rejected
@@ -27,6 +29,16 @@ extension ShareSheetState {
         case .saved(let number, _, _): .saved(number: number, linkOnly: linkOnly)
         case .duplicate(let number): .alreadySaved(number: number)
         case .inTrash(let number): .inTrash(number: number)
+        }
+    }
+
+    /// 형식·크기 거절만 옮긴다. 망 문제는 거절이 아니라 대기열에 남는다(MOB-003 규칙 3).
+    private static func rejection(_ failure: SaveFailure) -> ShareRejection? {
+        switch failure {
+        case .unsupportedFormat(let fileExtension): .unsupportedFormat(fileExtension: fileExtension)
+        case .tooLarge(let fileName, let bytes): .tooLarge(fileName: fileName, bytes: bytes)
+        case .textTooLarge(let bytes, let limitMegabytes): .textTooLarge(bytes: bytes, limitMegabytes: limitMegabytes)
+        case .disconnected, .timedOut, .serverError, .unreadable: nil
         }
     }
 

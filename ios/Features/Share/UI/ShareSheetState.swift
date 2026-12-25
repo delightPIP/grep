@@ -9,7 +9,10 @@ public enum ShareSheetState: Equatable, Sendable {
     case inTrash(number: Int)
     case queued(count: Int)
     case loginRequired
+    /// 거절됐는데 이유를 모른다.
     case rejected
+    /// 공유한 것이 모두 형식·크기로 거절됐다. 받은 순서대로 한 건에 이유 하나씩이다(COM-004).
+    case rejectedBecause([ShareRejection])
     case unreadable
 
     public var headline: String {
@@ -22,6 +25,7 @@ public enum ShareSheetState: Equatable, Sendable {
         case .queued(let count): "올리기 대기 \(count)건"
         case .loginRequired: "저장 안 됨: 로그인 안 됨"
         case .rejected: "저장 안 됨: 받지 않는 형식이거나 너무 큼"
+        case .rejectedBecause(let reasons): "저장 안 됨: \(Self.joinedTexts(of: reasons))"
         case .unreadable: "저장 안 됨: 공유한 것을 읽지 못함"
         }
     }
@@ -34,7 +38,7 @@ public enum ShareSheetState: Equatable, Sendable {
         case .savedMany(_, let breakdown): breakdown.isEmpty ? [] : [breakdown]
         case .queued: ["연결되면 올림"]
         case .loginRequired: ["그렙 앱에서 로그인"]
-        case .saving, .alreadySaved, .inTrash, .rejected, .unreadable: []
+        case .saving, .alreadySaved, .inTrash, .rejected, .rejectedBecause, .unreadable: []
         }
     }
 
@@ -42,7 +46,7 @@ public enum ShareSheetState: Equatable, Sendable {
     public var autoCloses: Bool {
         switch self {
         case .saved, .savedMany, .queued: true
-        case .saving, .alreadySaved, .inTrash, .loginRequired, .rejected, .unreadable: false
+        case .saving, .alreadySaved, .inTrash, .loginRequired, .rejected, .rejectedBecause, .unreadable: false
         }
     }
 
@@ -53,13 +57,13 @@ public enum ShareSheetState: Equatable, Sendable {
         case .saved, .savedMany: "✓"
         case .alreadySaved, .inTrash: "!"
         case .queued: "·"
-        case .loginRequired, .rejected, .unreadable: "✗"
+        case .loginRequired, .rejected, .rejectedBecause, .unreadable: "✗"
         }
     }
 
     public var isFailure: Bool {
         switch self {
-        case .loginRequired, .rejected, .unreadable: true
+        case .loginRequired, .rejected, .rejectedBecause, .unreadable: true
         default: false
         }
     }
@@ -71,6 +75,32 @@ public enum ShareSheetState: Equatable, Sendable {
     }
 }
 
+/// 형식·크기로 거절된 한 건의 이유. 크기는 바이트다.
+public enum ShareRejection: Equatable, Sendable {
+    /// COM-005 값: 파일 하나 크기 상한.
+    private static let fileLimitMegabytes = 20
+    private static let bytesPerMegabyte = 1_048_576.0
+
+    case unsupportedFormat(fileExtension: String)
+    case tooLarge(fileName: String, bytes: Int)
+    case textTooLarge(bytes: Int, limitMegabytes: Int)
+
+    /// `저장 안 됨: ` 뒤에 붙는 COM-004·COM-005 사용자 문구.
+    var text: String {
+        switch self {
+        case .unsupportedFormat(let fileExtension): "받지 않는 형식 (.\(fileExtension))"
+        case .tooLarge(let fileName, let bytes): "\(Self.fileLimitMegabytes)MB 넘음 (\(fileName) · \(Self.megabytes(bytes)))"
+        case .textTooLarge(let bytes, let limitMegabytes): "\(limitMegabytes)MB 넘음 (글 · \(Self.megabytes(bytes)))"
+        }
+    }
+
+    /// 소수 첫째 자리까지 올린다(터미널·두더지와 같은 규칙). `20MB 넘음 (… · 20MB)`처럼 모순되게 보이지 않게 한다.
+    private static func megabytes(_ bytes: Int) -> String {
+        let tenths = Int((Double(bytes) / bytesPerMegabyte * 10).rounded(.up))
+        return tenths % 10 == 0 ? "\(tenths / 10)MB" : "\(tenths / 10).\(tenths % 10)MB"
+    }
+}
+
 /// 여러 건 공유에서 한 건의 결과. `kind`는 `링크`·`글`·`이미지`·`PDF` 같은 종류 낱말이다.
 public enum ShareManyResult: Equatable, Sendable {
     case saved(kind: String)
@@ -79,6 +109,20 @@ public enum ShareManyResult: Equatable, Sendable {
 }
 
 extension ShareSheetState {
+    /// 공유한 것이 모두 거절됐을 때. 아는 이유가 없으면 이유 없는 거절이다.
+    public static func allRejected(_ reasons: [ShareRejection]) -> ShareSheetState {
+        reasons.isEmpty ? .rejected : .rejectedBecause(reasons)
+    }
+
+    /// 여러 건이면 두더지처럼 이유를 ` · `로 잇는다. 같은 문구는 한 번만 쓴다.
+    private static func joinedTexts(of reasons: [ShareRejection]) -> String {
+        let texts = reasons.map(\.text)
+        return texts.indices
+            .filter { texts.firstIndex(of: texts[$0]) == $0 }
+            .map { texts[$0] }
+            .joined(separator: " · ")
+    }
+
     /// 여러 건 결과(MOB-003 규칙 5). 저장된 것만 세고, 이미 저장됨·실패는 따로 센다.
     /// 예: `이미지 2 · PDF 1 · 이미 저장됨 1건 · 실패 1건`.
     public static func many(_ results: [ShareManyResult]) -> ShareSheetState {
