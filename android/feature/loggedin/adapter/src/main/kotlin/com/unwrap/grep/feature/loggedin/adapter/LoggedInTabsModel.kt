@@ -45,7 +45,9 @@ class LoggedInTabsModel(
     /** MOB-001 규칙 3: 앱을 열면 늘 터미널 탭에서 시작한다. 다시 만든 화면은 보던 탭을 잇는다. */
     var selectedTab by mutableStateOf(restored?.selectedTab ?: initialTab)
         private set
-    var archivePresentation by mutableStateOf(ArchivePresentation(openedNumber = restored?.openedNumber))
+    var archivePresentation by mutableStateOf(
+        ArchivePresentation(openedNumber = restored?.openedNumber, typedQuery = restored?.typedQuery),
+    )
         private set
     var settingsPresentation by mutableStateOf(SettingsPresentation())
         private set
@@ -68,6 +70,7 @@ class LoggedInTabsModel(
     fun snapshot() = LoggedInTabsSnapshot(
         selectedTab = selectedTab,
         openedNumber = archivePresentation.openedNumber,
+        typedQuery = archivePresentation.typedQuery,
         hasOpenedArchive = hasOpenedArchive,
         hasOpenedSettings = hasOpenedSettings,
     )
@@ -151,7 +154,21 @@ class LoggedInTabsModel(
         archiveActions.more()
     }
 
+    /** 구역에서 거를 것을 골랐다. */
     fun selectArchiveFilter(filter: ArchiveFilterValue) {
+        selectFilter(filter, typedQuery = null)
+    }
+
+    /**
+     * 찾기 칸에 검색어를 넣었다. core의 거르기 값은 구역에서 연 저장한 찾기와 같아서, 넣은 검색어를 기억해 머리줄을 가른다
+     * (ARC-012 규칙 10·11).
+     */
+    fun searchArchive(query: String) {
+        selectFilter(ArchiveFilterValue.SavedSearch(query), typedQuery = query)
+    }
+
+    private fun selectFilter(filter: ArchiveFilterValue, typedQuery: String?) {
+        archivePresentation = archivePresentation.copy(typedQuery = typedQuery)
         archiveActions.select(filter)
     }
 
@@ -268,6 +285,7 @@ class LoggedInTabsModel(
 data class LoggedInTabsSnapshot(
     val selectedTab: LoggedInTab,
     val openedNumber: Int?,
+    val typedQuery: String?,
     val hasOpenedArchive: Boolean,
     val hasOpenedSettings: Boolean,
 )

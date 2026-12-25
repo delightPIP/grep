@@ -279,16 +279,21 @@ object TerminalFormat {
         return firstLine.takeCharacters(24).trimEnd()
     }
 
-    /** `도움말` 13줄 명령 목록(commands 2절). */
+    /** `도움말` 18줄 명령 목록(commands 2절, 웹 `GUIDE_ROWS`와 같다). */
     val guideRows: List<TerminalGuideRowUi> = listOf(
         TerminalGuideRowUi("담기", "keep", "자료 저장"),
         TerminalGuideRowUi("최근", "recent", "최근 자료 목록"),
         TerminalGuideRowUi("찾기", "seek", "검색"),
+        TerminalGuideRowUi("열기", "peek", "자료 자세히 보기"),
+        TerminalGuideRowUi("찾아두기", "gather", "검색어 저장"),
         TerminalGuideRowUi("고르기", "pick", "번호로 선택"),
         TerminalGuideRowUi("넘기기", "handoff", "AI 도구용 글 복사"),
         TerminalGuideRowUi("묶음", "pack", "선택에 이름 붙이기"),
         TerminalGuideRowUi("고치기", "revise", "제목·요약 수정"),
         TerminalGuideRowUi("버리기", "drop", "삭제"),
+        TerminalGuideRowUi("되살리기", "revive", "휴지통에서 돌리기"),
+        TerminalGuideRowUi("휴지통", "bin", "휴지통 목록"),
+        TerminalGuideRowUi("휴지통 비우기", "bin empty", "휴지통 영구 삭제"),
         TerminalGuideRowUi("가져오기", "bring", "북마크 파일 가져오기"),
         TerminalGuideRowUi("연결", "plug", "AI 도구 연결"),
         TerminalGuideRowUi("로그아웃", "signout", "로그아웃"),

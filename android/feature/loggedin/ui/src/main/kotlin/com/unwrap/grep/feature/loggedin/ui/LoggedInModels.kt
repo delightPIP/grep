@@ -58,6 +58,8 @@ data class ArchivePresentation(
     val sections: ArchiveSections = ArchiveSections(),
     /** 자세히 보기 칸으로 연 자료 번호. 닫혀 있으면 null. */
     val openedNumber: Int? = null,
+    /** 찾기 칸에 넣어 보고 있는 검색어. 구역에서 연 저장한 찾기와 머리줄이 다르다(ARC-012 규칙 10·11). */
+    val typedQuery: String? = null,
 )
 
 /** 설정 탭 순수 뷰가 그리는 값 전체(시안 `MobileSettings.dc.html` M10). */

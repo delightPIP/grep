@@ -75,6 +75,8 @@ fun ArchiveView(
     onStageBundle: (() -> Unit)? = null,
     listState: LazyListState = rememberLazyListState(),
     onSelectFilter: (ArchiveFilterValue) -> Unit = {},
+    /** 찾기 칸에 검색어를 넣었다(ARC-012 규칙 10). */
+    onSearch: (String) -> Unit = {},
     /** 날짜 칩. null이면 날짜만 푼다(ARC-007 규칙 12). */
     onSelectPeriod: (String?) -> Unit = {},
     /** `‹ 보관함`: 날짜와 조건을 모두 푼다(ARC-007 규칙 13). */
@@ -108,9 +110,9 @@ fun ArchiveView(
             val head: @Composable () -> Unit = {
                 val sections = presentation.sections
                 if (isArchiveHome(sections)) {
-                    ArchiveHomeHead(sections, onSelectFilter, onRun)
+                    ArchiveHomeHead(sections, onSelectFilter, onSearch, onRun)
                 } else {
-                    ArchiveEnteredHead(sections, onGoHome, onSelectPeriod)
+                    ArchiveEnteredHead(sections, presentation.typedQuery, onGoHome, onSelectPeriod, onRun)
                 }
             }
             ArchiveList(

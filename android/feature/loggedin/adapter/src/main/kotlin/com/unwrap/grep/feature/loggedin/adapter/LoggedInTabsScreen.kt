@@ -148,6 +148,7 @@ fun LoggedInTabsScreen(
                 onStageBundle = model::stageBundleForPicked,
                 listState = archiveListState,
                 onSelectFilter = model::selectArchiveFilter,
+                onSearch = model::searchArchive,
                 onSelectPeriod = model::selectArchivePeriod,
                 onGoHome = model::goArchiveHome,
                 onRun = model::run,
