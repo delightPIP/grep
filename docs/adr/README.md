@@ -65,3 +65,4 @@
 | [ADR-0028](ADR-0028-state-view-contract.md) | 피처 뷰 계약은 라이브러리 `StateViewContract`의 별칭으로 두고, 채널 화면은 범용 클래스를 쓴다 | 채택 | 2026-12-04 |
 | [ADR-0029](ADR-0029-core-microfeature-clean-architecture.md) | 공유 코어를 µFeature × 클린 아키텍처로 나눈다: 화면은 Features, 나머지는 Core 계층·업무 영역 모듈 | 채택 | 2026-12-07 |
 | [ADR-IOS-010](ios/ADR-IOS-010-share-background-drain.md) | 공유 백그라운드 전송은 앱·확장 세션을 나누고, 남은 대기열은 앱이 백그라운드에서 비운다 | 채택 | 2026-12-21 |
+| [ADR-0030](ADR-0030-connection-notice-seen-ack.md) | 연결 끊김 알림은 끊은 세션만 빼고 계정에 한 번 알리고, 클라이언트가 읽었다고 알린 뒤에 본 것으로 둔다 | 제안 | 2026-12-25 |

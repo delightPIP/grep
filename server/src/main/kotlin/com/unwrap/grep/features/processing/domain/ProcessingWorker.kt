@@ -58,6 +58,10 @@ class ProcessingWorker(
 			is Read.Transient -> return retryOrFail(job, read.error, null)
 			is Read.Failed -> return finish(job, ProcessingOutcome.Failed(read.error, null))
 		}
+		// 본문이 완전히 비면 요약이 제목만으로 지어진다. 이미지는 요약할 때 글자를 읽으므로 여기서 가르지 않는다.
+		if (content.image == null && content.text.isNullOrBlank()) {
+			return finish(job, ProcessingOutcome.Blocked(NO_TEXT, searchBody = null, fetchedTitle = content.title))
+		}
 		val searchBody = content.text?.take(MAX_SEARCH_CHARS)
 		// 글 자료는 text_body가 곧 본문이라 따로 남기지 않는다(V5).
 		val body = content.text?.takeIf { job.kind != "text" }?.let { ItemBody.of(it) }

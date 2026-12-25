@@ -57,11 +57,12 @@ sealed interface ProcessingOutcome {
 		override val body: ItemBody? = null,
 	) : ProcessingOutcome
 
-	/** ARC-005 `blocked`. [reason]은 V2 `blocked_reason` 값. */
+	/** ARC-005 `blocked`. [reason]은 V2 `blocked_reason` 값. [fetchedTitle]은 본문은 비었지만 제목은 읽은 링크의 제목. */
 	data class Blocked(
 		val reason: String,
 		override val searchBody: String?,
 		override val body: ItemBody? = null,
+		val fetchedTitle: String? = null,
 	) : ProcessingOutcome
 
 	/** ARC-005 `failed`. [error]는 작업 기록용(사용자에게 보이지 않는다). */

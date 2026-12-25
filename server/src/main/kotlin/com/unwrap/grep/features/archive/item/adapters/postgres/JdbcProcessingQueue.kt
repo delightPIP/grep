@@ -118,6 +118,11 @@ class JdbcProcessingQueue(
 			is ProcessingOutcome.Blocked -> "blocked" to outcome.reason
 			is ProcessingOutcome.Failed -> "failed" to null
 		}
+		val fetchedTitle = when (outcome) {
+			is ProcessingOutcome.Ready -> outcome.fetchedTitle
+			is ProcessingOutcome.Blocked -> outcome.fetchedTitle
+			is ProcessingOutcome.Failed -> null
+		}
 		return jdbc.sql(
 			"""
 			UPDATE items i SET
@@ -150,7 +155,7 @@ class JdbcProcessingQueue(
 		)
 			.param("status", status)
 			.param("blockedReason", blockedReason, Types.VARCHAR)
-			.param("fetchedTitle", ready?.fetchedTitle, Types.VARCHAR)
+			.param("fetchedTitle", fetchedTitle, Types.VARCHAR)
 			.param("listSummary", ready?.listSummary, Types.VARCHAR)
 			.param("handoffSummary", ready?.handoffSummary, Types.VARCHAR)
 			.param("partialNote", ready?.partialNote, Types.VARCHAR)
