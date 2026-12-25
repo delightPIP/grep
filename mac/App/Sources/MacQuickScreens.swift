@@ -152,13 +152,13 @@ private struct MacLoggedInTabWrapper: View {
         .onAppear {
             commandSink.send = context.sendCommand
             tabs.attach(model)
-            model.updateTerminalContext(itemCount: context.itemCount, pickedNumbers: context.pickedNumbers)
+            model.updateTerminalContext(itemCount: context.itemCount, pickedItems: context.pickedItems)
         }
         .onChange(of: context.itemCount) { _, newValue in
-            model.updateTerminalContext(itemCount: newValue, pickedNumbers: context.pickedNumbers)
+            model.updateTerminalContext(itemCount: newValue, pickedItems: context.pickedItems)
         }
-        .onChange(of: context.pickedNumbers) { _, newValue in
-            model.updateTerminalContext(itemCount: context.itemCount, pickedNumbers: newValue)
+        .onChange(of: context.pickedItems) { _, newValue in
+            model.updateTerminalContext(itemCount: context.itemCount, pickedItems: newValue)
         }
         .onChange(of: model.terminalScrollToBottomTrigger) { _, newValue in
             context.scrollToBottomTrigger.wrappedValue = newValue

@@ -63,6 +63,8 @@ public struct ArchivePresentation: Equatable, Sendable {
     public var isImageGrid: Bool
     /// 보관함에서 고르기 확인에 실패한 명령. 있으면 `✗ 고르기 안 됨 · 다시`를 보인다(MOB-002 규칙 9, U16-A-11).
     public var pickErrorCommand: String?
+    /// 들어간 화면 머리줄 끝의 저장한 찾기 칸(ARC-012 규칙 10·11). 찾기 결과가 아니면 nil.
+    public var savedSearchControl: ArchiveSavedSearchControl?
 
     public init(
         statusText: String = "자료",
@@ -79,7 +81,8 @@ public struct ArchivePresentation: Equatable, Sendable {
         isHome: Bool = true,
         headCount: Int? = nil,
         isImageGrid: Bool = false,
-        pickErrorCommand: String? = nil
+        pickErrorCommand: String? = nil,
+        savedSearchControl: ArchiveSavedSearchControl? = nil
     ) {
         self.statusText = statusText
         self.items = items
@@ -96,7 +99,18 @@ public struct ArchivePresentation: Equatable, Sendable {
         self.headCount = headCount
         self.isImageGrid = isImageGrid
         self.pickErrorCommand = pickErrorCommand
+        self.savedSearchControl = savedSearchControl
     }
+}
+
+/// 찾기 결과 머리줄 끝에 두는 것(ARC-012 규칙 10·11).
+public enum ArchiveSavedSearchControl: Equatable, Sendable {
+    /// `이 찾기 저장` 버튼.
+    case save
+    /// 찾기 칸으로 찾은 검색어가 이미 저장돼 있다. 버튼 자리에 `저장한 찾기`라고만 쓴다.
+    case saved
+    /// 저장한 찾기를 열었다. `지우기` 버튼.
+    case delete
 }
 
 /// 보관함 구역 하나(묶음·저장한 찾기·형식·출처·날짜·태그). 맨 앞 `전체` 구역은 제목이 없다.

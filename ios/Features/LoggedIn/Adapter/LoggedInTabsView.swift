@@ -146,7 +146,9 @@ public struct LoggedInTabsView<TerminalContent: View>: View {
                 },
                 onBundlePicked: model.canStageBundle ? { model.stageBundleForPicked() } : nil,
                 onRetryPick: { model.retryPick() },
-                onThumbnailFailed: { model.thumbnailFailed() }
+                onThumbnailFailed: { model.thumbnailFailed() },
+                onSaveSearch: { model.saveShownSearch() },
+                onDeleteSearch: { model.deleteShownSearch() }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

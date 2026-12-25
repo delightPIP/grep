@@ -12,43 +12,47 @@ public struct TerminalHostContext {
     public let isKeyboardVisible: Binding<Bool>
     public let scrollToBottomTrigger: Binding<Int>
     public let itemCount: Int?
-    public let pickedNumbers: Set<Int>
+    /// 고른 자료. 고른 차례다. 보관함 선택 바가 목록에 없는 자료도 쓰게 통째로 준다(U12-B-05).
+    public let pickedItems: [ItemRef]
     public let sendCommand: @MainActor (String) -> Void
     /// 입력줄에 글을 찍는다(실행하지 않음). 보관함 선택 바 `묶음 _`가 쓴다.
     public let stageInput: @MainActor (String) -> Void
     /// 지금 확인 질문(`버리기?`·`로그아웃?` 등)의 답을 기다리는지. 부를 때마다 최신 상태를 읽는다.
     public let isAwaitingAnswer: @MainActor () -> Bool
-    /// 그 번호를 마지막으로 연 자세히 보기(#273). 아직 응답 전이면 nil.
-    let itemDetail: @MainActor (Int) -> TerminalItemDetailPresentation?
+    /// 그 번호의 자세히 보기 화면에 그릴 것(#273). 답을 기다리는 중·자세히 보기·`열기` 실패 줄(U12-A-02).
+    let itemDetail: @MainActor (Int) -> TerminalItemDetailContent
 
     public init(
         isKeyboardVisible: Binding<Bool>,
         scrollToBottomTrigger: Binding<Int>,
         itemCount: Int?,
-        pickedNumbers: Set<Int>,
+        pickedItems: [ItemRef],
         sendCommand: @escaping @MainActor (String) -> Void,
         stageInput: @escaping @MainActor (String) -> Void = { _ in },
         isAwaitingAnswer: @escaping @MainActor () -> Bool = { false },
-        itemDetail: @escaping @MainActor (Int) -> TerminalItemDetailPresentation? = { _ in nil }
+        itemDetail: @escaping @MainActor (Int) -> TerminalItemDetailContent = { _ in .loading }
     ) {
         self.isKeyboardVisible = isKeyboardVisible
         self.scrollToBottomTrigger = scrollToBottomTrigger
         self.itemCount = itemCount
-        self.pickedNumbers = pickedNumbers
+        self.pickedItems = pickedItems
         self.sendCommand = sendCommand
         self.stageInput = stageInput
         self.isAwaitingAnswer = isAwaitingAnswer
         self.itemDetail = itemDetail
     }
 
+    public var pickedNumbers: Set<Int> { Set(pickedItems.map(\.number)) }
+
     /// 보관함에서 연 자세히 보기 새 화면(#273). 터미널의 마지막 `열기` 결과를 그리고, 처리가 끝나 다시 오면 새로 그린다.
+    /// `열기`가 실패로 끝났으면 그 실패 줄을 그린다(U12-A-02).
     @MainActor
     public func itemDetailScreen(
         number: Int,
         onCommand: @escaping (String) -> Void,
         onClose: @escaping () -> Void
     ) -> AnyView {
-        AnyView(TerminalItemDetailScreen(detail: itemDetail(number), onCommand: onCommand, onClose: onClose))
+        AnyView(TerminalItemDetailScreen(content: itemDetail(number), onCommand: onCommand, onClose: onClose))
     }
 }
 
@@ -80,7 +84,7 @@ final class TerminalScreen: StateViewContract, SwiftUIRenderable {
     func render(_ state: TerminalViewState) {
         model.presentation = TerminalStateMapper.map(state)
         model.itemCount = state.itemCount
-        model.pickedNumbers = Set(state.selection.map(\.number))
+        model.pickedItems = state.selection
     }
 
     func makeView() -> AnyView {
@@ -99,7 +103,7 @@ final class TerminalScreen: StateViewContract, SwiftUIRenderable {
 final class TerminalModel {
     var presentation = TerminalPresentation()
     var itemCount: Int?
-    var pickedNumbers: Set<Int> = []
+    var pickedItems: [ItemRef] = []
 }
 
 private struct TerminalContent: View {
@@ -132,7 +136,7 @@ private struct TerminalContent: View {
                 isKeyboardVisible: $isKeyboardVisible,
                 scrollToBottomTrigger: $scrollToBottomTrigger,
                 itemCount: model.itemCount,
-                pickedNumbers: model.pickedNumbers,
+                pickedItems: model.pickedItems,
                 // 탭·보관함 버튼으로 실행한다. 터미널 입력줄에 치던 글은 지우지 않는다(U16-A-12).
                 sendCommand: { command in
                     send(.submittedPreservingInput(text: command))
@@ -141,7 +145,7 @@ private struct TerminalContent: View {
                     send(.inputChanged(text: text))
                 },
                 isAwaitingAnswer: { [model] in model.presentation.pendingConfirm != nil },
-                itemDetail: { [model] number in model.presentation.latestItemDetail(number: number) }
+                itemDetail: { [model] number in model.presentation.itemDetailContent(number: number) }
             )
             wrapContent(terminalView, context)
         } else {

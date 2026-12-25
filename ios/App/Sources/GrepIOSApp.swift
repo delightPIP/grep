@@ -161,13 +161,13 @@ private struct LoggedInTabWrapper: View {
         .onAppear {
             // init은 여러 번 불릴 수 있어 @State가 쥔 모델을 여기서 붙인다.
             tabs.attach(model)
-            model.updateTerminalContext(itemCount: context.itemCount, pickedNumbers: context.pickedNumbers)
+            model.updateTerminalContext(itemCount: context.itemCount, pickedItems: context.pickedItems)
         }
         .onChange(of: context.itemCount) { _, newValue in
-            model.updateTerminalContext(itemCount: newValue, pickedNumbers: context.pickedNumbers)
+            model.updateTerminalContext(itemCount: newValue, pickedItems: context.pickedItems)
         }
-        .onChange(of: context.pickedNumbers) { _, newValue in
-            model.updateTerminalContext(itemCount: context.itemCount, pickedNumbers: newValue)
+        .onChange(of: context.pickedItems) { _, newValue in
+            model.updateTerminalContext(itemCount: context.itemCount, pickedItems: newValue)
         }
         .onChange(of: model.terminalScrollToBottomTrigger) { _, newValue in
             context.scrollToBottomTrigger.wrappedValue = newValue

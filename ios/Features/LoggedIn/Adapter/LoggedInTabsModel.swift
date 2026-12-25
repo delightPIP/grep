@@ -50,6 +50,10 @@ public final class LoggedInTabsModel {
     /// 당겨서 새로 고침이 core의 받기가 끝나길 기다리는 곳.
     @ObservationIgnored private var refreshWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     @ObservationIgnored private var pickedNumbers: Set<Int> = []
+    /// 고른 자료(고른 차례). 번호만 받았으면 비어 있다.
+    @ObservationIgnored private var pickedItems: [ItemRef] = []
+    /// 찾기 칸에 넣어 보고 있는 검색어. 구역에서 연 저장한 찾기와 머리줄이 다르다(ARC-012 규칙 10·11).
+    @ObservationIgnored private var typedQuery: String?
     /// 터미널 입력줄에 명령을 찍는다(실행하지 않음). 이름처럼 사용자가 이어 칠 명령에 쓴다.
     @ObservationIgnored private let onStageCommand: (@MainActor (String) -> Void)?
     /// 날짜 칩 낱말(`9월` 등)을 만들 때 쓰는 지금 시각. 테스트가 바꿔 넣는다.
@@ -88,10 +92,21 @@ public final class LoggedInTabsModel {
         )
     }
 
+    /// 번호만 아는 곳(Example)이 쓴다. 선택 바는 지금 목록에 있는 자료만 종류 낱말로 쓴다.
     public func updateTerminalContext(itemCount: Int?, pickedNumbers: Set<Int>) {
-        let changed = self.itemCount != itemCount || self.pickedNumbers != pickedNumbers
+        updateTerminalContext(itemCount: itemCount, pickedNumbers: pickedNumbers, pickedItems: [])
+    }
+
+    /// 터미널 선택을 고른 차례대로 받는다. 선택 바는 목록에 없는 자료도 이 값으로 쓴다(U12-B-05).
+    public func updateTerminalContext(itemCount: Int?, pickedItems: [ItemRef]) {
+        updateTerminalContext(itemCount: itemCount, pickedNumbers: Set(pickedItems.map(\.number)), pickedItems: pickedItems)
+    }
+
+    private func updateTerminalContext(itemCount: Int?, pickedNumbers: Set<Int>, pickedItems: [ItemRef]) {
+        let changed = self.itemCount != itemCount || self.pickedNumbers != pickedNumbers || self.pickedItems != pickedItems
         self.itemCount = itemCount
         self.pickedNumbers = pickedNumbers
+        self.pickedItems = pickedItems
         if let itemCount { onStatus?(itemCount, pickedNumbers.count) }
         if changed {
             rebuildArchivePresentation()
@@ -149,6 +164,11 @@ public final class LoggedInTabsModel {
 
     /// 거를 것을 골랐다(구역은 #213이 그린다).
     public func selectArchiveFilter(_ filter: ArchiveFilter) {
+        select(filter, typedQuery: nil)
+    }
+
+    private func select(_ filter: ArchiveFilter, typedQuery: String?) {
+        self.typedQuery = typedQuery
         isLoadingMoreRequested = false
         onArchiveAction(.select(filter: filter))
     }
@@ -182,7 +202,19 @@ public final class LoggedInTabsModel {
     public func searchArchive(_ text: String) {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
-        selectArchiveFilter(.savedSearch(query: query))
+        select(.savedSearch(query: query), typedQuery: query)
+    }
+
+    /// 머리줄 `이 찾기 저장`: 터미널로 옮겨 `찾아두기 <검색어>`를 실행한다(ARC-012 규칙 10).
+    public func saveShownSearch() {
+        guard case .savedSearch(let query)? = archive?.filter else { return }
+        runInTerminal("찾아두기 \(query)")
+    }
+
+    /// 머리줄 `지우기`: 터미널로 옮겨 `찾아두기 <검색어> 지우기`를 실행한다. 확인은 터미널이 받는다(ARC-012 규칙 11).
+    public func deleteShownSearch() {
+        guard case .savedSearch(let query)? = archive?.filter else { return }
+        runInTerminal("찾아두기 \(query) 지우기")
     }
 
     /// 첫 화면 `휴지통`: 터미널로 옮겨 `휴지통`을 실행한다(웹과 같음).
@@ -273,6 +305,7 @@ public final class LoggedInTabsModel {
             onClearPicked()
         } else {
             pickedNumbers = []
+            pickedItems = []
             rebuildArchivePresentation()
         }
     }
@@ -298,10 +331,9 @@ public final class LoggedInTabsModel {
         let isLoading = archive?.status == .loading
         let isLoadingMore = isLoading && isLoadingMoreRequested && !items.isEmpty
         let rows = items.map { ArchiveItemMapper.mapRow($0, isPicked: pickedNumbers.contains($0.number)) }
-        // ARC-003 규칙 14: `PDF 25 · 글 12 · example.com 3`.
-        let pickedSummary = items.filter { pickedNumbers.contains($0.number) }
-            .map(ArchiveItemMapper.pickTag)
-            .joined(separator: " · ")
+        // ARC-003 규칙 14: `PDF 25 · 글 12 · example.com 3`. 고른 자료를 받았으면 목록에 없어도 모두 쓴다(U12-B-05).
+        let picked = pickedItems.isEmpty ? items.filter { pickedNumbers.contains($0.number) }.map(ItemRef.init) : pickedItems
+        let pickedSummary = picked.map(ArchiveItemMapper.pickTag).joined(separator: " · ")
 
         let statusText: String
         if let itemCount {
@@ -331,7 +363,8 @@ public final class LoggedInTabsModel {
             // 구역 건수를 모르면(`전체`, 날짜가 걸림) 서버가 준 전체 건수를 쓴다(U5-B-09).
             headCount: archive.flatMap { ArchiveSectionMapper.knownCount($0) ?? $0.total },
             isImageGrid: ArchiveSectionMapper.isImageGrid(archive?.filter ?? .all),
-            pickErrorCommand: archive?.pickError
+            pickErrorCommand: archive?.pickError,
+            savedSearchControl: archive.flatMap { ArchiveSectionMapper.savedSearchControl($0, typedQuery: typedQuery) }
         )
     }
 

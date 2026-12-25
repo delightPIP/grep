@@ -78,6 +78,19 @@ enum ArchiveSectionMapper {
         }
     }
 
+    /// 찾기 결과 머리줄 끝에 둘 것(ARC-012 규칙 10·11). 찾기 칸으로 찾은 것이면 저장됐는지만 알리고, 구역에서 연 것이면 `지우기`를 둔다.
+    static func savedSearchControl(_ state: ArchiveState, typedQuery: String?) -> ArchiveSavedSearchControl? {
+        guard case .savedSearch(let query) = state.filter else { return nil }
+        let isSaved = state.savedSearches.contains { spaceNormalized($0.query) == spaceNormalized(query) }
+        guard isSaved else { return .save }
+        return query == typedQuery ? .saved : .delete
+    }
+
+    /// 같은 검색어인지는 앞뒤 공백을 지우고 낱말 사이 공백을 하나로 줄여 본다(ARC-012 규칙 2).
+    private static func spaceNormalized(_ query: String) -> String {
+        query.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     /// 형식 이미지 묶음이면 격자로 그린다(웹 `isImageFilter`).
     static func isImageGrid(_ filter: ArchiveFilter) -> Bool {
         filter == .auto(group: .format, value: "image")

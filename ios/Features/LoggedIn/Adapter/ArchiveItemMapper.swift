@@ -38,7 +38,7 @@ public enum ArchiveItemMapper {
     }
 
     /// 고른 것 줄의 `<종류 낱말> <번호>`(ARC-003 규칙 14). 터미널 `PickWord`와 같은 규칙이다(모듈이 달라 따로 둔다).
-    static func pickTag(_ item: ItemSummary) -> String {
+    static func pickTag(_ item: ItemRef) -> String {
         let word: String
         switch item.kind {
         case .link:

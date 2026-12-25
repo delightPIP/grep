@@ -2,7 +2,7 @@ import SwiftUI
 
 // `/Users/carti/Desktop/grep-design` 공용 모바일 부품.
 
-/// 시안 `MSheet.dc.html`.
+/// 시안 `MSheet.dc.html`. 떠 있는 동안 VoiceOver는 시트 안만 읽고, 빠져나가기 동작은 `취소`와 같다(U12-A-08).
 struct GrepBottomSheet: View {
     let title: String
     let lines: [String]
@@ -63,6 +63,8 @@ struct GrepBottomSheet: View {
             }
         }
         .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape, onCancel)
         .accessibilityIdentifier("confirmBottomSheet")
     }
 }
