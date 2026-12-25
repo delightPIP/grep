@@ -156,6 +156,26 @@ class ProcessingWorkerTest : ArchiveApiTestSupport() {
 	}
 
 	@Test
+	fun `본문이빈HTML링크일때_처리하면_blocked_no_text이고가져온제목으로보이고찾아지는지`() {
+		// given
+		val token = newUser()
+		saveLink(token, "https://example.com/app").andExpect { status { isCreated() } }
+		fetcher.respond = { FetchResult.Fetched("<title>결제 대시보드</title><div id=\"root\"></div>".toByteArray(), "text/html", "utf-8", false) }
+
+		// when
+		worker.runOnce()
+
+		// then
+		val item = row(token)
+		assertEquals("blocked", item["status"])
+		assertEquals("no_text", item["blocked_reason"])
+		assertEquals("결제 대시보드", item["title"])
+		assertNull(item["list_summary"])
+		assertTrue((item["search_text"] as String).contains("결제 대시보드"))
+		assertTrue(summarizer.calls.isEmpty())
+	}
+
+	@Test
 	fun `모델이거절하거나빈요약을줄때_처리하면_failed이고찾기본문은남기는지`() {
 		// given
 		val token = newUser()
