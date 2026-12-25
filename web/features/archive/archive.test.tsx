@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { TerminalLine } from "../../support/view-state";
-import { DEFAULT_WIDTH, setWidth, detail, ARCHIVE, renderView, navItem, current, item } from "../logged-in/screens-test-support";
+import { DEFAULT_WIDTH, setWidth, detail, ARCHIVE, renderView, nav, navItem, current, item } from "../logged-in/screens-test-support";
 import type { LoggedInViewProps } from "../logged-in/view";
 
 afterEach(() => {
@@ -21,19 +21,43 @@ describe("보관함 화면(#168, ARC-007·ARC-011)", () => {
     return view;
   }
 
-  it("보관함을_처음_열었을때_상태가_없으면_archiveOpen을_한번만_알리는지", () => {
-    // given
+  it("보관함을보다터미널로옮겼을때_보관함에다시들어가면_첫쪽을새로받는지", () => {
+    // given: 처음 열어 목록을 받았다
     setWidth(800);
     const { onArchiveOpen, rerender } = renderView({ archive: null });
-
-    // when
     fireEvent.click(navItem("보관함"));
     rerender({ archive: ARCHIVE });
     fireEvent.click(navItem("터미널"));
+
+    // when
     fireEvent.click(navItem("보관함"));
 
     // then
+    expect(onArchiveOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it("보관함을보고있을때_보관함을다시누르면_새로받지않는지", () => {
+    // given
+    const { onArchiveOpen } = openArchive();
+
+    // when
+    fireEvent.click(navItem("보관함"));
+
+    // then: 같은 탭 다시 누르기는 맨 위로 돌아가기다(MOB-001 규칙 8)
     expect(onArchiveOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("터미널에있을때_사이드바에서묶음을고르면_그묶음만한번받는지", () => {
+    // given
+    setWidth(1200);
+    const { onArchiveOpen, onArchiveSelect } = renderView({ archive: ARCHIVE });
+
+    // when
+    fireEvent.click(within(nav()!).getByRole("button", { name: /결제/ }));
+
+    // then
+    expect(onArchiveSelect).toHaveBeenCalledWith({ kind: "bundle", name: "결제" });
+    expect(onArchiveOpen).not.toHaveBeenCalled();
   });
 
   it("구역을_보면_묶음_저장한찾기_형식_출처_날짜_태그_차례이고_0건_저장한_찾기만_숨는지", () => {

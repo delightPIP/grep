@@ -11,7 +11,7 @@ struct TerminalChipLineView: View {
     let tone: TerminalLineTone?
     let palette: TerminalPalette
     let onStage: (String) -> Void
-    let onSubmit: (String) -> Void
+    let onSubmit: ((String) -> Void)?
 
     var body: some View {
         TerminalFlowLayout { content }
@@ -45,20 +45,18 @@ struct TerminalChipLineView: View {
     }
 }
 
-/// 명령 칩 하나. 칩 줄과 자세히 보기 동작 줄이 같이 쓴다.
+/// 명령 칩 하나. 칩 줄과 자세히 보기 동작 줄이 같이 쓴다. `onSubmit`이 없으면 모든 칩이 찍기만 한다(ARC-011 규칙 10).
 struct TerminalChipButton: View {
     let chip: TerminalChip
     let palette: TerminalPalette
     let onStage: (String) -> Void
-    let onSubmit: (String) -> Void
+    let onSubmit: ((String) -> Void)?
+
+    private var submit: ((String) -> Void)? { chip.submitsImmediately ? onSubmit : nil }
 
     var body: some View {
         Button {
-            if chip.submitsImmediately {
-                onSubmit(chip.command)
-            } else {
-                onStage(chip.command)
-            }
+            (submit ?? onStage)(chip.command)
         } label: {
             Text(chip.label)
                 .bold()
@@ -69,7 +67,7 @@ struct TerminalChipButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(chip.label.replacingOccurrences(of: "_", with: "").trimmingCharacters(in: .whitespaces))
-        .accessibilityHint(chip.submitsImmediately ? "바로 실행" : "입력줄에 넣기")
+        .accessibilityHint(submit == nil ? "입력줄에 넣기" : "바로 실행")
     }
 }
 

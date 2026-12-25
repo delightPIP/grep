@@ -8,7 +8,8 @@ struct TerminalItemDetailView: View {
     let detail: TerminalItemDetailPresentation
     let palette: TerminalPalette
     let onStage: (String) -> Void
-    let onSubmit: (String) -> Void
+    /// 없으면(보관함에서 연 화면) 인자가 다 찬 명령도 입력줄에 찍기만 한다(ARC-011 규칙 10).
+    let onSubmit: ((String) -> Void)?
 
     @State private var isBodyExpanded: Bool?
 
@@ -94,7 +95,7 @@ private struct TerminalDetailRowView: View {
     let row: TerminalDetailRow
     let palette: TerminalPalette
     let onStage: (String) -> Void
-    let onSubmit: (String) -> Void
+    let onSubmit: ((String) -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {

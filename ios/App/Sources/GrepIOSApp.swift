@@ -151,7 +151,7 @@ private struct LoggedInTabWrapper: View {
             itemDetailContent: { [model, context] number in
                 context.itemDetailScreen(
                     number: number,
-                    onCommand: { model.runFromItemDetail($0) },
+                    onCommand: { model.stageFromItemDetail($0) },
                     onClose: { model.closeItem() }
                 )
             }

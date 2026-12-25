@@ -76,16 +76,17 @@ extension TerminalPalette {
 
 /// 명령 힌트 줄. `→ 다시: 담기 …`, `→ 넘기기` 같은 모양.
 /// 인자가 다 찬 명령은 바로 실행하고, 모자란 명령은 입력줄에 올린다(MOB-002 규칙 2, U10-B-04).
+/// `onSubmit`이 없으면 늘 입력줄에 올린다(ARC-011 규칙 10).
 struct TerminalCommandHintRow: View {
     let prefix: String
     let command: String
     let suffix: String
     let palette: TerminalPalette
     let onStage: (String) -> Void
-    let onSubmit: (String) -> Void
+    let onSubmit: ((String) -> Void)?
 
-    private var submitsImmediately: Bool {
-        TerminalChip(label: command, command: command).submitsImmediately
+    private var submit: ((String) -> Void)? {
+        TerminalChip(label: command, command: command).submitsImmediately ? onSubmit : nil
     }
 
     var body: some View {
@@ -95,11 +96,7 @@ struct TerminalCommandHintRow: View {
                     .foregroundStyle(palette.inkMuted)
             }
             Button {
-                if submitsImmediately {
-                    onSubmit(command)
-                } else {
-                    onStage(command)
-                }
+                (submit ?? onStage)(command)
             } label: {
                 Text(command)
                     .bold()
@@ -109,7 +106,7 @@ struct TerminalCommandHintRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint(submitsImmediately ? "바로 실행" : "입력줄에 넣기")
+            .accessibilityHint(submit == nil ? "입력줄에 넣기" : "바로 실행")
             if !suffix.isEmpty {
                 Text(suffix)
                     .foregroundStyle(palette.ink)
