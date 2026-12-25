@@ -3,7 +3,6 @@ import ItemDomain
 import SearchDomain
 import TerminalCommandKit
 import TerminalDomain
-import TerminalDomain
 
 // MARK: 이어 쓰기 `찾기 … | 넘기기`(#66)
 

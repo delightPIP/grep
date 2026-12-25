@@ -3,7 +3,6 @@ import FeatureTerminalInterface
 import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
-import TerminalDomain
 
 // MARK: 북마크 가져오기(#127, F8, user-flow 10절)
 

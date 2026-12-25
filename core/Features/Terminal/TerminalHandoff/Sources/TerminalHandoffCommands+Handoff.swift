@@ -3,7 +3,6 @@ import HandoffDomain
 import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
-import TerminalDomain
 
 // MARK: 넘기기(#64), 실패(#65), 측정 이벤트(#105)
 

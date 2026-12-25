@@ -1,5 +1,4 @@
 import ItemDomain
-
 import protocol RIBsChannel.ShellCallError
 import protocol RIBsChannel.ShellProvided
 
