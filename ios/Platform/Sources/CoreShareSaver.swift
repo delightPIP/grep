@@ -1,4 +1,3 @@
-import AuthDomain
 import Foundation
 import ItemDomain
 
@@ -9,12 +8,11 @@ public protocol ShareFileUploading: AnyObject {
     func upload(fileAt url: URL, to uploadURL: String) async -> Bool
 }
 
-/// 대기열 한 칸을 core `SaveRepository`로 저장한다(#204). HTTP 요청은 core가 만든다(#196 규칙).
+/// 대기열 한 칸을 core 저장 UseCase로 저장한다(#204). HTTP 요청과 토큰은 core가 맡는다(#196 규칙).
 /// 링크·글은 `POST /items`, 파일은 `POST /uploads` → 서명 URL에 올리기 → `POST /items`(kind file).
 @MainActor
 public final class CoreShareSaver: ShareSaving {
-    private let saveRepository: any SaveRepository
-    private let accessToken: @MainActor () async -> String?
+    private let session: @MainActor () async -> ShareSaveSession?
     private let fileDirectory: URL
     private let uploader: any ShareFileUploading
     /// 칸별로 서버가 돌려준 결과(#216 공유 시트가 보인다).
@@ -22,14 +20,13 @@ public final class CoreShareSaver: ShareSaving {
     /// 칸별로 마지막에 실패한 이유(#269 알림).
     private var failures: [UUID: SaveFailure] = [:]
 
+    /// `session`은 칸마다 부른다. 로그인하지 않았으면 nil을 준다.
     public init(
-        saveRepository: any SaveRepository,
-        accessToken: @escaping @MainActor () async -> String?,
+        session: @escaping @MainActor () async -> ShareSaveSession?,
         fileDirectory: URL,
         uploader: any ShareFileUploading
     ) {
-        self.saveRepository = saveRepository
-        self.accessToken = accessToken
+        self.session = session
         self.fileDirectory = fileDirectory
         self.uploader = uploader
     }
@@ -44,25 +41,30 @@ public final class CoreShareSaver: ShareSaving {
     }
 
     public func save(_ entry: ShareQueueEntry) async -> ShareSaveResult {
-        guard let token = await accessToken() else { return .sessionExpired }
+        guard let session = await session() else { return .sessionExpired }
         // #267: 다른 계정이 넣은 칸은 이 계정으로 저장하지 않는다(COM-006).
-        if let owner = entry.ownerSubject, AccessTokenSubject.read(from: token) != owner { return .rejected }
+        // 확인한 `session`으로만 저장한다. 저장하는 사이 계정이 바뀌어도 새 계정으로 보내지 않는다.
+        if let owner = entry.ownerSubject, session.subject != owner { return .rejected }
         switch entry.payload {
         case .link(let url):
-            return await save(.link(url: url), entry: entry, token: token)
+            return await save(.link(url: url), entry: entry, session: session)
         case .text(let text):
-            return await save(.text(text), entry: entry, token: token)
+            return await save(.text(text), entry: entry, session: session)
         case .file(let fileName, let storedFileName, let size):
-            return await saveFile(fileName: fileName, storedFileName: storedFileName, size: size, entry: entry, token: token)
+            return await saveFile(
+                fileName: fileName, storedFileName: storedFileName, size: size, entry: entry, session: session
+            )
         }
     }
 
-    private func saveFile(fileName: String, storedFileName: String, size: Int, entry: ShareQueueEntry, token: String) async -> ShareSaveResult {
-        switch await saveRepository.createUpload(fileName: fileName, size: size, accessToken: token) {
+    private func saveFile(
+        fileName: String, storedFileName: String, size: Int, entry: ShareQueueEntry, session: ShareSaveSession
+    ) async -> ShareSaveResult {
+        switch await session.createUpload.execute(fileName: fileName, size: size) {
         case .created(let uploadID, let uploadURL):
             let fileURL = fileDirectory.appendingPathComponent(storedFileName)
             guard await uploader.upload(fileAt: fileURL, to: uploadURL) else { return .retryLater }
-            return await save(.file(uploadID: uploadID), entry: entry, token: token)
+            return await save(.file(uploadID: uploadID), entry: entry, session: session)
         case .sessionExpired:
             return .sessionExpired
         case .failed(let failure):
@@ -72,8 +74,10 @@ public final class CoreShareSaver: ShareSaving {
         }
     }
 
-    private func save(_ request: SaveRequest, entry: ShareQueueEntry, token: String) async -> ShareSaveResult {
-        switch await saveRepository.save(request, idempotencyKey: entry.idempotencyKey.uuidString, accessToken: token) {
+    private func save(
+        _ request: SaveRequest, entry: ShareQueueEntry, session: ShareSaveSession
+    ) async -> ShareSaveResult {
+        switch await session.saveItem.execute(request, idempotencyKey: entry.idempotencyKey.uuidString) {
         case .saved(let item):
             details[entry.id] = .saved(number: item.number, title: item.title, source: item.source)
             return .done

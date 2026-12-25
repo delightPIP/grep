@@ -4,12 +4,12 @@ import ItemDomain
 /// 묶음(ARC-003). 목록·한 쪽·지우기·넣기·빼기.
 @MainActor
 public protocol BundleRepository: AnyObject {
-    func list(accessToken: String) async -> BundleOutcome<[BundleEntry]>
-    func page(name: String, limit: Int, cursor: String?, accessToken: String) async -> BundleOutcome<BundlePage>
-    func delete(name: String, accessToken: String) async -> BundleOutcome<Bool>
-    func add(name: String, numbers: [Int], accessToken: String) async -> BundleOutcome<BundleAdded>
+    func list() async -> BundleOutcome<[BundleEntry]>
+    func page(name: String, limit: Int, cursor: String?) async -> BundleOutcome<BundlePage>
+    func delete(name: String) async -> BundleOutcome<Bool>
+    func add(name: String, numbers: [Int]) async -> BundleOutcome<BundleAdded>
     /// 뺀 뒤 남은 건수.
-    func remove(name: String, numbers: [Int], accessToken: String) async -> BundleOutcome<Int>
+    func remove(name: String, numbers: [Int]) async -> BundleOutcome<Int>
 }
 
 public enum BundleOutcome<Value: Equatable>: Equatable {
@@ -19,6 +19,8 @@ public enum BundleOutcome<Value: Equatable>: Equatable {
     case failed(CommandFailure)
     case cancelled
 }
+
+extension BundleOutcome: Sendable where Value: Sendable {}
 
 /// 서버가 거절한 이유.
 public enum BundleRejection: Equatable, Sendable {

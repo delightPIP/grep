@@ -6,17 +6,21 @@ import NetworkInfrastructure
 @MainActor
 public final class SampleRepositoryImpl: SampleRepository {
     private let httpTransport: any HTTPTransport
+    private let tokenProvider: any AccessTokenProvider
 
-    public init(httpTransport: any HTTPTransport) {
+    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
         self.httpTransport = httpTransport
+        self.tokenProvider = tokenProvider
     }
 
-    public func save(accessToken: String) async -> SampleSaveOutcome {
-        switch await SamplesAPI.save(transport: httpTransport, accessToken: accessToken) {
-        case .saved(let first, let last, let created): .saved(firstNumber: first, lastNumber: last, created: created)
-        case .sessionExpired: .sessionExpired
-        case .failed(let reason): .failed(reason)
-        case .cancelled: .cancelled
+    public func save() async -> SampleSaveOutcome {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            switch await SamplesAPI.save(transport: httpTransport, accessToken: token) {
+            case .saved(let first, let last, let created): .saved(firstNumber: first, lastNumber: last, created: created)
+            case .sessionExpired: .sessionExpired
+            case .failed(let reason): .failed(reason)
+            case .cancelled: .cancelled
+            }
         }
     }
 }

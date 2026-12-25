@@ -8,12 +8,6 @@ import Testing
 struct TerminalRelayedDropTests {
     private typealias Fixture = TerminalFixture
 
-    private static let uploadJSON = #"{"uploadId":"up-1","uploadUrl":"https://storage.test/put/1"}"#
-
-    private static func storedJSON(_ result: String, number: Int) -> String {
-        #"{"result":"\#(result)","item":{"number":\#(number),"kind":"link","title":"t","source":"example.com","status":"ready","tags":[],"savedAt":"2026-11-26T05:03:00Z"}}"#
-    }
-
     @Test func 두더지가파일을넘겼을때_다저장하면_합친결과를그id로돌려주는지() async {
         // given
         let fixture = Fixture()
@@ -22,9 +16,8 @@ struct TerminalRelayedDropTests {
 
         // when
         await fixture.send(.relayedDrop(id: "drop-1", files: files))
-        await fixture.respond(status: 201, json: Self.uploadJSON)
-        await fixture.respond(json: Self.storedJSON("duplicate", number: 7))
-        await fixture.respond(status: 413, json: #"{"code":"too_large","fileName":"b.mov","bytes":30000000}"#)
+        await fixture.respond(\.saveDroppedFiles.each, .duplicate(Fixture.item(7)))
+        await fixture.respond(\.saveDroppedFiles.each, .failed(.tooLarge(fileName: "b.mov", bytes: 30_000_000)))
 
         // then
         #expect(fixture.state.finishedDrops == [FinishedDrop(
@@ -45,7 +38,7 @@ struct TerminalRelayedDropTests {
 
         // when
         await fixture.send(.relayedPaste(id: "drop-2", text: "https://example.com/a"))
-        await fixture.respond(status: 201, json: Self.storedJSON("saved", number: 35))
+        await fixture.respond(\.saveItem, .saved(Fixture.item(35)))
 
         // then
         #expect(fixture.state.finishedDrops == [FinishedDrop(id: "drop-2", result: SaveTally(saved: 1))])
@@ -55,7 +48,7 @@ struct TerminalRelayedDropTests {
         // given
         let fixture = Fixture()
         await fixture.attach()
-        fixture.auth.token = nil
+        fixture.stubs.saveItem.outcome = .sessionExpired
 
         // when
         await fixture.send(.relayedPaste(id: "drop-3", text: "메모"))
@@ -68,7 +61,7 @@ struct TerminalRelayedDropTests {
         // given
         let fixture = Fixture()
         await fixture.attach()
-        fixture.auth.token = nil
+        fixture.stubs.saveItem.outcome = .sessionExpired
 
         // when
         for index in 0..<(FinishedDrop.kept + 2) {
@@ -87,7 +80,7 @@ struct TerminalRelayedDropTests {
 
         // when
         await fixture.send(.pasted(text: "https://example.com/a"))
-        await fixture.respond(status: 201, json: Self.storedJSON("saved", number: 35))
+        await fixture.respond(\.saveItem, .saved(Fixture.item(35)))
 
         // then
         #expect(fixture.state.finishedDrops.isEmpty)

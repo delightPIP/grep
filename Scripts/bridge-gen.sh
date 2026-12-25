@@ -35,6 +35,13 @@ CONTRACTS=(
   --core-dir ../core/Features/Archive/Interface
   --core-dir ../core/Core/Domain/Account/Sources
   --core-dir ../core/Features/Settings/Interface
+  # 포트 모듈. 화면 Interface는 포트를 모르므로(ADR-0029) 코덱이 가져올 모듈을 직접 적는다.
+  --extra-import AuthInfrastructure
+  --extra-import ClipboardInfrastructure
+  --extra-import FileInfrastructure
+  --extra-import HistoryInfrastructure
+  --extra-import ItemInfrastructure
+  --extra-import NetworkInfrastructure
 )
 generate() {
   swift package --allow-writing-to-package-directory --allow-writing-to-directory ../android bridge-gen     "${CONTRACTS[@]}" "$@" 2>&1 | tee -a "$LOG"

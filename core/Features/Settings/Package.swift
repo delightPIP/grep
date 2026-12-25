@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// 설정 탭 피처(#168). 값·Repository는 core `Account` 영역(AccountDomain·AccountData·AccountTesting)에 있다(ADR-0029).
+// 설정 탭 피처(#168). 값·UseCase는 core `Account` 영역(AccountDomain·AccountTesting)에 있다(ADR-0029).
 //   Interface     FeatureSettingsInterface(화면 계약)
 //   SettingsMain  FeatureSettings(RIB) · FeatureSettingsTesting(가짜) · 테스트
 
@@ -33,15 +33,14 @@ let package = Package(
         ),
         .target(
             name: "FeatureSettingsTesting",
-            dependencies: [ribs, "FeatureSettingsInterface"],
+            dependencies: [ribs, common("PresentationCommonTesting"), "FeatureSettingsInterface"],
             path: "SettingsMain/Testing"
         ),
         .testTarget(
             name: "FeatureSettingsTests",
             dependencies: [
-                ribs, core("AccountData"), core("AccountDomain"), core("AccountTesting"), core("AuthTesting"),
-                core("ConnectionDomain"), core("NetworkInfrastructure"), core("NetworkTesting"), core("TimeTesting"),
-                common("PresentationCommonTesting"), "FeatureSettings", "FeatureSettingsInterface",
+                ribs, core("AccountDomain"), core("AccountTesting"), core("CommonDomain"), core("ConnectionDomain"),
+                core("TimeTesting"), common("PresentationCommonTesting"), "FeatureSettings", "FeatureSettingsInterface",
                 "FeatureSettingsTesting",
             ],
             path: "SettingsMain/Tests"

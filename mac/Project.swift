@@ -42,8 +42,8 @@ let platformTestsTarget: Target = .target(
     dependencies: [
         .target(name: "GrepMacPlatform"),
         ios("GrepPlatform"),
-        .package(product: "ItemData"),
-        .package(product: "NetworkInfrastructure"),
+        .package(product: "ItemDomain"),
+        .package(product: "ItemTesting"),
         .package(product: "TimeTesting"),
         .package(product: "FeatureDesktop"),
     ],

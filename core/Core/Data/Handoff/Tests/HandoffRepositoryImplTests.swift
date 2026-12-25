@@ -8,15 +8,16 @@ import TimeTesting
 @MainActor
 struct HandoffRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
     private let eventTransport = FakeHTTPTransport()
 
     @Test func 묶음이없을때_묶음을넘기면_묶음없음으로돌려주는지() async {
         // given
-        let repository = HandoffRepositoryImpl(httpTransport: transport, eventTransport: eventTransport)
+        let repository = HandoffRepositoryImpl(httpTransport: transport, eventTransport: eventTransport, tokenProvider: tokens)
         let result = HandoffBox()
 
         // when
-        let task = Task { result.outcome = await repository.compose(bundle: "pay", accessToken: "tok") }
+        let task = Task { result.outcome = await repository.compose(bundle: "pay") }
         await runCurrent()
         transport.respond(status: 404, json: "{}")
         await task.value
@@ -28,10 +29,10 @@ struct HandoffRepositoryImplTests {
 
     @Test func 복사했을때_보고하면_이벤트전송으로보내는지() async {
         // given
-        let repository = HandoffRepositoryImpl(httpTransport: transport, eventTransport: eventTransport)
+        let repository = HandoffRepositoryImpl(httpTransport: transport, eventTransport: eventTransport, tokenProvider: tokens)
 
         // when
-        let task = Task { await repository.reportCopied(numbers: [3], method: .pick, accessToken: "tok") }
+        let task = Task { await repository.reportCopied(numbers: [3], method: .pick) }
         await runCurrent()
         eventTransport.respond(status: 204, json: "")
         await task.value

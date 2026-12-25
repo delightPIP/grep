@@ -1,6 +1,7 @@
 import FeatureTerminal
 import FeatureTerminalInterface
 import ItemDomain
+import ItemTesting
 import Testing
 
 @MainActor
@@ -13,11 +14,10 @@ struct TerminalTrashTests {
 
         // when
         await fixture.submit("버리기 5")
-        await fixture.respond(json: #"{"items":[{"number":5,"title":"자료 5"}]}"#)
+        await fixture.respond(\.trashItems, .moved([ItemRef(number: 5, title: "자료 5")]))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .post)
-        #expect(fixture.transport.requests.last?.path == "/items/trash")
+        #expect(fixture.stubs.trashItems.received == [[5]])
         #expect(fixture.state.lines.contains(.dropped(items: [ItemRef(number: 5, title: "자료 5")])))
         #expect(fixture.state.itemCount == 4)
         #expect(fixture.state.selection.isEmpty)
@@ -30,23 +30,22 @@ struct TerminalTrashTests {
 
         // when
         await fixture.submit("되살리기 5")
-        await fixture.respond(json: #"{"items":[{"number":5,"title":"자료 5"}]}"#)
+        await fixture.respond(\.restoreItems, .moved([ItemRef(number: 5, title: "자료 5")]))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .post)
-        #expect(fixture.transport.requests.last?.path == "/items/restore")
+        #expect(fixture.stubs.restoreItems.received == [[5]])
         #expect(fixture.state.lines.contains(.revived(items: [ItemRef(number: 5, title: "자료 5")])))
         #expect(fixture.state.itemCount == 5)
     }
 
-    @Test func 없는번호를버릴때_서버가404로답하면_없는번호줄을찍고건수를유지하는지() async {
+    @Test func 없는번호를버릴때_서버가없다고답하면_없는번호줄을찍고건수를유지하는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
 
         // when
         await fixture.submit("버리기 99")
-        await fixture.respond(status: 404, json: #"{"code":"not_found","numbers":[99]}"#)
+        await fixture.respond(\.trashItems, .notFound(numbers: [99]))
 
         // then
         #expect(fixture.state.lines.contains(.notFound(numbers: [99])))
@@ -63,7 +62,7 @@ struct TerminalTrashTests {
         await fixture.submit("되살리기")
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.contains(.missingArgument(command: .drop)))
         #expect(fixture.state.lines.contains(.missingArgument(command: .revive)))
     }
@@ -76,14 +75,14 @@ struct TerminalTrashTests {
         // when
         await fixture.submit("버리기 1-3")
         let askedConfirm = fixture.state.lines.contains(.dropConfirm(total: 3))
-        let requestsBeforeConfirm = fixture.transport.requests.count
+        let requestsBeforeConfirm = fixture.stubs.requestCount
         await fixture.submit("버리기")
-        await fixture.respond(json: #"{"items":[{"number":1,"title":"자료 1"},{"number":2,"title":"자료 2"},{"number":3,"title":"자료 3"}]}"#)
+        await fixture.respond(\.trashItems, .moved((1...3).map { ItemRef(number: $0, title: "자료 \($0)") }))
 
         // then
         #expect(askedConfirm)
         #expect(requestsBeforeConfirm == 0)
-        #expect(fixture.transport.requests.last?.body == #"{"numbers":[1,2,3]}"#)
+        #expect(fixture.stubs.trashItems.received == [[1, 2, 3]])
         #expect(fixture.state.itemCount == 7)
     }
 
@@ -97,7 +96,7 @@ struct TerminalTrashTests {
         await fixture.submit("도움말")
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.contains(.cancelled))
         #expect(fixture.state.lines.contains(.guide))
     }
@@ -106,20 +105,23 @@ struct TerminalTrashTests {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
-        let entry1 = #"{"item":\#(TerminalFixture.json(TerminalFixture.item(1))),"trashedAt":"2026-11-27T01:00:00Z","daysLeft":30}"#
-        let entry2 = #"{"item":\#(TerminalFixture.json(TerminalFixture.item(2))),"trashedAt":"2026-11-26T01:00:00Z","daysLeft":29}"#
+        let entry1 = TrashEntry(item: TerminalFixture.item(1), trashedAt: "2026-11-27T01:00:00Z", daysLeft: 30)
+        let entry2 = TrashEntry(item: TerminalFixture.item(2), trashedAt: "2026-11-26T01:00:00Z", daysLeft: 29)
 
         // when
         await fixture.submit("휴지통")
-        await fixture.respond(json: #"{"items":[\#(entry1)],"total":2,"nextCursor":"c2"}"#)
+        await fixture.respond(\.fetchTrash, .page(total: 2, items: [entry1], nextCursor: "c2"))
         await fixture.send(.moreRequested)
-        await fixture.respond(json: #"{"items":[\#(entry2)],"total":2,"nextCursor":null}"#)
+        await fixture.respond(\.fetchTrash, .page(total: 2, items: [entry2], nextCursor: nil))
 
         // then
         guard case .binList(let total, let items, let hasMore) = fixture.state.lines.last else {
             Issue.record("Expected binList")
             return
         }
+        #expect(fixture.stubs.fetchTrash.received == [
+            FetchTrashCall(limit: 20, cursor: nil), FetchTrashCall(limit: 20, cursor: "c2"),
+        ])
         #expect(total == 2)
         #expect(items.map(\.item.number) == [1, 2])
         #expect(!hasMore)
@@ -132,15 +134,14 @@ struct TerminalTrashTests {
 
         // when
         await fixture.submit("휴지통 비우기")
-        await fixture.respond(json: #"{"items":[],"total":3,"nextCursor":null}"#)
+        await fixture.respond(\.fetchTrash, .page(total: 3, items: [], nextCursor: nil))
         let asked = fixture.state.lines.contains(.binEmptyConfirm(total: 3))
         await fixture.submit("비우기")
-        await fixture.respond(json: #"{"count":3}"#)
+        await fixture.respond(\.emptyTrash, .emptied(count: 3))
 
         // then
         #expect(asked)
-        #expect(fixture.transport.requests.last?.method == .delete)
-        #expect(fixture.transport.requests.last?.path == "/items/trash")
+        #expect(fixture.stubs.emptyTrash.received.count == 1)
         #expect(fixture.state.lines.contains(.binEmptied(count: 3)))
     }
 }

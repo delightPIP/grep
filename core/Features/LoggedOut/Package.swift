@@ -21,24 +21,26 @@ let package = Package(
     targets: [
         .target(
             name: "FeatureLoggedOutInterface",
-            dependencies: [ribs, core("AuthDomain"), core("AuthInfrastructure")],
+            dependencies: [ribs, core("AuthDomain")],
             path: "Interface"
         ),
         .target(
             name: "FeatureLoggedOut",
             dependencies: [
-                ribs, core("AuthDomain"), core("AuthInfrastructure"), common("PresentationCommon"),
-                "FeatureLoggedOutInterface",
+                ribs, core("AuthDomain"), common("PresentationCommon"), "FeatureLoggedOutInterface",
             ],
             path: "Sources"
         ),
-        .target(name: "FeatureLoggedOutTesting", dependencies: [ribs, "FeatureLoggedOutInterface"], path: "Testing"),
+        .target(
+            name: "FeatureLoggedOutTesting",
+            dependencies: [ribs, common("PresentationCommonTesting"), "FeatureLoggedOutInterface"],
+            path: "Testing"
+        ),
         .testTarget(
             name: "FeatureLoggedOutTests",
             dependencies: [
-                ribs, core("AuthDomain"), core("AuthInfrastructure"), core("AuthTesting"), core("TimeTesting"),
-                common("PresentationCommonTesting"), "FeatureLoggedOut", "FeatureLoggedOutInterface",
-                "FeatureLoggedOutTesting",
+                ribs, core("AuthDomain"), core("AuthTesting"), core("TimeTesting"), common("PresentationCommonTesting"),
+                "FeatureLoggedOut", "FeatureLoggedOutInterface", "FeatureLoggedOutTesting",
             ],
             path: "Tests"
         ),

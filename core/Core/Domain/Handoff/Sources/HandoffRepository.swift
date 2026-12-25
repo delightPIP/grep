@@ -4,15 +4,15 @@ import CommonDomain
 @MainActor
 public protocol HandoffRepository: AnyObject {
     /// [numbers]의 순서대로 넘길 글을 받는다.
-    func compose(numbers: [Int], accessToken: String) async -> HandoffOutcome
+    func compose(numbers: [Int]) async -> HandoffOutcome
     /// 묶음 자료를 번호 큰 순으로 넘긴다.
-    func compose(bundle: String, accessToken: String) async -> HandoffOutcome
+    func compose(bundle: String) async -> HandoffOutcome
     /// 복사한 뒤 `handoff_copied`를 보고한다. 결과는 없고, 실패해도 서버 도달 신호를 바꾸지 않는다.
-    func reportCopied(numbers: [Int], method: HandoffMethod, accessToken: String) async
+    func reportCopied(numbers: [Int], method: HandoffMethod) async
 }
 
 /// 넘길 글 결과.
-public enum HandoffOutcome: Equatable {
+public enum HandoffOutcome: Equatable, Sendable {
     case composed(HandoffResult)
     /// 번호 중 하나라도 없거나 휴지통에 있다. 서버는 아무것도 만들지 않았다(ARC-001 규칙 10).
     case notFound(numbers: [Int])

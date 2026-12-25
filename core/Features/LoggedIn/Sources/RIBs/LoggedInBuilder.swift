@@ -24,9 +24,11 @@ public final class LoggedInBuilder: Builder<any LoggedInDependency>, LoggedInBui
 
     public func build(listener: any LoggedInListener, pendingInput: PendingInput?) -> any ViewableRouting {
         let interactor = LoggedInInteractor(
-            authService: dependency.authService,
-            accountRepository: dependency.accountRepository,
-            connectionRepository: dependency.connectionRepository,
+            fetchSession: dependency.fetchSessionUseCase,
+            fetchItemCount: dependency.fetchItemCountUseCase,
+            takeConnectionNotices: dependency.takeConnectionNoticesUseCase,
+            signOut: dependency.signOutUseCase,
+            signOutEverywhere: dependency.signOutEverywhereUseCase,
             listener: listener,
             pendingInput: pendingInput
         )

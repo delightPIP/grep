@@ -13,7 +13,10 @@ public final class ArchiveBuilder: Builder<any ArchiveDependency>, ArchiveBuilda
         let view = viewFactory.makeArchiveView()
         let interactor = ArchiveInteractor(
             presenter: view,
-            repository: dependency.archiveRepository,
+            fetchPageUseCase: dependency.fetchArchivePageUseCase,
+            fetchAutoGroupsUseCase: dependency.fetchAutoGroupsUseCase,
+            fetchBundlesUseCase: dependency.fetchArchiveBundlesUseCase,
+            fetchSavedSearchesUseCase: dependency.fetchArchiveSavedSearchesUseCase,
             listener: listener
         )
         return ArchiveBuild(router: ArchiveRouter(interactor: interactor, viewController: view), handle: interactor)

@@ -1,8 +1,8 @@
 import AuthDomain
 import FeatureTerminalInterface
-import HistoryInfrastructure
 import PresentationCommon
 import SearchDomain
+import TerminalDomain
 
 // MARK: 터미널 기록(#68, COM-009)
 
@@ -12,26 +12,30 @@ extension TerminalInteractor {
     func restoreHistory() {
         startTask { [weak self] in
             guard let self else { return }
-            let token = try? await authService.accessToken()
+            let session = await useCases.screen.fetchSession.execute()
             guard !Task.isCancelled else { return }
-            await loadHistory(token: token)
+            await loadHistory(subject: session?.subject)
             isHistoryLoaded = true
             showWelcomeIfNeeded()
             await showShareFailures()
         }
     }
 
-    private func loadHistory(token: String?) async {
-        guard !isHistoryForgotten, let token, let subject = AccessTokenSubject.read(from: token) else { return }
+    private func loadHistory(subject: String?) async {
+        guard !isHistoryForgotten, let subject else { return }
         historySubject = subject
-        guard let record = try? await historyStore.load(), !Task.isCancelled else { return }
-        guard record.subject == subject else {
-            writeHistory { store throws(HistoryStoreError) in try await store.clear() }
-            return
+        let load = await useCases.screen.loadHistory.execute(subject: subject)
+        guard !Task.isCancelled else { return }
+        switch load {
+        case .empty:
+            break
+        case .otherAccount:
+            clearHistory()
+        case .saved(let payload):
+            guard let saved = TerminalHistory.decode(payload) else { return }
+            restore(saved)
+            await dropMissingSelection()
         }
-        guard let saved = TerminalHistory.decode(record.payload) else { return }
-        restore(saved)
-        await dropMissingSelection(accessToken: token)
     }
 
     /// 되살린 줄을 앞에 둔다. 기다리는 동안 사용자가 친 것이 있으면 덮지 않는다.
@@ -74,10 +78,10 @@ extension TerminalInteractor {
 
     /// 되살린 선택에서 그새 지워진 자료(휴지통 포함)를 뺀다. 출력은 찍힌 그대로 둔다(규칙 6).
     /// 확인하지 못하면 그대로 둔다. 넘길 때 서버가 다시 거른다.
-    private func dropMissingSelection(accessToken: String) async {
+    private func dropMissingSelection() async {
         let numbers = viewState.selection.map(\.number)
         guard !numbers.isEmpty else { return }
-        let outcome = await searchRepository.statuses(of: numbers, accessToken: accessToken)
+        let outcome = await useCases.screen.fetchItemStatuses.execute(numbers: numbers)
         guard !Task.isCancelled, case .found(_, let missing) = outcome, !missing.isEmpty else { return }
         update(viewState.with(selection: viewState.selection.filter { !missing.contains($0.number) }))
     }
@@ -95,25 +99,27 @@ extension TerminalInteractor {
         let linesJSON = encodedLines.flatMap { $0.lines == lines ? $0.json : nil } ?? TerminalHistory.encodeLines(lines)
         encodedLines = (lines, linesJSON)
         let payload = TerminalHistory.payload(linesJSON: linesJSON, input: viewState.input, selection: viewState.selection)
-        let record = HistoryRecord(subject: subject, payload: payload)
-        writeHistory { store throws(HistoryStoreError) in try await store.save(record) }
+        let record = TerminalHistoryRecord(subject: subject, payload: payload)
+        writeHistory { [saveHistory = useCases.screen.saveHistory] in await saveHistory.execute(record) }
     }
 
     /// 로그아웃하면 이 기기의 기록을 지우고 더 남기지 않는다(규칙 2).
     func forgetHistory() {
         isHistoryForgotten = true
         historySubject = nil
-        writeHistory { store throws(HistoryStoreError) in try await store.clear() }
+        clearHistory()
+    }
+
+    private func clearHistory() {
+        writeHistory { [clearHistory = useCases.screen.clearHistory] in await clearHistory.execute() }
     }
 
     /// 기록 쓰기를 보낸 순서대로 하나씩 한다. 쓰기는 RIB 수명과 묶지 않는다. 로그아웃으로 RIB이 떨어져도 지우기는 끝까지 간다.
-    /// 쓰지 못하면 기록 없이 계속한다(COM-009).
-    private func writeHistory(_ write: @escaping @MainActor (any HistoryStore) async throws(HistoryStoreError) -> Void) {
-        let store = historyStore
+    private func writeHistory(_ write: @escaping @MainActor () async -> Void) {
         let previous = historyWrite
         historyWrite = Task { @MainActor in
             await previous?.value
-            try? await write(store)
+            await write()
         }
     }
 }

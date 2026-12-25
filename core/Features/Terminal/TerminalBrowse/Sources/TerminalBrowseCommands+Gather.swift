@@ -51,9 +51,9 @@ extension TerminalBrowseCommands {
     }
 
     func confirmSavedSearchDelete(_ pending: PendingSavedSearchDelete, typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await savedSearchRepository.delete(query: pending.query, accessToken: token)
+            let outcome = await useCases.deleteSavedSearch.execute(query: pending.query)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success:
@@ -78,9 +78,9 @@ extension TerminalBrowseCommands {
     }
 
     private func showSavedSearches(typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await savedSearchRepository.list(accessToken: token)
+            let outcome = await useCases.fetchSavedSearches.execute()
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let searches):
@@ -100,9 +100,9 @@ extension TerminalBrowseCommands {
     /// 찾아둔 뒤 같은 검색어로 결과를 보인다(규칙 1·2). 0건이어도 찾아둔다(규칙 5).
     private func saveSearch(_ query: String, search: SearchQuery, pipesToHandoff: Bool, typed: String) {
         let sequence = inputSequence
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await savedSearchRepository.save(query: query, accessToken: token)
+            let outcome = await useCases.saveSearch.execute(query: query)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let saved):
@@ -111,9 +111,9 @@ extension TerminalBrowseCommands {
                 ]))
                 if !saved.already { notifyItemsChanged() }
                 if pipesToHandoff {
-                    await searchThenHandOff(search, period: nil, typed: typed, sequence: sequence, accessToken: token)
+                    await searchThenHandOff(search, period: nil, typed: typed, sequence: sequence)
                 } else {
-                    await showSavedResults(search, typed: typed, accessToken: token)
+                    await showSavedResults(search, typed: typed)
                 }
             case .rejected:
                 update(viewState.appending(lines: [.savedSearchTooLong]))
@@ -130,9 +130,9 @@ extension TerminalBrowseCommands {
     }
 
     /// 0건이면 `searchSaved` 줄이 안내까지 맡으므로 목록을 더 찍지 않는다.
-    private func showSavedResults(_ search: SearchQuery, typed: String, accessToken: String) async {
-        let outcome = await searchRepository.search(
-            search, limit: SeekCommand.pageSize, cursor: nil, accessToken: accessToken
+    private func showSavedResults(_ search: SearchQuery, typed: String) async {
+        let outcome = await useCases.searchItems.execute(
+            search, limit: SeekCommand.pageSize, cursor: nil, period: nil
         )
         guard !Task.isCancelled else { return }
         switch outcome {

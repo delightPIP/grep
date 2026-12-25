@@ -1,4 +1,5 @@
 import AuthInfrastructure
+import FeatureLoggedInAdapter
 import Foundation
 import GrepAppRoot
 import GrepPlatform
@@ -9,30 +10,31 @@ import RIBsSwiftUI
 @MainActor
 final class MacAppLauncher {
     let host = SwiftUIViewHost<RootScreen>()
-    let authService: any AuthService
     /// 두더지에 놓은 것을 저장한다(DSK-002).
-    let dropSaveRepository: any SaveRepository
+    let saveDroppedItems: any SaveItemsUseCase
     /// 두더지 카드가 빠른 창 터미널에 명령을 넘기는 통로(DSK-002 `되살리기`).
     let commandSink: QuickCommandSink
     private let app: GrepApp<MacAppViewFactory>
     private var isStarted = false
 
     init(onStatus: @escaping @MainActor (_ itemCount: Int, _ selectionCount: Int) -> Void) {
-        let authService = Self.resolveAuthService()
         let platform = PlatformServices(
-            authService: authService,
+            authService: Self.resolveAuthService(),
             httpTransport: URLSessionHTTPTransport(baseURL: Self.resolveBaseURL()),
             clipboard: PasteboardClipboardPort(),
             files: URLSessionFilePort(),
             historyStore: UserDefaultsHistoryStore()
         )
-        self.authService = authService
-        dropSaveRepository = platform.makeSaveRepository()
+        saveDroppedItems = platform.makeSaveItemsUseCase()
         let commandSink = QuickCommandSink()
         self.commandSink = commandSink
         self.app = GrepApp(
             viewFactory: MacAppViewFactory(
-                authService: authService, trashRepository: platform.makeTrashRepository(),
+                trashClient: HTTPTrashClient(
+                    fetchTrash: platform.makeFetchTrashUseCase(),
+                    restoreItems: platform.makeRestoreItemsUseCase(),
+                    emptyTrash: platform.makeEmptyTrashUseCase()
+                ),
                 commandSink: commandSink, onStatus: onStatus
             ),
             platform: platform

@@ -7,12 +7,6 @@ import Testing
 /// #131 열기(ARC-011).
 @MainActor
 struct TerminalPeekTests {
-    private static let detailJSON = """
-        {"item":\(TerminalFixture.json(TerminalFixture.item(131))),"handoffSummary":"넘길 요약","allTags":["결제","sdk"],\
-        "bundles":["pay"],"bodyLength":3420,"body":"본문","bodyFromImage":false,"originalUrl":null,"previewUrl":null,\
-        "url":"https://example.com/a"}
-        """
-
     private static let detail = ItemDetail(
         item: TerminalFixture.item(131), url: "https://example.com/a", handoffSummary: "넘길 요약",
         allTags: ["결제", "sdk"], bundles: ["pay"], bodyLength: 3420, body: "본문", bodyFromImage: false,
@@ -27,24 +21,15 @@ struct TerminalPeekTests {
 
         // when
         await fixture.submit("열기 131")
-        await fixture.respond(json: Self.detailJSON)
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .get)
-        #expect(fixture.transport.requests.last?.path == "/items/131")
+        #expect(fixture.stubs.fetchItemDetail.received == [131])
         #expect(fixture.state.lines.last == .itemDetail(detail: Self.detail))
         #expect(fixture.state.selection == [TerminalFixture.ref(7)])
     }
 
     // MARK: 열어 둔 자세히 보기(ARC-011 규칙 9)
-
-    private static func detailJSON(_ item: ItemSummary, summary: String?) -> String {
-        let handoff = summary.map { "\"\($0)\"" } ?? "null"
-        return """
-            {"item":\(TerminalFixture.json(item)),"handoffSummary":\(handoff),"allTags":[],"bundles":[],\
-            "bodyLength":null,"body":null,"bodyFromImage":false,"originalUrl":null,"previewUrl":null,"url":null}
-            """
-    }
 
     private static func detail(_ item: ItemSummary, summary: String?) -> ItemDetail {
         ItemDetail(
@@ -63,7 +48,7 @@ struct TerminalPeekTests {
 
         // when
         await fixture.submit("열기 131")
-        await fixture.respond(json: Self.detailJSON)
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail))
 
         // then
         #expect(fixture.state.openedDetail == Self.detail)
@@ -74,15 +59,15 @@ struct TerminalPeekTests {
         let fixture = TerminalFixture()
         await fixture.attach()
         await fixture.submit("열기 131")
-        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
-        let requestCount = fixture.transport.requests.count
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail(Self.waiting, summary: nil)))
+        let requestCount = fixture.stubs.requestCount
 
         // when
-        await fixture.fakeSleeper.advance(by: .seconds(2))
+        await fixture.stubs.pollTimer.advance(by: .seconds(2))
 
         // then
-        #expect(fixture.transport.requests.count == requestCount + 1)
-        #expect(fixture.transport.requests.last?.path == "/items/131")
+        #expect(fixture.stubs.requestCount == requestCount + 1)
+        #expect(fixture.stubs.fetchItemDetail.received == [131, 131])
     }
 
     @Test func 처리중인자료를열어뒀을때_끝난자세히보기가오면_열어둔것만바꾸고출력줄은연때모습으로두는지() async {
@@ -90,11 +75,11 @@ struct TerminalPeekTests {
         let fixture = TerminalFixture()
         await fixture.attach()
         await fixture.submit("열기 131")
-        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
-        await fixture.fakeSleeper.advance(by: .seconds(2))
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail(Self.waiting, summary: nil)))
+        await fixture.stubs.pollTimer.advance(by: .seconds(2))
 
         // when
-        await fixture.respond(json: Self.detailJSON(Self.done, summary: "넘길 요약"))
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail(Self.done, summary: "넘길 요약")))
 
         // then
         #expect(fixture.state.openedDetail == Self.detail(Self.done, summary: "넘길 요약"))
@@ -106,16 +91,16 @@ struct TerminalPeekTests {
         let fixture = TerminalFixture()
         await fixture.attach()
         await fixture.submit("열기 131")
-        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
-        await fixture.fakeSleeper.advance(by: .seconds(2))
-        await fixture.respond(json: Self.detailJSON(Self.done, summary: "넘길 요약"))
-        let requestCount = fixture.transport.requests.count
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail(Self.waiting, summary: nil)))
+        await fixture.stubs.pollTimer.advance(by: .seconds(2))
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail(Self.done, summary: "넘길 요약")))
+        let requestCount = fixture.stubs.requestCount
 
         // when
-        await fixture.fakeSleeper.advance(by: .seconds(4))
+        await fixture.stubs.pollTimer.advance(by: .seconds(4))
 
         // then
-        #expect(fixture.transport.requests.count == requestCount)
+        #expect(fixture.stubs.requestCount == requestCount)
     }
 
     @Test func 처리가끝난자료를열어뒀을때_2초가지나도_다시묻지않는지() async {
@@ -123,14 +108,14 @@ struct TerminalPeekTests {
         let fixture = TerminalFixture()
         await fixture.attach()
         await fixture.submit("열기 131")
-        await fixture.respond(json: Self.detailJSON)
-        let requestCount = fixture.transport.requests.count
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail))
+        let requestCount = fixture.stubs.requestCount
 
         // when
-        await fixture.fakeSleeper.advance(by: .seconds(4))
+        await fixture.stubs.pollTimer.advance(by: .seconds(4))
 
         // then
-        #expect(fixture.transport.requests.count == requestCount)
+        #expect(fixture.stubs.requestCount == requestCount)
     }
 
     @Test func 처리중인자료를열어뒀을때_그자료가지워졌으면_열어둔자세히보기를비우고그만묻는지() async {
@@ -138,37 +123,32 @@ struct TerminalPeekTests {
         let fixture = TerminalFixture()
         await fixture.attach()
         await fixture.submit("열기 131")
-        await fixture.respond(json: Self.detailJSON(Self.waiting, summary: nil))
-        await fixture.fakeSleeper.advance(by: .seconds(2))
+        await fixture.respond(\.fetchItemDetail, .detail(Self.detail(Self.waiting, summary: nil)))
+        await fixture.stubs.pollTimer.advance(by: .seconds(2))
 
         // when
-        await fixture.respond(status: 404, json: #"{"code":"not_found","numbers":[131]}"#)
-        let requestCount = fixture.transport.requests.count
-        await fixture.fakeSleeper.advance(by: .seconds(4))
+        await fixture.respond(\.fetchItemDetail, .notFound(numbers: [131]))
+        let requestCount = fixture.stubs.requestCount
+        await fixture.stubs.pollTimer.advance(by: .seconds(4))
 
         // then
         #expect(fixture.state.openedDetail == nil)
-        #expect(fixture.transport.requests.count == requestCount)
+        #expect(fixture.stubs.requestCount == requestCount)
     }
 
     @Test func 본문이없을때_열면_본문과글자수를nil로넘기는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach()
-        let json = """
-            {"item":\(TerminalFixture.json(TerminalFixture.item(131))),"handoffSummary":null,"allTags":[],\
-            "bundles":[],"bodyLength":null,"body":null,"bodyFromImage":false,"originalUrl":null,"previewUrl":null}
-            """
+        let detail = Self.detail(TerminalFixture.item(131), summary: nil)
 
         // when
         await fixture.submit("peek 131")
-        await fixture.respond(json: json)
+        await fixture.respond(\.fetchItemDetail, .detail(detail))
 
         // then
-        #expect(fixture.state.lines.last == .itemDetail(detail: ItemDetail(
-            item: TerminalFixture.item(131), url: nil, handoffSummary: nil, allTags: [], bundles: [],
-            bodyLength: nil, body: nil, bodyFromImage: false, originalUrl: nil, previewUrl: nil
-        )))
+        #expect(detail.body == nil && detail.bodyLength == nil)
+        #expect(fixture.state.lines.last == .itemDetail(detail: detail))
     }
 
     @Test(arguments: [
@@ -185,18 +165,18 @@ struct TerminalPeekTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.last == line)
     }
 
-    @Test func 없는번호를열때_서버가404로답하면_없는번호줄을찍는지() async {
+    @Test func 없는번호를열때_서버가없다고답하면_없는번호줄을찍는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach()
 
         // when
         await fixture.submit("열기 57")
-        await fixture.respond(status: 404, json: #"{"code":"not_found","numbers":[57]}"#)
+        await fixture.respond(\.fetchItemDetail, .notFound(numbers: [57]))
 
         // then
         #expect(fixture.state.lines.last == .notFound(numbers: [57]))
@@ -209,7 +189,7 @@ struct TerminalPeekTests {
 
         // when
         await fixture.submit("열기 131")
-        await fixture.fail(.unreachable)
+        await fixture.disconnect(\.fetchItemDetail, .failed(.disconnected))
 
         // then
         #expect(fixture.state.lines.last == .commandFailed(command: .peek, reason: .disconnected, retry: "열기 131"))

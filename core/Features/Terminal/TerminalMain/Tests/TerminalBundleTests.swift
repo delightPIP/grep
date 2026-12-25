@@ -1,6 +1,8 @@
 import BundleDomain
+import BundleTesting
 import FeatureTerminalInterface
 import HandoffDomain
+import HandoffTesting
 import ItemDomain
 import Testing
 
@@ -15,11 +17,12 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("묶음")
-        await fixture.respond(json: #"{"bundles":[{"name":"pay","count":2},{"name":"empty","count":0}]}"#)
+        await fixture.respond(\.fetchBundles, .success([
+            BundleEntry(name: "pay", count: 2), BundleEntry(name: "empty", count: 0),
+        ]))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .get)
-        #expect(fixture.transport.requests.last?.path == "/bundles")
+        #expect(fixture.stubs.fetchBundles.received.count == 1)
         #expect(fixture.state.lines.last == .bundleList(bundles: [
             BundleEntry(name: "pay", count: 2), BundleEntry(name: "empty", count: 0),
         ]))
@@ -33,12 +36,10 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("묶음 pay")
-        await fixture.respond(json: #"{"name":"pay","count":3,"alreadyCount":1}"#)
+        await fixture.respond(\.addItemsToBundle, .success(BundleAdded(name: "pay", count: 3, alreadyCount: 1)))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .post)
-        #expect(fixture.transport.requests.last?.path == "/bundles/pay/items")
-        #expect(fixture.transport.requests.last?.body == #"{"numbers":[131,140]}"#)
+        #expect(fixture.stubs.addItemsToBundle.received == [AddItemsToBundleCall(name: "pay", numbers: [131, 140])])
         #expect(fixture.state.lines.last == .bundleAdded(name: "pay", count: 3, alreadyCount: 1))
         #expect(fixture.state.selection.isEmpty)
     }
@@ -51,13 +52,12 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("묶음 결제조사")
-        await fixture.respond(
-            json: #"{"name":"결제조사","total":11,"items":["# + TerminalFixture.json(item) + #"],"nextCursor":"c2"}"#
-        )
+        await fixture.respond(\.fetchBundlePage, .success(
+            BundlePage(name: "결제조사", total: 11, items: [item], nextCursor: "c2")
+        ))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .get)
-        #expect(fixture.transport.requests.last?.path == "/bundles/%EA%B2%B0%EC%A0%9C%EC%A1%B0%EC%82%AC?limit=10")
+        #expect(fixture.stubs.fetchBundlePage.received == [FetchBundlePageCall(name: "결제조사", limit: 10, cursor: nil)])
         #expect(fixture.state.lines.last == .bundleView(name: "결제조사", total: 11, items: [item], hasMore: true))
     }
 
@@ -68,25 +68,25 @@ struct TerminalBundleTests {
         let first = TerminalFixture.item(140)
         let second = TerminalFixture.item(131)
         await fixture.submit("묶음 pay")
-        await fixture.respond(json: #"{"name":"pay","total":2,"items":["# + TerminalFixture.json(first) + #"],"nextCursor":"c2"}"#)
+        await fixture.respond(\.fetchBundlePage, .success(BundlePage(name: "pay", total: 2, items: [first], nextCursor: "c2")))
 
         // when
         await fixture.send(.moreRequested)
-        await fixture.respond(json: #"{"name":"pay","total":2,"items":["# + TerminalFixture.json(second) + #"],"nextCursor":null}"#)
+        await fixture.respond(\.fetchBundlePage, .success(BundlePage(name: "pay", total: 2, items: [second], nextCursor: nil)))
 
         // then
-        #expect(fixture.transport.requests.last?.path == "/bundles/pay?limit=10&cursor=c2")
+        #expect(fixture.stubs.fetchBundlePage.received.last == FetchBundlePageCall(name: "pay", limit: 10, cursor: "c2"))
         #expect(fixture.state.lines.last == .bundleView(name: "pay", total: 2, items: [first, second], hasMore: false))
     }
 
-    @Test func 없는묶음을볼때_서버가404로답하면_없는묶음줄을찍는지() async {
+    @Test func 없는묶음을볼때_서버가없다고답하면_없는묶음줄을찍는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach()
 
         // when
         await fixture.submit("묶음 nope")
-        await fixture.respond(status: 404, json: #"{"code":"not_found"}"#)
+        await fixture.respond(\.fetchBundlePage, .rejected(.bundleNotFound))
 
         // then
         #expect(fixture.state.lines.last == .bundleNotFound(name: "nope"))
@@ -109,7 +109,7 @@ struct TerminalBundleTests {
         await fixture.submit(input)
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.last == .bundleNameInvalid(reason: problem))
     }
 
@@ -122,7 +122,7 @@ struct TerminalBundleTests {
         await fixture.submit("묶음 " + String(repeating: "a", count: 19) + "_")
 
         // then
-        #expect(fixture.transport.requests.count == 1)
+        #expect(fixture.stubs.requestCount == 1)
     }
 
     @Test func 서버가이름규칙위반으로답할때_넣으면_이름규칙줄을찍고선택을남기는지() async {
@@ -133,7 +133,7 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("묶음 pay")
-        await fixture.respond(status: 400, json: #"{"code":"invalid_bundle_name","reason":"reserved"}"#)
+        await fixture.respond(\.addItemsToBundle, .rejected(.invalidName(.reserved)))
 
         // then
         #expect(fixture.state.lines.last == .bundleNameInvalid(reason: .reserved))
@@ -147,11 +147,12 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("묶음 pay 빼기 140 131")
-        await fixture.respond(json: #"{"count":4}"#)
+        await fixture.respond(\.removeItemsFromBundle, .success(4))
 
         // then
-        #expect(fixture.transport.requests.last?.path == "/bundles/pay/items/remove")
-        #expect(fixture.transport.requests.last?.body == #"{"numbers":[140,131]}"#)
+        #expect(fixture.stubs.removeItemsFromBundle.received == [
+            RemoveItemsFromBundleCall(name: "pay", numbers: [140, 131]),
+        ])
         #expect(fixture.state.lines.last == .bundleUnpicked(name: "pay", remaining: 4))
     }
 
@@ -162,20 +163,7 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("묶음 pay 빼기 99")
-        await fixture.respond(status: 400, json: #"{"code":"not_in_bundle","numbers":[99]}"#)
-
-        // then
-        #expect(fixture.state.lines.last == .notInBundle(name: "pay", numbers: [99]))
-    }
-
-    @Test func 묶음에없는번호를뺄때_서버가404로거부하면_없는번호가아니라묶음에없음줄을찍는지() async {
-        // given: 서버와 계약(openapi)은 not_in_bundle을 404로 준다
-        let fixture = TerminalFixture()
-        await fixture.attach()
-
-        // when
-        await fixture.submit("묶음 pay 빼기 99")
-        await fixture.respond(status: 404, json: #"{"code":"not_in_bundle","numbers":[99]}"#)
+        await fixture.respond(\.removeItemsFromBundle, .rejected(.notInBundle(numbers: [99])))
 
         // then
         #expect(fixture.state.lines.last == .notInBundle(name: "pay", numbers: [99]))
@@ -190,7 +178,7 @@ struct TerminalBundleTests {
         await fixture.submit("묶음 pay 빼기")
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.last == .missingArgument(command: .pack))
     }
 
@@ -201,15 +189,14 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("묶음 pay 지우기")
-        await fixture.respond(json: #"{"name":"pay","total":3,"items":[],"nextCursor":null}"#)
+        await fixture.respond(\.fetchBundlePage, .success(BundlePage(name: "pay", total: 3, items: [], nextCursor: nil)))
         let asked = fixture.state.lines.last == .bundleDeleteConfirm(name: "pay", itemCount: 3)
         await fixture.submit("지우기")
-        await fixture.respond(status: 204, json: "")
+        await fixture.respond(\.deleteBundle, .success(true))
 
         // then
         #expect(asked)
-        #expect(fixture.transport.requests.last?.method == .delete)
-        #expect(fixture.transport.requests.last?.path == "/bundles/pay")
+        #expect(fixture.stubs.deleteBundle.received == ["pay"])
         #expect(fixture.state.lines.last == .bundleDeleted(name: "pay"))
     }
 
@@ -218,13 +205,13 @@ struct TerminalBundleTests {
         let fixture = TerminalFixture()
         await fixture.attach()
         await fixture.submit("묶음 pay 지우기")
-        await fixture.respond(json: #"{"name":"pay","total":3,"items":[],"nextCursor":null}"#)
+        await fixture.respond(\.fetchBundlePage, .success(BundlePage(name: "pay", total: 3, items: [], nextCursor: nil)))
 
         // when
         await fixture.submit("아니")
 
         // then
-        #expect(fixture.transport.requests.allSatisfy { $0.method != .delete })
+        #expect(fixture.stubs.deleteBundle.received.isEmpty)
         #expect(fixture.state.lines.contains(.cancelled))
     }
 
@@ -236,13 +223,15 @@ struct TerminalBundleTests {
 
         // when
         await fixture.submit("넘기기 pay")
-        await fixture.respond(json: #"{"text":"글","charCount":1,"items":[{"number":140,"title":"자료 140"}],"missingSummaryCount":0,"bundle":"pay","removedCount":1}"#)
+        await fixture.respond(\.composeBundleHandoff, .composed(HandoffResult(
+            items: [ItemRef(number: 140, title: "자료 140")], bundle: "pay", removedCount: 1,
+            charCount: 1, missingSummaryCount: 0, text: "글"
+        )))
 
         // then
-        let handoff = fixture.transport.requests.last { $0.path == "/handoff" }
-        #expect(handoff?.body == #"{"bundle":"pay"}"#)
-        #expect(fixture.transport.requests.last?.path == "/events")
-        #expect(fixture.fakeClipboard.copied.last == "글")
+        #expect(fixture.stubs.composeBundleHandoff.received == ["pay"])
+        #expect(fixture.stubs.reportHandoffCopied.received == [ReportHandoffCopiedCall(numbers: [140], method: .bundle)])
+        #expect(fixture.stubs.copyHandoffText.received == ["글"])
         #expect(fixture.state.lines.last == .handedOff(result: HandoffResult(
             items: [ItemRef(number: 140, title: "자료 140")], bundle: "pay", removedCount: 1,
             charCount: 1, missingSummaryCount: 0, text: "글"
@@ -250,14 +239,14 @@ struct TerminalBundleTests {
         #expect(fixture.state.selection == [TerminalFixture.ref(7)])
     }
 
-    @Test func 없는묶음을넘길때_서버가404로답하면_없는묶음줄을찍는지() async {
+    @Test func 없는묶음을넘길때_서버가없다고답하면_없는묶음줄을찍는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach()
 
         // when
         await fixture.submit("넘기기 nope")
-        await fixture.respond(status: 404, json: #"{"code":"not_found"}"#)
+        await fixture.respond(\.composeBundleHandoff, .bundleNotFound)
 
         // then
         #expect(fixture.state.lines.last == .bundleNotFound(name: "nope"))

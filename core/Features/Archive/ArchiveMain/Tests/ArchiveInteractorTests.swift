@@ -10,16 +10,22 @@ import TimeTesting
 
 @testable import FeatureArchive
 
-/// 보관함 RIB을 가짜 Repository로 붙여 Interactor 규칙만 본다(전송·토큰은 Repository 몫).
+/// 보관함 RIB을 바로 답하는 UseCase 대역으로 붙여 Interactor 규칙만 본다.
 @MainActor
 final class ArchiveInteractorTests: ArchiveDependency {
-    private let repository = FakeArchiveRepository()
+    private let page = FetchArchivePageUseCaseStub(outcome: .success(ArchivePage(items: [], nextCursor: nil)))
+    private let groups = FetchAutoGroupsUseCaseStub(outcome: .success([]))
+    private let bundles = FetchArchiveBundlesUseCaseStub(outcome: .success([]))
+    private let savedSearches = FetchArchiveSavedSearchesUseCaseStub(outcome: .success([]))
     private let views = FakeArchiveViewFactory()
     private let listener = FakeArchiveListener()
     private let parent = TestParentRouter()
     private var router: (any ViewableRouting)?
 
-    var archiveRepository: any ArchiveRepository { repository }
+    var fetchArchivePageUseCase: any FetchArchivePageUseCase { page }
+    var fetchAutoGroupsUseCase: any FetchAutoGroupsUseCase { groups }
+    var fetchArchiveBundlesUseCase: any FetchArchiveBundlesUseCase { bundles }
+    var fetchArchiveSavedSearchesUseCase: any FetchArchiveSavedSearchesUseCase { savedSearches }
 
     isolated deinit {
         if let router { parent.detach(router) }
@@ -42,7 +48,7 @@ final class ArchiveInteractorTests: ArchiveDependency {
 
     @Test func 첫쪽을받지못했을때_열면_오류로두고옆목록은묻지않는지() async {
         // given
-        repository.pageOutcome = .failed
+        page.outcome = .failed
         _ = await attach()
 
         // when
@@ -50,14 +56,14 @@ final class ArchiveInteractorTests: ArchiveDependency {
 
         // then
         #expect(state?.status == .error)
-        #expect(repository.sideRequestCount == 0)
+        #expect(groups.received.isEmpty)
     }
 
     @Test func 자동묶음이실패했을때_열면_받은묶음과찾아둔검색은그리는지() async {
         // given
-        repository.groupsOutcome = .failed
-        repository.bundlesOutcome = .success([BundleEntry(name: "pay", count: 0)])
-        repository.savedSearchesOutcome = .success([SavedSearchEntry(query: "#swift", count: 2)])
+        groups.outcome = .failed
+        bundles.outcome = .success([BundleEntry(name: "pay", count: 0)])
+        savedSearches.outcome = .success([SavedSearchEntry(query: "#swift", count: 2)])
         _ = await attach()
 
         // when
@@ -71,7 +77,7 @@ final class ArchiveInteractorTests: ArchiveDependency {
 
     @Test func 세션이만료됐을때_열면_부모에만료를알리는지() async {
         // given
-        repository.pageOutcome = .sessionExpired
+        page.outcome = .sessionExpired
         _ = await attach()
 
         // when
@@ -91,7 +97,7 @@ final class ArchiveInteractorTests: ArchiveDependency {
         await runCurrent()
 
         // then
-        #expect(repository.pageRequests.map(\.filter) == [.bundle(name: "pay"), .bundle(name: "pay")])
+        #expect(page.received.map(\.filter) == [.bundle(name: "pay"), .bundle(name: "pay")])
     }
 
     // MARK: 날짜와 함께 거르기(#278)
@@ -107,8 +113,8 @@ final class ArchiveInteractorTests: ArchiveDependency {
         // then
         #expect(state?.filter == .auto(group: .format, value: "image"))
         #expect(state?.period == "지난주")
-        #expect(repository.pageRequests.last?.filter == .auto(group: .format, value: "image"))
-        #expect(repository.pageRequests.last?.period == "지난주")
+        #expect(page.received.last?.filter == .auto(group: .format, value: "image"))
+        #expect(page.received.last?.period == "지난주")
     }
 
     @Test func 날짜를건채로_형식을바꾸면_날짜는두고형식만바꾸는지() async {
@@ -121,7 +127,7 @@ final class ArchiveInteractorTests: ArchiveDependency {
 
         // then
         #expect(state?.period == "이번달")
-        #expect(repository.pageRequests.last?.period == "이번달")
+        #expect(page.received.last?.period == "이번달")
     }
 
     @Test func 날짜를건채로_묶음을고르면_날짜를푸는지() async {
@@ -134,7 +140,7 @@ final class ArchiveInteractorTests: ArchiveDependency {
 
         // then
         #expect(state?.period == nil)
-        #expect(repository.pageRequests.last?.period == nil)
+        #expect(page.received.last?.period == nil)
     }
 
     @Test func 묶음을본채로_날짜를고르면_전체에날짜를거는지() async {
@@ -160,21 +166,21 @@ final class ArchiveInteractorTests: ArchiveDependency {
 
         // then
         #expect(state?.period == nil)
-        #expect(repository.pageRequests.last?.period == nil)
+        #expect(page.received.last?.period == nil)
     }
 
     @Test func 썸네일로드가실패했을때_thumbnailFailed를보내면_목록을한번만다시받는지() async {
         // given: U16-A-14
         _ = await attach()
         await send(.open)
-        let before = repository.pageRequests.count
+        let before = page.received.count
 
         // when
         await send(.thumbnailFailed)
         await send(.thumbnailFailed)
 
         // then
-        #expect(repository.pageRequests.count == before + 1)
+        #expect(page.received.count == before + 1)
     }
 
     @Test func 고르기실패알림을받았을때_pickError를담고성공하면지우는지() async {

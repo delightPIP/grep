@@ -1,6 +1,5 @@
 import AccountDomain
 import AuthDomain
-import AuthInfrastructure
 import CommonDomain
 import ConnectionDomain
 import FeatureArchiveInterface
@@ -14,9 +13,11 @@ import RIBs
 /// 화면에 그리는 것은 자식 `Terminal`·`Archive`·`Settings`가 한다. 컨테이너는 자식 사이 알림을 잇는다.
 final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, SettingsListener {
 
-    private let authService: any AuthService
-    private let accountRepository: any AccountRepository
-    private let connectionRepository: any ConnectionRepository
+    private let fetchSession: any FetchSessionUseCase
+    private let fetchItemCount: any FetchItemCountUseCase
+    private let takeConnectionNotices: any TakeConnectionNoticesUseCase
+    private let signOut: any SignOutUseCase
+    private let signOutEverywhere: any SignOutEverywhereUseCase
     private weak var listener: (any LoggedInListener)?
     /// 자식 터미널. Router가 쥐고 있어 약하게 든다.
     weak var terminal: (any TerminalHandle)?
@@ -24,27 +25,31 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
     weak var archive: (any ArchiveHandle)?
     weak var settings: (any SettingsHandle)?
     private var isSigningOut = false
-    /// 만료 전에 치던 줄. 접근 토큰의 계정이 같을 때만 되살리고, 토큰을 받으면 비운다.
+    /// 만료 전에 치던 줄. 세션의 계정이 같을 때만 되살리고, 세션을 받으면 비운다.
     private var pendingInput: PendingInput?
-    /// 지금 로그인한 계정(접근 토큰의 `sub`). 토큰을 받기 전이거나 읽지 못하면 nil.
+    /// 지금 로그인한 계정. 세션을 받기 전이거나 계정을 읽지 못하면 nil.
     private var subject: String?
 
     init(
-        authService: any AuthService,
-        accountRepository: any AccountRepository,
-        connectionRepository: any ConnectionRepository,
+        fetchSession: any FetchSessionUseCase,
+        fetchItemCount: any FetchItemCountUseCase,
+        takeConnectionNotices: any TakeConnectionNoticesUseCase,
+        signOut: any SignOutUseCase,
+        signOutEverywhere: any SignOutEverywhereUseCase,
         listener: any LoggedInListener,
         pendingInput: PendingInput?
     ) {
-        self.authService = authService
-        self.accountRepository = accountRepository
-        self.connectionRepository = connectionRepository
+        self.fetchSession = fetchSession
+        self.fetchItemCount = fetchItemCount
+        self.takeConnectionNotices = takeConnectionNotices
+        self.signOut = signOut
+        self.signOutEverywhere = signOutEverywhere
         self.listener = listener
         self.pendingInput = pendingInput
         super.init()
     }
 
-    /// `/me`가 서버에 닿았는지는 조립이 Repository에 넘긴 전송으로 터미널이 직접 받는다(COM-010 규칙 3).
+    /// `/me`가 서버에 닿았는지는 터미널이 직접 지켜본다(COM-010 규칙 3).
     override func didBecomeActive() {
         loadMe()
     }
@@ -56,7 +61,7 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         isSigningOut = true
         startTask { [weak self] in
             guard let self else { return }
-            try? await authService.signOut()
+            await signOut.execute()
             guard !Task.isCancelled else { return }
             listener?.didSignOut()
         }
@@ -67,45 +72,20 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
         isSigningOut = true
         startTask { [weak self] in
             guard let self else { return }
-            // AI 도구 연결과 갱신 토큰을 차례로 끊는다. 하나라도 끊지 못하면 멈추고 실패로 알린다.
-            // 이 기기의 세션은 그대로 두어 다시 칠 수 있게 한다(ACC-002 규칙 4).
-            let token: String?
-            do {
-                token = try await authService.accessToken()
-            } catch {
-                failSignOutEverywhere(.disconnected)
-                return
-            }
+            let outcome = await signOutEverywhere.execute()
             guard !Task.isCancelled else { return }
-            guard let token else {
-                isSigningOut = false
-                expire(input: "")
-                return
-            }
-            switch await connectionRepository.revokeAll(accessToken: token) {
-            case .success, .notFound:
-                break
+            switch outcome {
+            case .success:
+                listener?.didSignOutEverywhere()
             case .failed(let reason):
+                // 이 기기의 세션은 남아 있어 다시 칠 수 있게 한다(ACC-002 규칙 4).
                 failSignOutEverywhere(reason)
-                return
             case .sessionExpired:
                 isSigningOut = false
                 expire(input: "")
-                return
             case .cancelled:
                 isSigningOut = false
-                return
             }
-            guard !Task.isCancelled else { return }
-            do {
-                try await authService.signOutEverywhere()
-            } catch {
-                // 인증 계층은 닿지 못한 것만 알려 준다(`AuthServiceError`).
-                failSignOutEverywhere(.disconnected)
-                return
-            }
-            guard !Task.isCancelled else { return }
-            listener?.didSignOutEverywhere()
         }
     }
 
@@ -147,60 +127,61 @@ final class LoggedInInteractor: Interactor, TerminalListener, ArchiveListener, S
     /// 터미널을 거치지 않고 되살린 자료가 있다. 터미널 `자료 N`을 다시 받는다(U12-B-06).
     func settingsDidRestoreItems() {
         startTask { [weak self] in
-            guard let self else { return }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled, let token else { return }
-            let outcome = await accountRepository.loadItemCount(accessToken: token)
-            guard !Task.isCancelled else { return }
-            switch outcome {
-            case .success(let itemCount): terminal?.showItemCount(itemCount)
-            case .sessionExpired: expire(input: terminal?.input ?? "")
-            case .failed, .cancelled: break
-            }
+            await self?.refreshItemCount()
         }
-    }
-
-    /// 모르는 사이 끊긴 AI 도구 연결을 그렙을 열 때 한 번 알린다(ACC-002 규칙 11).
-    private func announceConnectionNotices(accessToken: String) async {
-        let notices = await connectionRepository.takeNotices(accessToken: accessToken)
-        guard !Task.isCancelled else { return }
-        terminal?.showConnectionNotices(notices)
     }
 
     private func loadMe() {
         startTask { [weak self] in
             guard let self else { return }
-            let token = try? await authService.accessToken()
+            let session = await fetchSession.execute()
             // 비활성화로 취소됐으면 뷰가 이미 떨어졌다. 늦게 온 답을 그리지 않는다.
             guard !Task.isCancelled else { return }
-            guard let token else {
+            guard let session else {
                 expire(input: terminal?.input ?? "")
                 return
             }
-            restorePendingInput(for: token)
-            let outcome = await accountRepository.loadItemCount(accessToken: token)
-            guard !Task.isCancelled else { return }
-            switch outcome {
-            case .success(let itemCount):
-                terminal?.showItemCount(itemCount)
-                await announceConnectionNotices(accessToken: token)
-            case .sessionExpired: expire(input: terminal?.input ?? "")
-            case .failed, .cancelled: break
-            }
+            restorePendingInput(for: session)
+            guard await refreshItemCount() else { return }
+            await announceConnectionNotices()
         }
+    }
+
+    /// 자료 수를 받아 터미널에 넘긴다. 넘겼으면 true.
+    @discardableResult
+    private func refreshItemCount() async -> Bool {
+        let outcome = await fetchItemCount.execute()
+        guard !Task.isCancelled else { return false }
+        switch outcome {
+        case .success(let itemCount):
+            terminal?.showItemCount(itemCount)
+            return true
+        case .sessionExpired:
+            expire(input: terminal?.input ?? "")
+            return false
+        case .failed, .cancelled:
+            return false
+        }
+    }
+
+    /// 모르는 사이 끊긴 AI 도구 연결을 그렙을 열 때 한 번 알린다(ACC-002 규칙 11).
+    private func announceConnectionNotices() async {
+        let notices = await takeConnectionNotices.execute()
+        guard !Task.isCancelled else { return }
+        terminal?.showConnectionNotices(notices)
     }
 
     /// 같은 계정으로 다시 로그인했으면 만료 전에 치던 줄을 되살린다(ACC-001 규칙 7, COM-009 규칙 4).
     /// 다른 계정이면 버린다(COM-009 규칙 3). 사용자가 그새 친 글이 있으면 터미널이 덮어쓰지 않는다.
-    private func restorePendingInput(for token: String) {
-        subject = AccessTokenSubject.read(from: token)
+    private func restorePendingInput(for session: SignedInSession) {
+        subject = session.subject
         defer { pendingInput = nil }
         guard let pendingInput, let subject, pendingInput.subject == subject else { return }
         terminal?.restoreInput(pendingInput.text)
     }
 
     /// 치던 줄을 들려 부모에게 보낸다. 부모가 로그인 화면으로 바꾼다(ACC-001 규칙 7).
-    /// 계정을 모르면(토큰을 못 받음) 받아 둔 되살릴 줄을 그대로 돌려준다.
+    /// 계정을 모르면(세션을 못 받음) 받아 둔 되살릴 줄을 그대로 돌려준다.
     /// 로그아웃 중이면 알리지 않는다. 사용자가 끝낸 세션을 만료로 보이지 않게 한다.
     private func expire(input: String) {
         guard !isSigningOut else { return }

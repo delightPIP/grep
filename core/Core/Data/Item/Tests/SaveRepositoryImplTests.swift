@@ -8,16 +8,17 @@ import TimeTesting
 @MainActor
 struct SaveRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
 
     @Test func 같은링크가있을때_저장하면_이미있다고돌려주고멱등성키를소문자로보내는지() async {
         // given
-        let repository = SaveRepositoryImpl(httpTransport: transport)
+        let repository = SaveRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = SaveBox()
 
         // when
         let task = Task {
             result.outcome = await repository.save(
-                .link(url: "https://example.com"), idempotencyKey: "ABC-1", accessToken: "tok"
+                .link(url: "https://example.com"), idempotencyKey: "ABC-1"
             )
         }
         await runCurrent()
@@ -38,12 +39,12 @@ struct SaveRepositoryImplTests {
 
     @Test func 파일을올릴때_업로드자리를받으면_올릴주소와업로드번호를돌려주는지() async {
         // given
-        let repository = SaveRepositoryImpl(httpTransport: transport)
+        let repository = SaveRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = UploadSlotBox()
 
         // when
         let task = Task {
-            result.outcome = await repository.createUpload(fileName: "a.pdf", size: 10, accessToken: "tok")
+            result.outcome = await repository.createUpload(fileName: "a.pdf", size: 10)
         }
         await runCurrent()
         transport.respond(json: #"{"uploadId":"up-1","uploadUrl":"https://storage.example/up-1"}"#)

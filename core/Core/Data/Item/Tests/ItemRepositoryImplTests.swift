@@ -8,14 +8,15 @@ import TimeTesting
 @MainActor
 struct ItemRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
 
     @Test func 자세히보기응답이404일때_보면_친번호를없는번호로돌려주는지() async {
         // given
-        let repository = ItemRepositoryImpl(httpTransport: transport)
+        let repository = ItemRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = DetailBox()
 
         // when
-        let task = Task { result.outcome = await repository.detail(number: 7, accessToken: "tok") }
+        let task = Task { result.outcome = await repository.detail(number: 7) }
         await runCurrent()
         transport.respond(status: 404, json: "{}")
         await task.value
@@ -27,13 +28,13 @@ struct ItemRepositoryImplTests {
 
     @Test func 고치기응답이404일때_고치면_없다고돌려주는지() async {
         // given
-        let repository = ItemRepositoryImpl(httpTransport: transport)
+        let repository = ItemRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = ReviseBox()
 
         // when
         let task = Task {
             result.outcome = await repository.revise(
-                number: 3, title: nil, summary: nil, removeTags: ["읽을거리"], accessToken: "tok"
+                number: 3, title: nil, summary: nil, removeTags: ["읽을거리"]
             )
         }
         await runCurrent()

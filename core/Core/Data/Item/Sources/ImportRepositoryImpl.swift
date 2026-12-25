@@ -6,17 +6,23 @@ import NetworkInfrastructure
 @MainActor
 public final class ImportRepositoryImpl: ImportRepository {
     private let httpTransport: any HTTPTransport
+    private let tokenProvider: any AccessTokenProvider
 
-    public init(httpTransport: any HTTPTransport) {
+    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
         self.httpTransport = httpTransport
+        self.tokenProvider = tokenProvider
     }
 
-    public func start(html: String, accessToken: String) async -> ImportOutcome {
-        await ImportAPI.start(html: html, transport: httpTransport, accessToken: accessToken).domain
+    public func start(html: String) async -> ImportOutcome {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await ImportAPI.start(html: html, transport: httpTransport, accessToken: token).domain
+        }
     }
 
-    public func status(id: String, accessToken: String) async -> ImportOutcome {
-        await ImportAPI.status(id: id, transport: httpTransport, accessToken: accessToken).domain
+    public func status(id: String) async -> ImportOutcome {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await ImportAPI.status(id: id, transport: httpTransport, accessToken: token).domain
+        }
     }
 }
 

@@ -3,113 +3,35 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import AuthInfrastructure
-import AuthTesting
-import BundleData
-import BundleDomain
-import ClipboardInfrastructure
-import ClipboardTesting
-import ConnectionData
-import ConnectionDomain
 import FeatureTerminalInterface
 import FeatureTerminalTesting
-import FileInfrastructure
-import FileTesting
-import HandoffData
-import HandoffDomain
-import HistoryInfrastructure
-import HistoryTesting
-import ItemData
 import ItemDomain
-import NetworkInfrastructure
-import NetworkTesting
-import PresentationCommonTesting
-import RIBs
-import SearchData
-import SearchDomain
+import ItemTesting
 import TerminalDomain
 import Testing
-import TimeInfrastructure
-import TimeTesting
 
 @testable import FeatureTerminal
 
-@MainActor
-private final class Dependency: TerminalDependency {
-    let authService: any AuthService
-    let httpTransport: any HTTPTransport
-    let connectionRepository: any ConnectionRepository
-    let trashRepository: any TrashRepository
-    let handoffRepository: any HandoffRepository
-    let saveRepository: any SaveRepository
-    let sampleRepository: any SampleRepository
-    let importRepository: any ImportRepository
-    let itemRepository: any ItemRepository
-    let savedSearchRepository: any SavedSearchRepository
-    let searchRepository: any SearchRepository
-    let bundleRepository: any BundleRepository
-    let reachability: any ReachabilitySource
-    let clipboard: any ClipboardPort = FakeClipboard()
-    let files: any FilePort
-    let historyStore: any HistoryStore = FakeHistoryStore()
-    let sleeper: any Sleeper = FakeSleeper()
-    init(authService: any AuthService, httpTransport: any HTTPTransport, files: any FilePort) {
-        self.authService = authService
-        self.httpTransport = httpTransport
-        let observed = ObservedTransport(base: httpTransport)
-        connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
-        trashRepository = TrashRepositoryImpl(httpTransport: observed)
-        handoffRepository = HandoffRepositoryImpl(httpTransport: observed, eventTransport: httpTransport)
-        saveRepository = SaveRepositoryImpl(httpTransport: observed)
-        sampleRepository = SampleRepositoryImpl(httpTransport: observed)
-        importRepository = ImportRepositoryImpl(httpTransport: observed)
-        itemRepository = ItemRepositoryImpl(httpTransport: observed)
-        savedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observed)
-        searchRepository = SearchRepositoryImpl(httpTransport: observed)
-        bundleRepository = BundleRepositoryImpl(httpTransport: observed)
-        reachability = observed
-        self.files = files
-    }
-}
-
 /// Terminal 피처 단독 테스트. 부모(컨테이너) 없이 돈다. 자료 수는 부모가 넘기는 값이라 테스트가 직접 넣는다.
 @MainActor
-final class TerminalTests {
-    private static let tokenA = fakeAccessToken(subject: "user-a")
-    private let auth = FakeAuthService(token: TerminalTests.tokenA)
-    private let transport = FakeHTTPTransport()
-    private let files = FakeFilePort()
-    private let views = FakeTerminalViewFactory()
-    private let listener = FakeTerminalListener()
-    private let parent = TestParentRouter()
-    private var router: (any ViewableRouting)?
-    private var handle: (any TerminalHandle)?
-
-    isolated deinit {
-        if let router { parent.detach(router) }
-    }
-
-    private var view: FakeTerminalView { views.views.last! }
+struct TerminalTests {
+    private let fixture = TerminalFixture()
+    private var stubs: TerminalUseCaseStubs { fixture.stubs }
+    private var listener: FakeTerminalListener { fixture.listener }
+    private var view: FakeTerminalView { fixture.view }
+    private var handle: (any TerminalHandle)? { fixture.handle }
 
     private func attach() async {
-        let dependency = Dependency(authService: auth, httpTransport: transport, files: files)
-        let build = TerminalBuilder(dependency: dependency, viewFactory: views).build(listener: listener)
-        parent.attach(build.router)
-        router = build.router
-        handle = build.handle
-        await runCurrent()
+        await fixture.attach(itemCount: nil)
     }
 
     /// 부모가 자료 수(34)를 넘긴 터미널 화면.
     private func attachLoaded() async {
-        await attach()
-        handle?.showItemCount(34)
-        await runCurrent()
+        await fixture.attach()
     }
 
     private func send(_ action: TerminalViewAction) async {
-        view.onAction?(action)
-        await runCurrent()
+        await fixture.send(action)
     }
 
     // MARK: 부모가 넘기는 값(TerminalHandle)
@@ -163,7 +85,7 @@ final class TerminalTests {
     // MARK: 부모에게 올리는 일(TerminalListener)
 
     @Test(arguments: ["로그아웃", "signout", "  로그아웃 "])
-    func 터미널이떠있을때_로그아웃명령을치면_세션을끝내지않고부모에게요청하는지(command: String) async {
+    func 터미널이떠있을때_로그아웃명령을치면_부모에게로그아웃을요청하는지(command: String) async {
         // given
         await attachLoaded()
 
@@ -172,19 +94,6 @@ final class TerminalTests {
 
         // then
         #expect(listener.signOutRequestCount == 1)
-        #expect(auth.signOutCount == 0)
-    }
-
-    @Test func 접근토큰을받지못할때_명령을치면_친줄을입력줄에되돌려만료를알리는지() async {
-        // given
-        await attachLoaded()
-        auth.token = nil
-
-        // when
-        await send(.submitted(text: "최근"))
-
-        // then
-        #expect(listener.expiredInputs == ["최근"])
     }
 
     // MARK: 입력
@@ -209,7 +118,6 @@ final class TerminalTests {
         await send(.submitted(text: "logout"))
 
         // then
-        #expect(auth.signOutCount == 0)
         #expect(listener.signOutRequestCount == 0)
         #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(text: "logout"), .unknownCommand(name: "logout")], input: "",
             mole: Mole(action: .error, seq: 1)
@@ -256,10 +164,6 @@ final class TerminalTests {
 
     // MARK: 담기(#56 계약, ARC-001·ARC-005·COM-001)
 
-    private static let linkItemJSON = #"""
-    {"number":30,"kind":"link","title":"카페 텀블러 할인, 올겨울 캠페인 늘었다","source":"carti1108.github.io","status":"received","blockedReason":null,"listSummary":null,"summarySource":null,"partialNote":null,"tags":[],"matchedIn":null,"savedAt":"2026-11-27T11:00:00+09:00"}
-    """#
-
     private static let linkItem = ItemSummary(
         number: 30,
         kind: .link,
@@ -270,17 +174,7 @@ final class TerminalTests {
         savedAt: "2026-11-27T11:00:00+09:00"
     )
 
-    private struct SaveBody: Decodable, Equatable {
-        let kind: String
-        let url: String?
-        let text: String?
-    }
-
-    private func saveBody(of request: HTTPRequest) throws -> SaveBody {
-        try JSONDecoder().decode(SaveBody.self, from: Data((request.body ?? "").utf8))
-    }
-
-    @Test func 터미널이떠있을때_담기와링크를치면_토큰과멱등성키를붙여링크저장을요청하는지() async throws {
+    @Test func 터미널이떠있을때_담기와링크를치면_멱등성키를붙여링크저장을요청하는지() async throws {
         // given
         await attachLoaded()
 
@@ -288,16 +182,13 @@ final class TerminalTests {
         await send(.submitted(text: "담기 https://carti1108.github.io/grep-seed-demo/l1.html"))
 
         // then
-        let request = try #require(transport.requests.last)
-        #expect(request.method == .post)
-        #expect(request.path == "/items")
-        #expect(request.headers["Authorization"] == "Bearer \(Self.tokenA)")
-        #expect(UUID(uuidString: request.headers["Idempotency-Key"] ?? "") != nil)
-        #expect(try saveBody(of: request) == SaveBody(kind: "link", url: "https://carti1108.github.io/grep-seed-demo/l1.html", text: nil))
+        let call = try #require(stubs.saveItem.received.last)
+        #expect(call.request == .link(url: "https://carti1108.github.io/grep-seed-demo/l1.html"))
+        #expect(UUID(uuidString: call.idempotencyKey) != nil)
     }
 
     @Test(arguments: ["담기 오늘 회의 메모: 텀블러 캠페인", "keep ftp://example.com/a"])
-    func 터미널이떠있을때_담기뒤에링크가아닌글을치면_글저장을요청하는지(line: String) async throws {
+    func 터미널이떠있을때_담기뒤에링크가아닌글을치면_글저장을요청하는지(line: String) async {
         // given
         await attachLoaded()
         let text = String(line.drop(while: { !$0.isWhitespace }).dropFirst())
@@ -306,8 +197,7 @@ final class TerminalTests {
         await send(.submitted(text: line))
 
         // then
-        let request = try #require(transport.requests.last)
-        #expect(try saveBody(of: request) == SaveBody(kind: "text", url: nil, text: text))
+        #expect(stubs.saveItem.received.map(\.request) == [.text(text)])
     }
 
     @Test func 링크저장을기다릴때_서버가저장됨으로답하면_저장됨줄을그리고자료수를하나늘리는지() async {
@@ -317,8 +207,7 @@ final class TerminalTests {
         await send(.submitted(text: line))
 
         // when
-        transport.respond(status: 201, json: #"{"result":"saved","item":\#(Self.linkItemJSON)}"#)
-        await runCurrent()
+        await fixture.respond(\.saveItem, .saved(Self.linkItem))
 
         // then
         #expect(view.state == TerminalViewState(itemCount: 35, lines: [.prompt(text: line), .saved(item: Self.linkItem)], processingCount: 1,
@@ -333,8 +222,7 @@ final class TerminalTests {
         await send(.submitted(text: line))
 
         // when
-        transport.respond(json: #"{"result":"duplicate","item":\#(Self.linkItemJSON)}"#)
-        await runCurrent()
+        await fixture.respond(\.saveItem, .duplicate(Self.linkItem))
 
         // then
         #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(text: line), .alreadySaved(item: Self.linkItem)], processingCount: 1))
@@ -347,34 +235,26 @@ final class TerminalTests {
         await send(.submitted(text: line))
 
         // when
-        transport.respond(json: #"{"result":"inTrash","item":\#(Self.linkItemJSON)}"#)
-        await runCurrent()
+        await fixture.respond(\.saveItem, .inTrash(Self.linkItem))
 
         // then
         #expect(view.state == TerminalViewState(itemCount: 34, lines: [.prompt(text: line), .inTrash(number: 30)]))
     }
 
-    @Test(arguments: [
-        (Result<HTTPResponse, HTTPTransportError>.failure(.unreachable), SaveFailure.disconnected),
-        (.failure(.timedOut), .timedOut),
-        (.success(HTTPResponse(status: 500, body: [])), .serverError),
-    ])
-    func 링크저장을기다릴때_저장에실패하면_실패줄을그리고친줄을입력줄에남기는지(
-        response: Result<HTTPResponse, HTTPTransportError>, reason: SaveFailure
-    ) async {
+    @Test(arguments: [SaveFailure.disconnected, .timedOut, .serverError])
+    func 링크저장을기다릴때_저장에실패하면_실패줄을그리고친줄을입력줄에남기는지(reason: SaveFailure) async {
         // given
         await attachLoaded()
         let line = "담기 https://carti1108.github.io/grep-seed-demo/l1.html"
         await send(.submitted(text: line))
 
         // when
-        transport.respond(response)
-        await runCurrent()
+        await fixture.respond(\.saveItem, .failed(reason))
 
         // then
         #expect(view.state == TerminalViewState(
             itemCount: 34, lines: [.prompt(text: line), .saveFailed(reason: reason, recovery: .inputKept)], input: line,
-            isOffline: reason == .disconnected, mole: Mole(action: .error, seq: 1)
+            mole: Mole(action: .error, seq: 1)
         ))
     }
 
@@ -385,8 +265,7 @@ final class TerminalTests {
         await send(.submitted(text: line))
 
         // when
-        transport.respond(status: 401, json: #"{"code":"session_expired"}"#)
-        await runCurrent()
+        await fixture.respond(\.saveItem, .sessionExpired)
 
         // then
         #expect(listener.expiredInputs == [line])
@@ -397,15 +276,14 @@ final class TerminalTests {
         await attachLoaded()
         let line = "담기 오늘 회의 메모"
         await send(.submitted(text: line))
-        transport.respond(.failure(.timedOut))
-        await runCurrent()
-        let firstKey = try #require(transport.requests.last?.headers["Idempotency-Key"])
+        await fixture.respond(\.saveItem, .failed(.timedOut))
+        let firstKey = try #require(stubs.saveItem.received.last?.idempotencyKey)
 
         // when
         await send(.submitted(text: line))
 
         // then
-        #expect(transport.requests.last?.headers["Idempotency-Key"] == firstKey)
+        #expect(stubs.saveItem.received.last?.idempotencyKey == firstKey)
     }
 
     @Test func 저장이끝났을때_같은줄을다시치면_새멱등성키로요청하는지() async throws {
@@ -413,15 +291,14 @@ final class TerminalTests {
         await attachLoaded()
         let line = "담기 오늘 회의 메모"
         await send(.submitted(text: line))
-        transport.respond(status: 201, json: #"{"result":"saved","item":\#(Self.linkItemJSON)}"#)
-        await runCurrent()
-        let firstKey = try #require(transport.requests.last?.headers["Idempotency-Key"])
+        await fixture.respond(\.saveItem, .saved(Self.linkItem))
+        let firstKey = try #require(stubs.saveItem.received.last?.idempotencyKey)
 
         // when
         await send(.submitted(text: line))
 
         // then
-        #expect(transport.requests.last?.headers["Idempotency-Key"] != firstKey)
+        #expect(stubs.saveItem.received.last?.idempotencyKey != firstKey)
     }
 
     @Test func 저장을기다리는중에새글을쳤을때_저장이실패하면_친새글을덮어쓰지않는지() async {
@@ -431,8 +308,7 @@ final class TerminalTests {
         await send(.inputChanged(text: "찾기 텀블러"))
 
         // when
-        transport.respond(.failure(.unreachable))
-        await runCurrent()
+        await fixture.disconnect(\.saveItem, .failed(.disconnected))
 
         // then
         #expect(view.state?.input == "찾기 텀블러")
@@ -442,19 +318,19 @@ final class TerminalTests {
     @Test func 터미널이떠있을때_담기만치면_요청없이빠진인자줄을그리는지() async {
         // given
         await attachLoaded()
-        let requestsBefore = transport.requests.count
+        let requestsBefore = stubs.requestCount
 
         // when
         await send(.submitted(text: "담기"))
 
         // then
-        #expect(transport.requests.count == requestsBefore)
+        #expect(stubs.requestCount == requestsBefore)
         #expect(view.state?.lines == [.prompt(text: "담기"), .missingArgument(command: .keep)])
     }
 
     // MARK: 붙여 넣기(#57, user-flow 3절 1단계)
 
-    @Test func 터미널이떠있을때_링크를붙여넣으면_명령없이링크저장을요청하고담기줄로찍는지() async throws {
+    @Test func 터미널이떠있을때_링크를붙여넣으면_명령없이링크저장을요청하고담기줄로찍는지() async {
         // given
         await attachLoaded()
         let link = "https://carti1108.github.io/grep-seed-demo/l1.html"
@@ -463,13 +339,11 @@ final class TerminalTests {
         await send(.pasted(text: link))
 
         // then
-        let request = try #require(transport.requests.last)
-        #expect(request.path == "/items")
-        #expect(try saveBody(of: request) == SaveBody(kind: "link", url: link, text: nil))
+        #expect(stubs.saveItem.received.map(\.request) == [.link(url: link)])
         #expect(view.state?.lines == [.prompt(text: "담기 \(link)")])
     }
 
-    @Test func 터미널이떠있을때_여러줄글을붙여넣으면_줄바꿈을살려글저장을요청하는지() async throws {
+    @Test func 터미널이떠있을때_여러줄글을붙여넣으면_줄바꿈을살려글저장을요청하는지() async {
         // given
         await attachLoaded()
         let memo = "텀블러 세척 메모\n베이킹소다 한 숟갈"
@@ -478,7 +352,7 @@ final class TerminalTests {
         await send(.pasted(text: "  \(memo)\n"))
 
         // then
-        #expect(try saveBody(of: try #require(transport.requests.last)) == SaveBody(kind: "text", url: nil, text: memo))
+        #expect(stubs.saveItem.received.map(\.request) == [.text(memo)])
     }
 
     @Test func 붙여넣은링크저장이실패했을때_입력줄을보면_담기와그링크가남아있는지() async {
@@ -488,8 +362,7 @@ final class TerminalTests {
         await send(.pasted(text: link))
 
         // when
-        transport.respond(.failure(.timedOut))
-        await runCurrent()
+        await fixture.respond(\.saveItem, .failed(.timedOut))
 
         // then
         #expect(view.state?.input == "담기 \(link)")
@@ -499,60 +372,36 @@ final class TerminalTests {
     @Test func 터미널이떠있을때_빈글을붙여넣으면_요청하지않는지() async {
         // given
         await attachLoaded()
-        let requestsBefore = transport.requests.count
+        let requestsBefore = stubs.requestCount
 
         // when
         await send(.pasted(text: " \n "))
 
         // then
-        #expect(transport.requests.count == requestsBefore)
+        #expect(stubs.requestCount == requestsBefore)
     }
 
     // MARK: 끌어다 놓기(#57, COM-004 규칙 3·8)
 
     private static let pdf = DroppedFile(id: "f1", name: "겨울 굿즈 예산안.pdf", size: 120_000)
-    private static let uploadJSON = #"{"uploadId":"7c0b6a52-0000-4000-8000-000000000001","uploadUrl":"https://storage.test/put/1","expiresAt":"2026-11-27T12:00:00+09:00"}"#
     private static let fileItem = ItemSummary(
         number: 35, kind: .file, title: "겨울 굿즈 예산안.pdf", source: "pdf", status: .received, tags: [],
         savedAt: "2026-11-27T11:00:00+09:00"
     )
-    private static let fileItemJSON = #"{"number":35,"kind":"file","title":"겨울 굿즈 예산안.pdf","source":"pdf","status":"received","blockedReason":null,"listSummary":null,"summarySource":null,"partialNote":null,"tags":[],"matchedIn":null,"savedAt":"2026-11-27T11:00:00+09:00"}"#
 
-    private struct UploadBody: Decodable, Equatable {
-        let fileName: String
-        let size: Int
-    }
-
-    private struct FileSaveBody: Decodable, Equatable {
-        let kind: String
-        let uploadId: String
-    }
-
-    @Test func 파일하나를놓았을때_서버가모두받으면_자리를받아올리고저장해저장됨줄을그리는지() async throws {
+    @Test func 파일하나를놓았을때_저장되면_저장됨줄을그리고파일을놓는지() async {
         // given
         await attachLoaded()
 
         // when
         await send(.filesDropped(files: [Self.pdf]))
-        transport.respond(status: 201, json: Self.uploadJSON)
-        await runCurrent()
-        transport.respond(status: 201, json: #"{"result":"saved","item":\#(Self.fileItemJSON)}"#)
-        await runCurrent()
+        await fixture.respond(\.saveDroppedFiles.each, .saved(Self.fileItem))
 
         // then
-        let uploadRequest = try #require(transport.requests.first)
-        #expect(uploadRequest.path == "/uploads")
-        #expect(try JSONDecoder().decode(UploadBody.self, from: Data((uploadRequest.body ?? "").utf8))
-            == UploadBody(fileName: "겨울 굿즈 예산안.pdf", size: 120_000))
-        #expect(files.uploads.map(\.uploadURL) == ["https://storage.test/put/1"])
-        let saveRequest = try #require(transport.requests.last)
-        #expect(saveRequest.path == "/items")
-        #expect(saveRequest.headers["Idempotency-Key"] != nil)
-        #expect(try JSONDecoder().decode(FileSaveBody.self, from: Data((saveRequest.body ?? "").utf8))
-            == FileSaveBody(kind: "file", uploadId: "7c0b6a52-0000-4000-8000-000000000001"))
+        #expect(stubs.saveDroppedFiles.received == [[Self.pdf]])
         #expect(view.state?.lines == [.prompt(text: "담기 겨울 굿즈 예산안.pdf"), .saved(item: Self.fileItem)])
         #expect(view.state?.itemCount == 35)
-        #expect(files.released == ["f1"])
+        #expect(stubs.releaseDroppedFiles.releasedIDs == ["f1"])
     }
 
     @Test func 글을담았을때_서버가2MB를넘었다고하면_글크기와상한을넣어실패로알리는지() async {
@@ -561,15 +410,11 @@ final class TerminalTests {
 
         // when
         await send(.submitted(text: "담기 아주 긴 글"))
-        transport.respond(status: 413, json: #"{"code":"text_too_large","bytes":2200000}"#)
-        await runCurrent()
+        let reason = SaveFailure.textTooLarge(bytes: 2_200_000, limitMegabytes: 2)
+        await fixture.respond(\.saveItem, .failed(reason))
 
         // then
-        guard case .saveFailed(let reason, _) = view.state?.lines.last else {
-            Issue.record("저장 실패 줄이 아님: \(String(describing: view.state?.lines.last))")
-            return
-        }
-        #expect(reason == .textTooLarge(bytes: 2_200_000, limitMegabytes: 2))
+        #expect(view.state?.lines.last == .saveFailed(reason: reason, recovery: .inputKept))
     }
 
     @Test func 두파일을놓았을때_첫파일이20MB를넘으면_그파일만실패로알리고둘째는저장하는지() async {
@@ -579,12 +424,8 @@ final class TerminalTests {
 
         // when
         await send(.filesDropped(files: [big, Self.pdf]))
-        transport.respond(status: 413, json: #"{"code":"file_too_large","fileName":"영상.mov","bytes":30000000}"#)
-        await runCurrent()
-        transport.respond(status: 201, json: Self.uploadJSON)
-        await runCurrent()
-        transport.respond(status: 201, json: #"{"result":"saved","item":\#(Self.fileItemJSON)}"#)
-        await runCurrent()
+        await fixture.respond(\.saveDroppedFiles.each, .failed(.tooLarge(fileName: "영상.mov", bytes: 30_000_000)))
+        await fixture.respond(\.saveDroppedFiles.each, .saved(Self.fileItem))
 
         // then
         #expect(view.state?.lines == [
@@ -592,39 +433,32 @@ final class TerminalTests {
             .saveFailed(reason: .tooLarge(fileName: "영상.mov", bytes: 30_000_000), recovery: .file(name: "영상.mov")),
             .saved(item: Self.fileItem),
         ])
-        #expect(files.released == ["f0", "f1"])
+        #expect(stubs.releaseDroppedFiles.releasedIDs == ["f0", "f1"])
     }
 
-    @Test func 파일을올린뒤_서버가받지않는형식이라하면_확장자를넣어실패로알리는지() async {
+    @Test func 파일을놓았을때_서버가받지않는형식이라하면_확장자를넣어실패로알리는지() async {
         // given
         await attachLoaded()
         let zip = DroppedFile(id: "z", name: "자료.pdf", size: 10)
         await send(.filesDropped(files: [zip]))
-        transport.respond(status: 201, json: Self.uploadJSON)
-        await runCurrent()
 
         // when
-        transport.respond(status: 415, json: #"{"code":"unsupported_format","fileExtension":"zip"}"#)
-        await runCurrent()
+        await fixture.respond(\.saveDroppedFiles.each, .failed(.unsupportedFormat(fileExtension: "zip")))
 
         // then
         #expect(view.state?.lines.last == .saveFailed(reason: .unsupportedFormat(fileExtension: "zip"), recovery: .file(name: "자료.pdf")))
     }
 
-    @Test func 파일을놓았을때_올리기가연결끊김이면_서버저장을부르지않고실패로알리는지() async {
+    @Test func 파일을놓았을때_올리기가연결끊김이면_실패로알리고파일을놓는지() async {
         // given
         await attachLoaded()
-        files.failure = .unreachable
         await send(.filesDropped(files: [Self.pdf]))
 
         // when
-        transport.respond(status: 201, json: Self.uploadJSON)
-        await runCurrent()
+        await fixture.respond(\.saveDroppedFiles.each, .failed(.disconnected))
 
         // then
-        #expect(transport.requests.last?.path == "/uploads")
         #expect(view.state?.lines.last == .saveFailed(reason: .disconnected, recovery: .file(name: "겨울 굿즈 예산안.pdf")))
-        #expect(files.released == ["f1"])
+        #expect(stubs.releaseDroppedFiles.releasedIDs == ["f1"])
     }
-
 }

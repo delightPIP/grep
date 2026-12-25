@@ -5,6 +5,7 @@ import Foundation
 #endif
 import FeatureTerminalInterface
 import SearchDomain
+import SearchTesting
 import Testing
 @testable import FeatureTerminal
 
@@ -42,11 +43,10 @@ struct TerminalPeriodTests {
 
         // when
         await fixture.submit("최근 지난달")
-        await fixture.respond(json: #"{"items":[\#(TerminalFixture.json(item))],"total":23,"nextCursor":"c2"}"#)
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent([item], total: 23, nextCursor: "c2"))
 
         // then
-        #expect(fixture.transport.requests.last?.path.contains("from=") == true)
-        #expect(fixture.transport.requests.last?.path.contains("to=") == true)
+        #expect(fixture.stubs.fetchRecentItems.received.last?.period?.label == "지난달")
         guard case .recentList(let items, let hasMore, let total, let period) = fixture.state.lines.last else {
             Issue.record("Expected recentList")
             return
@@ -64,8 +64,8 @@ struct TerminalPeriodTests {
 
         // when
         await fixture.submit("찾기 결제 지난달")
-        await fixture.respond(json: #"{"items":[],"total":0,"nextCursor":null}"#)
-        await fixture.respond(json: #"{"items":[],"nextCursor":null}"#)
+        await fixture.respond(\.searchItems, TerminalFixture.found([], total: 0))
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent([]))
 
         // then
         guard case .noResults(let query, _, let period, _) = fixture.state.lines.last else {

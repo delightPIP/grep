@@ -7,9 +7,12 @@ import Testing
 /// #124 AI 도구 연결(ACC-002).
 @MainActor
 struct TerminalConnectionTests {
-    private static let listJSON = #"{"mcpUrl":"https://grep.example/mcp","connections":["#
-        + #"{"number":1,"client":"Claude","connectedAt":"2026-11-20T10:00:00+09:00","lastReadAt":null},"#
-        + #"{"number":2,"client":"Cursor","connectedAt":"2026-11-21T10:00:00+09:00","lastReadAt":"2026-11-27T09:00:00+09:00"}]}"#
+    private static let list = ConnectionList(mcpUrl: "https://grep.example/mcp", connections: [
+        ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil),
+        ConnectionEntry(
+            number: 2, client: "Cursor", connectedAt: "2026-11-21T10:00:00+09:00", lastReadAt: "2026-11-27T09:00:00+09:00"
+        ),
+    ])
 
     @Test func 연결을쳤을때_서버가목록을주면_연결목록줄을찍는지() async {
         // given
@@ -18,17 +21,11 @@ struct TerminalConnectionTests {
 
         // when
         await fixture.submit("연결")
-        await fixture.respond(json: Self.listJSON)
+        await fixture.respond(\.fetchConnections, .success(Self.list))
 
         // then
-        #expect(fixture.transport.requests.last?.path == "/connections")
-        #expect(fixture.state.lines.last == .connectionList(mcpUrl: "https://grep.example/mcp", connections: [
-            ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil),
-            ConnectionEntry(
-                number: 2, client: "Cursor", connectedAt: "2026-11-21T10:00:00+09:00",
-                lastReadAt: "2026-11-27T09:00:00+09:00"
-            ),
-        ]))
+        #expect(fixture.stubs.fetchConnections.received.count == 1)
+        #expect(fixture.state.lines.last == .connectionList(mcpUrl: Self.list.mcpUrl, connections: Self.list.connections))
     }
 
     @Test func 연결을끊을때_끊기를다시치면_그연결을끊는지() async {
@@ -38,15 +35,14 @@ struct TerminalConnectionTests {
 
         // when
         await fixture.submit("연결 끊기 2")
-        await fixture.respond(json: Self.listJSON)
+        await fixture.respond(\.fetchConnections, .success(Self.list))
         let asked = fixture.state.lines.last == .disconnectConfirm(number: 2, client: "Cursor")
         await fixture.submit("끊기")
-        await fixture.respond(json: #"{"result":"ended","client":"Cursor"}"#)
+        await fixture.respond(\.endConnection, .success(EndedConnection(client: "Cursor", already: false)))
 
         // then
         #expect(asked)
-        #expect(fixture.transport.requests.last?.method == .delete)
-        #expect(fixture.transport.requests.last?.path == "/connections/2")
+        #expect(fixture.stubs.endConnection.received == [2])
         #expect(fixture.state.lines.last == .disconnected(client: "Cursor", already: false))
     }
 
@@ -55,11 +51,11 @@ struct TerminalConnectionTests {
         let fixture = TerminalFixture()
         await fixture.attach()
         await fixture.submit("plug 끊기 1")
-        await fixture.respond(json: Self.listJSON)
+        await fixture.respond(\.fetchConnections, .success(Self.list))
 
         // when
         await fixture.submit("끊기")
-        await fixture.respond(json: #"{"result":"alreadyEnded","client":"Claude"}"#)
+        await fixture.respond(\.endConnection, .success(EndedConnection(client: "Claude", already: true)))
 
         // then
         #expect(fixture.state.lines.last == .disconnected(client: "Claude", already: true))
@@ -72,11 +68,11 @@ struct TerminalConnectionTests {
 
         // when
         await fixture.submit("연결 끊기 9")
-        await fixture.respond(json: Self.listJSON)
+        await fixture.respond(\.fetchConnections, .success(Self.list))
         await fixture.submit("끊기")
 
         // then
-        #expect(fixture.transport.requests.allSatisfy { $0.method != .delete })
+        #expect(fixture.stubs.endConnection.received.isEmpty)
         #expect(fixture.state.lines.contains(.connectionNotFound(number: 9)))
     }
 
@@ -94,7 +90,7 @@ struct TerminalConnectionTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.last == line)
     }
 
@@ -105,10 +101,10 @@ struct TerminalConnectionTests {
 
         // when
         await fixture.submit("로그아웃 모든기기")
-        await fixture.respond(json: Self.listJSON)
+        await fixture.respond(\.fetchConnections, .success(Self.list))
 
         // then
-        #expect(fixture.transport.requests.last?.path == "/connections")
+        #expect(fixture.stubs.fetchConnections.received.count == 1)
         #expect(fixture.state.lines.last == .signOutEverywhereConfirm(connectionCount: 2))
     }
 

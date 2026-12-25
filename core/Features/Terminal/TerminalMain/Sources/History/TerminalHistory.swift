@@ -7,7 +7,7 @@ import FeatureTerminalInterface
 import ItemDomain
 import PresentationCommon
 
-/// 이 기기에 남기는 터미널 기록의 모양(COM-009). `HistoryRecord.payload`에 JSON으로 넣는다.
+/// 이 기기에 남기는 터미널 기록의 모양(COM-009). `TerminalHistoryRecord.payload`에 JSON으로 넣는다.
 /// 줄과 선택은 코어 화면 계약 JSON(`ViewJSON`, ADR-0018)으로 남긴다. 버전 1 기록은 `TerminalHistoryV1`이 읽는다.
 /// 플랫폼은 해석하지 않는다. 읽지 못하는 기록은 없는 것으로 본다.
 enum TerminalHistory {

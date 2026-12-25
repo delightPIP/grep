@@ -39,9 +39,9 @@ extension TerminalCollectionCommands {
     }
 
     func confirmBundleDelete(_ pending: PendingBundleDelete, typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await bundleRepository.delete(name: pending.name, accessToken: token)
+            let outcome = await useCases.deleteBundle.execute(name: pending.name)
             guard !Task.isCancelled else { return }
             show(outcome, name: pending.name, typed: pending.typed) { _ in .bundleDeleted(name: pending.name) }
             if case .success = outcome { notifyItemsChanged() }
@@ -50,19 +50,19 @@ extension TerminalCollectionCommands {
 
     /// 묶음 안 자료의 다음 쪽(`→ 더 보기`).
     private func showBundles(typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await bundleRepository.list(accessToken: token)
+            let outcome = await useCases.fetchBundles.execute()
             guard !Task.isCancelled else { return }
             show(outcome, name: "", typed: typed) { .bundleList(bundles: $0) }
         }
     }
 
     private func showBundle(_ name: String, typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await bundleRepository.page(
-                name: name, limit: TerminalPageSize.bundle, cursor: nil, accessToken: token
+            let outcome = await useCases.fetchBundlePage.execute(
+                name: name, limit: TerminalPageSize.bundle, cursor: nil
             )
             guard !Task.isCancelled else { return }
             guard case .success(let page) = outcome else {
@@ -79,9 +79,9 @@ extension TerminalCollectionCommands {
     /// 선택한 자료를 넣고 선택을 비운다(ARC-003 규칙 4). 거절되면 선택을 남긴다.
     private func addSelection(to name: String, typed: String) {
         let numbers = viewState.selection.map(\.number)
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await bundleRepository.add(name: name, numbers: numbers, accessToken: token)
+            let outcome = await useCases.addItemsToBundle.execute(name: name, numbers: numbers)
             guard !Task.isCancelled else { return }
             if case .success(let added) = outcome {
                 // 보낸 자료만 선택에서 뺀다. 응답을 기다리는 동안 새로 고른 것은 넣지 않았으니 남긴다(`버리기`와 같다).
@@ -98,11 +98,9 @@ extension TerminalCollectionCommands {
     }
 
     private func removeFromBundle(_ name: String, numbers: [Int], typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await bundleRepository.remove(
-                name: name, numbers: numbers, accessToken: token
-            )
+            let outcome = await useCases.removeItemsFromBundle.execute(name: name, numbers: numbers)
             guard !Task.isCancelled else { return }
             show(outcome, name: name, typed: typed) { .bundleUnpicked(name: name, remaining: $0) }
             if case .success = outcome { notifyItemsChanged() }
@@ -112,11 +110,9 @@ extension TerminalCollectionCommands {
     /// 지우기 전에 자료 수를 받아 확인 줄에 넣는다(ARC-003 사용자 문구). 기다리는 동안 다른 입력을 쳤으면 묻지 않고 취소한다.
     private func requestBundleDelete(_ name: String, typed: String) {
         let sequence = inputSequence
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await bundleRepository.page(
-                name: name, limit: 1, cursor: nil, accessToken: token
-            )
+            let outcome = await useCases.fetchBundlePage.execute(name: name, limit: 1, cursor: nil)
             guard !Task.isCancelled else { return }
             guard case .success(let page) = outcome else {
                 show(outcome, name: name, typed: typed) { _ in nil }

@@ -1,4 +1,8 @@
+import BundleDomain
+import ConnectionDomain
 import FeatureTerminalInterface
+import ItemDomain
+import SearchDomain
 import Testing
 
 @testable import FeatureTerminal
@@ -16,7 +20,7 @@ struct TerminalChangeNoticeTests {
         await fixture.submit("담기 https://example.com")
 
         // when
-        await fixture.respond(status: 201, json: #"{"result":"saved","item":\#(Fixture.json(Fixture.item(35)))}"#)
+        await fixture.respond(\.saveItem, .saved(Fixture.item(35)))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -28,7 +32,7 @@ struct TerminalChangeNoticeTests {
         await fixture.submit("담기 https://example.com")
 
         // when
-        await fixture.respond(json: #"{"result":"duplicate","item":\#(Fixture.json(Fixture.item(35)))}"#)
+        await fixture.respond(\.saveItem, .duplicate(Fixture.item(35)))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 0)
@@ -40,7 +44,7 @@ struct TerminalChangeNoticeTests {
         await fixture.submit("버리기 5")
 
         // when
-        await fixture.respond(json: #"{"items":[{"number":5,"title":"자료 5"}]}"#)
+        await fixture.respond(\.trashItems, .moved([ItemRef(number: 5, title: "자료 5")]))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -52,7 +56,7 @@ struct TerminalChangeNoticeTests {
         await fixture.submit("묶음 pay 빼기 140")
 
         // when
-        await fixture.respond(json: #"{"count":4}"#)
+        await fixture.respond(\.removeItemsFromBundle, .success(4))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -62,11 +66,11 @@ struct TerminalChangeNoticeTests {
         // given
         await fixture.attach()
         await fixture.submit("묶음 pay 지우기")
-        await fixture.respond(json: #"{"name":"pay","total":3,"items":[],"nextCursor":null}"#)
+        await fixture.respond(\.fetchBundlePage, .success(BundlePage(name: "pay", total: 3, items: [], nextCursor: nil)))
         await fixture.submit("지우기")
 
         // when
-        await fixture.respond(status: 204, json: "")
+        await fixture.respond(\.deleteBundle, .success(true))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -78,7 +82,7 @@ struct TerminalChangeNoticeTests {
         await fixture.submit("찾아두기 텀블러")
 
         // when
-        await fixture.respond(status: 201, json: #"{"query":"텀블러","count":1}"#)
+        await fixture.respond(\.saveSearch, .success(SavedSearch(query: "텀블러", count: 1, already: false)))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -91,7 +95,7 @@ struct TerminalChangeNoticeTests {
         await fixture.submit("지우기")
 
         // when
-        await fixture.respond(status: 204, json: "")
+        await fixture.respond(\.deleteSavedSearch, .success(true))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -101,10 +105,10 @@ struct TerminalChangeNoticeTests {
         // given
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5 -#광고")
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(5, tags: ["광고"])]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(5, tags: ["광고"])], missing: []))
 
         // when
-        await fixture.respond(json: Fixture.json(Fixture.item(5)))
+        await fixture.respond(\.reviseItem, .revised(Fixture.item(5)))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -114,11 +118,11 @@ struct TerminalChangeNoticeTests {
         // given
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5")
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(5)]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(5)], missing: []))
         await fixture.send(.reviseSubmitted(number: 5, title: "새 제목", summary: "새 요약"))
 
         // when
-        await fixture.respond(json: Fixture.json(Fixture.item(5)))
+        await fixture.respond(\.reviseItem, .revised(Fixture.item(5)))
 
         // then
         #expect(fixture.listener.itemsChangedCount == 1)
@@ -128,11 +132,13 @@ struct TerminalChangeNoticeTests {
         // given
         await fixture.attach()
         await fixture.submit("연결 끊기 1")
-        await fixture.respond(json: #"{"mcpUrl":"https://grep.example/mcp","connections":[{"number":1,"client":"Claude","connectedAt":"2026-11-20T10:00:00+09:00","lastReadAt":null}]}"#)
+        await fixture.respond(\.fetchConnections, .success(ConnectionList(mcpUrl: "https://grep.example/mcp", connections: [
+            ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil),
+        ])))
         await fixture.submit("끊기")
 
         // when
-        await fixture.respond(json: #"{"result":"ended","client":"Claude"}"#)
+        await fixture.respond(\.endConnection, .success(EndedConnection(client: "Claude", already: false)))
 
         // then
         #expect(fixture.listener.connectionsChangedCount == 1)

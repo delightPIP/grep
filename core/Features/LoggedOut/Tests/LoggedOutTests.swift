@@ -1,5 +1,4 @@
 import AuthDomain
-import AuthInfrastructure
 import AuthTesting
 import FeatureLoggedOutInterface
 import FeatureLoggedOutTesting
@@ -12,8 +11,8 @@ import TimeTesting
 
 @MainActor
 private final class Dependency: LoggedOutDependency {
-    let authService: any AuthService
-    init(authService: any AuthService) { self.authService = authService }
+    let signInUseCase: any SignInUseCase
+    init(signIn: any SignInUseCase) { signInUseCase = signIn }
 }
 
 /// LoggedOut 피처 단독 테스트(ACC-001 규칙 8·9). 부모와 다른 피처 없이 돈다.
@@ -21,7 +20,7 @@ private final class Dependency: LoggedOutDependency {
 @Suite(.timeLimit(.minutes(1)))
 @MainActor
 final class LoggedOutTests {
-    private let auth = FakeAuthService()
+    private let signIn = SignInUseCaseStub()
     private let views = FakeLoggedOutViewFactory()
     private let listener = FakeLoggedOutListener()
     private let parent = TestParentRouter()
@@ -34,7 +33,7 @@ final class LoggedOutTests {
     private var view: FakeLoggedOutView { views.views.last! }
 
     private func attach(notice: LoggedOutViewState.Notice? = nil) {
-        let builder = LoggedOutBuilder(dependency: Dependency(authService: auth), viewFactory: views)
+        let builder = LoggedOutBuilder(dependency: Dependency(signIn: signIn), viewFactory: views)
         let router = builder.build(listener: listener, notice: notice)
         parent.attach(router)
         self.router = router
@@ -48,7 +47,7 @@ final class LoggedOutTests {
     /// 열린 로그인 창을 `result`로 끝내고, 결과가 한 번 그려질 때까지 기다린다.
     private func respond(_ result: SignInResult) async {
         let rendered = view.states.count
-        auth.respond(result)
+        signIn.respond(result)
         await view.waitForRenders(rendered + 1)
         await runCurrent()
     }
@@ -83,7 +82,7 @@ final class LoggedOutTests {
         await tap(.github)
 
         // then
-        #expect(auth.signInRequests == [.github])
+        #expect(signIn.received == [.github])
         #expect(view.state == LoggedOutViewState(notice: nil, isSigningIn: true))
     }
 
@@ -96,7 +95,7 @@ final class LoggedOutTests {
         await tap(.github)
 
         // then
-        #expect(auth.signInRequests == [.google])
+        #expect(signIn.received == [.google])
     }
 
     @Test func 로그인창이열려있을때_로그인에성공하면_부모에게한번알리는지() async {
@@ -151,7 +150,7 @@ final class LoggedOutTests {
         await tap(.google)
 
         // then
-        #expect(auth.signInRequests == [.google, .google])
+        #expect(signIn.received == [.google, .google])
     }
 
     @Test func 로그인창이열려있을때_화면이떼어진뒤로그인에성공하면_부모에게알리지않고그리지도않는지() async {
@@ -163,7 +162,7 @@ final class LoggedOutTests {
         // when
         parent.detach(router!)
         router = nil
-        auth.respond(.success)
+        signIn.respond(.success)
         await runCurrent()
 
         // then

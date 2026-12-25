@@ -3,8 +3,12 @@ import SearchDomain
 
 @MainActor
 public protocol ArchiveDependency: Dependency {
-    /// 보관함이 받는 값. 조립 쪽이 `ArchiveRepositoryImpl`(SearchData)을 넣는다.
-    var archiveRepository: any ArchiveRepository { get }
+    /// 목록 한 쪽.
+    var fetchArchivePageUseCase: any FetchArchivePageUseCase { get }
+    /// 옆 목록: 자동 묶음, 묶음, 찾아둔 검색.
+    var fetchAutoGroupsUseCase: any FetchAutoGroupsUseCase { get }
+    var fetchArchiveBundlesUseCase: any FetchArchiveBundlesUseCase { get }
+    var fetchArchiveSavedSearchesUseCase: any FetchArchiveSavedSearchesUseCase { get }
 }
 
 /// 보관함 → 부모(컨테이너).

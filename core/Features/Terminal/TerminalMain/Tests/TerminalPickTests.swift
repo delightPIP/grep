@@ -1,7 +1,7 @@
 import CommonDomain
 import FeatureTerminalInterface
 import ItemDomain
-import NetworkInfrastructure
+import SearchDomain
 import Testing
 
 @testable import FeatureTerminal
@@ -13,11 +13,11 @@ struct TerminalPickTests {
     private let fixture = Fixture()
 
     @Test(arguments: [
-        ("고르기 25 30", "/items/status?numbers=25,30"),
-        ("pick 25", "/items/status?numbers=25"),
-        ("고르기  30   25 30", "/items/status?numbers=30,25"),
+        ("고르기 25 30", [25, 30]),
+        ("pick 25", [25]),
+        ("고르기  30   25 30", [30, 25]),
     ])
-    func 터미널화면일때_고르기를치면_겹치지않게번호를확인하는지(typed: String, path: String) async {
+    func 터미널화면일때_고르기를치면_겹치지않게번호를확인하는지(typed: String, numbers: [Int]) async {
         // given
         await fixture.attach()
 
@@ -27,7 +27,7 @@ struct TerminalPickTests {
         // then
         #expect(fixture.state.lines == [.prompt(text: typed)])
         #expect(fixture.state.input == "")
-        #expect(fixture.transport.requests.last == Fixture.get(path))
+        #expect(fixture.stubs.fetchItemStatuses.received == [numbers])
     }
 
     @Test func 번호를확인하는중일때_모두있다고답하면_친순서로선택하고선택줄을찍는지() async {
@@ -36,7 +36,7 @@ struct TerminalPickTests {
         await fixture.submit("고르기 30 25")
 
         // when
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(25), Fixture.item(30)]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(25), Fixture.item(30)], missing: []))
 
         // then
         let picked = [Fixture.ref(30), Fixture.ref(25)]
@@ -51,7 +51,7 @@ struct TerminalPickTests {
 
         // when
         await fixture.submit("고르기 25 30")
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(25), Fixture.item(30)]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(25), Fixture.item(30)], missing: []))
 
         // then
         let picked = [Fixture.ref(25), Fixture.ref(30)]
@@ -66,7 +66,7 @@ struct TerminalPickTests {
 
         // when
         await fixture.submit("고르기 30 98 99")
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(30)], missing: [98, 99]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(30)], missing: [98, 99]))
 
         // then
         #expect(fixture.state.selection == [Fixture.ref(25)])
@@ -79,7 +79,7 @@ struct TerminalPickTests {
         await fixture.submit("고르기 25 30")
 
         // when
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(25)]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(25)], missing: []))
 
         // then
         #expect(fixture.state.selection.isEmpty)
@@ -97,7 +97,7 @@ struct TerminalPickTests {
         // then
         #expect(fixture.state.lines == [.prompt(text: typed), .missingArgument(command: .pick)])
         #expect(fixture.state.input == "")
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     @Test(arguments: [
@@ -119,22 +119,17 @@ struct TerminalPickTests {
         // then
         #expect(fixture.state.lines == [.prompt(text: typed), .invalidNumber(input: input)])
         #expect(fixture.state.selection.isEmpty)
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
-    @Test(arguments: [
-        (HTTPTransportError.unreachable, CommandFailure.disconnected),
-        (.timedOut, .timedOut),
-    ])
-    func 번호를확인하는중일때_서버에닿지못하면_고르기실패줄과다시칠명령을그리는지(
-        error: HTTPTransportError, reason: CommandFailure
-    ) async {
+    @Test(arguments: [CommandFailure.disconnected, .timedOut])
+    func 번호를확인하는중일때_서버에닿지못하면_고르기실패줄과다시칠명령을그리는지(reason: CommandFailure) async {
         // given
         await fixture.attach()
         await fixture.submit("고르기 25")
 
         // when
-        await fixture.fail(error)
+        await fixture.respond(\.fetchItemStatuses, .failed(reason))
 
         // then
         #expect(fixture.state.lines == [
@@ -143,14 +138,14 @@ struct TerminalPickTests {
         #expect(fixture.state.selection.isEmpty)
     }
 
-    @Test(arguments: [500, 400, 401])
-    func 번호를확인하는중일때_서버가오류로답하면_서버오류로그리는지(status: Int) async {
+    @Test(arguments: [ItemLookupOutcome.failed(.serverError), .unauthorized])
+    func 번호를확인하는중일때_서버가오류나인증거절로답하면_서버오류로그리는지(outcome: ItemLookupOutcome) async {
         // given
         await fixture.attach()
         await fixture.submit("고르기 25")
 
         // when
-        await fixture.respond(status: status, json: #"{"code":"internal"}"#)
+        await fixture.respond(\.fetchItemStatuses, outcome)
 
         // then
         #expect(fixture.state.lines.last == .commandFailed(command: .pick, reason: .serverError, retry: "고르기 25"))
@@ -163,23 +158,9 @@ struct TerminalPickTests {
         await fixture.submit("고르기 25")
 
         // when
-        await fixture.respond(status: 401, json: Fixture.sessionExpiredJSON)
+        await fixture.respond(\.fetchItemStatuses, .sessionExpired)
 
         // then
-        #expect(fixture.state.input == "고르기 25")
-        #expect(fixture.listener.expiredInputs == ["고르기 25"])
-    }
-
-    @Test func 토큰을받지못할때_고르기를치면_요청없이친줄을되돌리고만료를알리는지() async {
-        // given
-        await fixture.attach()
-        fixture.auth.token = nil
-
-        // when
-        await fixture.submit("고르기 25")
-
-        // then
-        #expect(fixture.transport.requests.isEmpty)
         #expect(fixture.state.input == "고르기 25")
         #expect(fixture.listener.expiredInputs == ["고르기 25"])
     }
@@ -239,7 +220,7 @@ struct TerminalPickTests {
         await fixture.submit("고르기 25 12")
 
         // when
-        await fixture.respond(json: Fixture.lookupJSON([note, file]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [note, file], missing: []))
 
         // then
         #expect(fixture.state.selection == [

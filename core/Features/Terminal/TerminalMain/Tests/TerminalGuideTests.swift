@@ -71,7 +71,7 @@ struct TerminalGuideTests {
         // then
         #expect(fixture.state.lines == [.welcome, .prompt(text: typed), .guide])
         #expect(fixture.state.input == "")
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     @Test(arguments: [
@@ -87,7 +87,7 @@ struct TerminalGuideTests {
 
         // then
         #expect(fixture.state.lines == [.prompt(text: typed), .about(command: command)])
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     @Test(arguments: ["설명", "about "])

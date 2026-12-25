@@ -3,7 +3,7 @@ import SearchDomain
 import TerminalCommandKit
 
 /// `최근`·`찾기`·`열기`·`찾아두기`(commands 3·6절, ARC-011, ARC-012). 열기·찾아두기는 같은 이름의 확장 파일에 있다.
-public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand {
+public final class TerminalBrowseCommands: TerminalCommandBase<TerminalBrowseUseCases>, TerminalCommand {
     /// 답을 기다리는 `찾아두기 <검색어> 지우기` 확인(ARC-012 규칙 7, COM-007).
     var pendingSavedSearchDelete: PendingSavedSearchDelete?
 
@@ -27,16 +27,7 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                restoreInput(typed)
-                expire()
-                return
-            }
-            let outcome = await searchRepository.recent(
-                limit: limit, cursor: nil, period: period, accessToken: token
-            )
+            let outcome = await useCases.fetchRecentItems.execute(limit: limit, cursor: nil, period: period)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .page(let items, let total, let nextCursor):
@@ -76,20 +67,13 @@ public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand 
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
         startTask { [weak self] in
             guard let self else { return }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                restoreInput(typed)
-                expire()
-                return
-            }
-            let outcome = await searchRepository.search(
-                query, limit: SeekCommand.pageSize, cursor: nil, period: period, accessToken: token
+            let outcome = await useCases.searchItems.execute(
+                query, limit: SeekCommand.pageSize, cursor: nil, period: period
             )
             guard !Task.isCancelled else { return }
             switch outcome {
             case .page(let items, _, _, _, let related) where items.isEmpty:
-                await showNoResults(for: query, period: period, related: related, typed: typed, accessToken: token)
+                await showNoResults(for: query, period: period, related: related, typed: typed)
             case .page(let items, let total, let nextCursor, let isSavedSearch, _):
                 showList(
                     .searchResult(

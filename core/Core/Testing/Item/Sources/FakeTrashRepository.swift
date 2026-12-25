@@ -8,6 +8,7 @@ public final class FakeTrashRepository: TrashRepository {
     public var emptyOutcome: TrashEmptyOutcome
     public private(set) var trashedNumbers: [[Int]] = []
     public private(set) var restoredNumbers: [[Int]] = []
+    public private(set) var pageRequests: [(limit: Int, cursor: String?)] = []
 
     public init(
         moveOutcome: TrashMoveOutcome = .moved([]),
@@ -19,17 +20,20 @@ public final class FakeTrashRepository: TrashRepository {
         self.emptyOutcome = emptyOutcome
     }
 
-    public func trash(numbers: [Int], accessToken: String) async -> TrashMoveOutcome {
+    public func trash(numbers: [Int]) async -> TrashMoveOutcome {
         trashedNumbers.append(numbers)
         return moveOutcome
     }
 
-    public func restore(numbers: [Int], accessToken: String) async -> TrashMoveOutcome {
+    public func restore(numbers: [Int]) async -> TrashMoveOutcome {
         restoredNumbers.append(numbers)
         return moveOutcome
     }
 
-    public func list(limit: Int, cursor: String?, accessToken: String) async -> TrashPageOutcome { pageOutcome }
+    public func list(limit: Int, cursor: String?) async -> TrashPageOutcome {
+        pageRequests.append((limit, cursor))
+        return pageOutcome
+    }
 
-    public func empty(accessToken: String) async -> TrashEmptyOutcome { emptyOutcome }
+    public func empty() async -> TrashEmptyOutcome { emptyOutcome }
 }

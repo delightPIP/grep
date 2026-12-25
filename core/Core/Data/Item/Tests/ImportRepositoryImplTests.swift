@@ -8,14 +8,15 @@ import TimeTesting
 @MainActor
 struct ImportRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
 
     @Test func 진행응답이끝남일때_물으면_끝난진행으로돌려주는지() async {
         // given
-        let repository = ImportRepositoryImpl(httpTransport: transport)
+        let repository = ImportRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = ImportBox()
 
         // when
-        let task = Task { result.outcome = await repository.status(id: "im1", accessToken: "tok") }
+        let task = Task { result.outcome = await repository.status(id: "im1") }
         await runCurrent()
         transport.respond(json: #"""
         {"id":"im1","state":"finished","total":3,"done":3,"saved":2,"skipped":1,"failed":0,"overLimit":0,"failedUrls":[]}
@@ -32,11 +33,11 @@ struct ImportRepositoryImplTests {
 
     @Test func 샘플응답이201일때_저장하면_새로만들었다고돌려주는지() async {
         // given
-        let repository = SampleRepositoryImpl(httpTransport: transport)
+        let repository = SampleRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = SampleBox()
 
         // when
-        let task = Task { result.outcome = await repository.save(accessToken: "tok") }
+        let task = Task { result.outcome = await repository.save() }
         await runCurrent()
         transport.respond(status: 201, json: #"{"firstNumber":1,"lastNumber":8}"#)
         await task.value

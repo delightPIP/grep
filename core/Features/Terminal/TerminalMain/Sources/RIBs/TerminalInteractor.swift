@@ -1,20 +1,7 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
-import AuthInfrastructure
-import BundleDomain
-import ClipboardInfrastructure
 import CommonDomain
 import ConnectionDomain
 import FeatureTerminalInterface
-import FileInfrastructure
-import HandoffDomain
-import HistoryInfrastructure
 import ItemDomain
-import ItemInfrastructure
-import NetworkInfrastructure
 import PresentationCommon
 import RIBs
 import SearchDomain
@@ -25,7 +12,6 @@ import TerminalConnections
 import TerminalDomain
 import TerminalHandoff
 import TerminalSave
-import TimeInfrastructure
 
 /// 터미널 화면. 입력줄의 명령을 해석한다. 자료 수와 되살릴 줄은 부모가 `TerminalHandle`로 넘긴다.
 /// 아는 명령은 `담기`·`최근`·`찾기`·`고르기`·`넘기기`·`도움말`·`설명`·`로그아웃`이다. 붙여 넣기와 끌어다 놓기도 저장한다(#57). 나머지는 없는 명령으로 그린다.
@@ -33,13 +19,8 @@ import TimeInfrastructure
 final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>, TerminalHandle,
     TerminalContext {
 
-    let authService: any AuthService
-    /// ARC-005 규칙 10의 폴링 주기(08 6절 13번).
-    private static let pollInterval: Duration = .seconds(2)
     /// 실패했을 때 다시 칠 명령으로 보이는 글(ACC-002 사용자 문구).
     private static let signOutEverywhereCommand = "로그아웃 모든기기"
-    /// COM-010의 다시 연결 확인 주기(08 6절 14번).
-    private static let healthInterval: Duration = .seconds(5)
 
     /// `더 보기`가 이어 붙일 목록 줄과 다음 쪽을 받는 값.
     struct ListPage: Equatable {
@@ -62,23 +43,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         }
     }
 
-    let connectionRepository: any ConnectionRepository
-    let trashRepository: any TrashRepository
-    let handoffRepository: any HandoffRepository
-    let saveRepository: any SaveRepository
-    let sampleRepository: any SampleRepository
-    let importRepository: any ImportRepository
-    let itemRepository: any ItemRepository
-    let savedSearchRepository: any SavedSearchRepository
-    let searchRepository: any SearchRepository
-    let bundleRepository: any BundleRepository
-    /// 조립이 만든 Repository 전송의 도달 신호(COM-010).
-    private let reachability: any ReachabilitySource
-    let clipboard: any ClipboardPort
-    let files: any FilePort
-    let historyStore: any HistoryStore
-    let sleeper: any Sleeper
-    let shareFailures: any ShareFailureInbox
+    let useCases: TerminalUseCases
     private weak var listener: (any TerminalListener)?
     private(set) var viewState = TerminalViewState()
     /// 마지막 목록(`최근`·찾기 결과)에 다음 쪽이 있을 때만 있다.
@@ -86,11 +51,11 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     /// 다음 쪽을 받고 있는 목록. 그 목록의 `더 보기`만 무시한다.
     private var loadingPage: ListPage?
     /// 명령 모듈. 이 RIB이 쥐고, 모듈은 `TerminalContext`로 이 RIB을 쓴다.
-    private(set) lazy var connections = TerminalConnectionCommands(context: self)
-    private(set) lazy var collections = TerminalCollectionCommands(context: self)
-    private(set) lazy var browse = TerminalBrowseCommands(context: self)
-    private(set) lazy var handoff = TerminalHandoffCommands(context: self)
-    private(set) lazy var save = TerminalSaveCommands(context: self)
+    private(set) lazy var connections = TerminalConnectionCommands(context: self, useCases: useCases.connections)
+    private(set) lazy var collections = TerminalCollectionCommands(context: self, useCases: useCases.collections)
+    private(set) lazy var browse = TerminalBrowseCommands(context: self, useCases: useCases.browse)
+    private(set) lazy var handoff = TerminalHandoffCommands(context: self, useCases: useCases.handoff)
+    private(set) lazy var save = TerminalSaveCommands(context: self, useCases: useCases.save)
     /// 확인 대기를 가진 명령 모듈. 입력이 오면 차례로 답인지 묻는다.
     private var commands: [any TerminalCommand] { [handoff, browse, collections, connections] }
     /// 오타 제안(#118, commands.md 207줄). 빈 입력 엔터면 이 문자열을 실행하고, 다른 입력이면 지운다.
@@ -99,7 +64,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     private(set) var inputSequence = 0
     /// `로그아웃`으로 기록을 지웠다. 늦게 끝난 되살리기가 다시 남기지 않게 한다.
     var isHistoryForgotten = false
-    /// 기록을 남길 계정(접근 토큰의 `sub`). 알기 전과 로그아웃 뒤에는 nil이라 남기지 않는다(COM-009).
+    /// 기록을 남길 계정. 알기 전과 로그아웃 뒤에는 nil이라 남기지 않는다(COM-009).
     var historySubject: String?
     /// 남긴 기록을 읽었는지. 읽기 전에는 첫 화면을 정하지 않는다.
     var isHistoryLoaded = false
@@ -112,58 +77,22 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     /// 폴링에서 없는 번호(휴지통·삭제)로 온 자료. 더 묻지 않는다.
     private var goneNumbers: Set<Int> = []
 
-    init(
-        presenter: any TerminalViewContract,
-        authService: any AuthService,
-        connectionRepository: any ConnectionRepository,
-        trashRepository: any TrashRepository,
-        handoffRepository: any HandoffRepository,
-        saveRepository: any SaveRepository,
-        sampleRepository: any SampleRepository,
-        importRepository: any ImportRepository,
-        itemRepository: any ItemRepository,
-        savedSearchRepository: any SavedSearchRepository,
-        searchRepository: any SearchRepository,
-        bundleRepository: any BundleRepository,
-        reachability: any ReachabilitySource,
-        clipboard: any ClipboardPort,
-        files: any FilePort,
-        historyStore: any HistoryStore,
-        sleeper: any Sleeper,
-        shareFailures: any ShareFailureInbox = EmptyShareFailureInbox(),
-        listener: any TerminalListener
-    ) {
-        self.authService = authService
-        self.connectionRepository = connectionRepository
-        self.trashRepository = trashRepository
-        self.handoffRepository = handoffRepository
-        self.saveRepository = saveRepository
-        self.sampleRepository = sampleRepository
-        self.importRepository = importRepository
-        self.itemRepository = itemRepository
-        self.savedSearchRepository = savedSearchRepository
-        self.searchRepository = searchRepository
-        self.bundleRepository = bundleRepository
-        self.reachability = reachability
-        self.clipboard = clipboard
-        self.files = files
-        self.historyStore = historyStore
-        self.sleeper = sleeper
-        self.shareFailures = shareFailures
+    init(presenter: any TerminalViewContract, useCases: TerminalUseCases, listener: any TerminalListener) {
+        self.useCases = useCases
         self.listener = listener
         super.init(presenter: presenter)
     }
 
     override func didBecomeActive() {
         presenter.onAction = { [weak self] in self?.handle($0) }
-        reachability.onReachabilityObserved = { [weak self] in self?.observeReachability($0) }
+        useCases.screen.observeReachability.execute { [weak self] in self?.observeReachability($0) }
         presenter.render(viewState)
         restoreHistory()
     }
 
     override func willResignActive() {
         presenter.onAction = nil
-        reachability.onReachabilityObserved = nil
+        useCases.screen.observeReachability.execute(nil)
         save.forgetSuggestedImport()
     }
 
@@ -197,35 +126,23 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         showWelcomeIfNeeded()
     }
 
-    /// 서버가 세션 만료로 답했거나 토큰을 받지 못했다. 치던 줄을 들려 부모에게 알린다(ACC-001 규칙 7).
+    /// 세션이 끝났다. 치던 줄을 들려 부모에게 알린다(ACC-001 규칙 7).
     func expire() {
         listener?.didExpire(input: viewState.input)
     }
 
-    /// 친 줄을 찍고 입력줄을 비운 뒤 접근 토큰으로 `request`를 돌린다.
-    /// 토큰을 받지 못하면 친 줄을 입력줄에 되돌리고 만료를 알린다.
-    func run(typed: String, _ request: @escaping @MainActor (_ accessToken: String) async -> Void) {
+    /// 친 줄을 찍고 입력줄을 비운 뒤 `request`를 돌린다.
+    func run(typed: String, _ request: @escaping @MainActor () async -> Void) {
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
-        startTask { [weak self] in
-            guard let self else { return }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                expire(restoring: typed)
-                return
-            }
-            await request(token)
-        }
+        startTask(request)
     }
 
     func launch(_ operation: @escaping @MainActor () async -> Void) {
         startTask(operation)
     }
 
-    func searchThenHandOff(
-        _ query: SearchQuery, period: Period?, typed: String, sequence: Int, accessToken: String
-    ) async {
-        await handoff.searchAndHandOff(query, period: period, typed: typed, sequence: sequence, accessToken: accessToken)
+    func searchThenHandOff(_ query: SearchQuery, period: Period?, typed: String, sequence: Int) async {
+        await handoff.searchAndHandOff(query, period: period, typed: typed, sequence: sequence)
     }
 
     func beginUserInput() {
@@ -241,11 +158,11 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
     }
 
     /// 공유로 끝내 저장하지 못한 것을 한 줄로 알린다(MOB-003 규칙 6). 꺼낸 것은 다시 나오지 않는다.
-    /// 꺼내지 못하면 알리지 않고 계속한다.
     func showShareFailures() async {
         // 꺼낸 것은 다시 나오지 않으므로 화면을 뗐으면 꺼내지 않는다.
         guard !Task.isCancelled else { return }
-        guard let notices = try? await shareFailures.take(), !Task.isCancelled, !notices.isEmpty else { return }
+        let notices = await useCases.screen.takeShareFailures.execute()
+        guard !Task.isCancelled, !notices.isEmpty else { return }
         update(viewState.appending(lines: [.shareFailed(items: notices)]))
     }
 
@@ -411,15 +328,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         startTask { [weak self] in
             guard let self else { return }
             defer { if loadingPage == page { loadingPage = nil } }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                expire()
-                return
-            }
             if case .bin = page.source {
-                let outcome = await trashRepository.list(
-                    limit: TerminalPageSize.bin, cursor: page.cursor, accessToken: token
+                let outcome = await useCases.collections.fetchTrash.execute(
+                    limit: TerminalPageSize.bin, cursor: page.cursor
                 )
                 guard !Task.isCancelled, listPage == page else { return }
                 switch outcome {
@@ -439,7 +350,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
                 }
                 return
             }
-            let outcome = await nextPage(of: page, accessToken: token)
+            let outcome = await nextPage(of: page)
             // 기다리는 동안 다른 목록이 찍혔으면 늦게 온 쪽을 버린다.
             guard !Task.isCancelled, listPage == page else { return }
             switch outcome {
@@ -460,37 +371,19 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         }
     }
 
-    private func nextPage(of page: ListPage, accessToken: String) async -> ItemPageOutcome {
+    private func nextPage(of page: ListPage) async -> ItemPageOutcome {
         switch page.source {
         case .recent(let limit, let period):
-            return await searchRepository.recent(
-                limit: limit, cursor: page.cursor, period: period, accessToken: accessToken
-            )
+            return await useCases.browse.fetchRecentItems.execute(limit: limit, cursor: page.cursor, period: period)
         case .search(let query, let period):
-            let outcome = await searchRepository.search(
-                query, limit: SeekCommand.pageSize, cursor: page.cursor, period: period, accessToken: accessToken
-            )
-            switch outcome {
-            case .page(let items, let total, let nextCursor, _, _): return .page(items: items, total: total, nextCursor: nextCursor)
-            case .sessionExpired: return .sessionExpired
-            case .failed(let reason): return .failed(reason)
-            case .cancelled: return .cancelled
-            }
+            return await nextSearchPage(query, cursor: page.cursor, period: period)
         case .gather(let query):
-            let outcome = await searchRepository.search(
-                query, limit: SeekCommand.pageSize, cursor: page.cursor, period: nil, accessToken: accessToken
-            )
-            switch outcome {
-            case .page(let items, let total, let nextCursor, _, _): return .page(items: items, total: total, nextCursor: nextCursor)
-            case .sessionExpired: return .sessionExpired
-            case .failed(let reason): return .failed(reason)
-            case .cancelled: return .cancelled
-            }
+            return await nextSearchPage(query, cursor: page.cursor, period: nil)
         case .bin:
             return .cancelled
         case .bundle(let name):
-            let outcome = await bundleRepository.page(
-                name: name, limit: TerminalPageSize.bundle, cursor: page.cursor, accessToken: accessToken
+            let outcome = await useCases.collections.fetchBundlePage.execute(
+                name: name, limit: TerminalPageSize.bundle, cursor: page.cursor
             )
             switch outcome {
             case .success(let page): return .page(items: page.items, total: page.total, nextCursor: page.nextCursor)
@@ -502,6 +395,19 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         }
     }
 
+    private func nextSearchPage(_ query: SearchQuery, cursor: String, period: Period?) async -> ItemPageOutcome {
+        let outcome = await useCases.browse.searchItems.execute(
+            query, limit: SeekCommand.pageSize, cursor: cursor, period: period
+        )
+        switch outcome {
+        case .page(let items, let total, let nextCursor, _, _):
+            return .page(items: items, total: total, nextCursor: nextCursor)
+        case .sessionExpired: return .sessionExpired
+        case .failed(let reason): return .failed(reason)
+        case .cancelled: return .cancelled
+        }
+    }
+
     // MARK: 찾기
 
     /// `· 0건` 뒤에 붙일 최근 저장 자료를 받는다. 받지 못해도 찾기는 끝난 것이라 0건 줄은 찍는다.
@@ -509,11 +415,10 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         for query: SearchQuery,
         period: Period? = nil,
         related: [ItemSummary] = [],
-        typed: String,
-        accessToken: String
+        typed: String
     ) async {
-        let outcome = await searchRepository.recent(
-            limit: SeekCommand.noResultsRecentCount, cursor: nil, accessToken: accessToken
+        let outcome = await useCases.browse.fetchRecentItems.execute(
+            limit: SeekCommand.noResultsRecentCount, cursor: nil, period: nil
         )
         guard !Task.isCancelled else { return }
         switch outcome {
@@ -546,12 +451,12 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
             guard let self else { return }
             defer { isPolling = false }
             while true {
-                await sleeper.sleep(for: Self.pollInterval)
+                await useCases.screen.waitForPoll.execute(.itemStatus)
                 guard !Task.isCancelled else { return }
                 let numbers = viewState.processingNumbers(excluding: goneNumbers)
                 let detailNumber = viewState.processingDetailNumber
                 guard !numbers.isEmpty || detailNumber != nil else { return }
-                // 끊겨 있으면 묻지 않는다. 다시 연결됐는지는 `/health`가 본다.
+                // 끊겨 있으면 묻지 않는다. 다시 연결됐는지는 `startHealthCheck`가 본다.
                 guard !viewState.isOffline else { continue }
                 if !numbers.isEmpty {
                     guard await refreshStatuses(of: numbers) else { return }
@@ -565,13 +470,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
 
     /// 계속 폴링해도 되면 true. 만료·취소·인증 거절이면 false.
     private func refreshStatuses(of numbers: [Int]) async -> Bool {
-        let token = try? await authService.accessToken()
-        guard !Task.isCancelled else { return false }
-        guard let token else {
-            expire()
-            return false
-        }
-        let outcome = await searchRepository.statuses(of: numbers, accessToken: token)
+        let outcome = await useCases.screen.fetchItemStatuses.execute(numbers: numbers)
         guard !Task.isCancelled else { return false }
         switch outcome {
         case .found(let items, let missing):
@@ -603,7 +502,7 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         }
     }
 
-    /// 끊겨 있는 동안 5초마다 `/health`를 부른다. 답이 오면 `observeReachability`가 끊김을 푼다.
+    /// 끊겨 있는 동안 5초마다 서버가 답하는지 묻는다. 답이 오면 `observeReachability`가 끊김을 푼다.
     private func startHealthCheck() {
         guard !isCheckingHealth else { return }
         isCheckingHealth = true
@@ -611,9 +510,9 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
             guard let self else { return }
             defer { isCheckingHealth = false }
             while viewState.isOffline {
-                await sleeper.sleep(for: Self.healthInterval)
+                await useCases.screen.waitForPoll.execute(.reconnect)
                 guard !Task.isCancelled, viewState.isOffline else { return }
-                await reachability.checkReachability()
+                await useCases.screen.checkReachability.execute()
                 guard !Task.isCancelled else { return }
             }
         }

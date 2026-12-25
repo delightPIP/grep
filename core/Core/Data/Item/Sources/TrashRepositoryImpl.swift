@@ -6,34 +6,44 @@ import NetworkInfrastructure
 @MainActor
 public final class TrashRepositoryImpl: TrashRepository {
     private let httpTransport: any HTTPTransport
+    private let tokenProvider: any AccessTokenProvider
 
-    public init(httpTransport: any HTTPTransport) {
+    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
         self.httpTransport = httpTransport
+        self.tokenProvider = tokenProvider
     }
 
-    public func trash(numbers: [Int], accessToken: String) async -> TrashMoveOutcome {
-        await TrashAPI.trash(numbers: numbers, transport: httpTransport, accessToken: accessToken).domain
-    }
-
-    public func restore(numbers: [Int], accessToken: String) async -> TrashMoveOutcome {
-        await TrashAPI.restore(numbers: numbers, transport: httpTransport, accessToken: accessToken).domain
-    }
-
-    public func list(limit: Int, cursor: String?, accessToken: String) async -> TrashPageOutcome {
-        switch await TrashAPI.list(limit: limit, cursor: cursor, transport: httpTransport, accessToken: accessToken) {
-        case .page(let total, let items, let nextCursor): .page(total: total, items: items, nextCursor: nextCursor)
-        case .sessionExpired: .sessionExpired
-        case .failed(let reason): .failed(reason)
-        case .cancelled: .cancelled
+    public func trash(numbers: [Int]) async -> TrashMoveOutcome {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await TrashAPI.trash(numbers: numbers, transport: httpTransport, accessToken: token).domain
         }
     }
 
-    public func empty(accessToken: String) async -> TrashEmptyOutcome {
-        switch await TrashAPI.empty(transport: httpTransport, accessToken: accessToken) {
-        case .emptied(let count): .emptied(count: count)
-        case .sessionExpired: .sessionExpired
-        case .failed(let reason): .failed(reason)
-        case .cancelled: .cancelled
+    public func restore(numbers: [Int]) async -> TrashMoveOutcome {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await TrashAPI.restore(numbers: numbers, transport: httpTransport, accessToken: token).domain
+        }
+    }
+
+    public func list(limit: Int, cursor: String?) async -> TrashPageOutcome {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            switch await TrashAPI.list(limit: limit, cursor: cursor, transport: httpTransport, accessToken: token) {
+            case .page(let total, let items, let nextCursor): .page(total: total, items: items, nextCursor: nextCursor)
+            case .sessionExpired: .sessionExpired
+            case .failed(let reason): .failed(reason)
+            case .cancelled: .cancelled
+            }
+        }
+    }
+
+    public func empty() async -> TrashEmptyOutcome {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            switch await TrashAPI.empty(transport: httpTransport, accessToken: token) {
+            case .emptied(let count): .emptied(count: count)
+            case .sessionExpired: .sessionExpired
+            case .failed(let reason): .failed(reason)
+            case .cancelled: .cancelled
+            }
         }
     }
 }

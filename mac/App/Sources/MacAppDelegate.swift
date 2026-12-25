@@ -44,12 +44,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         listenQuickEscape()
         launcher.start()
 
-        let authService = launcher.authService
-        let dropSaver = MacDropSaver(
-            saveRepository: launcher.dropSaveRepository,
-            accessToken: { try? await authService.accessToken() },
-            uploader: URLSessionFileUploader()
-        )
+        let dropSaver = MacDropSaver(saveItems: launcher.saveDroppedItems, uploader: URLSessionFileUploader())
         self.dropSaver = dropSaver
         let mole = MolePanel(
             controller: controller,

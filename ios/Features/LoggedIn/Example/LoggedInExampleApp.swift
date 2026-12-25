@@ -1,11 +1,5 @@
-import AuthInfrastructure
-import AuthTesting
 import BundleDomain
-import BundleTesting
-import ClipboardInfrastructure
-import ClipboardTesting
 import ConnectionDomain
-import ConnectionTesting
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
@@ -13,24 +7,14 @@ import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
-import FileInfrastructure
-import FileTesting
-import HandoffDomain
-import HandoffTesting
-import HistoryInfrastructure
-import HistoryTesting
+import FeatureTerminalTesting
 import ItemDomain
-import ItemTesting
-import NetworkInfrastructure
 import Observation
 import PresentationCommonTesting
 import RIBs
 import RIBsSwiftUI
 import SearchDomain
-import SearchTesting
 import SwiftUI
-import TimeInfrastructure
-import TimeTesting
 
 enum LoggedInDemoScenario: String, CaseIterable, Identifiable {
     case fullTabs = "전체 3탭 · 터미널 시작 (보관함 25건)"
@@ -114,27 +98,16 @@ final class LoggedInExampleHarness: TerminalListener, TerminalDependency {
     @ObservationIgnored var terminalContext: TerminalHostContext?
     private(set) var lastEvent = "이벤트 없음"
 
-    @ObservationIgnored let authService: any AuthService = FakeAuthService(token: fakeAccessToken(subject: "example-user"))
-    @ObservationIgnored let httpTransport: any HTTPTransport = ExampleNoopTransport()
-    @ObservationIgnored let connectionRepository: any ConnectionRepository = FakeConnectionRepository()
-    @ObservationIgnored let trashRepository: any TrashRepository = FakeTrashRepository()
-    @ObservationIgnored let handoffRepository: any HandoffRepository = FakeHandoffRepository()
-    @ObservationIgnored let saveRepository: any SaveRepository = FakeSaveRepository()
-    @ObservationIgnored let sampleRepository: any SampleRepository = FakeSampleRepository()
-    @ObservationIgnored let importRepository: any ImportRepository = FakeImportRepository()
-    @ObservationIgnored let itemRepository: any ItemRepository = FakeItemRepository()
-    @ObservationIgnored let savedSearchRepository: any SavedSearchRepository = FakeSavedSearchRepository()
-    @ObservationIgnored let searchRepository: any SearchRepository = FakeSearchRepository()
-    @ObservationIgnored let bundleRepository: any BundleRepository = FakeBundleRepository()
-    @ObservationIgnored let reachability: any ReachabilitySource = ObservedTransport(base: ExampleNoopTransport())
-    @ObservationIgnored let clipboard: any ClipboardPort = FakeClipboard()
-    @ObservationIgnored let files: any FilePort = FakeFilePort()
-    @ObservationIgnored let historyStore: any HistoryStore = FakeHistoryStore()
-    @ObservationIgnored let sleeper: any Sleeper = FakeSleeper()
+    @ObservationIgnored private let stubs = TerminalUseCaseStubs()
+    var terminalUseCases: TerminalUseCases { stubs.useCases }
 
     @ObservationIgnored private let parent = TestParentRouter()
     @ObservationIgnored private var currentRouter: (any ViewableRouting)?
     @ObservationIgnored private var pickedNumbers: Set<Int> = []
+
+    init() {
+        stubs.answerAsEmptyAccount()
+    }
 
     func launch(_ scenario: LoggedInDemoScenario) {
         stop()
@@ -476,13 +449,6 @@ final class ExampleArchiveFeed {
         }
         shown = Array(all.prefix(shown.count + Self.pageSize))
         model?.showArchive(state(hasMore: shown.count < all.count))
-    }
-}
-
-@MainActor
-private final class ExampleNoopTransport: HTTPTransport {
-    func send(_ request: HTTPRequest) async throws(HTTPTransportError) -> HTTPResponse {
-        HTTPResponse(status: 200, body: Array(#"{"items":[],"total":0,"nextCursor":null}"#.utf8))
     }
 }
 

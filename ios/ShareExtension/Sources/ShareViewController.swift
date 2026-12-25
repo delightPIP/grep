@@ -1,7 +1,7 @@
-import AuthDomain
 import FeatureShareUI
 import GrepAppRoot
 import GrepPlatform
+import ItemDomain
 import SwiftUI
 import UIKit
 
@@ -34,16 +34,16 @@ final class ShareViewController: UIViewController {
             identifier: SharedContainer.makeExtensionSessionID(),
             bodyDirectory: queue.directory.appendingPathComponent("Bodies", isDirectory: true)
         )
+        let session = token.map { ShareSaveAssembly.makeSession(accessToken: $0, httpTransport: transfer) }
         let saver = CoreShareSaver(
-            saveRepository: ShareSaveAssembly.makeSaveRepository(httpTransport: transfer),
-            accessToken: { token },
+            session: { session },
             fileDirectory: queue.directory,
             uploader: transfer
         )
         let flow = ShareExtensionFlow(
             queue: queue,
-            hasSession: { token != nil },
-            ownerSubject: token.flatMap { AccessTokenSubject.read(from: $0) },
+            hasSession: { session != nil },
+            ownerSubject: session?.subject,
             saver: saver,
             detail: saver.detail(for:),
             failureLog: FileShareFailureLog(directory: queue.directory)

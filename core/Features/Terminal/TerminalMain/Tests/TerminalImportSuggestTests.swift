@@ -9,20 +9,18 @@ import Testing
 struct TerminalImportSuggestTests {
     private typealias Fixture = TerminalFixture
 
-    private static let html = "<DL><DT><A HREF=\"https://example.com\">예</A></DL>"
     private static let file = DroppedFile(id: "file-1", name: "bookmarks.html", size: 120)
 
-    private static func unsupportedJSON(_ fileExtension: String) -> String {
-        #"{"code":"unsupported_format","fileExtension":"\#(fileExtension)"}"#
+    private static func unsupported(_ fileExtension: String) -> SaveOutcome {
+        .failed(.unsupportedFormat(fileExtension: fileExtension))
     }
 
     /// 북마크 파일을 놓고 서버가 받지 않는 형식이라고 답하게 한다.
     private func dropRejected(
         _ fixture: Fixture, file: DroppedFile = TerminalImportSuggestTests.file, fileExtension: String = "html"
     ) async {
-        fixture.fakeFiles.texts[file.id] = Self.html
         await fixture.send(.filesDropped(files: [file]))
-        await fixture.respond(status: 415, json: Self.unsupportedJSON(fileExtension))
+        await fixture.respond(\.saveDroppedFiles.each, Self.unsupported(fileExtension))
     }
 
     @Test(arguments: ["html", "htm", "HTML"])
@@ -39,7 +37,7 @@ struct TerminalImportSuggestTests {
             .saveFailed(reason: .unsupportedFormat(fileExtension: fileExtension), recovery: .file(name: "bookmarks.html")),
             .importSuggest(fileName: "bookmarks.html"),
         ])
-        #expect(fixture.fakeFiles.released.isEmpty)
+        #expect(fixture.stubs.releaseDroppedFiles.releasedIDs.isEmpty)
     }
 
     @Test func 다른파일을놓았을때_받지않는형식이면_제안하지않고파일을놓는지() async {
@@ -53,11 +51,11 @@ struct TerminalImportSuggestTests {
 
         // then
         #expect(fixture.state.lines.last == .saveFailed(reason: .unsupportedFormat(fileExtension: "zip"), recovery: .file(name: "자료.zip")))
-        #expect(fixture.fakeFiles.released == ["z"])
+        #expect(fixture.stubs.releaseDroppedFiles.releasedIDs == ["z"])
     }
 
     @Test(arguments: ["가져오기", "bring"])
-    func 가져오기를제안했을때_가져오기를치면_파일을다시받지않고그내용을보내는지(command: String) async {
+    func 가져오기를제안했을때_가져오기를치면_파일을다시받지않고그파일로가져오는지(command: String) async {
         // given
         let fixture = Fixture()
         await fixture.attach()
@@ -67,11 +65,10 @@ struct TerminalImportSuggestTests {
         await fixture.submit(command)
 
         // then
-        #expect(fixture.transport.requests.last?.method == .post)
-        #expect(fixture.transport.requests.last?.path == "/imports")
-        #expect(fixture.transport.requests.last?.body == #"{"html":"<DL><DT><A HREF=\"https:\/\/example.com\">예<\/A><\/DL>"}"#)
+        #expect(fixture.stubs.startImport.received == [[Self.file]])
         #expect(fixture.state.lines.last == .prompt(text: command))
-        #expect(fixture.fakeFiles.released == [Self.file.id])
+        // 다 쓴 파일은 가져오기가 놓는다. 화면이 먼저 놓으면 내용을 읽지 못한다.
+        #expect(fixture.stubs.releaseDroppedFiles.releasedIDs.isEmpty)
     }
 
     @Test func 제안한파일을보냈을때_서버가진행을답하면_진행줄을찍는지() async {
@@ -82,10 +79,9 @@ struct TerminalImportSuggestTests {
         await fixture.submit("가져오기")
 
         // when
-        await fixture.respond(
-            status: 202,
-            json: #"{"id":"job-1","state":"running","total":3,"done":0,"saved":0,"skipped":0,"failed":0,"overLimit":0,"failedUrls":[]}"#
-        )
+        await fixture.respond(\.startImport, .status(ImportStatus(
+            id: "job-1", isFinished: false, total: 3, done: 0, saved: 0, skipped: 0, failed: 0, overLimit: 0, failedUrls: []
+        )))
 
         // then
         #expect(fixture.state.lines.last == .importProgress(done: 0, total: 3))
@@ -102,9 +98,9 @@ struct TerminalImportSuggestTests {
         await fixture.submit("가져오기")
 
         // then
-        #expect(fixture.fakeFiles.released == [Self.file.id])
+        #expect(fixture.stubs.releaseDroppedFiles.releasedIDs == [Self.file.id])
         #expect(fixture.state.lines.suffix(2) == [.prompt(text: "가져오기"), .importPrompt])
-        #expect(fixture.transport.requests.last?.path != "/imports")
+        #expect(fixture.stubs.startImport.received.isEmpty)
     }
 
     @Test func 가져오기를제안했을때_다른파일을놓으면_앞파일을놓고새파일은저장하는지() async {
@@ -118,9 +114,9 @@ struct TerminalImportSuggestTests {
         await fixture.send(.filesDropped(files: [pdf]))
 
         // then
-        #expect(fixture.fakeFiles.released == [Self.file.id])
+        #expect(fixture.stubs.releaseDroppedFiles.releasedIDs == [Self.file.id])
         #expect(fixture.state.lines.last == .prompt(text: "담기 예산안.pdf"))
-        #expect(fixture.transport.requests.last?.path == "/uploads")
+        #expect(fixture.stubs.saveDroppedFiles.received.last == [pdf])
     }
 
     @Test func 가져오기를제안했을때_글을붙여넣으면_파일을놓고기억을지우는지() async {
@@ -133,7 +129,7 @@ struct TerminalImportSuggestTests {
         await fixture.send(.pasted(text: "메모"))
 
         // then
-        #expect(fixture.fakeFiles.released == [Self.file.id])
+        #expect(fixture.stubs.releaseDroppedFiles.releasedIDs == [Self.file.id])
     }
 
     @Test func 북마크파일둘을놓았을때_둘다받지않는형식이면_나중파일만기억하는지() async {
@@ -141,12 +137,11 @@ struct TerminalImportSuggestTests {
         let fixture = Fixture()
         await fixture.attach()
         let second = DroppedFile(id: "file-2", name: "old.htm", size: 80)
-        fixture.fakeFiles.texts[second.id] = Self.html
         await fixture.send(.filesDropped(files: [Self.file, second]))
 
         // when
-        await fixture.respond(status: 415, json: Self.unsupportedJSON("html"))
-        await fixture.respond(status: 415, json: Self.unsupportedJSON("htm"))
+        await fixture.respond(\.saveDroppedFiles.each, Self.unsupported("html"))
+        await fixture.respond(\.saveDroppedFiles.each, Self.unsupported("htm"))
 
         // then
         #expect(fixture.state.lines.suffix(4) == [
@@ -155,6 +150,6 @@ struct TerminalImportSuggestTests {
             .saveFailed(reason: .unsupportedFormat(fileExtension: "htm"), recovery: .file(name: "old.htm")),
             .importSuggest(fileName: "old.htm"),
         ])
-        #expect(fixture.fakeFiles.released == [Self.file.id])
+        #expect(fixture.stubs.releaseDroppedFiles.releasedIDs == [Self.file.id])
     }
 }

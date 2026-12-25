@@ -1,47 +1,34 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
-import AuthTesting
 import BundleDomain
+import CommonDomain
 import FeatureArchiveInterface
 import FeatureArchiveTesting
 import ItemDomain
-import NetworkInfrastructure
-import NetworkTesting
 import PresentationCommonTesting
 import RIBs
-import SearchData
 import SearchDomain
+import SearchTesting
 import Testing
-import TimeInfrastructure
 import TimeTesting
 
 @testable import FeatureArchive
 
-/// 보관함을 가짜 전송으로 붙여 두는 받침. 응답 시점은 테스트가 정한다.
+/// 보관함을 UseCase 대역으로 붙여 두는 받침. 답할 때는 테스트가 정한다.
 @MainActor
 private final class ArchiveFixture: ArchiveDependency {
-    static let token = fakeAccessToken(subject: "user-a")
-    static let authorization = ["Authorization": "Bearer \(token)"]
-
-    let auth = FakeAuthService(token: ArchiveFixture.token)
-    let transport = FakeHTTPTransport()
+    let page = FetchArchivePageUseCaseStub()
+    let groups = FetchAutoGroupsUseCaseStub()
+    let bundles = FetchArchiveBundlesUseCaseStub()
+    let savedSearches = FetchArchiveSavedSearchesUseCaseStub()
     let views = FakeArchiveViewFactory()
     let listener = FakeArchiveListener()
     private let parent = TestParentRouter()
     private var router: (any ViewableRouting)?
     private(set) var handle: (any ArchiveHandle)?
 
-    /// 실제 Repository에 가짜 전송을 붙인다. 2026-11-28(토) 13:00 한국 시간, 기기 시간대 Asia/Seoul.
-    private(set) lazy var archiveRepository: any ArchiveRepository = ArchiveRepositoryImpl(
-        authService: auth,
-        httpTransport: transport,
-        deviceTime: DeviceTime(
-            timeZone: TimeZone(identifier: "Asia/Seoul")!, now: { Date(timeIntervalSince1970: 1_795_838_400) }
-        )
-    )
+    var fetchArchivePageUseCase: any FetchArchivePageUseCase { page }
+    var fetchAutoGroupsUseCase: any FetchAutoGroupsUseCase { groups }
+    var fetchArchiveBundlesUseCase: any FetchArchiveBundlesUseCase { bundles }
+    var fetchArchiveSavedSearchesUseCase: any FetchArchiveSavedSearchesUseCase { savedSearches }
 
     isolated deinit {
         if let router { parent.detach(router) }
@@ -49,6 +36,8 @@ private final class ArchiveFixture: ArchiveDependency {
 
     var view: FakeArchiveView { views.views.last! }
     var state: ArchiveState? { view.state }
+    /// 옆 목록(자동 묶음·묶음·찾아둔 검색)을 물은 횟수, 차례대로.
+    var sideRequestCounts: [Int] { [groups.received.count, bundles.received.count, savedSearches.received.count] }
 
     func attach() async {
         let build = ArchiveBuilder(dependency: self, viewFactory: views).build(listener: listener)
@@ -63,18 +52,28 @@ private final class ArchiveFixture: ArchiveDependency {
         await runCurrent()
     }
 
-    func respond(status: Int = 200, json: String) async {
-        transport.respond(status: status, json: json)
+    func respondPage(_ numbers: [Int], nextCursor: String? = nil) async {
+        await respondPage(.success(ArchivePage(items: numbers.map(Self.item), nextCursor: nextCursor)))
+    }
+
+    func respondPage(_ outcome: FetchOutcome<ArchivePage>) async {
+        page.respond(outcome)
         await runCurrent()
     }
 
-    func fail(_ error: HTTPTransportError) async {
-        transport.respond(.failure(error))
+    func respondGroups(_ entries: [AutoGroupEntry]) async {
+        groups.respond(.success(entries))
         await runCurrent()
     }
 
-    static func get(_ path: String) -> HTTPRequest {
-        HTTPRequest(method: .get, path: path, headers: authorization)
+    func respondBundles(_ entries: [BundleEntry]) async {
+        bundles.respond(.success(entries))
+        await runCurrent()
+    }
+
+    func respondSavedSearches(_ entries: [SavedSearchEntry]) async {
+        savedSearches.respond(.success(entries))
+        await runCurrent()
     }
 
     static func item(_ number: Int) -> ItemSummary {
@@ -82,12 +81,6 @@ private final class ArchiveFixture: ArchiveDependency {
             number: number, kind: .link, title: "자료 \(number)", source: "example.com", status: .ready,
             listSummary: "요약", summarySource: .ai, tags: [], savedAt: "2026-11-27T10:00:00+09:00"
         )
-    }
-
-    static func json(_ item: ItemSummary) -> String {
-        #"{"number":\#(item.number),"kind":"link","title":"\#(item.title)","source":"example.com","#
-            + #""status":"ready","blockedReason":null,"listSummary":"요약","summarySource":"ai","#
-            + #""partialNote":null,"tags":[],"matchedIn":null,"savedAt":"2026-11-27T10:00:00+09:00"}"#
     }
 }
 
@@ -98,26 +91,20 @@ struct ArchiveTests {
 
     private let fixture = Fixture()
 
-    private static let firstPage = "/items?limit=20"
-    private static let groupsPath = "/groups?tz=Asia%2FSeoul"
-    private static let groupsJSON = #"{"kinds":[{"key":"link","count":2}],"sources":[{"key":"direct","count":1}],"#
-        + #""periods":[{"key":"today","count":1},{"key":"thisWeek","count":2},{"key":"thisMonth","count":3},"#
-        + #"{"key":"earlier","count":0}],"tags":[{"key":"결제","count":2}]}"#
-    private static let bundlesJSON = #"{"bundles":[{"name":"결제","count":0,"updatedAt":"2026-11-27T10:00:00+09:00"}]}"#
-    private static let searchesJSON = ##"{"searches":[{"query":"#swift","count":3},{"query":"비어 있음","count":0}]}"##
-
-    private static func pageJSON(_ numbers: [Int], nextCursor: String? = nil) -> String {
-        let cursor = nextCursor.map { "\"\($0)\"" } ?? "null"
-        return #"{"items":[\#(numbers.map { Fixture.json(Fixture.item($0)) }.joined(separator: ","))],"nextCursor":\#(cursor)}"#
-    }
+    private static let firstPage = FetchArchivePageCall(filter: .all, period: nil, cursor: nil)
+    private static let nextPage = FetchArchivePageCall(filter: .all, period: nil, cursor: "c2")
+    private static let linksFilter = ArchiveFilter.auto(group: .format, value: "link")
+    private static let groups = [AutoGroupEntry(group: .format, value: "link", count: 2)]
+    private static let bundles = [BundleEntry(name: "결제", count: 0)]
+    private static let searches = [SavedSearchEntry(query: "#swift", count: 3)]
 
     /// 보관함을 열고 네 응답을 차례로 준다.
     private func open(nextCursor: String? = nil) async {
         await fixture.send(.open)
-        await fixture.respond(json: Self.pageJSON([3, 2], nextCursor: nextCursor))
-        await fixture.respond(json: Self.groupsJSON)
-        await fixture.respond(json: Self.bundlesJSON)
-        await fixture.respond(json: Self.searchesJSON)
+        await fixture.respondPage([3, 2], nextCursor: nextCursor)
+        await fixture.respondGroups(Self.groups)
+        await fixture.respondBundles(Self.bundles)
+        await fixture.respondSavedSearches(Self.searches)
     }
 
     // MARK: 열기
@@ -128,7 +115,7 @@ struct ArchiveTests {
 
         // then
         #expect(fixture.view.states == [nil])
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.page.received.isEmpty)
     }
 
     @Test func 보관함을열때_아직받기전이면_불러오는중이고첫쪽부터묻는지() async {
@@ -140,7 +127,8 @@ struct ArchiveTests {
 
         // then
         #expect(fixture.state == ArchiveState(status: .loading))
-        #expect(fixture.transport.requests.last == Fixture.get(Self.firstPage))
+        #expect(fixture.page.received == [Self.firstPage])
+        #expect(fixture.sideRequestCounts == [0, 0, 0])
     }
 
     @Test func 보관함을열때_차례로받으면_자료와자동묶음과묶음과찾아둔검색을채우는지() async {
@@ -150,22 +138,13 @@ struct ArchiveTests {
         // when
         await open(nextCursor: "c2")
 
-        // then: 0건 찾아둔 검색은 숨기고, 묶음은 0건도 둔다. 날짜 키는 계약 값으로 바꾼다.
-        #expect(fixture.transport.requests == [
-            Fixture.get(Self.firstPage), Fixture.get(Self.groupsPath), Fixture.get("/bundles"),
-            Fixture.get("/saved-searches"),
-        ])
+        // then
+        #expect(fixture.page.received == [Self.firstPage])
+        #expect(fixture.sideRequestCounts == [1, 1, 1])
         #expect(fixture.state == ArchiveState(
-            groups: [
-                AutoGroupEntry(group: .format, value: "link", count: 2),
-                AutoGroupEntry(group: .source, value: "direct", count: 1),
-                AutoGroupEntry(group: .date, value: "today", count: 1),
-                AutoGroupEntry(group: .date, value: "week", count: 2),
-                AutoGroupEntry(group: .date, value: "month", count: 3),
-                AutoGroupEntry(group: .tag, value: "결제", count: 2),
-            ],
-            bundles: [BundleEntry(name: "결제", count: 0)],
-            savedSearches: [SavedSearchEntry(query: "#swift", count: 3)],
+            groups: Self.groups,
+            bundles: Self.bundles,
+            savedSearches: Self.searches,
             filter: .all,
             items: [Fixture.item(3), Fixture.item(2)],
             hasMore: true,
@@ -179,7 +158,7 @@ struct ArchiveTests {
         await fixture.send(.open)
 
         // when
-        await fixture.fail(.unreachable)
+        await fixture.respondPage(.failed)
 
         // then
         #expect(fixture.state?.status == .error)
@@ -192,34 +171,20 @@ struct ArchiveTests {
         await fixture.send(.open)
 
         // when
-        await fixture.respond(status: 401, json: #"{"code":"session_expired"}"#)
+        await fixture.respondPage(.sessionExpired)
 
         // then
         #expect(fixture.listener.expiredCount == 1)
-    }
-
-    @Test func 토큰을받지못할때_보관함을열면_요청없이만료를알리는지() async {
-        // given
-        fixture.auth.token = nil
-        await fixture.attach()
-
-        // when
-        await fixture.send(.open)
-
-        // then
-        #expect(fixture.listener.expiredCount == 1)
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.sideRequestCounts == [0, 0, 0])
     }
 
     // MARK: 거르기
 
     @Test(arguments: [
-        (ArchiveFilter.auto(group: .format, value: "link"), "/items?kind=link&limit=20"),
-        (.auto(group: .date, value: "earlier"), "/items?to=2026-10-31T15%3A00%3A00Z&limit=20"),
-        (.bundle(name: "결제"), "/bundles/%EA%B2%B0%EC%A0%9C?limit=20"),
-        (.savedSearch(query: "#swift"), "/items/search?tag=swift&limit=20"),
+        ArchiveFilter.auto(group: .format, value: "link"), .auto(group: .date, value: "earlier"),
+        .bundle(name: "결제"), .savedSearch(query: "#swift"),
     ])
-    func 보관함이열려있을때_거를것을고르면_그조건으로첫쪽을받는지(filter: ArchiveFilter, path: String) async {
+    func 보관함이열려있을때_거를것을고르면_그조건으로첫쪽을받는지(filter: ArchiveFilter) async {
         // given
         await fixture.attach()
         await open()
@@ -228,7 +193,7 @@ struct ArchiveTests {
         await fixture.send(.select(filter: filter))
 
         // then
-        #expect(fixture.transport.requests.last == Fixture.get(path))
+        #expect(fixture.page.received.last == FetchArchivePageCall(filter: filter, period: nil, cursor: nil))
         #expect(fixture.state?.filter == filter)
         #expect(fixture.state?.status == .loading)
         #expect(fixture.state?.items == [])
@@ -241,13 +206,14 @@ struct ArchiveTests {
         await fixture.send(.select(filter: .bundle(name: "결제")))
 
         // when
-        await fixture.respond(json: #"{"name":"결제","total":1,"items":[\#(Fixture.json(Fixture.item(7)))],"nextCursor":null}"#)
+        await fixture.respondPage(.success(ArchivePage(items: [Fixture.item(7)], nextCursor: nil, total: 1)))
 
         // then
         #expect(fixture.state?.items == [Fixture.item(7)])
         #expect(fixture.state?.hasMore == false)
         #expect(fixture.state?.status == .idle)
-        #expect(fixture.state?.bundles == [BundleEntry(name: "결제", count: 0)])
+        #expect(fixture.state?.total == 1)
+        #expect(fixture.state?.bundles == Self.bundles)
     }
 
     // MARK: 더 보기
@@ -259,10 +225,10 @@ struct ArchiveTests {
 
         // when
         await fixture.send(.more)
-        await fixture.respond(json: Self.pageJSON([1]))
+        await fixture.respondPage([1])
 
         // then
-        #expect(fixture.transport.requests.last == Fixture.get("/items?limit=20&cursor=c2"))
+        #expect(fixture.page.received.last == Self.nextPage)
         #expect(fixture.state?.items == [Fixture.item(3), Fixture.item(2), Fixture.item(1)])
         #expect(fixture.state?.hasMore == false)
     }
@@ -272,7 +238,7 @@ struct ArchiveTests {
         await fixture.attach()
         await open(nextCursor: "c2")
         await fixture.send(.more)
-        await fixture.fail(.timedOut)
+        await fixture.respondPage(.failed)
         let failed = fixture.state
 
         // when
@@ -282,20 +248,20 @@ struct ArchiveTests {
         #expect(failed?.status == .error)
         #expect(failed?.items == [Fixture.item(3), Fixture.item(2)])
         #expect(failed?.hasMore == true)
-        #expect(fixture.transport.requests.suffix(2).map(\.path) == ["/items?limit=20&cursor=c2", "/items?limit=20&cursor=c2"])
+        #expect(fixture.page.received.suffix(2) == [Self.nextPage, Self.nextPage])
     }
 
     @Test func 다음쪽이없을때_더보기를누르면_묻지않는지() async {
         // given
         await fixture.attach()
         await open()
-        let count = fixture.transport.requests.count
+        let count = fixture.page.received.count
 
         // when
         await fixture.send(.more)
 
         // then
-        #expect(fixture.transport.requests.count == count)
+        #expect(fixture.page.received.count == count)
     }
 
     // MARK: 다시 받기(컨테이너가 부른다)
@@ -304,21 +270,24 @@ struct ArchiveTests {
         // given
         await fixture.attach()
         await open()
-        await fixture.send(.select(filter: .auto(group: .format, value: "link")))
-        await fixture.respond(json: Self.pageJSON([3]))
+        await fixture.send(.select(filter: Self.linksFilter))
+        await fixture.respondPage([3])
 
         // when
         fixture.handle?.refreshIfOpened()
         await runCurrent()
 
         // then
-        #expect(fixture.transport.requests.last == Fixture.get("/items?kind=link&limit=20"))
+        #expect(fixture.page.received.suffix(2) == [
+            FetchArchivePageCall(filter: Self.linksFilter, period: nil, cursor: nil),
+            FetchArchivePageCall(filter: Self.linksFilter, period: nil, cursor: nil),
+        ])
     }
 
     // MARK: 다시 받는 중에 끼어들기(#489)
 
-    private static let refreshedBundlesJSON = #"{"bundles":[{"name":"결제","count":5,"updatedAt":"2026-11-28T10:00:00+09:00"}]}"#
-    private static let refreshedGroupsJSON = #"{"kinds":[{"key":"link","count":9}],"sources":[],"periods":[],"tags":[]}"#
+    private static let refreshedGroups = [AutoGroupEntry(group: .format, value: "link", count: 9)]
+    private static let refreshedBundles = [BundleEntry(name: "결제", count: 5)]
 
     @Test func 첫쪽을다시받는중일때_다른거르기를고르면_옆목록은새로받은값으로바꾸는지() async {
         // given
@@ -328,38 +297,38 @@ struct ArchiveTests {
         await runCurrent()
 
         // when
-        await fixture.send(.select(filter: .auto(group: .format, value: "link")))
-        await fixture.respond(json: Self.pageJSON([9]))
-        await fixture.respond(json: Self.pageJSON([3]))
-        await fixture.respond(json: Self.refreshedGroupsJSON)
-        await fixture.respond(json: Self.refreshedBundlesJSON)
-        await fixture.respond(json: Self.searchesJSON)
+        await fixture.send(.select(filter: Self.linksFilter))
+        await fixture.respondPage([9])
+        await fixture.respondPage([3])
+        await fixture.respondGroups(Self.refreshedGroups)
+        await fixture.respondBundles(Self.refreshedBundles)
+        await fixture.respondSavedSearches(Self.searches)
 
         // then: 목록은 고른 거르기의 것이고, 늦게 온 첫 쪽(9번)은 버린다
-        #expect(fixture.state?.filter == .auto(group: .format, value: "link"))
+        #expect(fixture.state?.filter == Self.linksFilter)
         #expect(fixture.state?.items == [Fixture.item(3)])
-        #expect(fixture.state?.groups == [AutoGroupEntry(group: .format, value: "link", count: 9)])
-        #expect(fixture.state?.bundles == [BundleEntry(name: "결제", count: 5)])
+        #expect(fixture.state?.groups == Self.refreshedGroups)
+        #expect(fixture.state?.bundles == Self.refreshedBundles)
     }
 
     @Test func 옆목록을받는중일때_더보기를누르면_옆목록도다음쪽도그리는지() async {
         // given
         await fixture.attach()
         await fixture.send(.open)
-        await fixture.respond(json: Self.pageJSON([3, 2], nextCursor: "c2"))
+        await fixture.respondPage([3, 2], nextCursor: "c2")
 
         // when
         await fixture.send(.more)
-        await fixture.respond(json: Self.refreshedGroupsJSON)
-        await fixture.respond(json: Self.pageJSON([1]))
-        await fixture.respond(json: Self.refreshedBundlesJSON)
-        await fixture.respond(json: Self.searchesJSON)
+        await fixture.respondGroups(Self.refreshedGroups)
+        await fixture.respondPage([1])
+        await fixture.respondBundles(Self.refreshedBundles)
+        await fixture.respondSavedSearches(Self.searches)
 
         // then
         #expect(fixture.state?.items == [Fixture.item(3), Fixture.item(2), Fixture.item(1)])
-        #expect(fixture.state?.groups == [AutoGroupEntry(group: .format, value: "link", count: 9)])
-        #expect(fixture.state?.bundles == [BundleEntry(name: "결제", count: 5)])
-        #expect(fixture.state?.savedSearches == [SavedSearchEntry(query: "#swift", count: 3)])
+        #expect(fixture.state?.groups == Self.refreshedGroups)
+        #expect(fixture.state?.bundles == Self.refreshedBundles)
+        #expect(fixture.state?.savedSearches == Self.searches)
     }
 
     @Test func 첫쪽을다시받는중에다른거르기를골랐을때_다시받던첫쪽이실패하면_옆목록은묻지않는지() async {
@@ -368,14 +337,14 @@ struct ArchiveTests {
         await open()
         fixture.handle?.refreshIfOpened()
         await runCurrent()
-        await fixture.send(.select(filter: .auto(group: .format, value: "link")))
-        let count = fixture.transport.requests.count
+        await fixture.send(.select(filter: Self.linksFilter))
+        let counts = fixture.sideRequestCounts
 
         // when
-        await fixture.fail(.unreachable)
+        await fixture.respondPage(.failed)
 
         // then
-        #expect(fixture.transport.requests.count == count)
+        #expect(fixture.sideRequestCounts == counts)
         #expect(fixture.state?.status == .loading)
     }
 
@@ -383,17 +352,17 @@ struct ArchiveTests {
         // given
         await fixture.attach()
         await fixture.send(.open)
-        await fixture.respond(json: Self.pageJSON([3, 2]))
+        await fixture.respondPage([3, 2])
         fixture.handle?.refreshIfOpened()
         await runCurrent()
-        let count = fixture.transport.requests.count
+        let counts = fixture.sideRequestCounts
 
         // when
-        await fixture.respond(json: Self.refreshedGroupsJSON)
+        await fixture.respondGroups(Self.refreshedGroups)
 
         // then
         #expect(fixture.state?.groups == [])
-        #expect(fixture.transport.requests.count == count)
+        #expect(fixture.sideRequestCounts == counts)
     }
 
     @Test func 보관함을연적이없을때_자료가바뀌었다고하면_받지않는지() async {
@@ -405,7 +374,8 @@ struct ArchiveTests {
         await runCurrent()
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.page.received.isEmpty)
+        #expect(fixture.sideRequestCounts == [0, 0, 0])
         #expect(fixture.state == nil)
     }
 }

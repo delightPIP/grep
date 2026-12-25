@@ -26,11 +26,7 @@ let package = Package(
     targets: [
         .target(
             name: "TerminalCommandKit",
-            dependencies: [
-                core("AuthInfrastructure"), core("BundleDomain"), core("ClipboardInfrastructure"),
-                core("ConnectionDomain"), core("FileInfrastructure"), core("HandoffDomain"), core("ItemDomain"),
-                core("SearchDomain"), core("TimeInfrastructure"), "FeatureTerminalInterface",
-            ],
+            dependencies: [core("ItemDomain"), core("SearchDomain"), "FeatureTerminalInterface"],
             path: "TerminalCommandKit/Sources"
         ),
         .target(
@@ -52,16 +48,16 @@ let package = Package(
         .target(
             name: "TerminalHandoff",
             dependencies: [
-                core("ClipboardInfrastructure"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
-                core("TerminalDomain"), "FeatureTerminalInterface", "TerminalCommandKit",
+                core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
+                "FeatureTerminalInterface", "TerminalCommandKit",
             ],
             path: "TerminalHandoff/Sources"
         ),
         .target(
             name: "TerminalSave",
             dependencies: [
-                core("CommonDomain"), core("FileInfrastructure"), core("ItemDomain"), core("SearchDomain"),
-                core("TerminalDomain"), "FeatureTerminalInterface", "TerminalCommandKit",
+                core("CommonDomain"), core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
+                "FeatureTerminalInterface", "TerminalCommandKit",
             ],
             path: "TerminalSave/Sources"
         ),
@@ -74,59 +70,54 @@ let package = Package(
         ),
         .target(
             name: "TerminalCommandKitTesting",
-            dependencies: [
-                core("AuthInfrastructure"), core("AuthTesting"), core("BundleDomain"), core("BundleTesting"),
-                core("ClipboardInfrastructure"), core("ClipboardTesting"), core("ConnectionDomain"),
-                core("ConnectionTesting"), core("FileInfrastructure"), core("FileTesting"), core("HandoffDomain"),
-                core("HandoffTesting"), core("ItemDomain"), core("ItemTesting"), core("SearchDomain"),
-                core("SearchTesting"), core("TimeInfrastructure"), core("TimeTesting"), "FeatureTerminalInterface",
-                "TerminalCommandKit",
-            ],
+            dependencies: [core("ItemDomain"), core("SearchDomain"), "FeatureTerminalInterface", "TerminalCommandKit"],
             path: "TerminalCommandKit/Testing"
         ),
         .testTarget(
             name: "TerminalSaveTests",
-            dependencies: [core("ItemDomain"), core("TimeTesting"), "TerminalCommandKitTesting", "TerminalSave"],
+            dependencies: [
+                core("ItemDomain"), core("TimeTesting"), "FeatureTerminalTesting", "TerminalCommandKitTesting",
+                "TerminalSave",
+            ],
             path: "TerminalSave/Tests"
         ),
         .testTarget(
             name: "TerminalBrowseTests",
             dependencies: [
-                core("ItemDomain"), core("SearchDomain"), core("TimeTesting"), "TerminalBrowse", "TerminalCommandKit",
-                "TerminalCommandKitTesting",
+                core("ItemDomain"), core("SearchDomain"), core("TimeTesting"), "FeatureTerminalTesting",
+                "TerminalBrowse", "TerminalCommandKit", "TerminalCommandKitTesting",
             ],
             path: "TerminalBrowse/Tests"
         ),
         .testTarget(
             name: "TerminalHandoffTests",
             dependencies: [
-                core("ItemDomain"), core("TerminalDomain"), "FeatureTerminalInterface", "TerminalCommandKitTesting",
-                "TerminalHandoff",
+                core("ItemDomain"), core("TerminalDomain"), "FeatureTerminalInterface", "FeatureTerminalTesting",
+                "TerminalCommandKitTesting", "TerminalHandoff",
             ],
             path: "TerminalHandoff/Tests"
         ),
         .testTarget(
             name: "TerminalCollectionsTests",
             dependencies: [
-                core("BundleDomain"), core("ItemDomain"), core("TimeTesting"), "TerminalCollections",
-                "TerminalCommandKitTesting",
+                core("BundleDomain"), core("BundleTesting"), core("ItemDomain"), core("ItemTesting"),
+                core("TimeTesting"), "FeatureTerminalTesting", "TerminalCollections", "TerminalCommandKitTesting",
             ],
             path: "TerminalCollections/Tests"
         ),
         .testTarget(
             name: "TerminalConnectionsTests",
             dependencies: [
-                core("ConnectionDomain"), core("TimeTesting"), "TerminalCommandKitTesting", "TerminalConnections",
+                core("ConnectionDomain"), core("TimeTesting"), "FeatureTerminalTesting", "TerminalCommandKitTesting",
+                "TerminalConnections",
             ],
             path: "TerminalConnections/Tests"
         ),
         .target(
             name: "FeatureTerminalInterface",
             dependencies: [
-                ribs, core("AuthInfrastructure"), core("BundleDomain"), core("ClipboardInfrastructure"),
-                core("CommonDomain"), core("ConnectionDomain"), core("FileInfrastructure"), core("HandoffDomain"),
-                core("HistoryInfrastructure"), core("ItemDomain"), core("ItemInfrastructure"),
-                core("NetworkInfrastructure"), core("SearchDomain"), core("TerminalDomain"), core("TimeInfrastructure"),
+                ribs, core("AuthDomain"), core("BundleDomain"), core("CommonDomain"), core("ConnectionDomain"),
+                core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
                 common("PresentationCommon"),
             ],
             path: "Interface"
@@ -134,32 +125,31 @@ let package = Package(
         .target(
             name: "FeatureTerminal",
             dependencies: [
-                ribs, core("AuthDomain"), core("AuthInfrastructure"), core("BundleDomain"),
-                core("ClipboardInfrastructure"), core("CommonDomain"), core("ConnectionDomain"),
-                core("FileInfrastructure"), core("HandoffDomain"), core("HistoryInfrastructure"), core("ItemDomain"),
-                core("ItemInfrastructure"), core("NetworkInfrastructure"), core("SearchDomain"), core("TerminalDomain"),
-                core("TimeInfrastructure"), common("PresentationCommon"), "FeatureTerminalInterface", "TerminalBrowse",
-                "TerminalCollections", "TerminalCommandKit", "TerminalConnections", "TerminalHandoff", "TerminalSave",
+                ribs, core("AuthDomain"), core("BundleDomain"), core("CommonDomain"), core("ConnectionDomain"),
+                core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"), core("TerminalDomain"),
+                common("PresentationCommon"), "FeatureTerminalInterface", "TerminalBrowse", "TerminalCollections",
+                "TerminalCommandKit", "TerminalConnections", "TerminalHandoff", "TerminalSave",
             ],
             path: "TerminalMain/Sources"
         ),
         .target(
             name: "FeatureTerminalTesting",
-            dependencies: [ribs, "FeatureTerminalInterface"],
+            dependencies: [
+                ribs, core("AuthTesting"), core("BundleTesting"), core("CommonDomain"), core("ConnectionDomain"),
+                core("ConnectionTesting"), core("HandoffTesting"), core("ItemTesting"), core("SearchTesting"),
+                core("TerminalDomain"), core("TerminalTesting"), common("PresentationCommonTesting"),
+                "FeatureTerminalInterface",
+            ],
             path: "TerminalMain/Testing"
         ),
         .testTarget(
             name: "FeatureTerminalTests",
             dependencies: [
-                ribs, core("AuthInfrastructure"), core("AuthTesting"), core("BundleData"), core("BundleDomain"),
-                core("ClipboardInfrastructure"), core("ClipboardTesting"), core("CommonDomain"), core("ConnectionData"),
-                core("ConnectionDomain"), core("FileInfrastructure"), core("FileTesting"), core("HandoffData"),
-                core("HandoffDomain"), core("HistoryInfrastructure"), core("HistoryTesting"), core("ItemData"),
-                core("ItemDomain"), core("ItemInfrastructure"), core("ItemTesting"), core("NetworkInfrastructure"),
-                core("NetworkTesting"), core("SearchData"), core("SearchDomain"), core("TerminalDomain"),
-                core("TimeInfrastructure"), core("TimeTesting"), common("PresentationCommon"),
-                common("PresentationCommonTesting"), "FeatureTerminal", "FeatureTerminalInterface",
-                "FeatureTerminalTesting",
+                ribs, core("BundleDomain"), core("BundleTesting"), core("CommonDomain"), core("CommonTesting"),
+                core("ConnectionDomain"), core("HandoffDomain"), core("HandoffTesting"), core("ItemDomain"),
+                core("ItemTesting"), core("SearchDomain"), core("SearchTesting"), core("TerminalDomain"),
+                core("TimeTesting"), common("PresentationCommon"), common("PresentationCommonTesting"),
+                "FeatureTerminal", "FeatureTerminalInterface", "FeatureTerminalTesting",
             ],
             path: "TerminalMain/Tests"
         ),

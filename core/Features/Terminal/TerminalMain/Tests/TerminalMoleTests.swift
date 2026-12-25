@@ -28,7 +28,7 @@ struct TerminalMoleTests {
         #expect(fixture.state.mole == nil)
 
         // when
-        await fixture.respond(json: Fixture.searchJSON([Fixture.item(25)], total: 1))
+        await fixture.respond(\.searchItems, Fixture.found([Fixture.item(25)], total: 1))
 
         // then
         #expect(fixture.state.mole == Mole(action: .seek, seq: 1))
@@ -39,10 +39,10 @@ struct TerminalMoleTests {
         let fixture = Fixture()
         await fixture.attach()
         await fixture.submit("찾기 없는말")
-        await fixture.respond(json: Fixture.searchJSON([], total: 0))
+        await fixture.respond(\.searchItems, Fixture.found([], total: 0))
 
         // when
-        await fixture.respond(json: Fixture.searchJSON([Fixture.item(25)], total: 1))
+        await fixture.respond(\.fetchRecentItems, Fixture.recent([Fixture.item(25)]))
 
         // then
         #expect(fixture.state.mole == Mole(action: .seek, seq: 1))
@@ -55,7 +55,7 @@ struct TerminalMoleTests {
         await fixture.submit("담기 https://example.com")
 
         // when
-        await fixture.respond(status: 201, json: #"{"result":"saved","item":\#(Fixture.json(Fixture.item(35)))}"#)
+        await fixture.respond(\.saveItem, .saved(Fixture.item(35)))
 
         // then
         #expect(fixture.state.lines.last == .saved(item: Fixture.item(35)))
@@ -71,7 +71,7 @@ struct TerminalMoleTests {
 
         // when
         await fixture.submit("넘기기")
-        await fixture.respond(json: Fixture.handoffJSON(Fixture.handoff([25])))
+        await fixture.respond(\.composeHandoff, Fixture.composed(Fixture.handoff([25])))
 
         // then
         #expect(fixture.state.lines.last == .handedOff(result: Fixture.handoff([25])))
@@ -97,7 +97,7 @@ struct TerminalMoleTests {
         await fixture.submit("찾기 결제")
 
         // when
-        await fixture.fail(.unreachable)
+        await fixture.disconnect(\.searchItems, .failed(.disconnected))
 
         // then
         #expect(fixture.state.mole == Mole(action: .error, seq: 1))
@@ -135,7 +135,7 @@ struct TerminalMoleTests {
         let fixture = Fixture()
         await fixture.attach()
         await fixture.submit("찾기")
-        let record = fixture.fakeHistory.record
+        let record = fixture.stubs.historyStorage.record
 
         // when
         let reopened = Fixture(history: record)

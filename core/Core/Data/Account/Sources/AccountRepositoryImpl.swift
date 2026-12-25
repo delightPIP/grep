@@ -7,17 +7,21 @@ import NetworkInfrastructure
 @MainActor
 public final class AccountRepositoryImpl: AccountRepository {
     private let httpTransport: any HTTPTransport
+    private let tokenProvider: any AccessTokenProvider
 
-    public init(httpTransport: any HTTPTransport) {
+    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
         self.httpTransport = httpTransport
+        self.tokenProvider = tokenProvider
     }
 
-    public func loadItemCount(accessToken: String) async -> FetchOutcome<Int> {
-        switch await MeAPI.load(transport: httpTransport, accessToken: accessToken) {
-        case .loaded(let itemCount): .success(itemCount)
-        case .sessionExpired: .sessionExpired
-        case .failed: .failed
-        case .cancelled: .cancelled
+    public func loadItemCount() async -> FetchOutcome<Int> {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            switch await MeAPI.load(transport: httpTransport, accessToken: token) {
+            case .loaded(let itemCount): .success(itemCount)
+            case .sessionExpired: .sessionExpired
+            case .failed: .failed
+            case .cancelled: .cancelled
+            }
         }
     }
 }
