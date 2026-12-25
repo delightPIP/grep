@@ -17,7 +17,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     /// 1시간 숨기기(DSK-001 규칙 7)와 숨기기 전 안내 카드 시간(규칙 11).
     static let hideFor: Duration = .seconds(60 * 60)
     static let hidingCardFor: Duration = .seconds(3)
-    private static let hideReason = "1시간 숨기기"
 
     private let settings = MoleSettings()
     private var launcher: MacAppLauncher?
@@ -30,6 +29,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
     private let loginItem = MainAppLoginItem()
     private var hideTask: Task<Void, Never>?
     private var clipboardWatcher: ClipboardLinkWatcher?
+    private var fullScreenWatcher: FullScreenWatcher?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let launcher = MacAppLauncher(onStatus: { [weak self] itemCount, selectionCount in
@@ -60,6 +60,9 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         )
         self.mole = mole
         mole.show()
+        let fullScreen = FullScreenWatcher(onChange: { [weak mole] in mole?.setHidden($0, reason: .fullScreen) })
+        fullScreen.start()
+        fullScreenWatcher = fullScreen
 
         let shortcutFailure = shortcut.start(.quickDefault, onPress: { [weak self] in self?.toggleQuick() })
         let autostartEnabled = Autostart.enableOnce(settings: settings, loginItem: loginItem)
@@ -98,10 +101,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
             try? await Task.sleep(for: Self.hidingCardFor)
             guard !Task.isCancelled else { return }
             self?.controller?.dismissCard()
-            self?.mole?.setHidden(true, reason: Self.hideReason)
+            self?.mole?.setHidden(true, reason: .hour)
             try? await Task.sleep(for: Self.hideFor)
             guard !Task.isCancelled else { return }
-            self?.mole?.setHidden(false, reason: Self.hideReason)
+            self?.mole?.setHidden(false, reason: .hour)
             self?.hideTask = nil
         }
     }
@@ -111,7 +114,7 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         if hideTask != nil { controller?.dismissCard() }
         hideTask?.cancel()
         hideTask = nil
-        mole?.setHidden(false, reason: Self.hideReason)
+        mole?.setHidden(false, reason: .hour)
     }
 
     /// 켜진 채로 다시 실행했을 때(DSK-001 규칙 13): Dock 아이콘, Finder·Launchpad·Spotlight로 다시 열기.
@@ -135,25 +138,16 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 
     func showQuick() {
         guard let quickWindow else { return }
-        quickWindow.setFrameOrigin(quickOrigin(size: quickWindow.frame.size))
+        quickWindow.setFrameOrigin(MolePlacement.quickOrigin(
+            visibleMole: mole?.visibleMoleFrame,
+            cursor: NSEvent.mouseLocation,
+            quickSize: quickWindow.frame.size,
+            displays: NSScreen.screens.map { DisplayArea(frame: $0.frame, workArea: $0.visibleFrame) },
+            gap: Self.quickGap
+        ))
         NSApp.setActivationPolicy(QuickWindow.activationPolicy(isOpen: true))
         NSApp.activate()
         quickWindow.makeKeyAndOrderFront(nil)
-    }
-
-    /// 두더지가 보이면 두더지 위(DSK-003 규칙 2), 숨겼으면 기본 자리(규칙 6)다.
-    private func quickOrigin(size: CGSize) -> CGPoint {
-        let screens = NSScreen.screens
-        guard let mole, !mole.isHidden else {
-            return MolePlacement.quickDefaultOrigin(
-                cursor: NSEvent.mouseLocation,
-                quickSize: size,
-                displays: screens.map { DisplayArea(frame: $0.frame, workArea: $0.visibleFrame) }
-            )
-        }
-        return MolePlacement.quickOrigin(
-            moleFrame: mole.moleFrame, quickSize: size, areas: screens.map(\.visibleFrame), gap: Self.quickGap
-        )
     }
 
     /// 빠른 창 닫기는 숨기기다. 치던 글자는 남고, Dock 아이콘은 사라진다.

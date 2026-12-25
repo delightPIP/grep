@@ -142,6 +142,29 @@ struct MolePlacementTests {
     ]
     private let quick = CGSize(width: 420, height: 548)
 
+    @Test func 두더지가숨어있을때_빠른창자리를정하면_커서가있는화면아래가운데인지() {
+        // given: DSK-003 규칙 6
+        let cursor = CGPoint(x: 1500, y: 1000)
+
+        // when
+        let origin = MolePlacement.quickOrigin(visibleMole: nil, cursor: cursor, quickSize: quick, displays: displays, gap: 8)
+
+        // then
+        #expect(origin == CGPoint(x: 1440 + (1920 - 420) / 2, y: 70))
+    }
+
+    @Test func 두더지가보일때_커서가다른화면이어도_빠른창은두더지위인지() {
+        // given: DSK-003 규칙 2. 두더지는 첫 화면 오른쪽 아래, 커서는 둘째 화면에 있다
+        let mole = CGRect(x: 1286, y: 94, width: 130, height: 110)
+        let cursor = CGPoint(x: 1500, y: 1000)
+
+        // when
+        let origin = MolePlacement.quickOrigin(visibleMole: mole, cursor: cursor, quickSize: quick, displays: displays, gap: 8)
+
+        // then
+        #expect(origin == CGPoint(x: 1416 - 420, y: 94 + 110 + 8))
+    }
+
     @Test func 두더지를숨기고커서가둘째화면일때_빠른창은그화면작업영역아래가운데인지() {
         // given: DSK-003 규칙 6
         let cursor = CGPoint(x: 1500, y: 1000)

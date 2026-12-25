@@ -63,6 +63,7 @@
 - 디자인: [그렙 웹 화면 시안](https://claude.ai/artifact/J6XT7UcSDvuPC2quoSsaRm) 데스크톱 두더지 페이지 D1·D4, [화면 시안 정리](../../planning/design-mobile-desktop.md)
 - ADR-WEB-007(데스크톱은 웹 빌드를 Tauri로 감싼다)
 - 구현: `desktop/src-tauri/src/`(lib.rs 트레이·켤 때 시작, placement.rs 자리, fullscreen.rs 전체 화면), 두더지 화면 `web/features/desktop-mole/mole-screen.tsx`(ADR-0019, #140)
+- 구현(규칙 3, 맥): `mac/Platform/Sources/FullScreenWatcher.swift`(2초마다 봄)·`FullScreen.swift`(앞 앱의 창이 화면을 다 덮는지 판정), 숨기기 `mac/Mole/Sources/MolePanel.swift`
 
 ## 검증 방법
 
@@ -74,6 +75,8 @@
 ## 비고
 
 데스크톱 앱은 아직 PRD 기능 목록에 없다. 범위에 들어가면 이 정책을 따른다.
+- 2026-12-25 전에는 맥 두더지가 전체 화면 앱 위에도 떠 있었다. OS가 숨겨 줄 것으로 보고 감시를 두지 않았는데, macOS 27.0.1에서는 숨기지 않는다. 감시를 넣어 규칙 3에 맞췄다(#411 U9-B-04 리뷰).
+- 맥에서 메뉴 막대와 Dock을 늘 숨기는 사용자가 창을 화면 가득 키우면 전체 화면으로 보고 두더지를 숨긴다. 창 목록만으로는 둘을 가를 수 없다.
 - 맥 두더지 카드 문구는 core `MoleLogic(platform: .mac)`가 고른다(`core/Features/Desktop/Shared/Domain/Sources/MoleCopy.swift`).
 - 개발 답(2026-11-27): 셸은 Tauri(ADR-WEB-007 결정 5)이고 항상 떠 있는 작은 창과 숨기기은 Tauri 기능·플러그인으로 할 수 있다고 본다. 데스크톱 착수(#140) 첫 실험에서 확인한 뒤 확정한다.
 

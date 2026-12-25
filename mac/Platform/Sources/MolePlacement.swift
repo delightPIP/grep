@@ -49,6 +49,16 @@ public enum MolePlacement {
         return windowFrame.minX - area.minX <= leftEdgeSlack ? .right : .left
     }
 
+    /// 빠른 창 자리. 두더지가 보이면 두더지 위(DSK-003 규칙 2), 숨어 있으면([visibleMole]이 nil) 기본 자리(규칙 6)다.
+    public static func quickOrigin(
+        visibleMole: CGRect?, cursor: CGPoint, quickSize: CGSize, displays: [DisplayArea], gap: CGFloat
+    ) -> CGPoint {
+        guard let visibleMole else {
+            return quickDefaultOrigin(cursor: cursor, quickSize: quickSize, displays: displays)
+        }
+        return quickOrigin(moleFrame: visibleMole, quickSize: quickSize, areas: displays.map(\.workArea), gap: gap)
+    }
+
     /// 빠른 창을 두더지 바로 위, 오른쪽 끝을 맞춰 띄운다(DSK-003 규칙 2, Windows `place_quick_above_mole`).
     /// 작업 영역 밖으로 나가면 안으로 넣는다.
     public static func quickOrigin(moleFrame: CGRect, quickSize: CGSize, areas: [CGRect], gap: CGFloat) -> CGPoint {

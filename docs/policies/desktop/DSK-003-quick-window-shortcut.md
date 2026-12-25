@@ -53,13 +53,13 @@
 - ADR-WEB-007(전역 단축키는 Tauri 플러그인)
 - 구현: `desktop/src-tauri/src/lib.rs`(전역 단축키, 빠른 창 자리), Esc 알림 `web/features/desktop-mole/quick-control.ts`(ADR-0019, #140). 맥: `mac/Platform/Sources/QuickWindow.swift`(크기, Esc 판단), `mac/App/Sources/MacAppDelegate.swift`(Esc 닫기, 빠른 창 자리, Dock 아이콘), `mac/Platform/Sources/GlobalShortcut.swift`(ADR-0021)
 - 구현(규칙 4 차례): core `MoleLogic`(첫 실행 카드가 닫힐 때까지 쥐고 있음), Windows `startup_notices`, 맥 `MoleController.sendStartupNotices`
-- 구현(규칙 6): Windows `lib.rs` `place_quick_at_default`·`placement.rs` `bottom_center`, 맥 `MolePlacement.quickDefaultOrigin`
+- 구현(규칙 6): 숨었는지에 따라 자리 고르기 Windows `lib.rs` `quick_spot`, 맥 `MolePanel.visibleMoleFrame`·`MolePlacement.quickOrigin(visibleMole:)`. 기본 자리 Windows `lib.rs` `place_quick_at_default`·`placement.rs` `bottom_center`, 맥 `MolePlacement.quickDefaultOrigin`
 
 ## 검증 방법
 
 | 종류 | 확인할 것 |
 | :--- | :--- |
-| 수동 테스트 | 두더지 누르기와 `Ctrl+Shift+G`로 열고 닫힘. 열리면 입력줄에 초점. `Esc`로 닫히고 친 글자가 남음. 창 밖을 눌러도 닫히지 않음. 다른 앱이 같은 단축키를 쓸 때 알림이 한 번 뜨고 두더지 누르기로는 열림. 두더지를 숨긴 동안 단축키를 누르면 커서가 있는 모니터의 하단 중앙에 열림(모니터 두 대, 배율이 다른 모니터 포함). 첫 실행에서 단축키도 실패하면 첫 실행 카드를 닫은 뒤 단축키 카드가 뜸. 빠른 창이 열려 있을 때만 작업 표시줄(맥은 Dock·`⌘Tab`)에 아이콘이 있음 |
+| 수동 테스트 | 두더지 누르기와 `Ctrl+Shift+G`로 열고 닫힘. 열리면 입력줄에 초점. `Esc`로 닫히고 친 글자가 남음. 창 밖을 눌러도 닫히지 않음. 다른 앱이 같은 단축키를 쓸 때 알림이 한 번 뜨고 두더지 누르기로는 열림. 두더지를 숨긴 동안 단축키를 누르면 커서가 있는 모니터의 하단 중앙에 열림(모니터 두 대, 배율이 다른 모니터 포함). 전체 화면 앱이 앞에 있어 두더지가 숨은 동안에도 같은 자리에 열림. 첫 실행에서 단축키도 실패하면 첫 실행 카드를 닫은 뒤 단축키 카드가 뜸. 빠른 창이 열려 있을 때만 작업 표시줄(맥은 Dock·`⌘Tab`)에 아이콘이 있음 |
 | 자동 테스트 | `Scripts/check-policy-acceptance.sh`의 DSK-003 규칙이 기본 단축키, 첫 실행 카드 뒤의 단축키 카드, 숨긴 동안의 빠른 창 자리를 어설션하는지 검사 |
 
 ## 비고

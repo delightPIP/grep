@@ -269,13 +269,25 @@ fn on_close_requested(label: &str) -> OnClose {
     }
 }
 
-/// 빠른 창 자리. 두더지가 보이면 두더지 위(DSK-003 규칙 2), 숨어 있으면 기본 자리(규칙 6)다.
+/// 빠른 창을 둘 자리.
+#[derive(Debug, PartialEq)]
+enum QuickSpot {
+    /// 두더지 위(DSK-003 규칙 2).
+    AboveMole,
+    /// 커서가 있는 모니터의 아래 가운데(규칙 6).
+    Default,
+}
+
+/// 두더지가 보이면 두더지 위, `1시간 숨기기`나 전체 화면 때문에 숨어 있으면 기본 자리다.
+fn quick_spot(mole_visible: bool) -> QuickSpot {
+    if mole_visible { QuickSpot::AboveMole } else { QuickSpot::Default }
+}
+
 fn place_quick(app: &AppHandle, quick: &tauri::WebviewWindow) {
     let mole_visible = app.get_webview_window(MOLE).is_some_and(|mole| mole.is_visible().unwrap_or(false));
-    if mole_visible {
-        place_quick_above_mole(app, quick);
-    } else {
-        place_quick_at_default(app, quick);
+    match quick_spot(mole_visible) {
+        QuickSpot::AboveMole => place_quick_above_mole(app, quick),
+        QuickSpot::Default => place_quick_at_default(app, quick),
     }
 }
 
@@ -465,6 +477,30 @@ mod tests {
 
         // then
         assert_eq!(notices.iter().map(|(name, _)| *name).collect::<Vec<_>>(), vec!["autostart-enabled", "shortcut-failed"]);
+    }
+
+    #[test]
+    fn 한시간숨기기나전체화면으로두더지가숨었을때_빠른창자리를고르면_기본자리인지() {
+        // given: DSK-003 규칙 6. (사용자가 숨김, 전체 화면 앱이 앞에 있음)
+        let hidden = [(true, false), (false, true), (true, true)];
+
+        // when
+        let spots = hidden.map(|(user_hidden, fullscreen)| quick_spot(hiding::should_show(user_hidden, fullscreen)));
+
+        // then
+        assert_eq!(spots, [QuickSpot::Default, QuickSpot::Default, QuickSpot::Default]);
+    }
+
+    #[test]
+    fn 두더지가보일때_빠른창자리를고르면_두더지위인지() {
+        // given: DSK-003 규칙 2
+        let mole_visible = hiding::should_show(false, false);
+
+        // when
+        let spot = quick_spot(mole_visible);
+
+        // then
+        assert_eq!(spot, QuickSpot::AboveMole);
     }
 
     #[test]

@@ -1,4 +1,4 @@
-/// 두더지 상태를 쥐고 `MoleLogic`에 소식을 넘긴다. 저장소도 통신도 모른다. 저장은 플랫폼이 [MoleOutput]의 할 일로 한다(ADR-0031).
+/// 두더지 상태를 쥐고 `MoleLogic`에 소식을 넘긴다. 저장소도 통신도 모른다. 저장은 플랫폼이 [MoleOutput]의 할 일로 한다(ADR-0032).
 @MainActor
 public final class MoleSession {
     public private(set) var state = MoleState()

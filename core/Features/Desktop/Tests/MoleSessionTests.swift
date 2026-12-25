@@ -1,7 +1,7 @@
 import FeatureDesktop
 import Testing
 
-/// 두더지 상태를 쥔 세션. 웹 빠른 창과 맥이 함께 쓴다(ADR-0020, ADR-0031).
+/// 두더지 상태를 쥔 세션. 웹 빠른 창과 맥이 함께 쓴다(ADR-0020, ADR-0032).
 @MainActor
 struct MoleSessionTests {
     @Test func 복사한링크가오면_확인을기다리지않고바로담기카드를돌려주는지() {
