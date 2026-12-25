@@ -13,7 +13,7 @@ use hiding::Hiding;
 use settings::Settings;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::NewWindowResponse;
@@ -222,11 +222,12 @@ fn reopen(app: &AppHandle) {
 }
 
 /// `1시간 숨기기`를 풀고(돌던 타이머도 무효) 두더지를 보인다. 전체 화면 앱이 앞에 있으면 숨은 채로 두고,
-/// 전체 화면이 끝날 때 감시(fullscreen.rs)가 띄운다(규칙 3 우선).
+/// 전체 화면이 끝날 때 감시(fullscreen.rs)가 띄운다(규칙 3 우선). 안내 카드가 떠 있는 중이면 카드도 거둔다.
 fn unhide_mole(app: &AppHandle) {
     if let Some(hiding) = app.try_state::<Hiding>() {
         hiding.release();
     }
+    end_hiding_card(app);
     if hiding::should_show(false, fullscreen::in_front()) {
         set_mole_visible(app, true);
     }
@@ -375,6 +376,12 @@ fn set_mole_visible(app: &AppHandle, visible: bool) {
     }
 }
 
+/// 숨김 안내 카드를 거두라고 두더지 화면에 알린다(U9-B-01). 거두지 않으면 두더지가 다시 뜰 때 카드가 남는다.
+/// 다른 카드가 떠 있으면 core가 그 카드를 둔다(`MoleEvent.hidingEnded`).
+fn end_hiding_card(app: &AppHandle) {
+    let _ = app.emit_to(MOLE, "mole-hiding-ended", ());
+}
+
 /// 두더지 자리에 안내 카드를 잠깐 보이고 숨긴다(DSK-001 규칙 11). [duration] 뒤 저절로 다시 뜬다(규칙 7).
 /// 그 사이 숨김을 풀면(다시 보이기·다시 실행) 숨기지도, 일찍 띄우지도 않는다(hiding.rs).
 fn hide_mole_for(app: &AppHandle, duration: Duration) {
@@ -384,9 +391,10 @@ fn hide_mole_for(app: &AppHandle, duration: Duration) {
     std::thread::spawn(move || {
         std::thread::sleep(HIDING_CARD_FOR);
         if app.state::<Hiding>().is_hidden() {
+            end_hiding_card(&app);
             set_mole_visible(&app, false);
         }
-        std::thread::sleep(duration);
+        hiding::wait_counting_suspend(duration, Instant::now, std::thread::sleep);
         if app.state::<Hiding>().expire(ticket) && hiding::should_show(false, fullscreen::in_front()) {
             set_mole_visible(&app, true);
         }

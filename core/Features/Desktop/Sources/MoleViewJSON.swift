@@ -70,6 +70,7 @@ extension MoleEvent {
             self = .linkLookedUp(link: link, found)
         case "autostartEnabled": self = .autostartEnabled
         case "hiding": self = .hiding
+        case "hidingEnded": self = .hidingEnded
         case "shortcutFailed":
             guard let reason = json["reason"]?.string else { return nil }
             self = .shortcutFailed(reason)
@@ -82,6 +83,9 @@ extension MoleEvent {
         case "cardPressed":
             guard let id = json["id"]?.int else { return nil }
             self = .cardPressed(id: id)
+        case "cardHover":
+            guard let entering = json["entering"]?.bool else { return nil }
+            self = .cardHoverChanged(entering)
         default:
             return nil
         }

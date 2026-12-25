@@ -27,10 +27,13 @@ export type MoleEventMessage =
   | { type: "clipboardLink"; link: string }
   | { type: "autostartEnabled" }
   | { type: "hiding" }
+  | { type: "hidingEnded" }
   | { type: "shortcutFailed"; reason: string }
   | { type: "cardExpired"; id: number }
   | { type: "cardButtonPressed"; id: number; index: number }
-  | { type: "cardPressed"; id: number };
+  | { type: "cardPressed"; id: number }
+  /** 카드 위에 마우스를 올렸다·내렸다. `hover`는 두더지 위다. */
+  | { type: "cardHover"; entering: boolean };
 
 /** core `MoleCard.viewJSON`. 버튼은 이름만 오고, 누르면 몇 번째인지를 돌려보낸다. */
 export type MoleCardView = {

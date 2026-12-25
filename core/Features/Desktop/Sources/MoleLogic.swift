@@ -18,6 +18,13 @@ public struct MoleLogic: Sendable {
     }
 
     public func reduce(_ state: MoleState, _ event: MoleEvent) -> (MoleState, [MoleEffect]) {
+        var (next, effects) = step(state, event)
+        // 카드가 사라지면 화면이 마우스가 나갔다고 알리지 않을 수 있다. 다음 카드가 멈춘 채 뜨지 않게 지운다.
+        if next.card == nil { next.isCardHovered = false }
+        return (next, effects)
+    }
+
+    private func step(_ state: MoleState, _ event: MoleEvent) -> (MoleState, [MoleEffect]) {
         var next = state
         switch event {
         case .hoverChanged(let entering):
@@ -66,7 +73,9 @@ public struct MoleLogic: Sendable {
         case .autostartEnabled:
             show(&next, kind: .notice, tone: .info, lines: MoleCopy.autostart(platform), buttons: [MoleCopy.close])
         case .hiding:
-            show(&next, kind: .notice, tone: .info, lines: MoleCopy.hiding(platform))
+            show(&next, kind: .hiding, tone: .info, lines: MoleCopy.hiding(platform))
+        case .hidingEnded:
+            if state.card?.kind == .hiding { next.card = nil }
         case .shortcutFailed(let reason):
             show(&next, kind: .notice, tone: .error, lines: ["✗ 단축키를 쓰지 못함", reason], closeAfterMs: Self.promptCardMs)
         case .cardExpired(let id):
@@ -79,6 +88,13 @@ public struct MoleLogic: Sendable {
             guard let card = state.card, card.id == id, card.pressOpensQuick else { return (state, []) }
             next.card = nil
             return (next, [.openQuick])
+        case .cardHoverChanged(let hovering):
+            next.isCardHovered = hovering
+            // 저절로 닫는 로그 카드만 멈춘다. ✗ 카드는 원래 닫지 않고(DSK-002 규칙 8), `담기?` 카드는 올려 두어도 8초다(COM-003).
+            if var card = state.card, card.kind == .result, card.tone != .error {
+                card.closeAfterMs = resultCloseMs(next)
+                next.card = card
+            }
         }
         return (next, [])
     }
@@ -95,6 +111,12 @@ public struct MoleLogic: Sendable {
         case .revive(let numbers):
             return (state, [.revive(numbers)])
         }
+    }
+
+    /// 로그 카드를 닫을 시간. 마우스를 올려 둔 동안은 없다(DSK-002 규칙 7).
+    /// core는 지난 시간을 모르므로(ADR-0020) 마우스를 내리면 3초를 처음부터 다시 잰다.
+    private func resultCloseMs(_ state: MoleState) -> Int? {
+        state.isCardHovered ? nil : Self.resultCardMs
     }
 
     /// 놓기 결과 카드(DSK-002 사용자 문구). ✗가 있으면 닫기까지 남는다(규칙 8).
@@ -117,12 +139,12 @@ public struct MoleLogic: Sendable {
                 &state, kind: .result, tone: .ok,
                 lines: [MoleCopy.saved(result.saved), "  요약 생성 중"] + already + inTrash + ["→ 누르면 그렙 열기 · 3초 뒤 닫힘"],
                 buttons: reviveButtons,
-                pressOpensQuick: true, closeAfterMs: Self.resultCardMs
+                pressOpensQuick: true, closeAfterMs: resultCloseMs(state)
             )
         } else if result.already > 0 {
-            show(&state, kind: .result, tone: .info, lines: already + inTrash, buttons: reviveButtons, closeAfterMs: Self.resultCardMs)
+            show(&state, kind: .result, tone: .info, lines: already + inTrash, buttons: reviveButtons, closeAfterMs: resultCloseMs(state))
         } else {
-            show(&state, kind: .result, tone: .info, lines: inTrash, buttons: reviveButtons, closeAfterMs: Self.resultCardMs)
+            show(&state, kind: .result, tone: .info, lines: inTrash, buttons: reviveButtons, closeAfterMs: resultCloseMs(state))
         }
     }
 

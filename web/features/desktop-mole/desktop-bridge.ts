@@ -14,7 +14,7 @@ export type DesktopBridge = {
   ready(): void;
   /** 카드가 떴다(true)·닫혔다(false). 앱이 카드 자리에서 클릭을 받을지 정한다. `mole-card` 소식. */
   cardChanged(open: boolean): void;
-  /** 앱이 보내는 소식(`clipboard-link`, `shortcut-failed`, `autostart-enabled`, `mole-hiding`, `mole-card-side`)을 듣는다. 듣기를 끝내는 함수를 준다. */
+  /** 앱이 보내는 소식(`clipboard-link`, `shortcut-failed`, `autostart-enabled`, `mole-hiding`, `mole-hiding-ended`, `mole-card-side`)을 듣는다. 듣기를 끝내는 함수를 준다. */
   listen(event: string, handler: (payload: unknown) => void): () => void;
 };
 

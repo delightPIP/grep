@@ -24,6 +24,8 @@ struct MoleViewJSONTests {
         (#"{"type":"cardExpired","id":3}"#, .cardExpired(id: 3)),
         (#"{"type":"cardButtonPressed","id":3,"index":1}"#, .cardButtonPressed(id: 3, index: 1)),
         (#"{"type":"cardPressed","id":3}"#, .cardPressed(id: 3)),
+        (#"{"type":"cardHover","entering":true}"#, .cardHoverChanged(true)),
+        (#"{"type":"hidingEnded"}"#, .hidingEnded),
     ])
     func 웹이보낸소식을_읽으면_같은소식인지(text: String, expected: MoleEvent) {
         // given / when / then

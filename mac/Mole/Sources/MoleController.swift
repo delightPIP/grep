@@ -46,13 +46,16 @@ public final class MoleController {
     }
 
     private func apply(_ output: MoleOutput) {
-        let previousID = card?.id
+        let previous = card
         card = output.card
-        if output.card?.id != previousID { scheduleExpiry(output.card) }
+        // 같은 카드라도 마우스를 올리고 내리면 닫을 시간이 바뀐다(DSK-002 규칙 7). 그때는 시간을 새로 잰다.
+        if output.card?.id != previous?.id || output.card?.closeAfterMs != previous?.closeAfterMs {
+            scheduleExpiry(output.card)
+        }
         output.effects.forEach(run)
     }
 
-    /// 새 카드에 닫을 시간이 있으면 그 뒤 `cardExpired`를 보낸다. 옛 카드의 타이머는 멈춘다.
+    /// 카드에 닫을 시간이 있으면 그 뒤 `cardExpired`를 보낸다. 앞서 재던 타이머는 멈춘다.
     private func scheduleExpiry(_ card: MoleCard?) {
         expiry?.cancel()
         expiry = nil
