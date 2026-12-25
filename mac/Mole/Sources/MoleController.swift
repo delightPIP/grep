@@ -13,7 +13,6 @@ public protocol MoleEffectHandler: AnyObject {
 }
 
 /// core `MoleSession`(ADR-0020)에 소식을 넘긴다. 카드 닫을 시간을 재고, 시킨 일을 handler에 맡긴다.
-/// 이미 저장한 링크 확인은 세션이 core 안에서 끝낸다(#336).
 @MainActor @Observable
 public final class MoleController {
     public private(set) var card: MoleCard?
@@ -25,18 +24,23 @@ public final class MoleController {
 
     public init(
         logic: MoleLogic = MoleLogic(),
-        links: any MoleLinkRepository,
         handler: any MoleEffectHandler,
         sleeper: any Sleeper = TaskSleeper()
     ) {
-        session = MoleSession(logic: logic, links: links)
+        session = MoleSession(logic: logic)
         self.handler = handler
         self.sleeper = sleeper
-        session.onOutput = { [weak self] output in self?.apply(output) }
     }
 
     public func send(_ event: MoleEvent) {
         apply(session.send(event))
+    }
+
+    /// 앱이 켜지며 알릴 것. 첫 실행 카드가 먼저다. 단축키 실패 카드는 core가 첫 실행 카드를 닫은 뒤에 보인다
+    /// (DSK-003 규칙 4, Windows `startup_notices`).
+    public func sendStartupNotices(autostartEnabled: Bool, shortcutFailure: String?) {
+        if autostartEnabled { send(.autostartEnabled) }
+        if let shortcutFailure { send(.shortcutFailed(shortcutFailure)) }
     }
 
     /// 떠 있는 카드를 닫는다(두더지를 숨길 때). 숨긴 동안 남은 카드가 클릭을 막지 않게 한다.
@@ -72,13 +76,10 @@ public final class MoleController {
         switch effect {
         case .openQuick:
             handler.openQuick()
-        case .lookUpLink:
-            // 세션이 끝내고 넘기지 않는다.
-            break
         case .saveText(let text):
             Task { [weak self] in
                 let result = await handler.saveText(text)
-                self?.send(result.map(MoleEvent.dropFinished) ?? .dropUnavailable)
+                self?.send(result.map { .dropFinished($0) } ?? .dropUnavailable)
             }
         case .revive(let numbers):
             handler.revive(numbers)

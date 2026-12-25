@@ -99,11 +99,17 @@ if mole_tests or rust_sources:
     check_invariants("Desktop", "COM-003 복사한 링크 알림", desktop_tests, [
         ("COM-003 규칙 1 기본 꺼짐", r"from_json\(&empty\).{0,80}assert!\(!settings\.clipboard_links\(\)"),
         ("COM-003 값 알림 8초", r"\"! 복사한 링크\".{0,200}closeAfterMs == 8000"),
+        ("COM-003 규칙 5 담기 전에는 시키는 일이 없음", r"clipboardLink\(link\)\]\).{0,120}\"! 복사한 링크\".{0,80}effects\.isEmpty"),
     ])
     check_invariants("Desktop", "DSK 데스크톱 두더지", desktop_tests, [
         ("DSK-001 값 숨기기 1시간", r"assert_eq!\(HIDE_FOR, Duration::from_secs\((60 \* 60|3600)\)\)"),
         ("DSK-002 로그 카드 3초", r"\"✓ 저장됨  1건\".{0,200}closeAfterMs == 3000"),
         ("DSK-002 결과 대기 놓은 개수 × 90초", r"advanceTimersByTime\(2 \* 90_000 - 1\).{0,300}saved: 2"),
+        ("DSK-002 한 번에 놓는 항목 수 20개", r"maxDropItems == 20\).{0,120}\"✗ 저장 안 됨: 20개 넘음 \(나머지 5개\)\""),
+        ("DSK-002 한 번에 놓는 항목 수 20개(웹)", r"length: 25 \}.{0,400}files\.slice\(0, 20\).{0,300}skipped: 5"),
+        ("DSK-003 규칙 4 단축키 카드는 첫 실행 카드 뒤", r"autostartEnabled, \.shortcutFailed.{0,500}\"컴퓨터 켤 때 시작함\".{0,120}\"✗ 단축키를 쓰지 못함\""),
+        ("DSK-003 규칙 6 숨긴 동안 하단 중앙 Windows", r"bottom_center\(area, PhysicalSize::new\(420, 548\)\).{0,120}\(1920 - 420\) / 2, 1032 - 548"),
+        ("DSK-003 규칙 6 숨긴 동안 하단 중앙 맥", r"quickDefaultOrigin\(.{0,200}\(1920 - 420\) / 2, y: 70"),
         ("DSK-003 기본 단축키", r"QUICK_SHORTCUT.{0,120}CommandOrControl\+Shift\+G"),
         ("DSK-003 맥 기본 단축키 ⌃⇧G", r"kVK_ANSI_G.{0,80}controlKey\s*\|\s*shiftKey"),
         ("DSK-001 맥 문구 메뉴 막대", r"메뉴 막대에서 끌 수 있다"),

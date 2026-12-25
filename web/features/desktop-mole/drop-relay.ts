@@ -10,6 +10,8 @@ const ACK_TIMEOUT_MS = 2500;
  * 파일 하나에 길게는 80초(올릴 주소 10초, 올리기 60초, 자료 만들기 10초)를 쓴다. 그보다 길어야 저장 중에 끊기지 않는다.
  */
 const RESULT_TIMEOUT_PER_ITEM_MS = 90_000;
+/** DSK-002 값 `한 번에 놓는 항목 수`. core `MoleLogic.maxDropItems`와 같다. */
+export const MAX_DROP_ITEMS = 20;
 
 export type DropItem =
   | { kind: "files"; files: File[] }

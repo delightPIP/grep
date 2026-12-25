@@ -56,18 +56,6 @@ describe("두더지 판단을 빠른 창 core에 묻기(ADR-0020)", () => {
     expect(quick.sent).toEqual([{ type: "output", output: { card: null, effects: [] } }]);
   });
 
-  it("core가나중에판단을끝내면_그결과를두더지에보내는지", () => {
-    // given: #336 링크 확인 뒤 담기 카드
-    const [, quick] = pairedChannels();
-    const host = new MoleBrainHost(quick, vi.fn((_event: string) => "{}"));
-
-    // when
-    host.deliver(JSON.stringify(output("복사한 링크 담기?")));
-
-    // then
-    expect(quick.sent).toEqual([{ type: "output", output: output("복사한 링크 담기?") }]);
-  });
-
   it("두더지쪽메시지가아니면_core를부르지않는지", () => {
     // given
     const [mole, quick] = pairedChannels();
@@ -101,6 +89,21 @@ describe("빠른 창 core가 뜨기 전에 온 시작 소식(DSK-001 규칙 8, D
     // then
     expect(handle.mock.calls.map(([event]) => JSON.parse(event))).toEqual([{ type: "autostartEnabled" }]);
     expect(cards).toEqual([output("autostartEnabled")]);
+  });
+
+  it("첫실행과단축키실패소식을쥐고있을때_core가뜨면_온차례대로넘기는지", () => {
+    // given: DSK-003 규칙 4. 첫 실행 카드가 먼저다
+    const [mole, quick] = pairedChannels();
+    const brain = relayMoleBrain(mole);
+    brain.send({ type: "autostartEnabled" });
+    brain.send({ type: "shortcutFailed", reason: "다른 앱이 쓰는 중" });
+
+    // when
+    const handle = reply();
+    new MoleBrainHost(quick, handle).announce();
+
+    // then
+    expect(handle.mock.calls.map(([event]) => JSON.parse(event).type)).toEqual(["autostartEnabled", "shortcutFailed"]);
   });
 
   it("빠른창core가아직없을때_단축키실패소식을보내면_core가뜬뒤에넘기는지", () => {

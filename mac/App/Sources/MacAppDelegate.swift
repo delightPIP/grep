@@ -38,7 +38,6 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         self.launcher = launcher
         let controller = MoleController(
             logic: MoleLogic(platform: .mac),
-            links: MoleLinkRepositoryImpl(transport: launcher.httpTransport, authService: launcher.authService),
             handler: self
         )
         self.controller = controller
@@ -62,12 +61,9 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
         self.mole = mole
         mole.show()
 
-        if let reason = shortcut.start(.quickDefault, onPress: { [weak self] in self?.toggleQuick() }) {
-            controller.send(.shortcutFailed(reason))
-        }
-        if Autostart.enableOnce(settings: settings, loginItem: loginItem) {
-            controller.send(.autostartEnabled)
-        }
+        let shortcutFailure = shortcut.start(.quickDefault, onPress: { [weak self] in self?.toggleQuick() })
+        let autostartEnabled = Autostart.enableOnce(settings: settings, loginItem: loginItem)
+        controller.sendStartupNotices(autostartEnabled: autostartEnabled, shortcutFailure: shortcutFailure)
         // 첫 실행 자동 등록 뒤에 만들어야 체크가 켜진 채로 시작한다(U9-A-01).
         statusMenu = makeStatusMenu()
         let settings = settings
@@ -139,18 +135,25 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate {
 
     func showQuick() {
         guard let quickWindow else { return }
-        if let mole {
-            let origin = MolePlacement.quickOrigin(
-                moleFrame: mole.moleFrame,
-                quickSize: quickWindow.frame.size,
-                areas: NSScreen.screens.map(\.visibleFrame),
-                gap: Self.quickGap
-            )
-            quickWindow.setFrameOrigin(origin)
-        }
+        quickWindow.setFrameOrigin(quickOrigin(size: quickWindow.frame.size))
         NSApp.setActivationPolicy(QuickWindow.activationPolicy(isOpen: true))
         NSApp.activate()
         quickWindow.makeKeyAndOrderFront(nil)
+    }
+
+    /// 두더지가 보이면 두더지 위(DSK-003 규칙 2), 숨겼으면 기본 자리(규칙 6)다.
+    private func quickOrigin(size: CGSize) -> CGPoint {
+        let screens = NSScreen.screens
+        guard let mole, !mole.isHidden else {
+            return MolePlacement.quickDefaultOrigin(
+                cursor: NSEvent.mouseLocation,
+                quickSize: size,
+                displays: screens.map { DisplayArea(frame: $0.frame, workArea: $0.visibleFrame) }
+            )
+        }
+        return MolePlacement.quickOrigin(
+            moleFrame: mole.moleFrame, quickSize: size, areas: screens.map(\.visibleFrame), gap: Self.quickGap
+        )
     }
 
     /// 빠른 창 닫기는 숨기기다. 치던 글자는 남고, Dock 아이콘은 사라진다.

@@ -6,6 +6,8 @@ public struct MoleLogic: Sendable {
     public static let resultCardMs = 3000
     /// COM-003 `담기?` 8초. 단축키 실패 카드도 같은 시간 둔다.
     public static let promptCardMs = 8000
+    /// DSK-002 한 번에 놓는 항목 수. 웹 두더지는 `MAX_DROP_ITEMS`(drop-relay.ts)로 같은 값을 쓴다.
+    public static let maxDropItems = 20
 
     /// COM-004 파일 크기 상한. 문구 `20MB 넘음`에 쓴다.
     private let uploadMaxMegabytes: Int
@@ -21,7 +23,16 @@ public struct MoleLogic: Sendable {
         var (next, effects) = step(state, event)
         // 카드가 사라지면 화면이 마우스가 나갔다고 알리지 않을 수 있다. 다음 카드가 멈춘 채 뜨지 않게 지운다.
         if next.card == nil { next.isCardHovered = false }
+        showWaitingShortcutFailure(&next, after: state.card)
         return (next, effects)
+    }
+
+    /// 첫 실행 카드에 밀린 단축키 실패 카드를 앞 카드가 닫히면 보인다(DSK-003 규칙 4).
+    /// 숨김 안내가 끝난 때는 두더지가 숨으므로 다음 카드가 닫힐 때까지 더 미룬다.
+    private func showWaitingShortcutFailure(_ state: inout MoleState, after closed: MoleCard?) {
+        guard state.card == nil, let closed, closed.kind != .hiding, let reason = state.waitingShortcutFailure else { return }
+        state.waitingShortcutFailure = nil
+        showShortcutFailure(&state, reason)
     }
 
     private func step(_ state: MoleState, _ event: MoleEvent) -> (MoleState, [MoleEffect]) {
@@ -41,8 +52,8 @@ public struct MoleLogic: Sendable {
             if state.card?.kind == .drag { next.card = nil }
         case .dropSaving:
             show(&next, kind: .saving, tone: .info, lines: [MoleCopy.saving])
-        case .dropFinished(let result):
-            showResult(&next, result)
+        case .dropFinished(let result, let skipped):
+            showResult(&next, result, skipped: skipped)
         case .dropUnavailable:
             show(
                 &next, kind: .result, tone: .error, lines: MoleCopy.loginNeeded,
@@ -51,17 +62,7 @@ public struct MoleLogic: Sendable {
         case .clipboardLink(let link):
             guard !state.askedLinks.contains(link) else { return (state, []) }
             next.askedLinks.insert(link)
-            next.latestClipboardLink = link
-            return (next, [.lookUpLink(link)])
-        case .linkLookedUp(let link, let found):
-            // 가장 최근에 복사한 링크의 응답일 때만 카드를 띄운다(U5-A-04, COM-003 규칙 7).
-            guard state.latestClipboardLink == link else { return (state, []) }
-            // 이미 저장한 링크면 묻지 않는다(COM-003 규칙 5). 확인을 못 하면 묻는다.
-            // 묻지 않고 넘어간 링크는 다시 묻지 않을 목록에서 뺀다. 다시 복사하면 그때 다시 확인한다(규칙 6은 무시했거나 사라진 링크만).
-            guard found != .saved else {
-                next.askedLinks.remove(link)
-                return (next, [])
-            }
+            // 이미 저장한 링크인지 서버에 묻지 않는다. `담기` 전에는 복사한 내용을 보내지 않는다(COM-003 규칙 5).
             show(
                 &next, kind: .prompt, tone: .info, lines: MoleCopy.clipboardPrompt(link),
                 buttons: [
@@ -71,13 +72,18 @@ public struct MoleLogic: Sendable {
                 closeAfterMs: Self.promptCardMs
             )
         case .autostartEnabled:
-            show(&next, kind: .notice, tone: .info, lines: MoleCopy.autostart(platform), buttons: [MoleCopy.close])
+            show(&next, kind: .autostart, tone: .info, lines: MoleCopy.autostart(platform), buttons: [MoleCopy.close])
         case .hiding:
             show(&next, kind: .hiding, tone: .info, lines: MoleCopy.hiding(platform))
         case .hidingEnded:
             if state.card?.kind == .hiding { next.card = nil }
         case .shortcutFailed(let reason):
-            show(&next, kind: .notice, tone: .error, lines: ["✗ 단축키를 쓰지 못함", reason], closeAfterMs: Self.promptCardMs)
+            // 첫 실행 카드를 덮지 않는다. 닫힐 때까지 쥐고 있는다(DSK-003 규칙 4).
+            if state.card?.kind == .autostart {
+                next.waitingShortcutFailure = reason
+            } else {
+                showShortcutFailure(&next, reason)
+            }
         case .cardExpired(let id):
             if state.card?.id == id { next.card = nil }
         case .cardButtonPressed(let id, let index):
@@ -113,6 +119,10 @@ public struct MoleLogic: Sendable {
         }
     }
 
+    private func showShortcutFailure(_ state: inout MoleState, _ reason: String) {
+        show(&state, kind: .notice, tone: .error, lines: ["✗ 단축키를 쓰지 못함", reason], closeAfterMs: Self.promptCardMs)
+    }
+
     /// 로그 카드를 닫을 시간. 마우스를 올려 둔 동안은 없다(DSK-002 규칙 7).
     /// core는 지난 시간을 모르므로(ADR-0020) 마우스를 내리면 3초를 처음부터 다시 잰다.
     private func resultCloseMs(_ state: MoleState) -> Int? {
@@ -120,17 +130,20 @@ public struct MoleLogic: Sendable {
     }
 
     /// 놓기 결과 카드(DSK-002 사용자 문구). ✗가 있으면 닫기까지 남는다(규칙 8).
-    private func showResult(_ state: inout MoleState, _ result: MoleDropResult) {
+    /// 상한을 넘어 저장하지 않은 [skipped]도 ✗다(규칙 13). 파일 이름이 길면 잘리므로 맨 앞에 쓴다.
+    private func showResult(_ state: inout MoleState, _ result: MoleDropResult, skipped: Int) {
         let already = result.already > 0 ? [MoleCopy.already(result.alreadyNumbers)] : []
         let inTrash = result.inTrash > 0 ? [MoleCopy.inTrash(result.inTrashNumbers, count: result.inTrash)] : []
         let reviveButtons = result.inTrashNumbers.isEmpty
             ? []
             : [MoleCardButton(label: "되살리기", action: .revive(result.inTrashNumbers))]
-        if !result.failures.isEmpty {
+        if !result.failures.isEmpty || skipped > 0 {
             let saved = result.saved > 0 ? [MoleCopy.saved(result.saved)] : []
-            let title = "✗ 저장 안 됨: " + MoleCopy.failureWords(
+            let tooMany = skipped > 0 ? [MoleCopy.tooMany(skipped: skipped, limit: Self.maxDropItems)] : []
+            let failed = result.failures.isEmpty ? [] : [MoleCopy.failureWords(
                 result.failures, fileNames: result.failedFileNames, uploadMaxMegabytes: uploadMaxMegabytes
-            )
+            )]
+            let title = "✗ 저장 안 됨: " + (tooMany + failed).joined(separator: " · ")
             show(&state, kind: .result, tone: .error, lines: [title] + saved + already + inTrash, buttons: reviveButtons + [MoleCopy.close])
             return
         }

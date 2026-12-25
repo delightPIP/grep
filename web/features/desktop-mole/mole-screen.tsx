@@ -1,25 +1,32 @@
 // 데스크톱 상주 두더지 창의 화면(DSK-001·002, COM-003, #140). 데스크톱 앱이 이 페이지(`/mole.html`)를 작은 창에 띄운다.
 // 판단(어떤 카드를 몇 초, 링크를 물을지, 놓기 결과 문구)은 core가 하고 이 화면은 통로([brain])로 소식을 보내고 받은 카드를 그린다(ADR-0020).
-// core가 시키는 일(담기 저장, 빠른 창 열기)은 앱 권한·저장 통로가 있는 이 화면이 한다. 이미 저장한 링크 확인은 core가 끝낸다(#336).
+// core가 시키는 일(담기 저장, 빠른 창 열기)은 앱 권한·저장 통로가 있는 이 화면이 한다.
 // 두더지 그림·동작은 웹 `Burrow` 한 벌이다. 통로가 없으면(브라우저에서 연 경우) 카드 없이 두더지만 움직인다.
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from "react";
 import { Burrow, type MoleAction } from "../../ui/burrow";
 import type { DesktopBridge } from "./desktop-bridge";
-import type { DropItem, DropResult } from "./drop-relay";
+import { MAX_DROP_ITEMS, type DropItem, type DropResult } from "./drop-relay";
 import type { MoleBrain, MoleCardView, MoleEffect, MoleEventMessage } from "./mole-brain";
 
-/** 놓은 것을 코어에 넘길 꼴로. 링크는 첫 줄만, 글은 그대로 붙여넣기처럼 넘긴다. */
-function dropItem(data: DataTransfer): DropItem {
-  if (data.files.length > 0) return { kind: "files", files: [...data.files] };
+/**
+ * 놓은 것을 코어에 넘길 꼴로. 링크는 첫 줄만, 글은 그대로 붙여넣기처럼 넘긴다.
+ * 파일은 앞 20개만 넘긴다(DSK-002 규칙 13). [skipped]는 넘기지 않은 나머지 수다.
+ */
+function dropItem(data: DataTransfer): { item: DropItem; skipped: number } {
+  if (data.files.length > 0) {
+    const files = [...data.files].slice(0, MAX_DROP_ITEMS);
+    return { item: { kind: "files", files }, skipped: data.files.length - files.length };
+  }
   const link = data.getData("text/uri-list");
-  return { kind: "text", text: link ? link.split("\n")[0] : data.getData("text/plain") };
+  return { item: { kind: "text", text: link ? link.split("\n")[0] : data.getData("text/plain") }, skipped: 0 };
 }
 
 /** 저장 결과를 core 소식으로. 받는 쪽(로그인한 빠른 창)이 없으면 `dropUnavailable`. */
-function resultEvent(result: DropResult): MoleEventMessage {
+function resultEvent(result: DropResult, skipped: number): MoleEventMessage {
   if (result.kind === "unavailable") return { type: "dropUnavailable" };
   const { saved, already, inTrash, alreadyNumbers, inTrashNumbers, failures, failedFileNames } = result;
-  return { type: "dropFinished", saved, already, inTrash, alreadyNumbers, inTrashNumbers, failures, failedFileNames };
+  const event: MoleEventMessage = { type: "dropFinished", saved, already, inTrash, alreadyNumbers, inTrashNumbers, failures, failedFileNames };
+  return skipped > 0 ? { ...event, skipped } : event;
 }
 
 function CardText({ card }: { card: MoleCardView }) {
@@ -64,11 +71,11 @@ export function MoleScreen({
 
   const send = (event: MoleEventMessage) => deps.current.brain?.send(event);
 
-  /** 저장 통로로 넘기고 결과를 core에 알린다(놓기 DSK-002, 담기 COM-003 규칙 8). */
-  function save(item: DropItem) {
+  /** 저장 통로로 넘기고 결과를 core에 알린다(놓기 DSK-002, 담기 COM-003 규칙 8). [skipped]는 상한을 넘어 넘기지 않은 수. */
+  function save(item: DropItem, skipped = 0) {
     const save = deps.current.relay;
     if (!save) return;
-    void save(item).then((result) => send(resultEvent(result)));
+    void save(item).then((result) => send(resultEvent(result, skipped)));
   }
 
   /** core가 시킨 일. */
@@ -164,7 +171,8 @@ export function MoleScreen({
     act("save");
     if (!relay) return;
     send({ type: "dropSaving" });
-    save(dropItem(event.dataTransfer));
+    const { item, skipped } = dropItem(event.dataTransfer);
+    save(item, skipped);
   }
 
   return (

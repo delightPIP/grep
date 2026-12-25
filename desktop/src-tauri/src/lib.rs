@@ -207,9 +207,9 @@ fn listen_open_quick(app: &AppHandle) {
 
 fn show_quick(app: &AppHandle) {
     let Some(quick) = app.get_webview_window(QUICK) else { return };
-    place_quick_above_mole(app, &quick);
-    // 최소화돼 있으면 보이기만으로는 뜨지 않는다.
+    // 최소화돼 있으면 보이기만으로는 뜨지 않고, 창 크기도 작게 나와 자리를 잘못 셈한다.
     let _ = quick.unminimize();
+    place_quick(app, &quick);
     let _ = quick.show();
     let _ = quick.set_focus();
 }
@@ -269,8 +269,31 @@ fn on_close_requested(label: &str) -> OnClose {
     }
 }
 
+/// 빠른 창 자리. 두더지가 보이면 두더지 위(DSK-003 규칙 2), 숨어 있으면 기본 자리(규칙 6)다.
+fn place_quick(app: &AppHandle, quick: &tauri::WebviewWindow) {
+    let mole_visible = app.get_webview_window(MOLE).is_some_and(|mole| mole.is_visible().unwrap_or(false));
+    if mole_visible {
+        place_quick_above_mole(app, quick);
+    } else {
+        place_quick_at_default(app, quick);
+    }
+}
+
+/// 빠른 창을 기본 자리, 곧 지금 커서가 있는 모니터의 작업 영역 아래 가운데에 띄운다(DSK-003 규칙 6).
+/// 커서가 있는 모니터를 모르면 주 모니터다.
+fn place_quick_at_default(app: &AppHandle, quick: &tauri::WebviewWindow) {
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|cursor| app.monitor_from_point(cursor.x, cursor.y).ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    let (Some(monitor), Ok(size), Ok(scale)) = (monitor, quick.outer_size(), quick.scale_factor()) else { return };
+    // 배율이 다른 모니터로 옮기면 창 크기가 바뀐다. 지금 크기로 셈하면 가운데를 벗어나고 아래로 넘친다.
+    let size = placement::rescaled(size, scale, monitor.scale_factor());
+    let _ = quick.set_position(placement::bottom_center(*monitor.work_area(), size));
+}
+
 /// 빠른 창을 두더지 바로 위, 오른쪽 끝을 맞춰 띄운다(DSK-003 규칙 2). 화면 밖으로 나가면 작업 영역 안으로 넣는다.
-/// 두더지를 숨긴 동안에도 두더지 창의 마지막 자리(기본 자리) 위에 뜬다(규칙 6).
 fn place_quick_above_mole(app: &AppHandle, quick: &tauri::WebviewWindow) {
     let Some(mole) = app.get_webview_window(MOLE) else { return };
     let (Ok(mole_pos), Some(mole_right), Ok(quick_size)) = (mole.outer_position(), card::mole_right(&mole), quick.outer_size()) else {
@@ -430,6 +453,18 @@ mod tests {
 
         // then
         assert_eq!(notices, vec![("autostart-enabled", None)]);
+    }
+
+    #[test]
+    fn 첫실행이고단축키도실패했을때_시작소식을만들면_첫실행이먼저인지() {
+        // given: DSK-003 규칙 4. 두더지는 첫 실행 카드를 닫은 뒤에 단축키 카드를 보인다
+        let shortcut_error = Some("다른 앱이 쓰는 중".to_string());
+
+        // when
+        let notices = startup_notices(true, shortcut_error);
+
+        // then
+        assert_eq!(notices.iter().map(|(name, _)| *name).collect::<Vec<_>>(), vec!["autostart-enabled", "shortcut-failed"]);
     }
 
     #[test]

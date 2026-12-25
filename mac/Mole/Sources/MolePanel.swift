@@ -63,6 +63,9 @@ public final class MolePanel {
     /// 빠른 창을 두더지 위에 둘 때 쓰는 두더지 그림 영역(화면 좌표).
     public var moleFrame: CGRect { moleRect(in: panel.frame) }
 
+    /// 사용자가 숨겼는가. 빠른 창 자리를 정할 때 본다(DSK-003 규칙 6).
+    public var isHidden: Bool { !hideReasons.isEmpty }
+
     /// [reason] 때문에 숨기거나 다시 보인다. 이유가 하나도 없을 때만 보인다.
     public func setHidden(_ hidden: Bool, reason: String) {
         if hidden { hideReasons.insert(reason) } else { hideReasons.remove(reason) }
@@ -142,16 +145,8 @@ public final class MolePanel {
         scene.play(.save)
         controller.send(.dropSaving)
         Task { [weak self] in
-            let things = await MoleDrop.things(from: providers)
             guard let self else { return }
-            guard !things.isEmpty else {
-                // 놓은 것을 하나도 받지 못하면 `읽지 못함`(DSK-002).
-                let unreadable = MoleDropResult(failures: [.unreadable])
-                controller.send(.dropFinished(unreadable))
-                return
-            }
-            let result = await saveDropped(things)
-            controller.send(result.map(MoleEvent.dropFinished) ?? .dropUnavailable)
+            controller.send(await MoleDrop.save(providers, with: saveDropped))
         }
         return true
     }

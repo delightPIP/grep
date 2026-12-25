@@ -17,7 +17,6 @@ struct MoleViewJSONTests {
         (#"{"type":"dropSaving"}"#, .dropSaving),
         (#"{"type":"dropUnavailable"}"#, .dropUnavailable),
         (#"{"type":"clipboardLink","link":"https://a.test/x"}"#, .clipboardLink("https://a.test/x")),
-        (#"{"type":"linkLookedUp","link":"https://a.test/x","result":"notSaved"}"#, .linkLookedUp(link: "https://a.test/x", .notSaved)),
         (#"{"type":"autostartEnabled"}"#, .autostartEnabled),
         (#"{"type":"hiding"}"#, .hiding),
         (#"{"type":"shortcutFailed","reason":"이미 쓰는 중"}"#, .shortcutFailed("이미 쓰는 중")),
@@ -57,6 +56,17 @@ struct MoleViewJSONTests {
         #expect(decoded == .dropFinished(MoleDropResult(failures: [.unreadable], failedFileNames: ["사진 폴더"])))
     }
 
+    @Test func 스무개를넘게놓은결과를_읽으면_나머지수까지읽는지() {
+        // given: DSK-002 규칙 13
+        let text = #"{"type":"dropFinished","saved":20,"already":0,"inTrash":0,"alreadyNumbers":[],"failures":[],"skipped":5}"#
+
+        // when
+        let decoded = event(text)
+
+        // then
+        #expect(decoded == .dropFinished(MoleDropResult(saved: 20), skipped: 5))
+    }
+
     @Test func 모르는소식이거나모양이틀리면_읽지않는지() {
         // given / when / then
         #expect(event(#"{"type":"nope"}"#) == nil)
@@ -72,7 +82,7 @@ struct MoleViewJSONTests {
         )
 
         // when
-        let json = MoleOutput(card: card, effects: [.lookUpLink("https://a.test/x"), .saveText("메모"), .openQuick]).viewJSON
+        let json = MoleOutput(card: card, effects: [.saveText("메모"), .openQuick]).viewJSON
 
         // then
         let expected: ViewJSON = .object([
@@ -82,7 +92,6 @@ struct MoleViewJSONTests {
                 "pressOpensQuick": .bool(false), "closeAfterMs": .int(8000),
             ]),
             "effects": .array([
-                .kind("lookUpLink", ["link": .string("https://a.test/x")]),
                 .kind("saveText", ["text": .string("메모")]),
                 .kind("openQuick"),
             ]),

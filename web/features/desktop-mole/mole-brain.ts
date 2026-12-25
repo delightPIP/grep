@@ -22,6 +22,8 @@ export type MoleEventMessage =
       inTrashNumbers?: number[];
       failures: SaveFailure[];
       failedFileNames?: string[];
+      /** 한 번에 놓는 항목 수를 넘어 저장하지 않은 수(DSK-002 규칙 13). 없으면 0. */
+      skipped?: number;
     }
   | { type: "dropUnavailable" }
   | { type: "clipboardLink"; link: string }
@@ -46,7 +48,7 @@ export type MoleCardView = {
   closeAfterMs: number | null;
 };
 
-/** core가 시키는 일. 앱 권한·저장 통로가 있는 두더지 창이 한다. 이미 저장한 링크 확인은 core가 끝낸다(#336). */
+/** core가 시키는 일. 앱 권한·저장 통로가 있는 두더지 창이 한다. */
 export type MoleEffect =
   | { kind: "saveText"; text: string }
   | { kind: "openQuick" }
@@ -121,17 +123,9 @@ export class MoleBrainHost {
     this.#run({ type: "status", ...status } as unknown as MoleEventMessage);
   }
 
-  /** core가 나중에 끝낸 판단 결과(Wasm `moleConnect`로 받는다). 링크 확인 뒤 뜨는 `담기?` 카드가 여기로 온다. */
-  deliver(output: string): void {
-    this.#post(output);
-  }
-
   #run(event: MoleEventMessage): void {
-    this.#post(this.handle(JSON.stringify(event)));
-  }
-
-  #post(output: string): void {
-    this.channel.post({ type: "output", output: JSON.parse(output) as MoleOutput } satisfies FromBrain);
+    const output = JSON.parse(this.handle(JSON.stringify(event))) as MoleOutput;
+    this.channel.post({ type: "output", output } satisfies FromBrain);
   }
 }
 

@@ -65,6 +65,9 @@ enum MoleCopy {
         return "! 휴지통에 있음 → \(numbers.map { "\($0)번" }.joined(separator: ", "))"
     }
 
+    /// 한 번에 놓는 항목 수를 넘어 저장하지 않은 수(DSK-002 규칙 13). `20MB 넘음 (…)`과 같은 꼴로 쓴다.
+    static func tooMany(skipped: Int, limit: Int) -> String { "\(limit)개 넘음 (나머지 \(skipped)개)" }
+
     /// 실패 이유 낱말을 겹치지 않게 잇는다. 파일명이 있으면 괄호로 붙인다(DSK-002, U5-C-01).
     static func failureWords(
         _ failures: [SaveFailure],
