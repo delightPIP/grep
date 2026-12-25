@@ -217,6 +217,7 @@ check_data_import() {
 check_infrastructure_import() {
 	case "$2" in
 		"$1Data" | "$1Domain" | "$1Infrastructure" | GrepDomain) ;;
+		*Testing) problem="제품 코드는 테스트 대역을 가져오지 않는다" ;;
 		*Data | *Domain) problem="Infrastructure는 자기 영역의 Data·Domain만 가져온다" ;;
 		*Infrastructure)
 			is_business_area "${2%Infrastructure}" && problem="Infrastructure는 다른 업무 영역의 Infrastructure를 가져오지 않는다" ;;
@@ -263,6 +264,11 @@ check_core_import() {
 				core/Features/Common/* | */Shared/Domain/*) check_domain_import "$module" ;;
 				*/Interface/*) check_interface_import "$module" ;;
 				*) check_screen_import "$name" "$module" ;;
+			esac
+			;;
+		core/App/Sources/*)
+			case "$module" in
+				*Testing) problem="제품 코드는 테스트 대역을 가져오지 않는다" ;;
 			esac
 			;;
 		core/Core/*/Tests/*) ;;

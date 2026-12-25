@@ -81,6 +81,12 @@ for apk in "$@"; do
     case "$has_bridge$has_demo_bridge" in
         falsefalse) report "$apk: ${BRIDGE}(단독 실행 앱은 ${DEMO_BRIDGE})가 없음" ;;
         truetrue) report "$apk: ${BRIDGE}와 ${DEMO_BRIDGE}가 함께 들어 있음" ;;
+        falsetrue)
+            # 전체 앱(:app)은 사용자가 받는 제품이라 데모 라이브러리로 대신할 수 없다.
+            case "$apk" in
+                android/app/* | */android/app/*) report "$apk: 전체 앱에 ${BRIDGE}가 없음(${DEMO_BRIDGE}만 있음)" ;;
+            esac
+            ;;
     esac
     for dir in "$WORK"/apk/lib/*/; do
         [ -d "$dir" ] && check_abi "$apk" "${dir%/}"

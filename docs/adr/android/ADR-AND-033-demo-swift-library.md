@@ -7,7 +7,7 @@
 
 #### 배경
 
-ADR-0015 결정 3의 `demo` 앱은 가짜 로그인·가짜 터미널로 피처 하나를 띄운다. 이 조립(`FeatureDemoController` 등 파일 5개와 진입점)이 제품 타깃 `GrepAndroid`에 있어서, 제품 `.so`가 `GrepCoreTesting`과 `Feature*Testing`까지 링크했다. 사용자가 받는 앱에 테스트 대역이 들어 있었다. ADR-0029는 `Testing` 모듈을 테스트와 Example만 쓰도록 한다.
+ADR-0015 결정 3의 `demo` 앱은 가짜 로그인·가짜 터미널로 피처 하나를 띄운다. 이 조립(`FeatureDemoController` 등 파일 5개와 진입점)이 제품 타깃 `GrepAndroid`에 있어서, 제품 `.so`가 `GrepCoreTesting`과 `Feature*Testing`까지 링크했다. 사용자가 받는 앱에 테스트 대역이 들어 있었다. [구조 규칙](../../architecture.md) 3절 8은 `Testing` 모듈을 플랫폼 제품 코드가 쓰지 못하게 하고, iOS `Example` 앱과 Android 데모 라이브러리에만 허용한다.
 
 #### 결정
 
