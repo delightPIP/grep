@@ -32,8 +32,8 @@ Claude Code(Opus 5.6), superpowers:test-driven-development 스킬.
 - 빈 본문 테스트 2건과 core 알림 테스트 4건은 구현 전에 실패하는 것을 확인했다
 - `ConnectionNoticesControllerTest`는 구현 뒤에 썼다. 요청 분기와 번호 검증을 빼면 3건 가운데 2건이 실패하는 것을 확인하고 되돌렸다
 - DB가 필요 없는 서버 테스트와 core 패키지 8개의 `swift test` 통과
-- 기존 테스트의 기대값은 바꾸지 않았다. `ConnectionServiceGraceTest`의 가짜 저장소만 바뀐 함수 모양에 맞췄다
-- `bash Scripts/check-architecture.sh`, `bash Scripts/check-policy-acceptance.sh` 통과. `bash Scripts/check-docs.sh`는 `log/README.md`에 이 로그의 행을 넣으면 통과한다. 행은 다른 작업과 겹쳐 머지할 때 넣는다
+- 기존 테스트의 기대값은 하나를 바꿨다. V11이 늘어 `SupabaseLikeSchemaMigrationTest`의 마이그레이션 버전 목록에 `11`을 더했다. 처음에 빠뜨린 것을 교차 리뷰가 찾았고, 승인을 받아 고쳤다. `ConnectionServiceGraceTest`는 가짜 저장소만 바뀐 함수 모양에 맞췄다
+- `bash Scripts/check-architecture.sh`, `bash Scripts/check-policy-acceptance.sh`, `bash Scripts/check-docs.sh` 통과
 
 ## 검증하지 못한 것
 
