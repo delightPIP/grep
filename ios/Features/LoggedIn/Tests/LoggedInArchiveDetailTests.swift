@@ -34,17 +34,22 @@ struct LoggedInArchiveDetailTests {
         #expect(model.openedItemNumber == nil)
     }
 
-    @Test func 자세히보기가열려있을때_동작을누르면_닫고터미널탭에서그명령을실행하는지() {
+    @Test(arguments: ["버리기 7", "고르기 7", "묶음 ", "찾기 #ai"])
+    func 자세히보기가열려있을때_칩을누르면_닫고터미널입력줄에찍기만하고실행하지않는지(command: String) {
         // given
         var commands: [String] = []
-        let model = LoggedInTabsModel(initialTab: .archive, onSignOut: {}, onRunCommand: { commands.append($0) })
+        var staged: [String] = []
+        let model = LoggedInTabsModel(
+            initialTab: .archive, onSignOut: {}, onRunCommand: { commands.append($0) }, onStageCommand: { staged.append($0) }
+        )
         model.openItem(number: 7)
 
         // when
-        model.runFromItemDetail("찾기 #ai")
+        model.stageFromItemDetail(command)
 
-        // then
-        #expect(commands == ["열기 7", "찾기 #ai"])
+        // then: 실행한 것은 자세히 보기를 연 `열기 7`뿐이다
+        #expect(staged == [command])
+        #expect(commands == ["열기 7"])
         #expect(model.openedItemNumber == nil)
         #expect(model.selectedTab == .terminal)
     }

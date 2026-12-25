@@ -40,7 +40,8 @@ data class AuthConfig(
 }
 
 /**
- * 로그아웃을 앱의 다른 부분에 알린다. 공유 대기열이 이 기기의 공유를 지운다(MOB-003 규칙 7).
+ * 사용자가 로그아웃한 것을 앱의 다른 부분에 알린다. 공유 대기열이 이 기기의 공유를 지운다(MOB-003 규칙 7).
+ * 세션이 만료된 것은 알리지 않는다. 공유를 남겨 두었다가 다시 로그인하면 올린다(규칙 9).
  * `:bridge`는 공유 모듈을 모르므로 조립 쪽(`MainActivity`)이 넣는다.
  */
 object AuthEvents {
@@ -196,16 +197,20 @@ class AndroidAuthPort(
     }
 
     /** 이 기기에서만 로그아웃한다(ACC-002 규칙 3). */
-    override fun signOut(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) = signOut(LOGOUT_SCOPE_LOCAL, reply)
+    override fun signOut(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) =
+        endSession(LOGOUT_SCOPE_LOCAL, isSignOut = true, reply)
 
-    /** 계정의 모든 기기 세션을 끝낸다(ACC-002 규칙 4). */
+    /** 서버가 거부해 끝난 세션을 지운다. 사용자가 로그아웃한 것이 아니어서 [AuthEvents.onSignedOut]을 부르지 않는다(MOB-003 규칙 9). */
+    override fun clearExpiredSession(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) =
+        endSession(LOGOUT_SCOPE_LOCAL, isSignOut = false, reply)
+
     /**
      * 서버의 모든 갱신 토큰을 끊은 뒤에 이 기기의 세션을 지운다(ACC-002 규칙 4).
      * 끊지 못하면 세션을 그대로 두고 실패로 답해, 다시 칠 수 있게 한다.
      */
     override fun signOutEverywhere(reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
         val existing = storage.load()
-        if (existing == null || !config.isConfigured) return signOut(LOGOUT_SCOPE_GLOBAL, reply)
+        if (existing == null || !config.isConfigured) return endSession(LOGOUT_SCOPE_GLOBAL, isSignOut = true, reply)
         executor.submit {
             val revoked = runCatching { revokeSession(existing.accessToken, LOGOUT_SCOPE_GLOBAL) }
                 .recoverCatching { error ->
@@ -223,11 +228,12 @@ class AndroidAuthPort(
         }
     }
 
-    private fun signOut(scope: String, reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
+    /** 이 기기의 세션을 지우고 서버에 폐기를 알린다. [isSignOut]은 사용자가 로그아웃한 것인지다. */
+    private fun endSession(scope: String, isSignOut: Boolean, reply: (ShellResult<Unit, AuthServiceError>) -> Unit) {
         val existing = storage.load()
         sessionGeneration++
         storage.clear()
-        AuthEvents.onSignedOut?.invoke()
+        if (isSignOut) AuthEvents.onSignedOut?.invoke()
         if (existing == null || !config.isConfigured) return reply(ShellResult.Success(Unit))
         executor.submit {
             runCatching { revokeSession(existing.accessToken, scope) }

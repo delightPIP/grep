@@ -15,6 +15,7 @@ import com.unwrap.grep.feature.loggedin.adapter.rememberChannelLoggedInTabsModel
 import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
 import com.unwrap.grep.feature.share.adapter.ShareAccount
 import com.unwrap.grep.feature.share.adapter.ShareFailureStore
+import com.unwrap.grep.feature.share.adapter.ShareHeldStore
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfig
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfigStore
 import com.unwrap.grep.feature.share.adapter.takeAsViewJson
@@ -48,7 +49,11 @@ class MainActivity : RibActivity() {
             ShareRuntimeConfig(apiBaseUrl, authConfig.supabaseUrl, authConfig.supabaseAnonKey),
         )
         AuthEvents.onSignedOut = { ShareAccount.clearShares(applicationContext) }
-        SwiftBridge.installShareFailureInbox { ShareFailureStore.takeAsViewJson(applicationContext) }
+        // core가 터미널을 열 때(앱 시작, 로그인 직후) 부른다. 세션이 사라져 보존한 공유도 이때 다시 올린다(MOB-003 규칙 9).
+        SwiftBridge.installShareFailureInbox {
+            ShareHeldStore.release(applicationContext)
+            ShareFailureStore.takeAsViewJson(applicationContext, ShareAccount.current(applicationContext))
+        }
         SwiftBridge.installPlatformPorts(applicationContext, apiBaseUrl, authConfig)
         SwiftBridge.start(onRender)
     }

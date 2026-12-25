@@ -27,6 +27,7 @@ public func fakeAccessToken(subject: String) -> String {
 public final class FakeAuthService: AuthService {
     public private(set) var signInRequests: [AuthProvider] = []
     public private(set) var signOutCount = 0
+    public private(set) var clearExpiredSessionCount = 0
     /// `accessToken()`이 돌려줄 값. nil이면 세션이 없거나 갱신에 실패한 것이다.
     public var token: String?
     /// 주면 로그아웃이 이 오류로 실패하고 세션이 남는다.
@@ -57,6 +58,11 @@ public final class FakeAuthService: AuthService {
     public func signOut() async throws(AuthServiceError) {
         if let signOutError { throw signOutError }
         signOutCount += 1
+        token = nil
+    }
+
+    public func clearExpiredSession() async throws(AuthServiceError) {
+        clearExpiredSessionCount += 1
         token = nil
     }
 

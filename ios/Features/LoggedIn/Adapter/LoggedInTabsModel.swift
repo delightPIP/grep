@@ -250,10 +250,18 @@ public final class LoggedInTabsModel {
         openedItemNumber = nil
     }
 
-    /// 자세히 보기에서 누른 동작. 닫고 터미널 탭에서 같은 명령을 실행한다(ARC-011 규칙 10).
-    public func runFromItemDetail(_ command: String) {
+    /// 자세히 보기에서 누른 동작. 닫고 터미널 탭 입력줄에 명령을 찍기만 한다(ARC-011 규칙 10).
+    /// 다른 칩을 보려다 `버리기 7` 같은 명령이 바로 실행되지 않게 인자가 다 찬 명령도 실행은 사용자가 한다.
+    public func stageFromItemDetail(_ command: String) {
+        guard let onStageCommand else { return }
         openedItemNumber = nil
-        runInTerminal(command)
+        selectedTab = .terminal
+        onStageCommand(command)
+    }
+
+    // shortcut: 맥 빠른 창(`MacQuickScreens`)이 아직 이 이름을 부른다, 맥 화면을 고칠 때 `stageFromItemDetail`로 바꾸고 지운다.
+    public func runFromItemDetail(_ command: String) {
+        stageFromItemDetail(command)
     }
 
     private func runInTerminal(_ command: String) {

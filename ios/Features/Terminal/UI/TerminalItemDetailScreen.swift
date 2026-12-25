@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 보관함 탭에서 연 자세히 보기 새 화면(#273, ARC-011 규칙 8·14). 내용은 터미널의 `열기` 결과와 같다.
-/// 동작(고르기·묶음·태그 등)은 `onCommand`로 넘겨 터미널에서 같은 명령으로 실행한다(규칙 10).
+/// 동작(고르기·묶음·태그 등)은 `onCommand`로 넘겨 터미널 입력줄에 찍기만 한다(규칙 10).
 public struct TerminalItemDetailScreen: View {
     private let content: TerminalItemDetailContent
     private let onCommand: (String) -> Void
@@ -29,7 +29,7 @@ public struct TerminalItemDetailScreen: View {
                 Group {
                     switch content {
                     case .detail(let detail):
-                        TerminalItemDetailView(detail: detail, palette: palette, onStage: onCommand, onSubmit: onCommand)
+                        TerminalItemDetailView(detail: detail, palette: palette, onStage: onCommand, onSubmit: nil)
                     case .failed(let lines):
                         failureLines(lines)
                     case .loading:
@@ -46,7 +46,7 @@ public struct TerminalItemDetailScreen: View {
         .accessibilityIdentifier("archiveDetailScreen")
     }
 
-    /// `열기` 실패 줄(U12-A-02). 상태 줄과 `→ 다시` 줄뿐이다. `다시`도 다른 동작처럼 터미널에서 실행한다(규칙 10).
+    /// `열기` 실패 줄(U12-A-02). 상태 줄과 `→ 다시` 줄뿐이다. `다시`도 다른 동작처럼 입력줄에 찍기만 한다(규칙 10).
     private func failureLines(_ lines: [TerminalOutputBlockLine]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
@@ -55,7 +55,7 @@ public struct TerminalItemDetailScreen: View {
                     TerminalStatusRow(tone: tone, boldPrefix: boldPrefix, text: body, palette: palette)
                 case .commandHint(let prefix, let command, let suffix):
                     TerminalCommandHintRow(
-                        prefix: prefix, command: command, suffix: suffix, palette: palette, onStage: onCommand, onSubmit: onCommand
+                        prefix: prefix, command: command, suffix: suffix, palette: palette, onStage: onCommand, onSubmit: nil
                     )
                 default:
                     EmptyView()

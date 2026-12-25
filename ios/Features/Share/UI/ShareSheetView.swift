@@ -10,12 +10,15 @@ public struct ShareSheetView: View {
     private static let mascotSize: CGFloat = 48
 
     private let state: ShareSheetState
+    private let hasUnreadable: Bool
     private let onClose: () -> Void
     @State private var isTouched = false
     @State private var autoCloseStart = Date()
 
-    public init(state: ShareSheetState, onClose: @escaping () -> Void) {
+    /// - Parameter hasUnreadable: 첨부 일부를 읽지 못해 빼고 저장했는지(MOB-003 규칙 10).
+    public init(state: ShareSheetState, hasUnreadable: Bool = false, onClose: @escaping () -> Void) {
         self.state = state
+        self.hasUnreadable = hasUnreadable
         self.onClose = onClose
     }
 
@@ -74,7 +77,7 @@ public struct ShareSheetView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("shareHeadline")
 
-            ForEach(state.lines, id: \.self) { line in
+            ForEach(state.lines(hasUnreadable: hasUnreadable), id: \.self) { line in
                 Text(line)
                     .font(.system(size: 14, design: .monospaced))
                     .foregroundStyle(.secondary)

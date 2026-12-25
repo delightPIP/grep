@@ -25,21 +25,18 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val kind = input.getString(ShareQueue.KEY_KIND) ?: return Result.failure()
         val value = input.getString(ShareQueue.KEY_VALUE) ?: return Result.failure()
         val textInFile = kind == "text" && input.getBoolean(ShareQueue.KEY_TEXT_IN_FILE, false)
-        val cachedPath = if (kind == "file" || textInFile) value else null
-        // MOB-003 규칙 7: 넣은 뒤 로그아웃했거나 다른 계정으로 바뀌었으면 지금 계정에 저장하지 않는다.
-        val owner = input.getString(ShareQueue.KEY_OWNER)
-        if (owner == null || ShareAccount.current(applicationContext) != owner) {
-            return finish(ShareSaveResult.AccountChanged, cachedPath)
-        }
+        // 다른 계정으로 바뀌었으면 버리고(MOB-003 규칙 7), 세션만 사라졌으면 보존한다(규칙 9).
+        shareOwnerMismatch(owner = input.getString(ShareQueue.KEY_OWNER), current = ShareAccount.current(applicationContext))
+            ?.let { return finish(it) }
         val fileBytes = if (kind == "file") {
-            readCachedFile(value) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)), cachedPath)
+            readStoredFile(value) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)))
         } else {
             null
         }
         val fileID = when {
             kind == "file" -> "share-$id"
             textInFile ->
-                ShareQueue.textValue(input) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)), cachedPath)
+                ShareQueue.textValue(input) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)))
             else -> value
         }
 
@@ -60,7 +57,7 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
             }
         }
         val result = json?.let(::decodeShareSaveResult) ?: ShareSaveResult.Retry(ShareFailure(SERVER_ERROR))
-        return finish(result, cachedPath)
+        return finish(result)
     }
 
     /** 포트가 없으면 null(다시 시도한다). */
@@ -85,28 +82,22 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         }
     }
 
-    /**
-     * 결과를 대기열 걸음으로 바꾸고, 끝났으면(성공·실패) 캐시에 둔 파일을 지운다.
-     * 끝내 실패하면 다음에 앱을 열 때 알리도록 남긴다(MOB-003 규칙 6).
-     */
-    private fun finish(result: ShareSaveResult, cachedPath: String?): Result {
-        val decision = shareWorkDecision(result, runAttemptCount)
-        if (decision != ShareWorkDecision.RETRY) cachedPath?.let { File(it).delete() }
-        if (decision == ShareWorkDecision.FAILURE) {
-            shareFailureToRemember(result)?.let { failure ->
-                val label = inputData.getString(ShareQueue.KEY_LABEL).orEmpty()
-                ShareFailureStore.record(applicationContext, RememberedShareFailure(label, failure))
-            }
-        }
-        val output = outputData(result)
+    private fun finish(result: ShareSaveResult): Result {
+        val decision = settleShareWork(
+            result = result,
+            attempt = runAttemptCount,
+            input = inputData,
+            hold = { ShareHeldStore.hold(applicationContext, id, it) },
+            remember = { ShareFailureStore.record(applicationContext, it) },
+        )
         return when (decision) {
-            ShareWorkDecision.SUCCESS -> Result.success(output)
+            ShareWorkDecision.SUCCESS -> Result.success(outputData(result))
             ShareWorkDecision.RETRY -> Result.retry()
-            ShareWorkDecision.FAILURE -> Result.failure(output)
+            ShareWorkDecision.HOLD, ShareWorkDecision.FAILURE -> Result.failure(outputData(result))
         }
     }
 
-    private fun readCachedFile(path: String): ByteArray? = runCatching { File(path).readBytes() }.getOrNull()
+    private fun readStoredFile(path: String): ByteArray? = runCatching { File(path).readBytes() }.getOrNull()
 
     companion object {
         private const val MISSING_FILE = "missingFile"
@@ -148,4 +139,31 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         const val OUT_STATUS = "status"
         const val OUT_REASON = "reason"
     }
+}
+
+/**
+ * 결과를 대기열 걸음으로 바꾸고, 끝났으면(성공·실패) 받아 둔 파일을 지운다. 세션이 없으면 파일과 함께 보존한다(MOB-003 규칙 9).
+ * 보존하지 못하면([hold]가 false) 다시 시도한다. 끝내 실패하면 다음에 앱을 열 때 알리도록 넣은 계정과 함께 남긴다(규칙 6·7).
+ */
+internal fun settleShareWork(
+    result: ShareSaveResult,
+    attempt: Int,
+    input: Data,
+    hold: (Data) -> Boolean,
+    remember: (RememberedShareFailure) -> Unit,
+): ShareWorkDecision {
+    val decision = shareWorkDecision(result, attempt)
+    when (decision) {
+        ShareWorkDecision.RETRY -> Unit
+        ShareWorkDecision.HOLD -> if (!hold(input)) return ShareWorkDecision.RETRY
+        ShareWorkDecision.SUCCESS -> ShareQueue.storedFile(input)?.delete()
+        ShareWorkDecision.FAILURE -> {
+            ShareQueue.storedFile(input)?.delete()
+            shareFailureToRemember(result)?.let { failure ->
+                val label = input.getString(ShareQueue.KEY_LABEL).orEmpty()
+                remember(RememberedShareFailure(label, failure, ownerSubject = input.getString(ShareQueue.KEY_OWNER)))
+            }
+        }
+    }
+    return decision
 }

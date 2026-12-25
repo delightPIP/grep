@@ -247,7 +247,7 @@ public final class ShareQueueDrainer {
     private func giveUp(_ entry: ShareQueueEntry, reason: SaveFailure?) {
         try? queue.remove(id: entry.id)
         guard let reason else { return }
-        try? failureLog?.record([ShareFailureNotice(name: entry.payload.displayName, reason: reason)])
+        try? failureLog?.record([ShareFailureNotice(name: entry.payload.displayName, reason: reason)], ownerSubject: entry.ownerSubject)
     }
 }
 

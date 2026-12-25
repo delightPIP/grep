@@ -2178,6 +2178,11 @@ final class AuthServiceChannelProxy: AuthService {
         _ = try bridgeShellValue(result, decodeError: decodeShellFailureAuthServiceError)
     }
 
+    func clearExpiredSession() async throws(AuthServiceError) {
+        let result = await call("AuthService", "clearExpiredSession", .object([:]))
+        _ = try bridgeShellValue(result, decodeError: decodeShellFailureAuthServiceError)
+    }
+
     func accessToken() async throws(AuthServiceError) -> String? {
         let result = await call("AuthService", "accessToken", .object([:]))
         let value = try bridgeShellValue(result, decodeError: decodeShellFailureAuthServiceError)

@@ -45,6 +45,32 @@ describe("로그인 모듈 채널 처리", () => {
     expect(result).toEqual({ kind: "success", value: null });
   });
 
+  it("세션이만료됐을때_만료된세션정리를부르면_이기기세션만끝내는지", async () => {
+    // given
+    const signOut = vi.fn(async () => {});
+    const signOutEverywhere = vi.fn(async () => {});
+    const shell = authServiceShell(service({ signOut, signOutEverywhere }));
+
+    // when
+    const result = await shell.clearExpiredSession();
+
+    // then
+    expect(result).toEqual({ kind: "success" });
+    expect(signOut).toHaveBeenCalledOnce();
+    expect(signOutEverywhere).not.toHaveBeenCalled();
+  });
+
+  it("모듈이예외를던질때_만료된세션정리를부르면_unreachable로답하는지", async () => {
+    // given
+    const shell = authServiceShell(service({ signOut: async () => Promise.reject(new Error("boom")) }));
+
+    // when
+    const result = await shell.clearExpiredSession();
+
+    // then
+    expect(result).toEqual({ kind: "failure", error: { kind: "unreachable" } });
+  });
+
   it("모든기기로그아웃이없는모듈일때_모든기기로그아웃을부르면_이기기로그아웃을하는지", async () => {
     // given
     const signOut = vi.fn(async () => {});

@@ -84,16 +84,47 @@ class LoggedInTabsModelTest {
     }
 
     @Test
-    fun 보관함은한번만설정은들어올때마다_RIB에열기를보내는지() {
+    fun 보관함과설정을오갈때_탭에들어갈때마다_RIB에열기를보내는지() {
         // given & when
         model.select(LoggedInTab.ARCHIVE)
         model.select(LoggedInTab.SETTINGS)
         model.select(LoggedInTab.ARCHIVE)
         model.select(LoggedInTab.SETTINGS)
 
+        // then: 다른 기기에서 바뀐 자료가 보이게 첫 쪽을 새로 받는다(ARC-007 규칙 14)
+        assertEquals(listOf("open", "open"), archiveActions.sent)
+        assertEquals(2, settingsOpenCount)
+    }
+
+    @Test
+    fun 보관함을보고있을때_보관함탭을다시누르면_맨위로만가고새로받지않는지() {
+        // given
+        model.select(LoggedInTab.ARCHIVE)
+
+        // when
+        model.reselect(LoggedInTab.ARCHIVE)
+
         // then
         assertEquals(listOf("open"), archiveActions.sent)
-        assertEquals(2, settingsOpenCount)
+        assertEquals(1, model.archiveScrollToTopTrigger)
+    }
+
+    @Test
+    fun 더보기를받던중에탭을옮겼을때_보관함에다시들어오면_더보기가아닌첫쪽을받는중으로그리는지() {
+        // given
+        model.select(LoggedInTab.ARCHIVE)
+        model.applyArchiveState(archive(rows = listOf(row(9)), hasMore = true))
+        model.loadMoreArchive()
+        model.select(LoggedInTab.TERMINAL)
+
+        // when
+        model.select(LoggedInTab.ARCHIVE)
+        model.applyArchiveState(archive(rows = listOf(row(9)), hasMore = true, status = ArchiveLoadStatus.LOADING))
+
+        // then
+        assertEquals(listOf("open", "more", "open"), archiveActions.sent)
+        assertTrue(model.archivePresentation.isLoading)
+        assertFalse(model.archivePresentation.isLoadingMore)
     }
 
     @Test

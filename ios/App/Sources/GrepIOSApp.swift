@@ -151,7 +151,7 @@ private struct LoggedInTabWrapper: View {
             itemDetailContent: { [model, context] number in
                 context.itemDetailScreen(
                     number: number,
-                    onCommand: { model.runFromItemDetail($0) },
+                    onCommand: { model.stageFromItemDetail($0) },
                     onClose: { model.closeItem() }
                 )
             }
@@ -191,7 +191,7 @@ final class AppLauncher {
             clipboard: PasteboardClipboardPort(),
             files: URLSessionFilePort(),
             historyStore: UserDefaultsHistoryStore(),
-            shareFailures: AppLauncher.shareFailureLog() ?? EmptyShareFailureInbox()
+            shareFailures: AppLauncher.shareFailureInbox(authService)
         )
         let viewFactory = AppViewFactory(authService: authService, httpTransport: httpTransport)
         self.app = GrepApp(viewFactory: viewFactory, platform: platform)
@@ -205,9 +205,10 @@ final class AppLauncher {
         return ShareAccountGuard(wrapping: authService, queue: queue)
     }
 
-    /// 공유로 끝내 저장하지 못한 기록(#269). 터미널이 열릴 때 꺼내 첫 줄에 알린다.
-    private static func shareFailureLog() -> FileShareFailureLog? {
-        FileShareQueue.appGroup().map { FileShareFailureLog(directory: $0.directory) }
+    /// 공유로 끝내 저장하지 못한 기록(#269). 터미널이 열릴 때 지금 계정 것만 꺼내 첫 줄에 알린다.
+    private static func shareFailureInbox(_ authService: any AuthService) -> any ShareFailureInbox {
+        guard let queue = FileShareQueue.appGroup() else { return EmptyShareFailureInbox() }
+        return AccountShareFailureInbox(log: FileShareFailureLog(directory: queue.directory), authService: authService)
     }
 
     func start() {

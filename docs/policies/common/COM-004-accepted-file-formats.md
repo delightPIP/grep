@@ -21,6 +21,7 @@
 6. 암호가 걸렸거나 글자를 꺼내지 못한 PDF와 docx는 파일로 저장하되, `본문 못 가져옴`으로 표시한다.
 7. 파일 크기 상한은 공통 영역 열린 질문(임시 20MB)을 따른다.
 8. 파일이 크기 상한(COM-005)을 넘으면, 그 항목은 저장하지 않고 파일 이름과 크기를 넣어 ✗로 알린다. 나머지 항목은 저장한다.
+9. 휴대폰 공유 시트는 링크·글이나 받는 형식의 파일이 하나라도 있을 때만 그렙을 보인다(ADR-0031). 앱은 보낸 앱이 밝힌 형식을 보고, 최종 판정은 규칙 2대로 서버가 한다.
 
 ## 값
 
@@ -50,7 +51,7 @@
 
 - 기획서 F1·F10·F16, 7절(자료 형식)
 - [백엔드 설계](../../planning/backend-design.md) 1절(저장, 텍스트 추출), 미해결 2번(Tika 한국어 추출 품질)
-- ADR-0001(서버가 최종 판정), ADR-BCK-005(이미지 글자 읽기는 서버 LLM 비전), COM-001(같은 파일 판정)
+- ADR-0001(서버가 최종 판정), ADR-0031(공유로 받는 형식을 이 표로 통일), ADR-BCK-005(이미지 글자 읽기는 서버 LLM 비전), COM-001(같은 파일 판정)
 - 2026-11-26 PO 결정(문서 PDF·md·txt·docx, 이미지 PNG·JPEG·WebP와 HEIC 변환)
 - 구현: `server/src/main/kotlin/com/unwrap/grep/features/archive/item/domain/FileFormatDetector.kt`(내용 판별), `server/src/main/kotlin/com/unwrap/grep/features/archive/item/domain/SaveItemService.kt`(저장 때 판정·크기 확인), `server/src/main/kotlin/com/unwrap/grep/features/archive/item/domain/UploadService.kt`(업로드 자리 크기 확인, 받는 형식 목록)
 
@@ -60,6 +61,7 @@
 | :--- | :--- |
 | 자동 테스트 | 형식별로 저장되거나 막히는지. 확장자를 바꾼 파일이 내용대로 판정되는지. 받지 않는 형식이 섞인 여러 파일에서 나머지만 저장되는지. `FileFormatDetectorTest`, `SaveItemApiTest`, `UploadApiTest`(여러 파일은 항목마다 따로 저장 요청) |
 | 자동 테스트 | 이미지가 원본 형식 그대로 글자 읽기에 가는지(`ProcessingWorkerTest`). 암호 걸린 PDF·글자 없는 PDF·docx가 "본문 못 가져옴"인지(`FileDocumentTextTest`, `ProcessingWorker`) |
+| 자동 테스트 | 공유로 받는 형식이 "값" 표의 8종과 같은지(iOS `ShareInputReaderTests`, Android `ShareIntentFilterTest`)(규칙 9) |
 
 ## 비고
 
@@ -79,3 +81,4 @@
 | 2026-11-26 | 저장 실패 문구 꼴을 `✗ 저장 안 됨:`으로 ARC-005·COM-008에 맞춤(PO 결정, 흐름 점검표 X17) |
 | 2026-11-27 | 구현 위치·테스트 기입, 개발자 결정(20MB 단위, md·txt 구분)을 비고에 적음(#57, 규칙 변경 없음) |
 | 2026-11-27 | 규칙 5: HEIC 글자 읽기는 원본 그대로, 미리보기 JPEG는 미리보기 때 정함. 형식 표의 docx Tika와 HEIC 변환을 뺌. 비고에 PDF 30쪽·docx 추출 범위(사용자 결정, #59) |
+| 2026-12-25 | 규칙 9: 휴대폰 공유 시트도 이 표의 8종을 받음(ADR-0031, 사용자 결정, #411 U13-B-03). 형식 표는 그대로 |

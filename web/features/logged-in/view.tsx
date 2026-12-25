@@ -102,7 +102,8 @@ export function LoggedInView(props: LoggedInViewProps) {
       return;
     }
     show(next);
-    if (next === "archive" && !archive) onArchiveOpen?.();
+    // 다른 기기에서 바뀐 자료가 보이게 들어올 때마다 첫 쪽을 새로 받는다(ARC-007 규칙 14, 앱과 같음).
+    if (next === "archive") onArchiveOpen?.();
     if (next === "settings") onSettingsOpen?.();
   }
 

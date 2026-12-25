@@ -55,7 +55,7 @@ fun shareItemCarriesBody(item: ShareItem): Boolean = item !is ShareItem.Link
 
 /**
  * 보낸 앱이 알린 파일 크기가 저장 상한(COM-004 규칙 7, 임시 20MB)을 넘는지. 모르면(null) 받아 본다.
- * 넘으면 캐시에 복사하지 않고 바로 `20MB 넘음`으로 알린다.
+ * 넘으면 복사하지 않고 바로 `20MB 넘음`으로 알린다.
  */
 // shortcut: 상한은 서버·core도 따로 본다. 상한이 정해지면(공통 열린 질문) 이 값도 같이 바꾼다.
 fun shareFileTooLarge(bytes: Long?): Boolean = bytes != null && bytes > SHARE_FILE_MAX_BYTES

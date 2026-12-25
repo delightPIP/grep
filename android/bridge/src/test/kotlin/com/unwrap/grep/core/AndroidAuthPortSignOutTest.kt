@@ -33,8 +33,17 @@ class AndroidAuthPortSignOutTest {
         server.start()
     }
 
+    /** 앱이 공유를 지우라는 알림([AuthEvents])을 받은 횟수. */
+    private var signedOutEvents = 0
+
+    @Before
+    fun countSignedOutEvents() {
+        AuthEvents.onSignedOut = { signedOutEvents++ }
+    }
+
     @After
     fun stopServer() {
+        AuthEvents.onSignedOut = null
         server.stop(0)
     }
 
@@ -52,6 +61,46 @@ class AndroidAuthPortSignOutTest {
         assertTrue(replied.await(5, TimeUnit.SECONDS))
         assertEquals(listOf("/auth/v1/logout?scope=local"), logoutRequests.toList())
         assertEquals(null, storage.load())
+        assertEquals(1, signedOutEvents)
+        port.shutdown()
+    }
+
+    @Test
+    fun 토큰이남은세션이만료됐을때_정리하면_세션을지우되로그아웃으로알리지않는지() {
+        // given: 서버가 401을 줬지만 이 기기에는 토큰이 남아 있다
+        logoutStatus = 401
+        val storage = signedInStorage()
+        val port = port(storage)
+
+        // when
+        val replied = CountDownLatch(1)
+        var result: ShellResult<Unit, AuthServiceError>? = null
+        port.clearExpiredSession {
+            result = it
+            replied.countDown()
+        }
+
+        // then: 알리면 앱이 보존할 공유를 지운다(MOB-003 규칙 9)
+        assertTrue(replied.await(5, TimeUnit.SECONDS))
+        assertEquals(ShellResult.Success(Unit), result)
+        assertEquals(listOf("/auth/v1/logout?scope=local"), logoutRequests.toList())
+        assertEquals(null, storage.load())
+        assertEquals(0, signedOutEvents)
+        port.shutdown()
+    }
+
+    @Test
+    fun 갱신이거절돼세션이이미없을때_만료를정리하면_로그아웃으로알리지않는지() {
+        // given
+        val port = port(InMemorySessionStorage(null))
+
+        // when
+        var result: ShellResult<Unit, AuthServiceError>? = null
+        port.clearExpiredSession { result = it }
+
+        // then
+        assertEquals(ShellResult.Success(Unit), result)
+        assertEquals(0, signedOutEvents)
         port.shutdown()
     }
 
@@ -74,6 +123,7 @@ class AndroidAuthPortSignOutTest {
         assertEquals(listOf("/auth/v1/logout?scope=global"), logoutRequests.toList())
         assertEquals(ShellResult.Success(Unit), result)
         assertEquals(null, storage.load())
+        assertEquals(1, signedOutEvents)
         port.shutdown()
     }
 
@@ -96,6 +146,7 @@ class AndroidAuthPortSignOutTest {
         assertTrue(replied.await(5, TimeUnit.SECONDS))
         assertEquals(ShellResult.Failure(AuthServiceError.Unreachable), result)
         assertEquals("tok-123", storage.load()?.accessToken)
+        assertEquals(0, signedOutEvents)
         port.shutdown()
     }
 

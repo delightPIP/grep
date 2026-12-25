@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 // 공유 받기 결과 시트(#227, 시안 M4 `MShareSheet`, ADR-AND-001, MOB-003). 묻지 않고 저장하고, 저장되거나 대기열에 넣으면 2초 뒤 닫힌다.
-// 시트에 손대면 멈추고, 이미 저장됨·로그인 안 됨·저장 실패는 저절로 닫지 않는다(MOB-003 규칙 8). 문구는 MOB-003 사용자 문구 표(iOS `ShareSheetState`와 같다).
+// 시트에 손대면 멈추고, 한 건의 이미 저장됨·로그인 안 됨·저장 실패는 저절로 닫지 않는다(MOB-003 규칙 8). 문구는 MOB-003 사용자 문구 표(iOS `ShareSheetState`와 같다).
 
 /** 공유로 받은 것 한 건의 지금 상태. */
 sealed interface ShareRowState {
@@ -159,8 +159,14 @@ private fun failedHeadline(row: ShareRowState.Failed): String {
     return if (row.failure.reason in REJECTED_REASONS) reason else "$reason  ${row.label}"
 }
 
-/** 여러 건(MOB-003 규칙 5): `✓ 저장됨 N건` / `링크 2 · 이미지 1 · 이미 저장됨 1건 · 실패 1건`. */
+/**
+ * 여러 건(MOB-003 규칙 5): `✓ 저장됨 N건` / `링크 2 · 이미지 1 · 이미 저장됨 1건 · 실패 1건`.
+ * 모두 이미 저장됨이면 `저장됨 0건` 대신 `✓ 이미 저장됨 N건`이다.
+ */
 private fun manyContent(rows: List<ShareRowState>, footer: String?): ShareSheetContent {
+    if (allAlreadySaved(rows)) {
+        return ShareSheetContent(ShareLine(ShareTone.OK, "이미 저장됨 ${rows.size}건"), emptyList(), footer)
+    }
     val savedKinds = rows.filterIsInstance<ShareRowState.Saved>().map { it.kindWord }
     val kinds = savedKinds.distinct().map { kind -> "$kind ${savedKinds.count { it == kind }}" }
     val counted = listOf(
@@ -208,9 +214,13 @@ private const val TEXT_LIMIT_MEGABYTES = 2
 private const val AUTO_CLOSE_FOOTER = "→ 2초 뒤 닫힘 · 시트에 손대면 멈춤"
 private const val STAYS_OPEN_FOOTER = "→ 닫기를 누를 때까지 열림"
 
-/** 모든 줄이 끝났고(저장됨·대기열) 사용자가 볼 것이 없으면 저절로 닫는다. */
+/** 여러 건이 모두 이미 저장돼 있었는지. 휴지통에 있는 것도 이미 저장된 것으로 센다. */
+private fun allAlreadySaved(rows: List<ShareRowState>): Boolean =
+    rows.size > 1 && rows.all { it is ShareRowState.Duplicate || it is ShareRowState.InTrash }
+
+/** 모든 줄이 끝났고(저장됨·대기열) 사용자가 볼 것이 없으면 저절로 닫는다. 여러 건이 모두 이미 저장됨이어도 닫는다(MOB-003 규칙 8). */
 fun shareSheetClosesByItself(rows: List<ShareRowState>): Boolean =
-    rows.isNotEmpty() && rows.all { it is ShareRowState.Saved || it is ShareRowState.Waiting }
+    rows.isNotEmpty() && (rows.all { it is ShareRowState.Saved || it is ShareRowState.Waiting } || allAlreadySaved(rows))
 
 /** 앱 로그인으로 안내할지. */
 fun shareSheetNeedsSignIn(rows: List<ShareRowState>): Boolean = rows.any { it is ShareRowState.NotSignedIn }

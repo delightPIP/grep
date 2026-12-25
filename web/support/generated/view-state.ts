@@ -410,6 +410,7 @@ export interface AuthServiceShell {
   signIn(provider: AuthProvider): Promise<ShellResult<SignInResult, AuthServiceErrorFailure>>;
   signOut(): Promise<ShellResult<void, AuthServiceErrorFailure>>;
   signOutEverywhere(): Promise<ShellResult<void, AuthServiceErrorFailure>>;
+  clearExpiredSession(): Promise<ShellResult<void, AuthServiceErrorFailure>>;
   accessToken(): Promise<ShellResult<string | null, AuthServiceErrorFailure>>;
 }
 
@@ -457,6 +458,7 @@ function callShell(shell: ChannelShell, port: string, method: string, args: Reco
         case "signIn": return handler.signIn(args.provider) as Promise<ShellResult<unknown, unknown>>;
         case "signOut": return handler.signOut() as Promise<ShellResult<unknown, unknown>>;
         case "signOutEverywhere": return handler.signOutEverywhere() as Promise<ShellResult<unknown, unknown>>;
+        case "clearExpiredSession": return handler.clearExpiredSession() as Promise<ShellResult<unknown, unknown>>;
         case "accessToken": return handler.accessToken() as Promise<ShellResult<unknown, unknown>>;
       }
       return undefined;

@@ -77,14 +77,20 @@ class LoggedInTabsModel(
 
     fun select(tab: LoggedInTab) {
         selectedTab = tab
+        // 다른 기기에서 바뀐 자료가 보이게 들어올 때마다 첫 쪽을 새로 받는다(ARC-007 규칙 14, iOS·웹과 같음).
+        if (tab == LoggedInTab.ARCHIVE) hasOpenedArchive = false
         openSelectedTabIfNeeded()
     }
 
-    /** 고른 탭의 RIB에 `open`을 보낸다. 설정 탭은 들어올 때마다 다시 받는다(U16-A-13, iOS·웹과 같음). */
+    /**
+     * 고른 탭의 RIB에 `open`을 보낸다. 설정 탭은 들어올 때마다 다시 받는다(U16-A-13, iOS·웹과 같음).
+     * 화면을 다시 만들 때(회전 등)도 불리는데, 그때는 이미 연 보관함을 다시 받지 않는다.
+     */
     fun openSelectedTabIfNeeded() {
         when (selectedTab) {
             LoggedInTab.ARCHIVE -> if (!hasOpenedArchive) {
                 hasOpenedArchive = true
+                isRequestingMore = false
                 archiveActions.open()
             }
             LoggedInTab.SETTINGS -> {

@@ -62,13 +62,14 @@ final class RootInteractor: Interactor, LoggedOutListener, LoggedInListener {
     }
 
     /// 서버가 거부한 세션을 이 기기에서도 지운다. 남겨 두면 새로 고침할 때 터미널이 잠깐 떴다가 다시 만료로 간다.
-    /// 지운 뒤에 로그인 화면을 붙여, 새 로그인이 늦게 끝난 로그아웃에 지워지지 않게 한다.
+    /// 지운 뒤에 로그인 화면을 붙여, 새 로그인이 늦게 끝난 정리에 지워지지 않게 한다.
+    /// `signOut`을 부르지 않는다. 사용자가 로그아웃한 것이 아니어서 보존할 공유가 있다(MOB-003 규칙 9).
     func didExpire(pendingInput: PendingInput?) {
         self.pendingInput = pendingInput
         router?.routeAwayFromLoggedIn()
         startTask { [weak self] in
             guard let self else { return }
-            try? await authService.signOut()
+            try? await authService.clearExpiredSession()
             guard !Task.isCancelled else { return }
             router?.routeToLoggedOut(notice: .expired)
         }

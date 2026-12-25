@@ -4,7 +4,7 @@ import GrepPlatform
 
 extension ShareSheetState {
     /// 흐름 결과를 시트 한 화면으로 옮긴다.
-    init(_ outcome: ShareFlowOutcome, inputs: [ShareInput]) {
+    init(_ outcome: ShareFlowOutcome, read: ShareReadResult) {
         switch outcome {
         case .loginRequired: self = .loginRequired
         case .queued(let count): self = .queued(count: count)
@@ -12,15 +12,15 @@ extension ShareSheetState {
         case .rejectedBecause(let failures): self = .allRejected(failures.compactMap(Self.rejection))
         case .unreadable: self = .unreadable
         case .done(let items) where items.count == 1:
-            self = items[0].map { Self.single($0, linkOnly: Self.isLinkOnly(inputs)) } ?? .rejected
+            self = items[0].map { Self.single($0, linkOnly: Self.isLinkOnly(read)) } ?? .rejected
         case .done(let items):
-            self = .many(zip(items, inputs).map { item, input in Self.result(item, input: input) })
+            self = .many(zip(items, read.inputs).map { item, input in Self.result(item, input: input) })
         }
     }
 
-    /// MOB-003 규칙 4: 다른 앱이 링크 하나만 넘겼다.
-    private static func isLinkOnly(_ inputs: [ShareInput]) -> Bool {
-        guard inputs.count == 1, case .link = inputs[0] else { return false }
+    /// MOB-003 규칙 4: 다른 앱이 링크 하나만 넘겼다. 읽지 못한 첨부가 있으면 링크뿐이 아니다.
+    private static func isLinkOnly(_ read: ShareReadResult) -> Bool {
+        guard !read.hasUnreadable, read.inputs.count == 1, case .link = read.inputs[0] else { return false }
         return true
     }
 
@@ -44,17 +44,9 @@ extension ShareSheetState {
 
     private static func result(_ item: ShareSavedItem?, input: ShareInput) -> ShareManyResult {
         switch item {
-        case .saved: .saved(kind: kind(of: input))
+        case .saved: .saved(kind: input.kindWord)
         case .duplicate, .inTrash: .alreadySaved
         case nil: .failed
-        }
-    }
-
-    private static func kind(of input: ShareInput) -> String {
-        switch input {
-        case .link: "링크"
-        case .text: "글"
-        case .file(_, let name): name.lowercased().hasSuffix(".pdf") ? "PDF" : "이미지"
         }
     }
 }

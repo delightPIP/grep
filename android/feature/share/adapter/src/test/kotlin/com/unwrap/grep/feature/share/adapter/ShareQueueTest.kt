@@ -14,12 +14,12 @@ class ShareQueueTest {
     private val config = ShareRuntimeConfig("https://api", "https://sb", "anon")
 
     @Test
-    fun 한도를넘는긴글을넣을때_입력을만들면_본문은캐시파일에두고경로만싣는지() {
+    fun 한도를넘는긴글을넣을때_입력을만들면_본문은파일에두고경로만싣는지() {
         // given: 한글 5천 자는 UTF-8 15,000바이트로 WorkManager 입력 한도(10,240바이트)를 넘는다
         val text = "가".repeat(5_000)
 
         // when
-        val data = ShareQueue.inputData(ShareItem.Text(text), config, "key", "owner", cacheDir = temp.root)
+        val data = ShareQueue.inputData(ShareItem.Text(text), config, "key", "owner", directory = temp.root)
 
         // then
         assertEquals("text", data.getString(ShareQueue.KEY_KIND))
@@ -34,7 +34,7 @@ class ShareQueueTest {
         val text = "짧은 메모"
 
         // when
-        val data = ShareQueue.inputData(ShareItem.Text(text), config, "key", "owner", cacheDir = temp.root)
+        val data = ShareQueue.inputData(ShareItem.Text(text), config, "key", "owner", directory = temp.root)
 
         // then
         assertEquals(text, data.getString(ShareQueue.KEY_VALUE))
@@ -43,9 +43,9 @@ class ShareQueueTest {
     }
 
     @Test
-    fun 긴글의캐시파일이사라졌을때_본문을읽으면_null인지() {
+    fun 긴글의파일이사라졌을때_본문을읽으면_null인지() {
         // given
-        val data = ShareQueue.inputData(ShareItem.Text("가".repeat(5_000)), config, "key", "owner", cacheDir = temp.root)
+        val data = ShareQueue.inputData(ShareItem.Text("가".repeat(5_000)), config, "key", "owner", directory = temp.root)
         File(data.getString(ShareQueue.KEY_VALUE)!!).delete()
 
         // when
@@ -88,23 +88,44 @@ class ShareQueueTest {
     }
 
     @Test
-    fun 로그인이없거나형식크기실패일때_대기열걸음을정하면_다시올리지않고멈추는지() {
+    fun 형식크기실패일때_대기열걸음을정하면_다시올리지않고멈추는지() {
+        // given
+        val result = decodeShareSaveResult("""{"reason":"tooLarge","result":"failed"}""")
+
+        // when
+        val decision = shareWorkDecision(result, attempt = 0)
+
+        // then
+        assertEquals(ShareSaveResult.Failed(ShareFailure("tooLarge")), result)
+        assertEquals(ShareWorkDecision.FAILURE, decision)
+    }
+
+    @Test
+    fun 올리다세션이없어졌을때_대기열걸음을정하면_시도횟수와상관없이보존하고실패로알리지않는지() {
         // given
         val results = listOf(
             decodeShareSaveResult("""{"result":"notSignedIn"}"""),
             decodeShareSaveResult("""{"result":"sessionExpired"}"""),
-            decodeShareSaveResult("""{"reason":"tooLarge","result":"failed"}"""),
         )
 
         // when
-        val decisions = results.map { shareWorkDecision(it, attempt = 0) }
+        val decisions = results.map { shareWorkDecision(it, attempt = MAX_ATTEMPTS) }
 
-        // then
-        assertEquals(
-            listOf(ShareSaveResult.NotSignedIn, ShareSaveResult.SessionExpired, ShareSaveResult.Failed(ShareFailure("tooLarge"))),
-            results,
-        )
-        assertEquals(List(3) { ShareWorkDecision.FAILURE }, decisions)
+        // then: 다시 로그인하면 올릴 수 있으므로 끝내 실패가 아니다(MOB-003 규칙 9)
+        assertEquals(listOf(ShareSaveResult.NotSignedIn, ShareSaveResult.SessionExpired), results)
+        assertEquals(List(2) { ShareWorkDecision.HOLD }, decisions)
+        assertEquals(listOf(null, null), results.map(::shareFailureToRemember))
+    }
+
+    @Test
+    fun 올리기전일때_넣은계정과지금계정을견주면_세션이없는것과계정이바뀐것을가르는지() {
+        // given & when & then
+        assertEquals(null, shareOwnerMismatch(owner = "user-1", current = "user-1"))
+        assertEquals(ShareSaveResult.NotSignedIn, shareOwnerMismatch(owner = "user-1", current = null))
+        assertEquals(ShareSaveResult.AccountChanged, shareOwnerMismatch(owner = "user-1", current = "user-2"))
+        // 넣은 계정을 모르면 누구에게도 저장하지 않는다
+        assertEquals(ShareSaveResult.AccountChanged, shareOwnerMismatch(owner = null, current = "user-1"))
+        assertEquals(ShareSaveResult.AccountChanged, shareOwnerMismatch(owner = null, current = null))
     }
 
     @Test

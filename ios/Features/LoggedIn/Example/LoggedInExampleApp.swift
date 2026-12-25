@@ -69,7 +69,7 @@ struct LoggedInExampleApp: App {
                             itemDetailContent: { [harness] number in
                                 harness.terminalContext?.itemDetailScreen(
                                     number: number,
-                                    onCommand: { tabsModel.runFromItemDetail($0) },
+                                    onCommand: { tabsModel.stageFromItemDetail($0) },
                                     onClose: { tabsModel.closeItem() }
                                 ) ?? AnyView(EmptyView())
                             }
