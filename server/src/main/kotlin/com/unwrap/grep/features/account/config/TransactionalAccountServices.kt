@@ -44,7 +44,11 @@ open class TransactionalConnectionService(connections: ConnectionRepository, clo
 	override fun list(userId: UUID): List<ConnectionSummary> = super.list(userId)
 
 	@Transactional
-	override fun takeNotices(userId: UUID): List<ConnectionNotice> = super.takeNotices(userId)
+	override fun readNotices(userId: UUID, sessionId: UUID, seen: List<Int>): List<ConnectionNotice> =
+		super.readNotices(userId, sessionId, seen)
+
+	@Transactional
+	override fun takeNotices(userId: UUID, sessionId: UUID): List<ConnectionNotice> = super.takeNotices(userId, sessionId)
 }
 
 open class TransactionalOAuthService(

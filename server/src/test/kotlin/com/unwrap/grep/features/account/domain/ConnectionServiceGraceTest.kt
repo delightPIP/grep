@@ -60,7 +60,7 @@ class ConnectionServiceGraceTest {
 		override fun markRead(connectionId: UUID, at: Instant) {}
 		override fun expireStale(userId: UUID, idleBefore: Instant, createdBefore: Instant, at: Instant) {}
 		override fun listActive(userId: UUID): List<ConnectionSummary> = emptyList()
-		override fun end(userId: UUID, number: Int, reason: ConnectionEndReason, at: Instant): EndConnectionResult {
+		override fun end(userId: UUID, sessionId: UUID, number: Int, reason: ConnectionEndReason, at: Instant): EndConnectionResult {
 			ended = true
 			return EndConnectionResult.Ended("AI")
 		}
@@ -70,7 +70,9 @@ class ConnectionServiceGraceTest {
 			return 1
 		}
 
-		override fun takeNotices(userId: UUID, at: Instant): List<ConnectionNotice> = emptyList()
+		override fun pendingNotices(userId: UUID, sessionId: UUID): List<ConnectionNotice> = emptyList()
+		override fun markNoticesSeen(userId: UUID, sessionId: UUID, numbers: List<Int>, at: Instant) {}
+		override fun takeNotices(userId: UUID, sessionId: UUID, at: Instant): List<ConnectionNotice> = emptyList()
 	}
 
 	@Test

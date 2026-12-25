@@ -12,7 +12,7 @@ data class ConnectionSummary(val number: Int, val client: String, val connectedA
 
 /** 끊긴 까닭(V4 `end_reason`). */
 enum class ConnectionEndReason(val value: String) {
-	/** `연결 끊기`(ACC-002 규칙 8). 끊은 기기가 이미 알기에 알림을 띄우지 않는다. */
+	/** `연결 끊기`(ACC-002 규칙 8). 끊은 기기는 이미 알므로 다른 기기에만 `다른 기기에서 끊음`으로 알린다(ADR-0030). */
 	USER("user"),
 
 	/** `로그아웃 모든기기`(ACC-002 규칙 4). 알림 이유 `다른 기기에서 끊음`. */
@@ -32,8 +32,8 @@ sealed interface EndConnectionResult {
 	data object NotFound : EndConnectionResult
 }
 
-/** 사용자가 모르는 사이 끊긴 연결(ACC-002 규칙 11). */
-data class ConnectionNotice(val client: String, val reason: ConnectionEndReason)
+/** 사용자가 모르는 사이 끊긴 연결(ACC-002 규칙 11). [number]는 읽었다고 알릴 때 쓰는 연결 번호다. */
+data class ConnectionNotice(val number: Int, val client: String, val reason: ConnectionEndReason)
 
 /** 갱신 요청이 가리키는 연결. [lastIssuedAt]은 마지막으로 토큰을 준 시각이다. */
 data class RefreshTarget(
@@ -66,12 +66,19 @@ interface ConnectionRepository {
 
 	fun listActive(userId: UUID): List<ConnectionSummary>
 
-	fun end(userId: UUID, number: Int, reason: ConnectionEndReason, at: Instant): EndConnectionResult
+	/** [sessionId]는 끊는 기기의 세션이다. 이 세션에는 끊김을 알리지 않는다. */
+	fun end(userId: UUID, sessionId: UUID, number: Int, reason: ConnectionEndReason, at: Instant): EndConnectionResult
 
 	fun endAll(userId: UUID, reason: ConnectionEndReason, at: Instant): Int
 
-	/** 아직 알리지 않은 끊김을 돌려주고 알린 것으로 표시한다. */
-	fun takeNotices(userId: UUID, at: Instant): List<ConnectionNotice>
+	/** 이 세션에 아직 알리지 않은 끊김. 표시는 바꾸지 않는다. */
+	fun pendingNotices(userId: UUID, sessionId: UUID): List<ConnectionNotice>
+
+	/** 이 세션에 알릴 끊김 가운데 [numbers]를 알린 것으로 표시한다. 다른 번호는 건너뛴다. */
+	fun markNoticesSeen(userId: UUID, sessionId: UUID, numbers: List<Int>, at: Instant)
+
+	/** 이 세션에 아직 알리지 않은 끊김을 돌려주고 알린 것으로 표시한다. */
+	fun takeNotices(userId: UUID, sessionId: UUID, at: Instant): List<ConnectionNotice>
 }
 
 /**
@@ -154,9 +161,9 @@ open class ConnectionService(
 	}
 
 	/** 같은 연결을 두 기기에서 동시에 끊어도 오류가 아니다(ACC-002 규칙 9). */
-	open fun end(userId: UUID, number: Int): EndConnectionResult {
+	open fun end(userId: UUID, sessionId: UUID, number: Int): EndConnectionResult {
 		refreshGrace.entries.removeIf { it.value.userId == userId }
-		return connections.end(userId, number, ConnectionEndReason.USER, clock.instant())
+		return connections.end(userId, sessionId, number, ConnectionEndReason.USER, clock.instant())
 	}
 
 	open fun endAll(userId: UUID): Int {
@@ -164,10 +171,19 @@ open class ConnectionService(
 		return connections.endAll(userId, ConnectionEndReason.REVOKED, clock.instant())
 	}
 
-	open fun takeNotices(userId: UUID): List<ConnectionNotice> {
+	/** 앱이 읽었다고 알린 [seen]만 본 것으로 두고 남은 알림을 준다. 응답을 잃어도 다음에 다시 준다(ADR-0030). */
+	open fun readNotices(userId: UUID, sessionId: UUID, seen: List<Int>): List<ConnectionNotice> {
 		val now = clock.instant()
 		expireStale(userId, now)
-		return connections.takeNotices(userId, now)
+		if (seen.isNotEmpty()) connections.markNoticesSeen(userId, sessionId, seen, now)
+		return connections.pendingNotices(userId, sessionId)
+	}
+
+	/** 읽었다고 알리지 못하는 옛 앱용. 주는 순간 본 것으로 둔다. */
+	open fun takeNotices(userId: UUID, sessionId: UUID): List<ConnectionNotice> {
+		val now = clock.instant()
+		expireStale(userId, now)
+		return connections.takeNotices(userId, sessionId, now)
 	}
 
 	private fun expireStale(userId: UUID, now: Instant) =

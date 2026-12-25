@@ -14,7 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter
 
 /**
  * JWT 검증 뒤에 돈다. 토큰의 sub·app_metadata.provider·session_id로 계정과 세션을 확인하고,
- * 통과하면 요청 속성 [CURRENT_ACCOUNT]에 계정을, [CURRENT_USER_ID]에 사용자 ID를 넣는다.
+ * 통과하면 요청 속성 [CURRENT_ACCOUNT]에 계정을, [CURRENT_SESSION_ID]에 세션(기기, ACC-002) ID를, [CURRENT_USER_ID]에 사용자 ID를 넣는다.
  * 클레임 이름 근거: https://supabase.com/docs/guides/auth/jwt-fields
  */
 class AccountSessionFilter(private val accountService: AccountService) : OncePerRequestFilter() {
@@ -26,10 +26,14 @@ class AccountSessionFilter(private val accountService: AccountService) : OncePer
 			return
 		}
 		val identity = SupabaseClaims.identity(authentication.token)
-		val result = if (identity == null) AuthResult.Rejected else accountService.authenticate(identity)
-		when (result) {
+		if (identity == null) {
+			ApiError.writeUnauthorized(response, ApiErrorCode.UNAUTHORIZED)
+			return
+		}
+		when (val result = accountService.authenticate(identity)) {
 			is AuthResult.Active -> {
 				request.setAttribute(CURRENT_ACCOUNT, result.account)
+				request.setAttribute(CURRENT_SESSION_ID, identity.sessionId)
 				request.setAttribute(CURRENT_USER_ID, result.account.userId)
 				chain.doFilter(request, response)
 			}
@@ -40,5 +44,6 @@ class AccountSessionFilter(private val accountService: AccountService) : OncePer
 
 	companion object {
 		const val CURRENT_ACCOUNT = "grep.currentAccount"
+		const val CURRENT_SESSION_ID = "grep.currentSessionId"
 	}
 }

@@ -121,6 +121,21 @@ abstract class ConnectionApiTestSupport : ArchiveApiTestSupport() {
 
 	fun takeNotices(token: String) = mockMvc.post("/connections/notices") { header("Authorization", "Bearer $token") }
 
+	/** 앱이 알림을 받는 요청. [seen]에 적은 연결 번호만 본 것이 된다(ADR-0030). */
+	fun readNotices(token: String, vararg seen: Int) = mockMvc.post("/connections/notices") {
+		header("Authorization", "Bearer $token")
+		contentType = MediaType.APPLICATION_JSON
+		content = """{"seen":[${seen.joinToString(",")}]}"""
+	}
+
+	/** 한 계정으로 로그인해 그렙을 한 번 연 기기 둘. 세션이 서로 다르다. */
+	fun twoDevices(): Pair<String, String> {
+		val subject = UUID.randomUUID().toString()
+		val devices = FakeSupabaseAuth.token(sub = subject) to FakeSupabaseAuth.token(sub = subject)
+		listOf(devices.first, devices.second).forEach { listConnections(it).andExpect { status { isOk() } } }
+		return devices
+	}
+
 	fun s256(verifier: String): String =
 		Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
 

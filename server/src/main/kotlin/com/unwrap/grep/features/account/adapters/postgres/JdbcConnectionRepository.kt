@@ -8,6 +8,7 @@ import com.unwrap.grep.features.account.domain.ConnectionSummary
 import com.unwrap.grep.features.account.domain.ConnectionTokens
 import com.unwrap.grep.features.account.domain.EndConnectionResult
 import com.unwrap.grep.features.account.domain.RefreshTarget
+import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
 import java.sql.Timestamp
@@ -16,7 +17,7 @@ import java.util.UUID
 
 /**
  * connections(V4). 마지막으로 토큰을 준 시각은 `access_expires_at - 접근 토큰 수명`으로 셈한다.
- * 끊긴 연결은 지우지 않고 `ended_at`·`end_reason`을 남긴다(끊김 알림, ACC-002 규칙 11).
+ * 끊긴 연결은 지우지 않고 `ended_at`·`end_reason`·끊은 세션(V11)을 남긴다(끊김 알림, ACC-002 규칙 11).
  */
 @Repository
 class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionRepository {
@@ -142,13 +143,14 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 			.list()
 
 	/**
-	 * 이미 끊긴 연결은 이유와 관계없이 `alreadyEnded`다. 직접 끊으면 알릴 필요가 없어 본 것으로 둔다.
-	 * 이미 끊긴 연결도 `이미 끊김`으로 알렸으므로 본 것으로 둔다. 아니면 같은 연결의 끊김 알림이 나중에 또 뜬다(ACC-002 규칙 9·11).
+	 * 이미 끊긴 연결은 이유와 관계없이 `alreadyEnded`다. 끊은 세션을 남겨 그 세션만 알림에서 뺀다([NOTICE_FOR_SESSION]).
+	 * 다른 세션이 이미 끊긴 연결을 끊으면 `이미 끊김`으로 알렸으므로 본 것으로 둔다. 아니면 같은 연결의 끊김 알림이 나중에 또 뜬다(ACC-002 규칙 9·11).
+	 * 끊은 세션이 다시 보낸 것이면 다른 기기는 아직 모르므로 그대로 둔다.
 	 */
-	override fun end(userId: UUID, number: Int, reason: ConnectionEndReason, at: Instant): EndConnectionResult {
+	override fun end(userId: UUID, sessionId: UUID, number: Int, reason: ConnectionEndReason, at: Instant): EndConnectionResult {
 		val ended = jdbc.sql(
 			"""
-			UPDATE connections c SET ended_at = :at, end_reason = :reason, notice_seen_at = :at
+			UPDATE connections c SET ended_at = :at, end_reason = :reason, ended_by_session_id = :sessionId
 			FROM oauth_clients oc
 			WHERE oc.id = c.client_id AND c.user_id = :userId AND c.number = :number AND c.ended_at IS NULL
 			RETURNING oc.name
@@ -156,6 +158,7 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 		)
 			.param("at", Timestamp.from(at))
 			.param("reason", reason.value)
+			.param("sessionId", sessionId)
 			.param("userId", userId)
 			.param("number", number)
 			.query(String::class.java)
@@ -163,12 +166,14 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 		if (ended.isPresent) return EndConnectionResult.Ended(ended.get())
 		val existing = jdbc.sql(
 			"""
-			UPDATE connections c SET notice_seen_at = COALESCE(c.notice_seen_at, :at)
+			UPDATE connections c SET notice_seen_at =
+				CASE WHEN c.ended_by_session_id = :sessionId THEN c.notice_seen_at ELSE COALESCE(c.notice_seen_at, :at) END
 			FROM oauth_clients oc
 			WHERE oc.id = c.client_id AND c.user_id = :userId AND c.number = :number
 			RETURNING oc.name
 			""".trimIndent(),
 		)
+			.param("sessionId", sessionId)
 			.param("at", Timestamp.from(at))
 			.param("userId", userId)
 			.param("number", number)
@@ -184,24 +189,62 @@ class JdbcConnectionRepository(private val jdbc: JdbcClient) : ConnectionReposit
 			.param("userId", userId)
 			.update()
 
-	override fun takeNotices(userId: UUID, at: Instant): List<ConnectionNotice> =
+	override fun pendingNotices(userId: UUID, sessionId: UUID): List<ConnectionNotice> =
+		jdbc.sql(
+			"""
+			SELECT c.number, oc.name, c.end_reason
+			FROM connections c JOIN oauth_clients oc ON oc.id = c.client_id
+			WHERE $NOTICE_FOR_SESSION
+			ORDER BY c.number
+			""".trimIndent(),
+		)
+			.param("userId", userId)
+			.param("sessionId", sessionId)
+			.query(NOTICE_ROW)
+			.list()
+
+	override fun markNoticesSeen(userId: UUID, sessionId: UUID, numbers: List<Int>, at: Instant) {
+		jdbc.sql("UPDATE connections c SET notice_seen_at = :at WHERE c.number = ANY(:numbers) AND $NOTICE_FOR_SESSION")
+			.param("at", Timestamp.from(at))
+			.param("numbers", numbers.toTypedArray())
+			.param("userId", userId)
+			.param("sessionId", sessionId)
+			.update()
+	}
+
+	override fun takeNotices(userId: UUID, sessionId: UUID, at: Instant): List<ConnectionNotice> =
 		jdbc.sql(
 			"""
 			UPDATE connections c SET notice_seen_at = :at
 			FROM oauth_clients oc
-			WHERE oc.id = c.client_id AND c.user_id = :userId AND c.ended_at IS NOT NULL
-			  AND c.notice_seen_at IS NULL AND c.end_reason IN ('revoked', 'expired')
+			WHERE oc.id = c.client_id AND $NOTICE_FOR_SESSION
 			RETURNING c.number, oc.name, c.end_reason
 			""".trimIndent(),
 		)
 			.param("at", Timestamp.from(at))
 			.param("userId", userId)
-			.query { rs, _ -> rs.getInt("number") to ConnectionNotice(rs.getString("name"), ConnectionEndReason.of(rs.getString("end_reason"))) }
+			.param("sessionId", sessionId)
+			.query(NOTICE_ROW)
 			.list()
-			.sortedBy { it.first }
-			.map { it.second }
+			.sortedBy { it.number }
 
 	private companion object {
 		val TTL_SECONDS: Double = ConnectionTokens.ACCESS_TTL.seconds.toDouble()
+
+		/**
+		 * 이 세션에 아직 알리지 않은 끊김(ADR-0030). 만료와 모든 기기 로그아웃은 세션을 가리지 않는다.
+		 * `연결 끊기`는 끊은 세션과, 끊긴 뒤에 로그인해 그 연결을 본 적 없는 세션에는 알리지 않는다.
+		 */
+		const val NOTICE_FOR_SESSION = """
+			c.user_id = :userId AND c.ended_at IS NOT NULL AND c.notice_seen_at IS NULL
+			AND (c.end_reason IN ('revoked', 'expired') OR (
+				c.ended_by_session_id IS DISTINCT FROM :sessionId
+				AND c.ended_at >= (SELECT s.started_at FROM sessions s WHERE s.id = :sessionId)
+			))
+		"""
+
+		val NOTICE_ROW = RowMapper { rs, _ ->
+			ConnectionNotice(rs.getInt("number"), rs.getString("name"), ConnectionEndReason.of(rs.getString("end_reason")))
+		}
 	}
 }
