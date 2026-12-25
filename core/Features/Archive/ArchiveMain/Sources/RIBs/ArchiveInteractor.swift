@@ -4,7 +4,7 @@ import GrepCore
 import RIBs
 
 /// 보관함 탭(#168, ARC-007). 처음 열 때 보던 조건의 첫 쪽, 자동 묶음, 묶음, 찾아둔 검색을 차례로 받아 오는 대로 그린다.
-/// 늦게 온 응답은 차례 번호(`load`)로 버린다.
+/// 늦게 온 응답은 차례 번호로 버린다. 목록 쪽(`load`)과 옆 목록(`sideLoad`)을 따로 센다.
 final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, ArchiveHandle {
     private let repository: any ArchiveRepository
     private weak var listener: (any ArchiveListener)?
@@ -14,6 +14,8 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
     private var cursor: String?
     /// 새로 받을 때마다 늘린다. 응답이 왔을 때 값이 다르면 그 응답은 늦게 온 것이다.
     private var load = 0
+    /// 옆 목록의 차례 번호. 다시 받을 때만 늘려서, 그사이 고른 거르기나 `더 보기`가 옆 목록 응답을 버리지 않게 한다.
+    private var sideLoad = 0
     /// 썸네일 만료로 자동 다시 받기를 이미 한 번 했는지(U16-A-14). 조건을 바꾸거나 새로 열면 초기화한다.
     private var didRetryThumbnail = false
 
@@ -124,11 +126,13 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
 
     private func reload(filter: ArchiveFilter) {
         let load = beginLoad()
+        sideLoad += 1
+        let sideLoad = sideLoad
         update((state ?? ArchiveState()).with(filter: filter, pickError: .some(nil), status: .loading))
         startTask { [weak self] in
             guard let self else { return }
             guard await fetchPage(filter: filter, period: self.state?.period, cursor: nil, load: load) else { return }
-            await fetchSides(load: load)
+            await fetchSides(sideLoad: sideLoad)
         }
     }
 
@@ -137,11 +141,15 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
         return load
     }
 
-    /// 한 쪽을 받아 그린다. 늦게 왔거나 실패·만료면 false.
+    /// 한 쪽을 받아 그리고, 받았으면 true를 돌려준다. 늦게 온 쪽은 그리지 않지만 받은 것으로 본다. 실패·만료·취소면 false.
     @discardableResult
     private func fetchPage(filter: ArchiveFilter, period: String?, cursor: String?, load: Int) async -> Bool {
         let outcome = await repository.page(filter: filter, period: period, cursor: cursor)
-        guard !Task.isCancelled, load == self.load, let state else { return false }
+        guard !Task.isCancelled, let state else { return false }
+        guard load == self.load else {
+            if case .success = outcome { return true }
+            return false
+        }
         switch outcome {
         case .success(let page):
             self.cursor = page.nextCursor
@@ -160,20 +168,21 @@ final class ArchiveInteractor: PresentableInteractor<any ArchiveViewContract>, A
     }
 
     /// 자동 묶음·묶음·찾아둔 검색. 하나가 실패해도 받은 값은 그리고, 못 받은 목록은 전에 받은 값을 둔다.
-    private func fetchSides(load: Int) async {
-        guard apply(await repository.autoGroups(), load: load, { $0.with(groups: $1) }) else { return }
-        guard apply(await repository.bundles(), load: load, { $0.with(bundles: $1) }) else { return }
-        apply(await repository.savedSearches(), load: load) { $0.with(savedSearches: $1) }
+    private func fetchSides(sideLoad: Int) async {
+        guard sideLoad == self.sideLoad else { return }
+        guard apply(await repository.autoGroups(), sideLoad: sideLoad, { $0.with(groups: $1) }) else { return }
+        guard apply(await repository.bundles(), sideLoad: sideLoad, { $0.with(bundles: $1) }) else { return }
+        apply(await repository.savedSearches(), sideLoad: sideLoad) { $0.with(savedSearches: $1) }
     }
 
     /// 받은 값을 넣는다. 늦게 왔거나 만료·취소면 false(뒤 요청을 멈춘다).
     @discardableResult
     private func apply<Value>(
         _ outcome: FetchOutcome<Value>,
-        load: Int,
+        sideLoad: Int,
         _ change: (ArchiveState, Value) -> ArchiveState
     ) -> Bool {
-        guard !Task.isCancelled, load == self.load, let state else { return false }
+        guard !Task.isCancelled, sideLoad == self.sideLoad, let state else { return false }
         switch outcome {
         case .success(let value):
             update(change(state, value))
