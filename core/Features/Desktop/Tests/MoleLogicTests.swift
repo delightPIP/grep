@@ -266,6 +266,92 @@ struct MoleLogicTests {
         #expect(afterCurrent.card == nil)
     }
 
+    @Test func 결과카드가떠있을때_카드에마우스를올리면_내릴때까지닫을시간이없는지() {
+        // given: DSK-002 규칙 7
+        let (shown, _) = run([.dropFinished(result(saved: 1))])
+
+        // when
+        let (hovered, _) = run([.cardHoverChanged(true)], from: shown)
+        let (left, _) = run([.cardHoverChanged(false)], from: hovered)
+
+        // then
+        #expect(hovered.card?.id == shown.card?.id)
+        #expect(hovered.card?.closeAfterMs == nil)
+        #expect(left.card == shown.card)
+    }
+
+    @Test func 저장안됨카드가떠있을때_마우스를올렸다내려도_저절로닫지않는지() {
+        // given: DSK-002 규칙 8
+        let (shown, _) = run([.dropFinished(result(failures: [.disconnected]))])
+
+        // when
+        let (left, _) = run([.cardHoverChanged(true), .cardHoverChanged(false)], from: shown)
+
+        // then
+        #expect(left.card == shown.card)
+        #expect(left.card?.closeAfterMs == nil)
+    }
+
+    @Test func 담기카드가떠있을때_카드에마우스를올리면_8초그대로인지() {
+        // given: COM-003 값. 누르지 않으면 8초 뒤 닫힌다
+        let (prompt, _) = run([.clipboardLink("https://a.test/x"), .linkLookedUp(link: "https://a.test/x", .notSaved)])
+
+        // when
+        let (hovered, _) = run([.cardHoverChanged(true)], from: prompt)
+
+        // then
+        #expect(hovered.card?.closeAfterMs == 8000)
+    }
+
+    @Test func 담기를누른채마우스를카드에두었을때_결과카드가뜨면_멈춘채뜨는지() {
+        // given: 카드가 그 자리에서 바뀌면 마우스가 다시 들어왔다는 소식이 오지 않는다
+        let link = "https://a.test/x"
+        let (prompt, _) = run([.clipboardLink(link), .linkLookedUp(link: link, .notSaved), .cardHoverChanged(true)])
+        let (saving, _) = run([.cardButtonPressed(id: prompt.card!.id, index: 0)], from: prompt)
+
+        // when
+        let (saved, _) = run([.dropFinished(result(saved: 1))], from: saving)
+
+        // then
+        #expect(saved.card?.title == "✓ 저장됨  1건")
+        #expect(saved.card?.closeAfterMs == nil)
+    }
+
+    @Test func 마우스를올린카드가사라졌을때_다음결과카드가뜨면_3초뒤닫는지() {
+        // given: 카드가 사라지면 마우스가 나갔다는 소식이 오지 않을 수 있다
+        let (shown, _) = run([.dropFinished(result(saved: 1)), .cardHoverChanged(true)])
+        let (pressed, _) = run([.cardPressed(id: shown.card!.id)], from: shown)
+
+        // when
+        let (next, _) = run([.dropFinished(result(saved: 1))], from: pressed)
+
+        // then
+        #expect(next.card?.closeAfterMs == 3000)
+    }
+
+    @Test func 숨김안내카드가떠있을때_안내가끝나면_카드를거두는지() {
+        // given: U9-B-01 (DSK-001 규칙 11)
+        let (hiding, _) = run([.hiding])
+
+        // when
+        let (ended, _) = run([.hidingEnded], from: hiding)
+
+        // then
+        #expect(ended.card == nil)
+    }
+
+    @Test func 숨김안내대신다른카드가떠있을때_안내가끝나면_그카드를두는지() {
+        // given: ✗ 카드는 저절로 닫지 않는다(DSK-002 규칙 8)
+        let (failed, _) = run([.hiding, .dropFinished(result(failures: [.disconnected]))])
+
+        // when
+        let (ended, _) = run([.hidingEnded], from: failed)
+
+        // then
+        #expect(ended.card == failed.card)
+        #expect(ended.card != nil)
+    }
+
     @Test func 첫실행에서켤때시작을켰으면_닫기까지안내카드를두는지() {
         // given / when: DSK-001 규칙 8
         let (state, _) = run([.autostartEnabled])

@@ -52,7 +52,7 @@ export function MoleScreen({
   const hasCard = card !== null;
   // 자식 요소를 지날 때도 dragenter·dragleave가 오므로 깊이로 진짜 들어오고 나감을 가린다.
   const depth = useRef(0);
-  const shownCardId = useRef<number | null>(null);
+  const shownCard = useRef<MoleCardView | null>(null);
   // 효과가 최신 통로·저장 통로를 쓰게 한다(듣기는 한 번만 건다).
   const deps = useRef({ brain, relay, desktop });
   deps.current = { brain, relay, desktop };
@@ -94,12 +94,12 @@ export function MoleScreen({
     if (!brain) return;
     return brain.listen((output) => {
       // 빠른 창 상태가 바뀔 때마다 지금 카드가 다시 온다. 같은 카드면 그대로 두어 닫을 시간과 실패 동작을 되풀이하지 않는다.
-      const isSameCard = output.card !== null && output.card.id === shownCardId.current;
-      shownCardId.current = output.card?.id ?? null;
-      if (!isSameCard) {
-        setCard(output.card);
-        if (output.card?.tone === "error") act("error");
-      }
+      // 카드에 마우스를 올리고 내리면 같은 카드가 닫을 시간만 바뀌어 온다(DSK-002 규칙 7). 그때는 시간을 새로 잰다.
+      const previous = shownCard.current;
+      const isNewCard = output.card?.id !== previous?.id;
+      shownCard.current = output.card;
+      if (isNewCard || output.card?.closeAfterMs !== previous?.closeAfterMs) setCard(output.card);
+      if (isNewCard && output.card?.tone === "error") act("error");
       output.effects.forEach(run);
     });
     // run·save는 deps 참조로 최신 값을 쓴다.
@@ -122,6 +122,8 @@ export function MoleScreen({
       desktop.listen("autostart-enabled", () => send({ type: "autostartEnabled" })),
       // 앱이 카드를 보인 뒤 창을 숨긴다(lib.rs `hide_mole_for`).
       desktop.listen("mole-hiding", () => send({ type: "hiding" })),
+      // 창을 숨기기 직전과 숨김을 풀 때 온다. 거두지 않으면 두더지가 다시 뜰 때 안내 카드가 남는다.
+      desktop.listen("mole-hiding-ended", () => send({ type: "hidingEnded" })),
       desktop.listen("mole-card-side", (payload) => setCardSide(payload === "right" ? "right" : "left")),
     ];
     // 듣기를 건 뒤에 알려야 앱이 미뤄 둔 소식(첫 실행 카드)을 놓치지 않는다.
@@ -177,7 +179,13 @@ export function MoleScreen({
     >
       <div className="gt-desktop-mole-card-slot">
         {card && (
-          <div className="gt-desktop-mole-card" data-tone={card.tone} role="status">
+          <div
+            className="gt-desktop-mole-card"
+            data-tone={card.tone}
+            role="status"
+            onMouseEnter={() => send({ type: "cardHover", entering: true })}
+            onMouseLeave={() => send({ type: "cardHover", entering: false })}
+          >
             {card.pressOpensQuick ? (
               // 누르면 그렙 열기. 버튼이라 창 끌기를 시작하지 않는다(onMouseDown).
               <button type="button" className="gt-desktop-mole-card-press" onClick={() => send({ type: "cardPressed", id: card.id })}>

@@ -16,7 +16,7 @@ const FILE_NAME: &str = "mole-position.json";
 
 pub fn restore_and_track(app: &AppHandle, mole: &WebviewWindow) {
     // 기억한 자리도 한 번 붙인다. 창 크기가 바뀐 예전 판(200×170)의 자리도 가장자리로 맞춰진다.
-    let position = load(app).filter(|p| on_some_monitor(mole, *p)).map(|p| snap(mole, p)).unwrap_or_else(|| default_position(mole));
+    let position = load(app).map(|p| snap(mole, p)).unwrap_or_else(|| default_position(mole));
     let _ = mole.set_position(position);
     crate::card::update_side(app, mole);
 
@@ -69,31 +69,50 @@ fn default_position(mole: &WebviewWindow) -> PhysicalPosition<i32> {
     }
 }
 
-fn monitor_areas(mole: &WebviewWindow) -> Vec<(PhysicalRect<i32, u32>, f64)> {
+/// 모니터 한 대. 창이 어느 모니터에 있는지는 전체 화면([bounds])으로 보고, 붙이는 자리는 작업 영역([work_area])에서 정한다.
+#[derive(Debug, Clone, Copy)]
+struct Screen {
+    bounds: PhysicalRect<i32, u32>,
+    work_area: PhysicalRect<i32, u32>,
+    scale: f64,
+}
+
+fn screens(mole: &WebviewWindow) -> Vec<Screen> {
     mole.available_monitors()
         .unwrap_or_default()
         .iter()
-        .map(|m| (*m.work_area(), m.scale_factor()))
+        .map(|m| Screen {
+            bounds: PhysicalRect { position: *m.position(), size: *m.size() },
+            work_area: *m.work_area(),
+            scale: m.scale_factor(),
+        })
         .collect()
 }
 
-fn contains(area: &PhysicalRect<i32, u32>, p: PhysicalPosition<i32>) -> bool {
-    p.x >= area.position.x
-        && p.y >= area.position.y
-        && p.x < area.position.x + area.size.width as i32
-        && p.y < area.position.y + area.size.height as i32
+/// 두 사각형이 겹친 넓이(물리 픽셀). 겹치지 않으면 0.
+fn overlap(a: &PhysicalRect<i32, u32>, b: &PhysicalRect<i32, u32>) -> i64 {
+    let shared = |a_start: i32, a_length: u32, b_start: i32, b_length: u32| {
+        let end = (i64::from(a_start) + i64::from(a_length)).min(i64::from(b_start) + i64::from(b_length));
+        (end - i64::from(a_start.max(b_start))).max(0)
+    };
+    shared(a.position.x, a.size.width, b.position.x, b.size.width) * shared(a.position.y, a.size.height, b.position.y, b.size.height)
 }
 
-fn on_some_monitor(mole: &WebviewWindow, p: PhysicalPosition<i32>) -> bool {
-    monitor_areas(mole).iter().any(|(area, _)| contains(area, p))
+/// 창이 가장 많이 걸친 모니터(U9-A-07). 모든 모니터 밖이면 없다.
+/// 작업 영역이 아니라 전체 화면으로 본다. 작업 표시줄 위에 놓은 창도 그 모니터 것이다.
+fn screen_under(screens: &[Screen], size: PhysicalSize<u32>, p: PhysicalPosition<i32>) -> Option<Screen> {
+    let window = PhysicalRect { position: p, size };
+    screens.iter().copied().filter(|screen| overlap(&screen.bounds, &window) > 0).max_by_key(|screen| overlap(&screen.bounds, &window))
 }
 
-/// 왼쪽 위 모서리가 있는 모니터의 작업 영역 안으로 넣고, 배율을 곱한 논리 px 기준으로 가까운 가장자리에 붙인다(U9-A-08).
+/// 창이 있는 모니터의 작업 영역 안으로 넣고, 배율을 곱한 논리 px 기준으로 가까운 가장자리에 붙인다(U9-A-08).
+/// 모든 모니터 밖이면 기본 자리로 돌린다(DSK-001 규칙 5).
 fn snap(mole: &WebviewWindow, p: PhysicalPosition<i32>) -> PhysicalPosition<i32> {
     let size = mole.outer_size().unwrap_or_default();
-    let areas = monitor_areas(mole);
-    let Some((area, scale)) = areas.iter().find(|(a, _)| contains(a, p)).or(areas.first()) else { return p };
-    snap_in_area(*area, size, p, *scale)
+    match screen_under(&screens(mole), size, p) {
+        Some(screen) => snap_in_area(screen.work_area, size, p, screen.scale),
+        None => default_position(mole),
+    }
 }
 
 fn snap_in_area(
@@ -146,6 +165,68 @@ fn save(app: &AppHandle, p: PhysicalPosition<i32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const WINDOW: PhysicalSize<u32> = PhysicalSize::new(350, 110);
+
+    /// 1920×1080 모니터. 아래 48px은 작업 표시줄이다.
+    fn screen(x: i32, y: i32) -> Screen {
+        Screen {
+            bounds: PhysicalRect { position: PhysicalPosition::new(x, y), size: PhysicalSize::new(1920, 1080) },
+            work_area: PhysicalRect { position: PhysicalPosition::new(x, y), size: PhysicalSize::new(1920, 1032) },
+            scale: 1.0,
+        }
+    }
+
+    /// 고른 모니터의 왼쪽 위 자리. 모니터를 가려내는 데 쓴다.
+    fn found_at(screens: &[Screen], x: i32, y: i32) -> Option<PhysicalPosition<i32>> {
+        screen_under(screens, WINDOW, PhysicalPosition::new(x, y)).map(|screen| screen.bounds.position)
+    }
+
+    #[test]
+    fn 두모니터에걸쳤을때_모니터를고르면_왼쪽위가아니라많이걸친쪽인지() {
+        // given: U9-A-07. 왼쪽 위 모서리는 왼쪽 모니터에 있고 창은 대부분 오른쪽에 있다
+        let screens = [screen(0, 0), screen(1920, 0)];
+
+        // when
+        let found = found_at(&screens, 1820, 500);
+
+        // then
+        assert_eq!(found, Some(PhysicalPosition::new(1920, 0)));
+    }
+
+    #[test]
+    fn 작업표시줄위에놓았을때_모니터를고르면_다른모니터로뛰지않는지() {
+        // given: U9-A-07. 두 번째 모니터의 작업 표시줄 띠
+        let screens = [screen(0, 0), screen(1920, 0)];
+
+        // when
+        let found = found_at(&screens, 2500, 1040);
+
+        // then
+        assert_eq!(found, Some(PhysicalPosition::new(1920, 0)));
+    }
+
+    #[test]
+    fn 창위쪽만화면밖일때_모니터를고르면_걸친모니터인지() {
+        // given: 왼쪽 위 모서리는 어느 모니터에도 없다
+        let screens = [screen(0, 0)];
+
+        // when
+        let found = found_at(&screens, -40, -20);
+
+        // then
+        assert_eq!(found, Some(PhysicalPosition::new(0, 0)));
+    }
+
+    #[test]
+    fn 모든모니터밖일때_모니터를고르면_없는지() {
+        // given: 오른쪽 모니터를 뺐다(DSK-001 규칙 5). 맞닿기만 한 것은 걸친 것이 아니다
+        let screens = [screen(0, 0)];
+
+        // when / then
+        assert_eq!(found_at(&screens, 2500, 500), None);
+        assert_eq!(found_at(&screens, 1920, 500), None);
+    }
 
     #[test]
     fn 배율150퍼센트모니터일때_여백과붙기거리에배율을곱하는지() {

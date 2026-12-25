@@ -131,6 +131,53 @@ describe("데스크톱 두더지 화면(DSK-001·002, COM-003, ADR-0020)", () =>
     expect(sent).toEqual([{ type: "cardExpired", id: 7 }]);
   });
 
+  it("카드가떠있을때_카드에마우스를올리고내리면_core에알리는지", async () => {
+    // given: DSK-002 규칙 7. 멈출 카드인지는 core가 정한다
+    const { brain, sent, reply } = fakeBrain();
+    render(<MoleScreen brain={brain} />);
+    await reply({ card: cardView({ id: 7, closeAfterMs: 3000 }), effects: [] });
+
+    // when
+    fireEvent.mouseEnter(screen.getByRole("status"));
+    fireEvent.mouseLeave(screen.getByRole("status"));
+
+    // then
+    expect(sent).toEqual([{ type: "cardHover", entering: true }, { type: "cardHover", entering: false }]);
+  });
+
+  it("core가같은카드의닫을시간을없앴다가다시주면_그동안닫지않고새로받은때부터재는지", async () => {
+    // given
+    const { brain, sent, reply } = fakeBrain();
+    render(<MoleScreen brain={brain} />);
+    await reply({ card: cardView({ id: 7, closeAfterMs: 3000 }), effects: [] });
+    wait(2000);
+
+    // when
+    await reply({ card: cardView({ id: 7, closeAfterMs: null }), effects: [] });
+    wait(10_000);
+    await reply({ card: cardView({ id: 7, closeAfterMs: 3000 }), effects: [] });
+    wait(2999);
+    const before = [...sent];
+    wait(1);
+
+    // then
+    expect(before).toEqual([]);
+    expect(sent).toEqual([{ type: "cardExpired", id: 7 }]);
+  });
+
+  it("앱이숨김안내가끝났다고알리면_core에알리는지", () => {
+    // given: U9-B-01. 거둘 카드인지는 core가 정한다
+    const desktop = fakeDesktop();
+    const { brain, sent } = fakeBrain();
+    render(<MoleScreen desktop={desktop} brain={brain} />);
+
+    // when
+    act(() => desktop.send("mole-hiding-ended", null));
+
+    // then
+    expect(sent).toEqual([{ type: "hidingEnded" }]);
+  });
+
   it("카드버튼이나카드를누르면_몇번째인지core에알리고창끌기는시작하지않는지", async () => {
     // given
     const desktop = fakeDesktop();

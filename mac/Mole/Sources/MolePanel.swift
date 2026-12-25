@@ -21,6 +21,7 @@ public final class MolePanel {
     private var hitTimer: Timer?
     private var settleTask: Task<Void, Never>?
     private var isHovering = false
+    private var isHoveringCard = false
     /// 숨긴 이유들. 하나라도 있으면 숨긴다.
     private var hideReasons: Set<String> = []
 
@@ -174,6 +175,11 @@ public final class MolePanel {
         if overMole != isHovering {
             isHovering = overMole
             controller.send(.hoverChanged(overMole))
+        }
+        // 카드 위에 있는 동안 로그 카드를 닫지 않는다(DSK-002 규칙 7).
+        if overCard != isHoveringCard {
+            isHoveringCard = overCard
+            controller.send(.cardHoverChanged(overCard))
         }
     }
 

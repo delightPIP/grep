@@ -54,6 +54,42 @@ struct MoleControllerTests {
         #expect(controller.card == nil)
     }
 
+    @Test func 결과카드에마우스를올렸을때_3초가지나면_카드가남는지() async {
+        // given: DSK-002 규칙 7
+        let controller = makeController()
+        controller.send(.dropFinished(savedOne()))
+        await runCurrent()
+        controller.send(.cardHoverChanged(true))
+        await runCurrent()
+
+        // when
+        await sleeper.advance(by: .milliseconds(MoleLogic.resultCardMs * 2))
+
+        // then
+        #expect(controller.card?.tone == .ok)
+    }
+
+    @Test func 결과카드에서마우스를내렸을때_3초가지나면_카드가닫히는지() async {
+        // given: DSK-002 규칙 7. 올려 둔 동안 지난 시간은 세지 않는다
+        let controller = makeController()
+        controller.send(.dropFinished(savedOne()))
+        await runCurrent()
+        controller.send(.cardHoverChanged(true))
+        await runCurrent()
+        await sleeper.advance(by: .milliseconds(MoleLogic.resultCardMs * 2))
+        controller.send(.cardHoverChanged(false))
+        await runCurrent()
+
+        // when
+        await sleeper.advance(by: .milliseconds(MoleLogic.resultCardMs - 1))
+        let before = controller.card
+        await sleeper.advance(by: .milliseconds(1))
+
+        // then
+        #expect(before != nil)
+        #expect(controller.card == nil)
+    }
+
     @Test func 카드가바뀐뒤_옛타이머가끝나면_새카드는남는지() async {
         // given
         let controller = makeController()
