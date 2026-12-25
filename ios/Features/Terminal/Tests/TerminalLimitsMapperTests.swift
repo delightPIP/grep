@@ -1,7 +1,6 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
 import Testing
 
 /// 매퍼는 상한을 core가 상태에 실어 보낸 `state.limits`에서 읽는다(U11-A-07).

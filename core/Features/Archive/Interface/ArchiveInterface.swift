@@ -1,5 +1,5 @@
-import GrepCore
 import RIBs
+import SearchDomain
 
 /// 뷰 → 코어.
 public enum ArchiveViewAction: Equatable, Sendable {

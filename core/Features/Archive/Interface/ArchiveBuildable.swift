@@ -1,6 +1,5 @@
-import SearchDomain
-import GrepCore
 import RIBs
+import SearchDomain
 
 @MainActor
 public protocol ArchiveDependency: Dependency {

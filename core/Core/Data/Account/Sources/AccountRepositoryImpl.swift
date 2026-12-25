@@ -1,6 +1,7 @@
 import AccountDomain
-import GrepCore
+import CommonDomain
 import GrepData
+import NetworkInfrastructure
 
 /// `AccountRepository`를 서버 API로 채운다.
 @MainActor

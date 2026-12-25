@@ -1,9 +1,9 @@
 import FeatureDesktop
 import Foundation
-import GrepCore
 import GrepMacPlatform
 import GrepPlatform
 import ItemData
+import NetworkInfrastructure
 import Testing
 
 @MainActor

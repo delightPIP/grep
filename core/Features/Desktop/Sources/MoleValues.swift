@@ -1,4 +1,4 @@
-import GrepDomain
+import ItemDomain
 
 /// 두더지가 뜬 데스크톱. 카드 문구만 다르다(DSK-001 맥 문구).
 public enum MolePlatform: Equatable, Sendable {

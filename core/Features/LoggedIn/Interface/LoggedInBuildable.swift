@@ -1,6 +1,6 @@
 import AccountDomain
+import AuthInfrastructure
 import ConnectionDomain
-import GrepCore
 import RIBs
 
 @MainActor

@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 고치기: 고침, 태그 지움, 없는 태그.
 extension TerminalStateMapper {

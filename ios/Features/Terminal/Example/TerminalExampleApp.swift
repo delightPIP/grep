@@ -1,22 +1,32 @@
+import AuthInfrastructure
+import AuthTesting
 import BundleDomain
 import BundleTesting
-import SearchDomain
-import SearchTesting
-import HandoffDomain
-import HandoffTesting
+import ClipboardInfrastructure
+import ClipboardTesting
 import ConnectionDomain
 import ConnectionTesting
-import ItemDomain
-import ItemTesting
 import FeatureTerminal
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
-import GrepCore
-import GrepCoreTesting
+import FileInfrastructure
+import FileTesting
+import HandoffDomain
+import HandoffTesting
+import HistoryInfrastructure
+import HistoryTesting
+import ItemDomain
+import ItemTesting
+import NetworkInfrastructure
 import Observation
+import PresentationCommonTesting
 import RIBs
 import RIBsSwiftUI
+import SearchDomain
+import SearchTesting
 import SwiftUI
+import TimeInfrastructure
+import TimeTesting
 
 enum TerminalDemoScenario: String, CaseIterable, Identifiable {
     case welcome = "첫 화면 (자료 0건 · 샘플 8건으로 해 보기)"

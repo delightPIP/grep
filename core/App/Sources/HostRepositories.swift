@@ -1,6 +1,6 @@
-import GrepCore
 import ItemData
 import ItemDomain
+import NetworkInfrastructure
 
 // 앱 트리 밖에서 Repository가 필요한 플랫폼 코드의 조립 함수(ADR-0029 결정 9).
 // 플랫폼은 `*RepositoryImpl`을 만들지 않고 여기서 Domain 계약으로 받는다.

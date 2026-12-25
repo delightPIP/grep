@@ -1,4 +1,4 @@
-import GrepDomain
+import ItemDomain
 
 /// 두더지 판단(ADR-0020). 소식을 받아 다음 상태와 플랫폼에 시킬 일을 돌려준다. 시간은 재지 않고, 카드에 닫을 시간을 적는다.
 public struct MoleLogic: Sendable {

@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 고르기: 선택, 없는·잘못된 번호, 선택 빼기·비우기.
 extension TerminalStateMapper {

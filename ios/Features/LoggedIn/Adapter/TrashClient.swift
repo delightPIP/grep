@@ -1,5 +1,6 @@
+import AuthInfrastructure
+import CommonDomain
 import Foundation
-import GrepCore
 import ItemDomain
 
 /// 휴지통 요청 실패 이유(COM-010). 보관함 목록은 core `Archive` RIB이 받으므로 지금은 휴지통만 쓴다.

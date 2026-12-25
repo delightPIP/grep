@@ -1,12 +1,17 @@
-@testable import GrepBridge
+import AuthTesting
+import ClipboardTesting
 import FeatureLoggedOutInterface
 import FeatureTerminalInterface
+import FileTesting
 import GrepAndroid
 import GrepAppRoot
 import GrepBridgeDemo
-import GrepCore
-import GrepCoreTesting
+import HistoryTesting
+import ItemDomain
+import NetworkTesting
 import Testing
+import TimeTesting
+@testable import GrepBridge
 
 @MainActor
 struct ControllerTests {

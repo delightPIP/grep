@@ -19,7 +19,8 @@ let features = ["LoggedOut", "Terminal", "Archive", "Settings"]
 let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn", "Desktop"]
 func corePackage(of product: String) -> String {
     if product == "GrepAppRoot" { return "App" }
-    if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") || product.hasPrefix($0) }) {
+    if product.hasPrefix("PresentationCommon") { return "Common" }
+    if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") }) {
         return feature
     }
     return "Core"
@@ -29,7 +30,7 @@ func core(_ name: String) -> Target.Dependency { .product(name: name, package: c
 let featureTargets: [Target] = features.map { name in
     .target(
         name: "Feature\(name)Web",
-        dependencies: [ribs, ribsChannel, core("GrepCore"), core("Feature\(name)Interface")]
+        dependencies: [ribs, ribsChannel, core("Feature\(name)Interface")]
     )
 }
 
@@ -40,6 +41,7 @@ let package = Package(
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../core/Core"),
         .package(path: "../core/App"),
+        .package(path: "../core/Features/Common"),
         .package(url: "https://github.com/swiftwasm/JavaScriptKit.git", exact: "0.63.0"),
     ] + coreFeatures.map { .package(path: "../core/Features/\($0)") },
     targets: [
@@ -49,9 +51,13 @@ let package = Package(
             dependencies: [
                 ribs, ribsChannel, javaScriptKit, "GrepWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
-                core("GrepCore"), core("GrepDomain"), core("GrepAppRoot"), core("FeatureDesktop"),
-                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
-                core("TerminalDomain"), core("SearchDomain"), core("AccountDomain"),
+                core("TimeInfrastructure"), core("PresentationCommon"), core("GrepAppRoot"), core("FeatureDesktop"),
+                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입과 포트를 가져온다.
+                core("AccountDomain"), core("AuthDomain"), core("BundleDomain"), core("CommonDomain"),
+                core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
+                core("TerminalDomain"), core("AuthInfrastructure"), core("ClipboardInfrastructure"),
+                core("FileInfrastructure"), core("HistoryInfrastructure"), core("ItemInfrastructure"),
+                core("NetworkInfrastructure"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Web"), core("Feature\(name)Interface")]
             },

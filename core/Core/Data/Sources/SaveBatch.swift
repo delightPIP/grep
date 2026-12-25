@@ -3,8 +3,8 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import GrepCore
-import GrepDomain
+import ItemDomain
+import NetworkInfrastructure
 
 /// 여러 건을 하나씩 저장하고 결과를 합친다(DSK-002, COM-004 규칙 3·8, #336).
 /// 한 건이 실패해도 나머지는 저장한다. 파일은 업로드 자리를 받아 올린 뒤 그 자리로 저장한다.

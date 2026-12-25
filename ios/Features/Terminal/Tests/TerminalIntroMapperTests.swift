@@ -1,7 +1,6 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
 import Testing
 
 /// 터미널 머리 아래 `· 자료 N건`(COM-009 규칙 5, 웹 `TerminalIntro`).

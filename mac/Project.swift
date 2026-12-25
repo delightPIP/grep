@@ -25,8 +25,8 @@ let platformTarget: Target = .target(
     sources: ["Platform/Sources/**"],
     dependencies: [
         ios("GrepPlatform"),
-        .package(product: "GrepCore"),
         .package(product: "ItemDomain"),
+        .package(product: "TimeInfrastructure"),
         .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
@@ -42,10 +42,10 @@ let platformTestsTarget: Target = .target(
     dependencies: [
         .target(name: "GrepMacPlatform"),
         ios("GrepPlatform"),
-        .package(product: "GrepCore"),
-        .package(product: "GrepCoreTesting"),
-        .package(product: "FeatureDesktop"),
         .package(product: "ItemData"),
+        .package(product: "NetworkInfrastructure"),
+        .package(product: "TimeTesting"),
+        .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
 )
@@ -60,7 +60,7 @@ let moleTarget: Target = .target(
     dependencies: [
         .target(name: "GrepMacPlatform"),
         ios("FeatureTerminalUI"),
-        .package(product: "GrepCore"),
+        .package(product: "TimeInfrastructure"),
         .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
@@ -75,8 +75,7 @@ let moleTestsTarget: Target = .target(
     sources: ["Mole/Tests/**"],
     dependencies: [
         .target(name: "FeatureMacMole"),
-        .package(product: "GrepCore"),
-        .package(product: "GrepCoreTesting"),
+        .package(product: "TimeTesting"),
         .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
@@ -109,11 +108,11 @@ let appTarget: Target = .target(
         ios("FeatureTerminalAdapter"),
         ios("FeatureLoggedInAdapter"),
         ios("FeatureLoggedInUI"),
-        .package(product: "GrepAppRoot"),
-        .package(product: "GrepCore"),
-        .package(product: "ItemDomain"),
         .package(product: "RIBs"),
         .package(product: "RIBsSwiftUI"),
+        .package(product: "AuthInfrastructure"),
+        .package(product: "ItemDomain"),
+        .package(product: "GrepAppRoot"),
         .package(product: "FeatureDesktop"),
         .package(product: "FeatureArchiveInterface"),
         .package(product: "FeatureSettingsInterface"),
@@ -138,6 +137,7 @@ let project = Project(
     name: "GrepMac",
     packages: [
         .local(path: "../core/Core"),
+        .local(path: "../core/Features/Common"),
         .local(path: "../core/Features/LoggedOut"),
         .local(path: "../core/Features/Terminal"),
         .local(path: "../core/Features/Archive"),

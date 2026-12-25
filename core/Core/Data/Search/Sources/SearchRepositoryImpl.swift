@@ -1,5 +1,5 @@
-import GrepCore
 import GrepData
+import NetworkInfrastructure
 import SearchDomain
 
 /// `SearchRepository`를 서버 API로 채운다.

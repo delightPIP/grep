@@ -1,5 +1,5 @@
 import Foundation
-import GrepCore
+import HistoryInfrastructure
 
 /// `UserDefaults`로 구현한 터미널 기록 저장소(COM-009).
 /// 기록 본문(`payload`)은 코어가 만든 JSON 문자열이며 여기서는 해석하지 않는다.

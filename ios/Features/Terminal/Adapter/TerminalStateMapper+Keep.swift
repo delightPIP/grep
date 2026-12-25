@@ -1,7 +1,7 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
+import ItemDomain
 
 // 담기: 저장됨, 이미 저장됨, 휴지통에 있음, 저장 안 됨.
 extension TerminalStateMapper {

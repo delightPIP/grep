@@ -1,6 +1,5 @@
 import FeatureLoggedInUI
 import Foundation
-import GrepCore
 import Observation
 
 /// 설정 › 휴지통 화면의 상태와 불러오기·되살리기·비우기(ARC-008 규칙 4·5·6·10·11, 시안 M11).

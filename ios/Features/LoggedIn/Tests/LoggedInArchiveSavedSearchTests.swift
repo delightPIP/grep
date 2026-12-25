@@ -1,7 +1,6 @@
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
-import GrepCore
 import Testing
 
 /// 보관함 머리줄의 `이 찾기 저장`·`저장한 찾기`·`지우기`(U5-B-02, ARC-012 규칙 10·11).

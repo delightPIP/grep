@@ -1,5 +1,6 @@
+import AuthInfrastructure
+import FileInfrastructure
 import Foundation
-import GrepCore
 import ItemDomain
 
 // 다른 앱의 공유로 받은 자료 저장(#220, ADR-AND-001). WorkManager 작업자가 한 건씩 부른다.

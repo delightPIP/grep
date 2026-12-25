@@ -3,7 +3,8 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import GrepCore
+import FeatureTerminalInterface
+import FileInfrastructure
 import ItemDomain
 import TerminalCommandKit
 import TerminalDomain

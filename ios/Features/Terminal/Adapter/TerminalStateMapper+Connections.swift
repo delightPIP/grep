@@ -1,7 +1,7 @@
+import ConnectionDomain
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // AI 도구 연결 줄(ACC-002 규칙 7·10·11). 문구는 웹 `lines/connection.tsx`·`output-line.tsx`와 같다.
 extension TerminalStateMapper {

@@ -7,6 +7,7 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
+func common(_ name: String) -> Target.Dependency { .product(name: name, package: "Common") }
 
 let package = Package(
     name: "FeatureArchive",
@@ -17,29 +18,36 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../../Core"),
+        .package(path: "../Common"),
     ],
     targets: [
         .target(
             name: "FeatureArchiveInterface",
-            dependencies: [ribs, core("GrepCore"), core("SearchDomain")],
+            dependencies: [
+                ribs, core("BundleDomain"), core("ItemDomain"), core("SearchDomain"), common("PresentationCommon"),
+            ],
             path: "Interface"
         ),
         .target(
             name: "FeatureArchive",
-            dependencies: [ribs, core("GrepCore"), core("SearchDomain"), "FeatureArchiveInterface"],
+            dependencies: [
+                ribs, core("BundleDomain"), core("CommonDomain"), core("ItemDomain"), core("SearchDomain"),
+                common("PresentationCommon"), "FeatureArchiveInterface",
+            ],
             path: "ArchiveMain/Sources"
         ),
         .target(
             name: "FeatureArchiveTesting",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "FeatureArchiveInterface"],
+            dependencies: [ribs, "FeatureArchiveInterface"],
             path: "ArchiveMain/Testing"
         ),
         .testTarget(
             name: "FeatureArchiveTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"),
-                core("SearchDomain"), core("SearchData"), core("SearchTesting"), "FeatureArchiveInterface", "FeatureArchive",
-                "FeatureArchiveTesting",
+                ribs, core("AuthTesting"), core("BundleDomain"), core("ItemDomain"), core("NetworkInfrastructure"),
+                core("NetworkTesting"), core("SearchData"), core("SearchDomain"), core("SearchTesting"),
+                core("TimeInfrastructure"), core("TimeTesting"), common("PresentationCommonTesting"), "FeatureArchive",
+                "FeatureArchiveInterface", "FeatureArchiveTesting",
             ],
             path: "ArchiveMain/Tests"
         ),

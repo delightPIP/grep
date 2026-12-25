@@ -4,14 +4,26 @@ import protocol RIBsChannel.ChannelFeature
 import enum RIBsChannel.ShellCallResult
 import protocol RIBsChannel.ShellCallError
 import AccountDomain
+import AuthDomain
+import AuthInfrastructure
+import BundleDomain
+import ClipboardInfrastructure
+import CommonDomain
+import ConnectionDomain
 import FeatureArchiveInterface
 import FeatureLoggedOutInterface
 import FeatureSettingsInterface
 import FeatureTerminalInterface
-import GrepCore
-import GrepDomain
+import FileInfrastructure
+import HandoffDomain
+import HistoryInfrastructure
+import ItemDomain
+import ItemInfrastructure
+import NetworkInfrastructure
+import PresentationCommon
 import SearchDomain
 import TerminalDomain
+import TimeInfrastructure
 
 enum BridgeJSONError: Error, Equatable {
     case typeMismatch(expected: String)

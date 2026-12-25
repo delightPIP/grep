@@ -1,7 +1,7 @@
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 보관함 선택 바의 `<종류 낱말> <번호>` 줄은 지금 목록에 없는 자료도 쓴다(U12-B-05, ARC-003 규칙 14, 웹 `pickWords`와 같음).

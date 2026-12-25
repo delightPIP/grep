@@ -2,7 +2,6 @@ import FeatureArchiveInterface
 import FeatureLoggedInInterface
 import FeatureSettingsInterface
 import FeatureTerminalInterface
-import GrepCore
 import RIBs
 
 public final class LoggedInBuilder: Builder<any LoggedInDependency>, LoggedInBuildable {

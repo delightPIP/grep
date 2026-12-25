@@ -1,7 +1,6 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
 import Testing
 
 /// `로그아웃 모든기기` 확인 줄과 확인 시트(#112, ACC-002 규칙 4·5, COM-007).

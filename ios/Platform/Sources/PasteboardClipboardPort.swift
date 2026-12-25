@@ -1,4 +1,4 @@
-import GrepCore
+import ClipboardInfrastructure
 #if canImport(UIKit)
 import UIKit
 #elseif canImport(AppKit)

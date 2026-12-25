@@ -1,5 +1,5 @@
-import TerminalDomain
-import GrepCore
+import FeatureTerminalInterface
+import ItemDomain
 import SearchDomain
 import TerminalCommandKit
 import TerminalDomain

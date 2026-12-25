@@ -5,6 +5,7 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
+func common(_ name: String) -> Target.Dependency { .product(name: name, package: "Common") }
 
 let package = Package(
     name: "FeatureLoggedOut",
@@ -15,24 +16,29 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../../Core"),
+        .package(path: "../Common"),
     ],
     targets: [
-        .target(name: "FeatureLoggedOutInterface", dependencies: [ribs, core("GrepCore")], path: "Interface"),
+        .target(
+            name: "FeatureLoggedOutInterface",
+            dependencies: [ribs, core("AuthDomain"), core("AuthInfrastructure")],
+            path: "Interface"
+        ),
         .target(
             name: "FeatureLoggedOut",
-            dependencies: [ribs, core("GrepCore"), "FeatureLoggedOutInterface"],
+            dependencies: [
+                ribs, core("AuthDomain"), core("AuthInfrastructure"), common("PresentationCommon"),
+                "FeatureLoggedOutInterface",
+            ],
             path: "Sources"
         ),
-        .target(
-            name: "FeatureLoggedOutTesting",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "FeatureLoggedOutInterface"],
-            path: "Testing"
-        ),
+        .target(name: "FeatureLoggedOutTesting", dependencies: [ribs, "FeatureLoggedOutInterface"], path: "Testing"),
         .testTarget(
             name: "FeatureLoggedOutTests",
             dependencies: [
-                ribs, core("GrepCore"), core("GrepCoreTesting"),
-                "FeatureLoggedOutInterface", "FeatureLoggedOut", "FeatureLoggedOutTesting",
+                ribs, core("AuthDomain"), core("AuthInfrastructure"), core("AuthTesting"), core("TimeTesting"),
+                common("PresentationCommonTesting"), "FeatureLoggedOut", "FeatureLoggedOutInterface",
+                "FeatureLoggedOutTesting",
             ],
             path: "Tests"
         ),

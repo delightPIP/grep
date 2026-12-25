@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// `고르기 빼기`·`고르기 비우기` 결과 줄(#109, commands 3절 고르기·6절 선택 빼기).

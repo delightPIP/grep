@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 북마크 가져오기(user-flow 10절, #127). 시작하고 진행을 묻는다.
 @MainActor

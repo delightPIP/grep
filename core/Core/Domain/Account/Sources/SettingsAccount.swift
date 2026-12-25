@@ -1,4 +1,4 @@
-import GrepDomain
+import AuthDomain
 
 /// 계정 칸. `GET /me`에 있는 값만 쓴다.
 public struct SettingsAccount: Equatable, Sendable {

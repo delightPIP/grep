@@ -1,7 +1,7 @@
+import BundleDomain
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
-import GrepCore
 import Testing
 
 /// 보관함 탭 구역(#213, ARC-007, ARC-003 규칙 18, ARC-012). 차례·낱말은 웹 `web/features/archive/archive.tsx`와 같다.

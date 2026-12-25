@@ -1,5 +1,5 @@
 import AppKit
-import GrepCore
+import TimeInfrastructure
 
 /// 클립보드를 읽는 쪽. 기본 구현은 `NSPasteboard.general`.
 @MainActor

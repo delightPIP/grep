@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 찾아두기(ARC-002 `찾아두기`, #134).
 @MainActor

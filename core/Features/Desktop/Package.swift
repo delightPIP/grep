@@ -6,6 +6,7 @@ import PackageDescription
 // OS 일(항상 위 창, 단축키, 트레이, 클릭 통과, 자리 기억)은 플랫폼 어댑터가 맡는다.
 
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
+func common(_ name: String) -> Target.Dependency { .product(name: name, package: "Common") }
 
 let package = Package(
     name: "FeatureDesktop",
@@ -13,10 +14,19 @@ let package = Package(
     products: [.library(name: "FeatureDesktop", targets: ["FeatureDesktop"])],
     dependencies: [
         .package(path: "../../Core"),
+        .package(path: "../Common"),
     ],
     targets: [
-        .target(name: "FeatureDesktop", dependencies: [core("GrepDomain")], path: "Sources"),
-        .testTarget(name: "FeatureDesktopTests", dependencies: ["FeatureDesktop", core("GrepDomain")], path: "Tests"),
+        .target(
+            name: "FeatureDesktop",
+            dependencies: [core("ItemDomain"), common("PresentationCommon")],
+            path: "Sources"
+        ),
+        .testTarget(
+            name: "FeatureDesktopTests",
+            dependencies: [core("ItemDomain"), common("PresentationCommon"), "FeatureDesktop"],
+            path: "Tests"
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

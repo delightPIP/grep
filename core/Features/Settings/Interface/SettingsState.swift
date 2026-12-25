@@ -1,5 +1,5 @@
 @_exported import AccountDomain
-import GrepCore
+import ConnectionDomain
 
 public enum SettingsStatus: String, Equatable, Sendable {
     case idle

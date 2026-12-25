@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 로그인한 계정의 값(ACC-001).
 @MainActor

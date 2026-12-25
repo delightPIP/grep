@@ -1,5 +1,6 @@
+import AuthDomain
+import AuthInfrastructure
 import Foundation
-import GrepCore
 
 /// Supabase 설정이 없을 때 사용하는 미설정 인증 서비스.
 @MainActor

@@ -1,4 +1,4 @@
-import GrepDomain
+import CommonDomain
 
 /// 샘플 8건 저장(ARC-010).
 @MainActor

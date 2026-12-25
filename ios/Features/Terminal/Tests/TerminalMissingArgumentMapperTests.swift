@@ -1,7 +1,8 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import HandoffDomain
+import ItemDomain
 import Testing
 
 /// 빠진 인자 문구(commands 6절, ARC-001·ARC-011·ARC-012 사용자 문구)와 넘기기의 빠진 자료 수(ARC-003 규칙 10).

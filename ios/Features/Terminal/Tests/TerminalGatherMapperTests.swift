@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import SearchDomain
 import Testing
 
 /// 찾아두기 줄과 찾아둔 검색 지우기 확인 시트(#207, ARC-012, MOB-002 규칙 4). 문구는 웹 `lines/search.tsx`·`output-line.tsx`와 같다.

@@ -1,7 +1,8 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
+import SearchDomain
 import Testing
 
 /// 시점을 붙인 `찾기`·`최근` 결과(#115, commands 3절 시점·6절 시점을 붙인 결과, 웹 `listHeader`·`WeekDivider`).

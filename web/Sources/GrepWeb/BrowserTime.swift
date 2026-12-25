@@ -5,6 +5,7 @@ import Foundation
 #endif
 import FeatureTerminalInterface
 import JavaScriptKit
+import TimeInfrastructure
 
 /// 브라우저의 기기 시간대. 이름은 `Intl`에서 받는다.
 /// Wasm에는 시간대 DB가 없을 수 있어, 이름으로 못 만들면 지금 UTC와의 차이로 만든다.

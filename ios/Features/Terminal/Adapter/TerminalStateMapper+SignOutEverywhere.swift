@@ -1,7 +1,6 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
 
 // 모든 기기 로그아웃 확인(ACC-002).
 extension TerminalStateMapper {

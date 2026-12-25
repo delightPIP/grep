@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// `버리기`·`되살리기` 결과 줄과 확인 시트(#94, ARC-008, COM-007, MOB-002 규칙 4).

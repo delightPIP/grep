@@ -1,4 +1,5 @@
-import GrepDomain
+import CommonDomain
+import ItemDomain
 
 /// 묶음(ARC-003). 목록·한 쪽·지우기·넣기·빼기.
 @MainActor

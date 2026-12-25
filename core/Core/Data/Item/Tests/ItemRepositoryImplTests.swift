@@ -1,8 +1,8 @@
-import GrepCore
-import GrepCoreTesting
 import ItemData
 import ItemDomain
+import NetworkTesting
 import Testing
+import TimeTesting
 
 /// 자세히 보기·고치기 API 응답 → 자료 결과(ARC-011, ARC-002·004).
 @MainActor

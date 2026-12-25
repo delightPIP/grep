@@ -1,5 +1,5 @@
 import AppKit
-import GrepCore
+import TimeInfrastructure
 
 /// 전체 화면 앱(발표·게임·영상)이 앞에 있는지 2초마다 보고, 바뀔 때만 알린다(DSK-001 규칙 3, Windows `fullscreen.rs`).
 @MainActor

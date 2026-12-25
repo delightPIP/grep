@@ -1,9 +1,9 @@
+import AuthTesting
 import Foundation
-import GrepCore
-import GrepCoreTesting
-@testable import GrepPlatform
 import ItemData
+import NetworkInfrastructure
 import Testing
+@testable import GrepPlatform
 
 /// 대기열 한 칸을 core `SaveRepository`로 저장하는 `CoreShareSaver`(#204). 같은 링크 판정은 서버가 한다(COM-001).
 @MainActor

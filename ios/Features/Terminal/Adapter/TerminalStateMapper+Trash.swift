@@ -1,7 +1,7 @@
 import FeatureTerminalInterface
 import FeatureTerminalUI
 import Foundation
-import GrepCore
+import ItemDomain
 
 // 버리기·되살리기·휴지통(ARC-008).
 extension TerminalStateMapper {

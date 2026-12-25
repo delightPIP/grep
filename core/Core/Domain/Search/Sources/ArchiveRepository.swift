@@ -1,4 +1,6 @@
-import GrepDomain
+import BundleDomain
+import CommonDomain
+import ItemDomain
 
 /// 보관함 목록 한 쪽. `nextCursor`가 nil이면 마지막 쪽이다.
 public struct ArchivePage: Equatable, Sendable {

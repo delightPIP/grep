@@ -1,6 +1,6 @@
 import Foundation
 
-// 순수 뷰 모델(ADR-0015). `FeatureTerminalUI`는 SwiftUI와 Foundation에만 의존하고 `GrepCore`·`RIBs`를 모른다.
+// 순수 뷰 모델(ADR-0015). `FeatureTerminalUI`는 SwiftUI와 Foundation에만 의존하고 공유 코어와 `RIBs`를 모른다.
 // 넘기기·안내·휴지통 블록이 쓰는 행 값.
 
 public struct TerminalHandoffPresentation: Equatable, Sendable {

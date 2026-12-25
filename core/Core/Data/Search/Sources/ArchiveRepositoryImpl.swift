@@ -1,6 +1,10 @@
-import SearchDomain
-import GrepCore
+import AuthInfrastructure
+import BundleDomain
+import CommonDomain
 import GrepData
+import NetworkInfrastructure
+import SearchDomain
+import TimeInfrastructure
 
 /// `ArchiveRepository`를 서버 API로 채운다. 날짜 묶음 경계는 기기 시간대로 나눈다(ARC-007 값).
 @MainActor

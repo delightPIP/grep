@@ -1,7 +1,6 @@
-import GrepCore
-import GrepCoreTesting
 import GrepMacPlatform
 import Testing
+import TimeTesting
 
 /// 전체 화면 앱이 앞에 있으면 두더지를 숨기라고 알리는 감시(DSK-001 규칙 3, Windows `fullscreen.rs`).
 @MainActor

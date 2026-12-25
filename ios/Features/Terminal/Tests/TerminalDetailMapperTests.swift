@@ -1,7 +1,7 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// `열기 <번호>` 자세히 보기와 `번호 하나만`(#209, ARC-011 규칙 6·7). 문구는 웹 `lines/detail.tsx`와 같다.

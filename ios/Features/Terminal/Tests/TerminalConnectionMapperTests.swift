@@ -1,7 +1,7 @@
+import ConnectionDomain
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
 import Testing
 
 /// AI 도구 연결 줄과 끊기 확인 시트(#208, ACC-002 규칙 7·10·11, MOB-002 규칙 4). 문구는 웹 `lines/connection.tsx`와 같다.

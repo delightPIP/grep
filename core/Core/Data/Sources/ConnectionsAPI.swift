@@ -1,5 +1,6 @@
-
-import GrepCore
+import CommonDomain
+import ConnectionDomain
+import NetworkInfrastructure
 
 /// AI 도구 연결 API(api/openapi.yaml `listConnections`·`endConnection`·`endAllConnections`). 응답 해석까지만 한다.
 public enum ConnectionsAPI {

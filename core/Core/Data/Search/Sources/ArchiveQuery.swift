@@ -3,9 +3,8 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import SearchDomain
-import GrepCore
 import GrepData
+import SearchDomain
 
 /// 보관함 목록을 받을 곳(#168).
 enum ArchiveRequest: Equatable {

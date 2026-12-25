@@ -1,6 +1,4 @@
-import GrepCore
 import TerminalCommandKit
-import TerminalDomain
 
 /// `묶음`·`버리기`·`되살리기`·`휴지통`·`고치기`(ARC-003, ARC-008, ARC-004). 기능별 코드는 같은 이름의 확장 파일에 있다.
 public final class TerminalCollectionCommands: TerminalCommandBase, TerminalCommand {

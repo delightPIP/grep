@@ -1,5 +1,5 @@
 import Foundation
-import GrepCore
+import ItemDomain
 import UniformTypeIdentifiers
 
 // 공유 확장 한 번의 흐름(#216). 받은 것을 #204 대기열에 넣고 바로 비워 본다.

@@ -1,7 +1,8 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
+import SearchDomain
 import Testing
 
 /// 찾기 0건 뒤 뜻이 가까운 자료(#212, #128, ADR-BCK-016). 문구는 웹 `lines/search.tsx`의 `NoResultsList`와 같다.

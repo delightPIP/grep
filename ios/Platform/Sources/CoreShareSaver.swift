@@ -1,5 +1,5 @@
+import AuthDomain
 import Foundation
-import GrepCore
 import ItemDomain
 
 /// 서명 URL에 파일을 올리는 포트. 기본 구현은 백그라운드 `URLSession`(`BackgroundShareTransfer`)이다.

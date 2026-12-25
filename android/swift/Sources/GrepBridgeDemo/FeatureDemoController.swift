@@ -1,3 +1,5 @@
+import AuthDomain
+import AuthInfrastructure
 import FeatureLoggedOut
 import FeatureLoggedOutAndroid
 import FeatureLoggedOutInterface
@@ -5,8 +7,7 @@ import FeatureTerminalAndroid
 import FeatureTerminalInterface
 import GrepAndroid
 import GrepAndroidSupport
-import GrepCore
-import GrepCoreTesting
+import PresentationCommonTesting
 import RIBs
 import RIBsAndroid
 

@@ -1,4 +1,3 @@
-import GrepDomain
 import SearchDomain
 
 /// `SearchRepository` 대역. 정해 둔 결과를 돌려주고 받은 찾기 조건을 남긴다.

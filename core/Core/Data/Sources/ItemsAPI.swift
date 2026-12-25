@@ -4,16 +4,16 @@ import FoundationEssentials
 import Foundation
 #endif
 
-import GrepCore
-import GrepDomain
+import ItemDomain
+import NetworkInfrastructure
 
 /// 자료 API(api/openapi.yaml `saveItem`). 응답 해석까지만 하고 화면은 모른다.
 public enum ItemsAPI {
-    public typealias SaveRequest = GrepDomain.SaveRequest
+    public typealias SaveRequest = ItemDomain.SaveRequest
 
-    public typealias UploadOutcome = GrepDomain.UploadSlotOutcome
+    public typealias UploadOutcome = ItemDomain.UploadSlotOutcome
 
-    public typealias SaveOutcome = GrepDomain.SaveOutcome
+    public typealias SaveOutcome = ItemDomain.SaveOutcome
 
     private static let path = "/items"
     private static let uploadsPath = "/uploads"

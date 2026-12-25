@@ -1,6 +1,8 @@
 import AccountDomain
-import GrepCore
+import AuthDomain
+import CommonDomain
 import GrepData
+import NetworkInfrastructure
 
 /// 설정 탭의 계정 칸(api/openapi.yaml `getMe`). `/me`에 있는 값만 쓴다.
 enum SettingsAPI {

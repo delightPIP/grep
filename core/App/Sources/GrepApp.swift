@@ -8,7 +8,6 @@ import FeatureSettings
 import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalInterface
-import GrepCore
 import RIBs
 
 /// 조립 모듈. 피처 Impl을 아는 곳은 여기 하나다.

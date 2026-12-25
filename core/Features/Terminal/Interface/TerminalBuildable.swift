@@ -3,14 +3,21 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import AuthInfrastructure
 import BundleDomain
-import SearchDomain
-import HandoffDomain
+import ClipboardInfrastructure
+import CommonDomain
 import ConnectionDomain
+import FileInfrastructure
+import HandoffDomain
+import HistoryInfrastructure
 import ItemDomain
-@_exported import GrepCore
-@_exported import TerminalDomain
+import ItemInfrastructure
+import NetworkInfrastructure
 import RIBs
+import SearchDomain
+@_exported import TerminalDomain
+import TimeInfrastructure
 
 @MainActor
 public protocol TerminalDependency: Dependency {
@@ -53,7 +60,6 @@ public extension TerminalDependency {
     /// 공유 시트가 없는 플랫폼은 늘 비어 있다.
     var shareFailures: any ShareFailureInbox { EmptyShareFailureInbox() }
 }
-
 
 /// 터미널 → 부모(컨테이너). 세션을 끝내는 일은 부모가 한다.
 @MainActor

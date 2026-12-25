@@ -1,5 +1,9 @@
+import AuthDomain
+import AuthInfrastructure
 import Foundation
-import GrepCore
+import ItemDomain
+import ItemInfrastructure
+import PresentationCommon
 
 /// 공유로 끝내 저장하지 못한 것을 대기열 폴더의 `failures.json`에 쌓는다(#269, MOB-003 규칙 6).
 /// 시트가 닫힌 뒤 앱(또는 확장)이 실패해도 남아, 터미널이 열릴 때 꺼내 간다.

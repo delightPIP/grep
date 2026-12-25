@@ -1,11 +1,15 @@
-@testable import GrepBridge
+import AuthTesting
+import ClipboardTesting
 import FeatureArchiveInterface
 import FeatureSettingsInterface
+import FileTesting
 import GrepAndroid
 import GrepAppRoot
-import GrepCore
-import GrepCoreTesting
+import HistoryTesting
+import NetworkTesting
 import Testing
+import TimeTesting
+@testable import GrepBridge
 
 @MainActor
 struct TabScreensTests {

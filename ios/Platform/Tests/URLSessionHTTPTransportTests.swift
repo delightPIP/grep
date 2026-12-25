@@ -1,6 +1,6 @@
 import Foundation
-import GrepCore
 import GrepPlatform
+import NetworkInfrastructure
 import Testing
 
 /// 네트워크 대신 응답을 돌려주는 `URLProtocol`. 전역 핸들러를 쓰므로 스위트를 직렬 실행한다.

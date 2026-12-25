@@ -1,7 +1,7 @@
+import CommonDomain
 import FeatureTerminalInterface
-import TerminalDomain
-import GrepCore
-import GrepCoreTesting
+import ItemDomain
+import NetworkInfrastructure
 import Testing
 
 @testable import FeatureTerminal

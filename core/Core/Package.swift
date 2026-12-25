@@ -1,87 +1,117 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// 공유 코어의 바닥 패키지(ADR-WEB-007, ADR-0017). 피처 패키지가 모두 이 패키지를 의존한다.
-//   GrepDomain       도메인 값·규칙·Repository 계약. 플랫폼·RIBs를 모른다(Domain/)
-//   GrepCore         플랫폼이 구현해 주입하는 계약(인증·HTTP·클립보드·파일·기록). GrepDomain을 다시 내보낸다(Ports/)
-//   GrepData         서버 API 클라이언트와 Repository 구현(Data/)
-//   GrepCoreTesting  계약의 가짜 구현과 테스트 도구(Testing/)
-//   <영역>Domain·<영역>Data·<영역>Testing  업무 영역 모듈(ADR-0029). Domain/<영역>/, Data/<영역>/, Testing/<영역>/
+// 공유 코어의 바닥 패키지(ADR-WEB-007, ADR-0029). 피처 패키지가 모두 이 패키지를 의존한다.
+// 계층 먼저, 그 안에서 업무 영역(또는 기술)으로 나눈다. 모듈 이름은 `<영역><계층>`, 자리는 `<계층>/<영역>/Sources`다.
+//   Domain          값·규칙·Repository 계약. 플랫폼·RIBs를 모른다. CommonDomain은 여러 영역이 함께 쓰는 결과 값
+//   Data            Repository 구현. 공용 GrepData(서버 API 클라이언트)는 5단계에서 영역 DataSource로 나눈다
+//   Infrastructure  플랫폼이 구현해 주입하는 기술(HTTP 전송·로그인·클립보드·파일·기록·시간)
+//   Testing         계약의 가짜 구현
 
-let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 /// 셸 기능 표시(`ShellProvided`)와 오류 규칙(`ShellCallError`). 포트를 채널로 부르는 플랫폼(웹·Android)이 쓴다(ADR-0024).
 let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "carti-RIBs-Swift")
+
+/// `<계층>/<영역>/Sources`의 모듈 `<영역><계층>`.
+func module(_ layer: String, _ area: String, _ dependencies: Target.Dependency...) -> Target {
+    .target(name: area + layer, dependencies: dependencies, path: "\(layer)/\(area)/Sources")
+}
+
+/// 그 모듈의 테스트 `<영역><계층>Tests`. 자기 모듈은 적지 않아도 의존한다.
+func tests(_ layer: String, _ area: String, _ dependencies: Target.Dependency...) -> Target {
+    .testTarget(
+        name: "\(area)\(layer)Tests",
+        dependencies: [.byName(name: area + layer)] + dependencies,
+        path: "\(layer)/\(area)/Tests"
+    )
+}
+
+let domainTargets: [Target] = [
+    module("Domain", "Common"),
+    module("Domain", "Auth"),
+    tests("Domain", "Auth"),
+    module("Domain", "Item", "CommonDomain"),
+    tests("Domain", "Item"),
+    module("Domain", "Bundle", "CommonDomain", "ItemDomain"),
+    module("Domain", "Connection", "CommonDomain"),
+    module("Domain", "Handoff", "CommonDomain", "ItemDomain"),
+    module("Domain", "Search", "BundleDomain", "CommonDomain", "ItemDomain"),
+    module("Domain", "Account", "AuthDomain", "CommonDomain", "ConnectionDomain"),
+    module("Domain", "Terminal", "BundleDomain", "ItemDomain", "SearchDomain"),
+]
+
+let dataTargets: [Target] = [
+    .target(
+        name: "GrepData",
+        dependencies: [
+            "BundleDomain", "CommonDomain", "ConnectionDomain", "HandoffDomain", "ItemDomain",
+            "NetworkInfrastructure", "SearchDomain",
+        ],
+        path: "Data/Sources"
+    ),
+    .testTarget(
+        name: "GrepDataTests",
+        dependencies: [
+            "GrepData", "ItemDomain", "NetworkTesting", "TimeTesting",
+        ],
+        path: "Data/Tests"
+    ),
+    module(
+        "Data", "Account", "AccountDomain", "AuthDomain", "AuthInfrastructure", "CommonDomain", "ConnectionDomain",
+        "GrepData", "NetworkInfrastructure"
+    ),
+    tests("Data", "Account", "CommonDomain", "NetworkInfrastructure", "NetworkTesting", "TimeTesting"),
+    module("Data", "Bundle", "BundleDomain", "GrepData", "NetworkInfrastructure"),
+    tests("Data", "Bundle", "BundleDomain", "NetworkTesting", "TimeTesting"),
+    module("Data", "Connection", "ConnectionDomain", "GrepData", "NetworkInfrastructure"),
+    tests("Data", "Connection", "ConnectionDomain", "NetworkInfrastructure", "NetworkTesting", "TimeTesting"),
+    module("Data", "Handoff", "GrepData", "HandoffDomain", "NetworkInfrastructure"),
+    tests("Data", "Handoff", "HandoffDomain", "NetworkTesting", "TimeTesting"),
+    module("Data", "Item", "GrepData", "ItemDomain", "NetworkInfrastructure"),
+    tests("Data", "Item", "ItemDomain", "NetworkTesting", "TimeTesting"),
+    module(
+        "Data", "Search", "AuthInfrastructure", "BundleDomain", "CommonDomain", "GrepData", "ItemDomain",
+        "NetworkInfrastructure", "SearchDomain", "TimeInfrastructure"
+    ),
+    tests("Data", "Search", "GrepData", "NetworkTesting", "SearchDomain", "TimeTesting"),
+]
+
+let infrastructureTargets: [Target] = [
+    module("Infrastructure", "Auth", ribsChannel, "AuthDomain"),
+    tests("Infrastructure", "Auth", "AuthDomain"),
+    module("Infrastructure", "Clipboard", ribsChannel),
+    module("Infrastructure", "File", ribsChannel),
+    tests("Infrastructure", "File"),
+    module("Infrastructure", "History", ribsChannel),
+    module("Infrastructure", "Item", ribsChannel, "ItemDomain"),
+    module("Infrastructure", "Network", ribsChannel),
+    tests("Infrastructure", "Network", "NetworkTesting", "TimeTesting"),
+    module("Infrastructure", "Time"),
+]
+
+let testingTargets: [Target] = [
+    module("Testing", "Account", "AccountDomain", "CommonDomain", "ConnectionDomain"),
+    module("Testing", "Auth", "AuthDomain", "AuthInfrastructure"),
+    module("Testing", "Bundle", "BundleDomain"),
+    module("Testing", "Clipboard", "ClipboardInfrastructure"),
+    module("Testing", "Connection", "ConnectionDomain"),
+    module("Testing", "File", "FileInfrastructure"),
+    module("Testing", "Handoff", "HandoffDomain"),
+    module("Testing", "History", "HistoryInfrastructure"),
+    module("Testing", "Item", "ItemDomain", "ItemInfrastructure"),
+    module("Testing", "Network", "NetworkInfrastructure"),
+    module("Testing", "Search", "BundleDomain", "CommonDomain", "SearchDomain"),
+    module("Testing", "Time", "TimeInfrastructure"),
+]
+
+let targets = domainTargets + dataTargets + infrastructureTargets + testingTargets
 
 let package = Package(
     name: "GrepCore",
     platforms: [.macOS(.v14), .iOS(.v17)],
-    products: [
-        "GrepDomain", "GrepCore", "GrepData", "GrepCoreTesting",
-        "AccountDomain", "AccountData", "AccountTesting", "ConnectionDomain", "ConnectionData", "ConnectionTesting",
-        "ItemDomain", "ItemData", "ItemTesting",
-        "BundleDomain", "BundleData", "BundleTesting",
-        "SearchDomain", "SearchData", "SearchTesting",
-        "HandoffDomain", "HandoffData", "HandoffTesting",
-    ].map { .library(name: $0, targets: [$0]) },
+    products: targets.filter { !$0.isTest }.map { .library(name: $0.name, targets: [$0.name]) },
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
     ],
-    targets: [
-        .target(name: "GrepDomain", path: "Domain/Sources"),
-        .testTarget(name: "GrepDomainTests", dependencies: ["GrepDomain"], path: "Domain/Tests"),
-        .target(name: "GrepCore", dependencies: [ribs, ribsChannel, "GrepDomain"], path: "Ports/Sources"),
-        .testTarget(name: "GrepCoreTests", dependencies: ["GrepCore"], path: "Tests"),
-        .target(name: "GrepData", dependencies: ["GrepCore", "GrepDomain"], path: "Data/Sources"),
-        .target(name: "GrepCoreTesting", dependencies: [ribs, "GrepCore"], path: "Testing/Sources"),
-        .testTarget(name: "GrepDataTests", dependencies: ["GrepData", "GrepCore", "GrepCoreTesting"], path: "Data/Tests"),
-        .target(name: "AccountDomain", dependencies: ["GrepDomain"], path: "Domain/Account/Sources"),
-        .target(name: "AccountData", dependencies: ["AccountDomain", "GrepCore", "GrepData"], path: "Data/Account/Sources"),
-        .testTarget(
-            name: "AccountDataTests",
-            dependencies: ["AccountData", "GrepCore", "GrepCoreTesting"],
-            path: "Data/Account/Tests"
-        ),
-        .target(name: "AccountTesting", dependencies: ["AccountDomain", "GrepDomain"], path: "Testing/Account/Sources"),
-        .target(name: "ConnectionDomain", dependencies: ["GrepDomain"], path: "Domain/Connection/Sources"),
-        .target(name: "ConnectionData", dependencies: ["ConnectionDomain", "GrepCore", "GrepData"], path: "Data/Connection/Sources"),
-        .testTarget(
-            name: "ConnectionDataTests",
-            dependencies: ["ConnectionData", "ConnectionDomain", "GrepCore", "GrepCoreTesting"],
-            path: "Data/Connection/Tests"
-        ),
-        .target(name: "ConnectionTesting", dependencies: ["ConnectionDomain", "GrepDomain"], path: "Testing/Connection/Sources"),
-        .target(name: "ItemDomain", dependencies: ["GrepDomain"], path: "Domain/Item/Sources"),
-        .target(name: "ItemData", dependencies: ["ItemDomain", "GrepCore", "GrepData"], path: "Data/Item/Sources"),
-        .testTarget(
-            name: "ItemDataTests",
-            dependencies: ["ItemData", "ItemDomain", "GrepCore", "GrepCoreTesting"],
-            path: "Data/Item/Tests"
-        ),
-        .target(name: "ItemTesting", dependencies: ["ItemDomain", "GrepDomain"], path: "Testing/Item/Sources"),
-        .target(name: "BundleDomain", dependencies: ["GrepDomain"], path: "Domain/Bundle/Sources"),
-        .target(name: "BundleData", dependencies: ["BundleDomain", "GrepCore", "GrepData"], path: "Data/Bundle/Sources"),
-        .testTarget(
-            name: "BundleDataTests",
-            dependencies: ["BundleData", "BundleDomain", "GrepCore", "GrepCoreTesting"],
-            path: "Data/Bundle/Tests"
-        ),
-        .target(name: "BundleTesting", dependencies: ["BundleDomain", "GrepDomain"], path: "Testing/Bundle/Sources"),
-        .target(name: "SearchDomain", dependencies: ["GrepDomain"], path: "Domain/Search/Sources"),
-        .target(name: "SearchData", dependencies: ["SearchDomain", "GrepCore", "GrepData"], path: "Data/Search/Sources"),
-        .testTarget(
-            name: "SearchDataTests",
-            dependencies: ["SearchData", "SearchDomain", "GrepCore", "GrepData", "GrepCoreTesting"],
-            path: "Data/Search/Tests"
-        ),
-        .target(name: "SearchTesting", dependencies: ["SearchDomain", "GrepDomain"], path: "Testing/Search/Sources"),
-        .target(name: "HandoffDomain", dependencies: ["GrepDomain"], path: "Domain/Handoff/Sources"),
-        .target(name: "HandoffData", dependencies: ["HandoffDomain", "GrepCore", "GrepData"], path: "Data/Handoff/Sources"),
-        .testTarget(
-            name: "HandoffDataTests",
-            dependencies: ["HandoffData", "HandoffDomain", "GrepCore", "GrepCoreTesting"],
-            path: "Data/Handoff/Tests"
-        ),
-        .target(name: "HandoffTesting", dependencies: ["HandoffDomain", "GrepDomain"], path: "Testing/Handoff/Sources"),
-    ],
+    targets: targets,
     swiftLanguageModes: [.v6]
 )

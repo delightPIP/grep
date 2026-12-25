@@ -1,5 +1,5 @@
 import BundleDomain
-import GrepCore
+import FeatureTerminalInterface
 import TerminalCommandKit
 import TerminalDomain
 

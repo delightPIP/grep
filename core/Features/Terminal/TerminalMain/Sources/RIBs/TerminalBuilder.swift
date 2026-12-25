@@ -4,8 +4,6 @@ import FoundationEssentials
 import Foundation
 #endif
 import FeatureTerminalInterface
-import TerminalDomain
-import GrepCore
 import RIBs
 
 public final class TerminalBuilder: Builder<any TerminalDependency>, TerminalBuildable {

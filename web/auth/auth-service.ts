@@ -1,5 +1,5 @@
 // 로그인 모듈의 JS 계약. supabase-js로 구현하고(ADR-BCK-006 결정 2·7: 로그인에만 쓰고 이 모듈 하나에 모은다),
-// 코어 `AuthService`(core/Core/Ports/Sources/AuthService.swift)에는 `auth-shell.ts`가 앱 채널 처리로 잇는다(ADR-0024).
+// 코어 `AuthService`(core/Core/Infrastructure/Auth/Sources/AuthService.swift)에는 `auth-shell.ts`가 앱 채널 처리로 잇는다(ADR-0024).
 
 import type { AuthProvider, SignInResult } from "../support/view-state";
 

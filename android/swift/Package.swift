@@ -20,7 +20,8 @@ let features = ["LoggedOut", "Terminal", "Archive", "Settings"]
 let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn"]
 func corePackage(of product: String) -> String {
     if product == "GrepAppRoot" { return "App" }
-    if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") || product.hasPrefix($0) }) {
+    if product.hasPrefix("PresentationCommon") { return "Common" }
+    if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") }) {
         return feature
     }
     return "Core"
@@ -45,6 +46,7 @@ let package = Package(
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../../core/Core"),
         .package(path: "../../core/App"),
+        .package(path: "../../core/Features/Common"),
     ] + coreFeatures.map { .package(path: "../../core/Features/\($0)") },
     targets: [
         .target(name: "GrepAndroidSupport", dependencies: [ribs, ribsAndroid, ribsChannel]),
@@ -52,7 +54,7 @@ let package = Package(
             name: "GrepAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "GrepAndroidSupport",
-                core("GrepCore"), core("ItemDomain"), core("GrepAppRoot"),
+                core("AuthInfrastructure"), core("FileInfrastructure"), core("ItemDomain"), core("GrepAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
                     [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
@@ -62,9 +64,13 @@ let package = Package(
             name: "GrepBridge",
             dependencies: [
                 "GrepAndroid", "GrepAndroidSupport", ribsAndroid, ribsChannel,
-                core("GrepCore"), core("GrepDomain"), core("GrepAppRoot"),
-                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
-                core("TerminalDomain"), core("SearchDomain"), core("AccountDomain"),
+                core("PresentationCommon"), core("GrepAppRoot"),
+                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입과 포트를 가져온다.
+                core("AccountDomain"), core("AuthDomain"), core("BundleDomain"), core("CommonDomain"),
+                core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
+                core("TerminalDomain"), core("AuthInfrastructure"), core("ClipboardInfrastructure"),
+                core("FileInfrastructure"), core("HistoryInfrastructure"), core("ItemInfrastructure"),
+                core("NetworkInfrastructure"), core("TimeInfrastructure"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
             }
@@ -73,7 +79,9 @@ let package = Package(
             name: "GrepBridgeDemo",
             dependencies: [
                 "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsAndroid,
-                core("GrepCore"), core("GrepCoreTesting"),
+                core("AuthDomain"), core("AuthInfrastructure"), core("AuthTesting"), core("BundleDomain"),
+                core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
+                core("PresentationCommonTesting"),
                 "FeatureLoggedOutAndroid", core("FeatureLoggedOutInterface"), core("FeatureLoggedOut"),
                 "FeatureTerminalAndroid", core("FeatureTerminalInterface"),
             ]
@@ -82,7 +90,11 @@ let package = Package(
             name: "GrepAndroidTests",
             // 채널 코덱·포트 프록시를 쓰려고 GrepBridge를 가져온다.
             dependencies: [
-                "GrepBridge", "GrepBridgeDemo", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel, core("GrepCore"), core("GrepCoreTesting"), core("ItemData"), core("GrepAppRoot"),
+                "GrepBridge", "GrepBridgeDemo", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel,
+                core("AuthTesting"), core("BundleDomain"), core("ClipboardTesting"), core("ConnectionDomain"),
+                core("FileTesting"), core("HistoryTesting"), core("ItemData"), core("ItemDomain"),
+                core("NetworkTesting"), core("SearchDomain"), core("TimeTesting"), core("PresentationCommon"),
+                core("GrepAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")] }
         ),

@@ -1,7 +1,8 @@
+import BundleDomain
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 묶음 줄과 묶음 지우기 확인 시트(#206, ARC-003, ARC-007 규칙 11, MOB-002 규칙 4). 문구는 웹 `lines/bundle.tsx`와 같다.

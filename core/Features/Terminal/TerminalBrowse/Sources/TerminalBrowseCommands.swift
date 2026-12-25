@@ -1,7 +1,6 @@
-import GrepCore
+import FeatureTerminalInterface
 import SearchDomain
 import TerminalCommandKit
-import TerminalDomain
 
 /// `최근`·`찾기`·`열기`·`찾아두기`(commands 3·6절, ARC-011, ARC-012). 열기·찾아두기는 같은 이름의 확장 파일에 있다.
 public final class TerminalBrowseCommands: TerminalCommandBase, TerminalCommand {

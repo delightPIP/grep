@@ -1,9 +1,12 @@
+import AuthTesting
+import FileTesting
 import Foundation
-@testable import GrepAndroid
-import GrepCore
-import GrepCoreTesting
 import ItemData
+import ItemDomain
+import NetworkTesting
 import Testing
+import TimeTesting
+@testable import GrepAndroid
 
 @MainActor
 struct ShareSaverTests {

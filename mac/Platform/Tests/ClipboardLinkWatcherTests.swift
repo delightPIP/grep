@@ -1,8 +1,7 @@
 import AppKit
-import GrepCore
-import GrepCoreTesting
 import GrepMacPlatform
 import Testing
+import TimeTesting
 
 @MainActor
 private final class FakePasteboard: PasteboardReading {

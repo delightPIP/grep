@@ -1,6 +1,6 @@
 import FeatureShareUI
-import GrepCore
 import GrepPlatform
+import ItemDomain
 
 extension ShareSheetState {
     /// 흐름 결과를 시트 한 화면으로 옮긴다.

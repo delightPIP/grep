@@ -1,5 +1,5 @@
-import GrepCore
-import GrepCoreTesting
+import FeatureTerminalInterface
+import ItemDomain
 import TerminalCommandKitTesting
 import TerminalDomain
 import Testing

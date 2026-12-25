@@ -1,10 +1,15 @@
+import AuthTesting
+import ClipboardTesting
 import FeatureTerminalInterface
 import FeatureTerminalTesting
+import FileTesting
 import GrepAppRoot
-import GrepCore
-import GrepCoreTesting
+import HistoryTesting
 import ItemDomain
+import NetworkInfrastructure
+import NetworkTesting
 import Testing
+import TimeTesting
 
 /// 앱 트리 밖 플랫폼 코드(휴지통 화면, 맥 두더지, 공유 저장)에 주는 Repository 조립(ADR-0029 결정 9).
 @MainActor

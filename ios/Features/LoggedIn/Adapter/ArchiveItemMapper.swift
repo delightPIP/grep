@@ -1,6 +1,7 @@
 import FeatureLoggedInUI
 import Foundation
-import GrepCore
+import ItemDomain
+import PresentationCommon
 
 /// `ItemSummary`와 보관함 오류를 순수 뷰 모델(`ArchiveItemRow`, 정책 문구)로 변환한다.
 /// 행 글자 규칙은 코어 `ItemRowText`가 정한다(Android와 같다).

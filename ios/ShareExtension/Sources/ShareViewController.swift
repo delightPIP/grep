@@ -1,6 +1,6 @@
+import AuthDomain
 import FeatureShareUI
 import GrepAppRoot
-import GrepCore
 import GrepPlatform
 import SwiftUI
 import UIKit

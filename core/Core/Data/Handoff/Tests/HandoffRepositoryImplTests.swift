@@ -1,8 +1,8 @@
-import GrepCore
-import GrepCoreTesting
 import HandoffData
 import HandoffDomain
+import NetworkTesting
 import Testing
+import TimeTesting
 
 /// 넘길 글 API 응답 → 넘기기 결과, 측정 이벤트 전송(COM-008, #105).
 @MainActor

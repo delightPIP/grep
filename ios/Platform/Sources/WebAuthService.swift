@@ -1,6 +1,7 @@
+import AuthDomain
 import AuthenticationServices
+import AuthInfrastructure
 import Foundation
-import GrepCore
 import os
 
 /// `ASWebAuthenticationSession` + PKCE로 구현한 iOS `AuthService`(ACC-001).
@@ -218,7 +219,6 @@ public final class WebAuthService: AuthService {
         components.queryItems = items
         return components.url
     }
-
 
     static func failureReason(for error: URLError) -> SignInFailureReason {
         switch error.code {

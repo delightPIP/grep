@@ -3,7 +3,7 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
-import GrepCore
+import NetworkInfrastructure
 
 /// `GET /me`를 보내고 응답을 해석한다(api/openapi.yaml `getMe`).
 public enum MeAPI {

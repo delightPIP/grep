@@ -1,6 +1,6 @@
+import CommonDomain
 import FeatureTerminalInterface
 import Foundation
-import GrepCore
 
 /// 터미널 문구 공용 형식기: 날짜, 건수, MB, 글자 수, 명령 이름, 실패 문구.
 enum TerminalTextFormat {

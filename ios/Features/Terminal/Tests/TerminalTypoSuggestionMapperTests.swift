@@ -1,7 +1,6 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
 import Testing
 
 /// 없는 명령과 오타 제안(#211, commands.md 오타 제안 #118). 문구는 웹 `lines/guide.tsx`의 `UnknownCommandLines`와 같다.

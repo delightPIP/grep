@@ -3,7 +3,7 @@ import FeatureLoggedInAdapter
 import FeatureLoggedInUI
 import FeatureSettingsInterface
 import Foundation
-import GrepCore
+import ItemDomain
 import Testing
 
 /// 전체 리뷰 #333 공통 결정의 iOS 보관함·설정 반영(U5-B-09, U8-B2-05, U16-A-11·13·14). 동작은 웹·Android와 같다.

@@ -1,7 +1,9 @@
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import FeatureTerminalUI
-import GrepCore
+import HandoffDomain
+import ItemDomain
+import SearchDomain
 import Testing
 
 struct TerminalStateMapperTests {
