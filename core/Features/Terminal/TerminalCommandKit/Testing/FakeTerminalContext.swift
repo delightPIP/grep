@@ -1,9 +1,11 @@
+import AuthInfrastructure
 import BundleDomain
 import BundleTesting
+import ClipboardInfrastructure
 import ConnectionDomain
 import ConnectionTesting
 import FeatureTerminalInterface
-import GrepCore
+import FileInfrastructure
 import GrepCoreTesting
 import HandoffDomain
 import HandoffTesting
@@ -12,6 +14,7 @@ import ItemTesting
 import SearchDomain
 import SearchTesting
 import TerminalCommandKit
+import TimeInfrastructure
 
 /// 명령 모듈을 터미널 RIB 없이 붙여 보는 `TerminalContext`. 받은 호출을 모은다.
 @MainActor

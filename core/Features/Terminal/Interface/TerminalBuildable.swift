@@ -3,15 +3,21 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import AuthInfrastructure
 import BundleDomain
+import ClipboardInfrastructure
 import CommonDomain
 import ConnectionDomain
-import GrepCore
+import FileInfrastructure
 import HandoffDomain
+import HistoryInfrastructure
 import ItemDomain
+import ItemInfrastructure
+import NetworkInfrastructure
 import RIBs
 import SearchDomain
 @_exported import TerminalDomain
+import TimeInfrastructure
 
 @MainActor
 public protocol TerminalDependency: Dependency {

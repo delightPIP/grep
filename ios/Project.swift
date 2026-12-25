@@ -33,7 +33,7 @@ func uiTarget(_ name: String) -> Target {
 /// 피처 어댑터가 값을 그리려고 가져오는 영역 모듈(ADR-0029).
 let adapterExtraDependencies: [String: [TargetDependency]] = [
     "LoggedOut": [
-        .package(product: "AuthDomain"), .package(product: "GrepCore"),
+        .package(product: "AuthDomain"),
     ],
     "Terminal": [
         .package(product: "BundleDomain"), .package(product: "CommonDomain"),
@@ -63,16 +63,19 @@ func adapterTarget(_ name: String, extraDependencies: [TargetDependency] = []) -
 /// 피처 Example이 쓰는 영역 모듈과 대역. Repository 대역을 꽂는다(ADR-0029).
 let exampleExtraDependencies: [String: [TargetDependency]] = [
     "LoggedOut": [
-        .package(product: "AuthDomain"), .package(product: "GrepCore"),
+        .package(product: "AuthDomain"), .package(product: "AuthInfrastructure"),
         .package(product: "GrepCoreTesting"),
     ],
     "Terminal": [
-        .package(product: "BundleDomain"), .package(product: "BundleTesting"),
+        .package(product: "AuthInfrastructure"), .package(product: "BundleDomain"),
+        .package(product: "BundleTesting"), .package(product: "ClipboardInfrastructure"),
         .package(product: "ConnectionDomain"), .package(product: "ConnectionTesting"),
-        .package(product: "GrepCore"), .package(product: "GrepCoreTesting"),
+        .package(product: "FileInfrastructure"), .package(product: "GrepCoreTesting"),
         .package(product: "HandoffDomain"), .package(product: "HandoffTesting"),
-        .package(product: "ItemDomain"), .package(product: "ItemTesting"),
+        .package(product: "HistoryInfrastructure"), .package(product: "ItemDomain"),
+        .package(product: "ItemTesting"), .package(product: "NetworkInfrastructure"),
         .package(product: "SearchDomain"), .package(product: "SearchTesting"),
+        .package(product: "TimeInfrastructure"),
     ],
 ]
 
@@ -106,8 +109,13 @@ let platformTarget: Target = .target(
     sources: ["Platform/Sources/**"],
     dependencies: [
         .package(product: "AuthDomain"),
-        .package(product: "GrepCore"),
+        .package(product: "AuthInfrastructure"),
+        .package(product: "ClipboardInfrastructure"),
+        .package(product: "FileInfrastructure"),
+        .package(product: "HistoryInfrastructure"),
         .package(product: "ItemDomain"),
+        .package(product: "ItemInfrastructure"),
+        .package(product: "NetworkInfrastructure"),
         .package(product: "PresentationCommon"),
     ],
     settings: swiftSettings
@@ -123,10 +131,14 @@ let platformTestsTarget: Target = .target(
     dependencies: [
         .target(name: "GrepPlatform"),
         .package(product: "AuthDomain"),
-        .package(product: "GrepCore"),
+        .package(product: "AuthInfrastructure"),
+        .package(product: "ClipboardInfrastructure"),
+        .package(product: "FileInfrastructure"),
         .package(product: "GrepCoreTesting"),
+        .package(product: "HistoryInfrastructure"),
         .package(product: "ItemData"),
         .package(product: "ItemDomain"),
+        .package(product: "NetworkInfrastructure"),
     ],
     settings: swiftSettings
 )
@@ -144,9 +156,9 @@ let loggedInAdapterTarget: Target = .target(
         .target(name: "FeatureLoggedInUI"),
         .package(product: "RIBs"),
         .package(product: "AuthDomain"),
+        .package(product: "AuthInfrastructure"),
         .package(product: "CommonDomain"),
         .package(product: "ConnectionDomain"),
-        .package(product: "GrepCore"),
         .package(product: "ItemDomain"),
         .package(product: "PresentationCommon"),
         .package(product: "FeatureArchiveInterface"),
@@ -169,18 +181,23 @@ let loggedInExampleTarget: Target = .target(
         .target(name: "FeatureTerminalAdapter"),
         .package(product: "RIBs"),
         .package(product: "RIBsSwiftUI"),
+        .package(product: "AuthInfrastructure"),
         .package(product: "BundleDomain"),
         .package(product: "BundleTesting"),
+        .package(product: "ClipboardInfrastructure"),
         .package(product: "ConnectionDomain"),
         .package(product: "ConnectionTesting"),
-        .package(product: "GrepCore"),
+        .package(product: "FileInfrastructure"),
         .package(product: "GrepCoreTesting"),
         .package(product: "HandoffDomain"),
         .package(product: "HandoffTesting"),
+        .package(product: "HistoryInfrastructure"),
         .package(product: "ItemDomain"),
         .package(product: "ItemTesting"),
+        .package(product: "NetworkInfrastructure"),
         .package(product: "SearchDomain"),
         .package(product: "SearchTesting"),
+        .package(product: "TimeInfrastructure"),
         .package(product: "FeatureTerminalInterface"),
         .package(product: "FeatureTerminal"),
         .package(product: "FeatureTerminalTesting"),
@@ -332,8 +349,9 @@ let appDependencies: [TargetDependency] = features.map { .target(name: "Feature\
     .target(name: "GrepShareExtension"),
     .package(product: "RIBs"),
     .package(product: "RIBsSwiftUI"),
-    .package(product: "GrepCore"),
+    .package(product: "AuthInfrastructure"),
     .package(product: "ItemDomain"),
+    .package(product: "ItemInfrastructure"),
     .package(product: "GrepAppRoot"),
     .package(product: "FeatureLoggedOutInterface"),
     .package(product: "FeatureTerminalInterface"),

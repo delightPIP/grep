@@ -23,7 +23,12 @@ CONTRACTS=(
   --core-dir ../core/Core/Domain/Bundle/Sources
   --core-dir ../core/Core/Domain/Connection/Sources
   --core-dir ../core/Core/Domain/Handoff/Sources
-  --core-dir ../core/Core/Ports/Sources
+  --core-dir ../core/Core/Infrastructure/Auth/Sources
+  --core-dir ../core/Core/Infrastructure/Clipboard/Sources
+  --core-dir ../core/Core/Infrastructure/File/Sources
+  --core-dir ../core/Core/Infrastructure/Network/Sources
+  --core-dir ../core/Core/Infrastructure/History/Sources
+  --core-dir ../core/Core/Infrastructure/Item/Sources
   --core-dir ../core/Core/Domain/Terminal/Sources
   --core-dir ../core/Features/Terminal/Interface
   --core-dir ../core/Core/Domain/Search/Sources

@@ -1,4 +1,4 @@
-import GrepCore
+import ClipboardInfrastructure
 import HandoffDomain
 import ItemDomain
 import TerminalCommandKit

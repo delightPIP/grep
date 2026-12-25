@@ -4,8 +4,8 @@ import FoundationEssentials
 import Foundation
 #endif
 
-import GrepCore
 import ItemDomain
+import NetworkInfrastructure
 
 /// 자료 API(api/openapi.yaml `saveItem`). 응답 해석까지만 하고 화면은 모른다.
 public enum ItemsAPI {

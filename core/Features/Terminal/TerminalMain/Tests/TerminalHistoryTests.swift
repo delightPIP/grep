@@ -1,6 +1,6 @@
 import FeatureTerminalInterface
-import GrepCore
 import GrepCoreTesting
+import HistoryInfrastructure
 import ItemDomain
 import SearchDomain
 import TerminalDomain

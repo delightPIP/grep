@@ -3,13 +3,19 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import AuthInfrastructure
 import BundleDomain
+import ClipboardInfrastructure
 import CommonDomain
 import ConnectionDomain
 import FeatureTerminalInterface
-import GrepCore
+import FileInfrastructure
 import HandoffDomain
+import HistoryInfrastructure
 import ItemDomain
+import ItemInfrastructure
+import NetworkInfrastructure
+import PresentationCommon
 import RIBs
 import SearchDomain
 import TerminalBrowse
@@ -19,6 +25,7 @@ import TerminalConnections
 import TerminalDomain
 import TerminalHandoff
 import TerminalSave
+import TimeInfrastructure
 
 /// 터미널 화면. 입력줄의 명령을 해석한다. 자료 수와 되살릴 줄은 부모가 `TerminalHandle`로 넘긴다.
 /// 아는 명령은 `담기`·`최근`·`찾기`·`고르기`·`넘기기`·`도움말`·`설명`·`로그아웃`이다. 붙여 넣기와 끌어다 놓기도 저장한다(#57). 나머지는 없는 명령으로 그린다.

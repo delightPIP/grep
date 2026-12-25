@@ -5,8 +5,10 @@ import Foundation
 #endif
 import AccountData
 import AccountDomain
+import AuthInfrastructure
 import BundleData
 import BundleDomain
+import ClipboardInfrastructure
 import CommonDomain
 import ConnectionData
 import ConnectionDomain
@@ -15,16 +17,19 @@ import FeatureLoggedInTesting
 import FeatureTerminal
 import FeatureTerminalInterface
 import FeatureTerminalTesting
-import GrepCore
+import FileInfrastructure
 import GrepCoreTesting
 import HandoffData
 import HandoffDomain
+import HistoryInfrastructure
 import ItemData
 import ItemDomain
+import NetworkInfrastructure
 import RIBs
 import SearchData
 import SearchDomain
 import Testing
+import TimeInfrastructure
 
 @testable import FeatureLoggedIn
 

@@ -28,7 +28,7 @@ let package = Package(
         ),
         .target(
             name: "FeatureSettings",
-            dependencies: [ribs, core("AccountDomain"), core("GrepCore"), "FeatureSettingsInterface"],
+            dependencies: [ribs, core("AccountDomain"), common("PresentationCommon"), "FeatureSettingsInterface"],
             path: "SettingsMain/Sources"
         ),
         .target(
@@ -40,7 +40,7 @@ let package = Package(
             name: "FeatureSettingsTests",
             dependencies: [
                 ribs, core("AccountData"), core("AccountDomain"), core("AccountTesting"), core("ConnectionDomain"),
-                core("GrepCore"), core("GrepCoreTesting"), "FeatureSettings", "FeatureSettingsInterface",
+                core("GrepCoreTesting"), core("NetworkInfrastructure"), "FeatureSettings", "FeatureSettingsInterface",
                 "FeatureSettingsTesting",
             ],
             path: "SettingsMain/Tests"

@@ -4,9 +4,15 @@ import FoundationEssentials
 import Foundation
 #endif
 import AuthDomain
-import GrepCore
+import AuthInfrastructure
+import ClipboardInfrastructure
+import FileInfrastructure
+import HistoryInfrastructure
 import ItemDomain
+import ItemInfrastructure
+import NetworkInfrastructure
 import RIBs
+import TimeInfrastructure
 
 /// 메인 액터에 쌓인 Task가 다음 대기 지점까지 돌도록 양보한다.
 @MainActor

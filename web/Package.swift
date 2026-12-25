@@ -51,12 +51,13 @@ let package = Package(
             dependencies: [
                 ribs, ribsChannel, javaScriptKit, "GrepWebSupport",
                 .product(name: "JavaScriptEventLoop", package: "JavaScriptKit"),
-                core("GrepCore"), core("TimeInfrastructure"), core("PresentationCommon"), core("GrepAppRoot"),
-                core("FeatureDesktop"),
-                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
+                core("TimeInfrastructure"), core("PresentationCommon"), core("GrepAppRoot"), core("FeatureDesktop"),
+                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입과 포트를 가져온다.
                 core("AccountDomain"), core("AuthDomain"), core("BundleDomain"), core("CommonDomain"),
                 core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
-                core("TerminalDomain"),
+                core("TerminalDomain"), core("AuthInfrastructure"), core("ClipboardInfrastructure"),
+                core("FileInfrastructure"), core("HistoryInfrastructure"), core("ItemInfrastructure"),
+                core("NetworkInfrastructure"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Web"), core("Feature\(name)Interface")]
             },

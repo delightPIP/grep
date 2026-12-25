@@ -1,7 +1,8 @@
+import AuthInfrastructure
 import BundleDomain
 import CommonDomain
-import GrepCore
 import GrepData
+import NetworkInfrastructure
 import SearchDomain
 import TimeInfrastructure
 

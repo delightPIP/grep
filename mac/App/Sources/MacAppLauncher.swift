@@ -1,6 +1,6 @@
+import AuthInfrastructure
 import Foundation
 import GrepAppRoot
-import GrepCore
 import GrepPlatform
 import ItemDomain
 import RIBsSwiftUI

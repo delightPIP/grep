@@ -3,8 +3,8 @@ import AccountDomain
 import ConnectionDomain
 import FeatureSettingsInterface
 import FeatureSettingsTesting
-import GrepCore
 import GrepCoreTesting
+import NetworkInfrastructure
 import RIBs
 import Testing
 

@@ -1,6 +1,6 @@
 import AuthDomain
+import AuthInfrastructure
 import Foundation
-import GrepCore
 
 /// 로그인 서비스를 감싸 계정이 바뀌면 공유 대기열을 지운다(#267, MOB-003 규칙 7, COM-006).
 /// - 로그아웃(이 기기·모든 기기): 대기열과 받아 둔 파일, 실패 알림을 모두 지운다. 셋은 같은 폴더에 있다.

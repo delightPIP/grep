@@ -1,7 +1,7 @@
+import AuthInfrastructure
 import BackgroundTasks
 import Foundation
 import GrepAppRoot
-import GrepCore
 import GrepPlatform
 import UIKit
 

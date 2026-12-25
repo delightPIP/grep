@@ -54,7 +54,7 @@ let package = Package(
             name: "GrepAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "GrepAndroidSupport",
-                core("GrepCore"), core("ItemDomain"), core("GrepAppRoot"),
+                core("AuthInfrastructure"), core("FileInfrastructure"), core("ItemDomain"), core("GrepAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
                     [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
@@ -64,11 +64,13 @@ let package = Package(
             name: "GrepBridge",
             dependencies: [
                 "GrepAndroid", "GrepAndroidSupport", ribsAndroid, ribsChannel,
-                core("GrepCore"), core("PresentationCommon"), core("GrepAppRoot"),
-                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입을 가져온다.
+                core("PresentationCommon"), core("GrepAppRoot"),
+                // 채널 코덱(Generated/BridgeCodec.swift)이 상태 값 타입과 포트를 가져온다.
                 core("AccountDomain"), core("AuthDomain"), core("BundleDomain"), core("CommonDomain"),
                 core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
-                core("TerminalDomain"),
+                core("TerminalDomain"), core("AuthInfrastructure"), core("ClipboardInfrastructure"),
+                core("FileInfrastructure"), core("HistoryInfrastructure"), core("ItemInfrastructure"),
+                core("NetworkInfrastructure"), core("TimeInfrastructure"),
             ] + features.flatMap { name -> [Target.Dependency] in
                 [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
             }
@@ -77,9 +79,8 @@ let package = Package(
             name: "GrepBridgeDemo",
             dependencies: [
                 "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsAndroid,
-                core("GrepCore"), core("GrepCoreTesting"),
-                core("AuthDomain"), core("BundleDomain"), core("ConnectionDomain"), core("HandoffDomain"),
-                core("ItemDomain"), core("SearchDomain"),
+                core("GrepCoreTesting"), core("AuthDomain"), core("AuthInfrastructure"), core("BundleDomain"),
+                core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
                 "FeatureLoggedOutAndroid", core("FeatureLoggedOutInterface"), core("FeatureLoggedOut"),
                 "FeatureTerminalAndroid", core("FeatureTerminalInterface"),
             ]

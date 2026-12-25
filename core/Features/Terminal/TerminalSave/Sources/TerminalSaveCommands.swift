@@ -4,7 +4,7 @@ import FoundationEssentials
 import Foundation
 #endif
 import FeatureTerminalInterface
-import GrepCore
+import FileInfrastructure
 import ItemDomain
 import TerminalCommandKit
 import TerminalDomain

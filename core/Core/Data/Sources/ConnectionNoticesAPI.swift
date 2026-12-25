@@ -1,5 +1,5 @@
 import ConnectionDomain
-import GrepCore
+import NetworkInfrastructure
 
 /// 그렙을 열 때 부르는 연결 API(api/openapi.yaml `takeConnectionNotices`).
 /// 실패해도 화면 흐름을 막지 않으므로 결과는 성공 여부만 본다.

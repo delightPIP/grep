@@ -3,21 +3,27 @@ import FoundationEssentials
 #else
 import Foundation
 #endif
+import AuthInfrastructure
 import BundleData
 import BundleDomain
+import ClipboardInfrastructure
 import ConnectionData
 import ConnectionDomain
 import FeatureTerminalInterface
 import FeatureTerminalTesting
-import GrepCore
+import FileInfrastructure
 import GrepCoreTesting
 import HandoffData
 import HandoffDomain
+import HistoryInfrastructure
 import ItemData
 import ItemDomain
+import ItemInfrastructure
+import NetworkInfrastructure
 import RIBs
 import SearchData
 import SearchDomain
+import TimeInfrastructure
 
 @testable import FeatureTerminal
 

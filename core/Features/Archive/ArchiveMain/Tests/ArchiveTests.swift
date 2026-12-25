@@ -6,9 +6,9 @@ import Foundation
 import BundleDomain
 import FeatureArchiveInterface
 import FeatureArchiveTesting
-import GrepCore
 import GrepCoreTesting
 import ItemDomain
+import NetworkInfrastructure
 import RIBs
 import SearchData
 import SearchDomain

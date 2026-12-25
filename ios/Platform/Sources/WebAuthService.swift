@@ -1,7 +1,7 @@
 import AuthDomain
 import AuthenticationServices
+import AuthInfrastructure
 import Foundation
-import GrepCore
 import os
 
 /// `ASWebAuthenticationSession` + PKCE로 구현한 iOS `AuthService`(ACC-001).

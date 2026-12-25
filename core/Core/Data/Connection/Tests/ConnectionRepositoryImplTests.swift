@@ -1,7 +1,7 @@
 import ConnectionData
 import ConnectionDomain
-import GrepCore
 import GrepCoreTesting
+import NetworkInfrastructure
 import Testing
 
 /// 연결 API 응답 → 연결 조회·끊기 결과(ACC-002).

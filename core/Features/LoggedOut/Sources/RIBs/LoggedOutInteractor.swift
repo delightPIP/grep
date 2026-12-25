@@ -1,6 +1,7 @@
 import AuthDomain
+import AuthInfrastructure
 import FeatureLoggedOutInterface
-import GrepCore
+import PresentationCommon
 import RIBs
 
 /// 로그인 버튼 입력을 받아 외부 로그인 창을 하나만 열고(ACC-001 규칙 9), 결과를 알림으로 그린다(규칙 8).

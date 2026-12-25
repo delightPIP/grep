@@ -1,6 +1,6 @@
 import ConnectionDomain
-import GrepCore
 import GrepData
+import NetworkInfrastructure
 
 /// `ConnectionRepository`를 서버 API로 채운다.
 @MainActor

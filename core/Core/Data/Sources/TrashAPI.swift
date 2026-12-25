@@ -5,8 +5,8 @@ import Foundation
 #endif
 
 import CommonDomain
-import GrepCore
 import ItemDomain
+import NetworkInfrastructure
 
 /// 휴지통 API(api/openapi.yaml `trashItems`·`restoreItems`·`listTrash`·`emptyTrash`). 응답 해석까지만 한다.
 public enum TrashAPI {

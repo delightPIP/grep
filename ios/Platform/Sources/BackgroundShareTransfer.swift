@@ -1,5 +1,5 @@
 import Foundation
-import GrepCore
+import NetworkInfrastructure
 
 /// 백그라운드 `URLSession`으로 보내는 전송(#204, ADR-IOS-009 결정 3).
 /// - `HTTPTransport`로 core `ItemsAPI`의 요청을 그대로 보낸다(요청은 core가 만든다, #196 규칙).

@@ -1,6 +1,6 @@
 import FeatureDesktop
-import GrepCore
 import Observation
+import TimeInfrastructure
 
 /// 두더지 판단이 시키는 일을 실제로 하는 쪽(앱 조립 지점이 구현한다).
 @MainActor

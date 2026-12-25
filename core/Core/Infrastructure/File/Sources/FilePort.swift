@@ -1,21 +1,6 @@
 import protocol RIBsChannel.ShellCallError
 import protocol RIBsChannel.ShellProvided
 
-/// 끌어다 놓은 파일 하나. 바이트는 플랫폼이 들고 있고 코어는 `id`로만 가리킨다.
-public struct DroppedFile: Equatable, Sendable {
-    /// 플랫폼이 붙인 이 드롭 안에서의 이름표.
-    public let id: String
-    public let name: String
-    /// 바이트.
-    public let size: Int
-
-    public init(id: String, name: String, size: Int) {
-        self.id = id
-        self.name = name
-        self.size = size
-    }
-}
-
 /// 끌어다 놓은 파일을 서명 URL로 올린다(`POST /uploads`의 `uploadUrl`, ADR-BCK-002 결정 2).
 /// 플랫폼이 구현한다(웹: fetch PUT). 형식 판정과 해시는 서버가 한다(COM-004 규칙 2, COM-001).
 @MainActor

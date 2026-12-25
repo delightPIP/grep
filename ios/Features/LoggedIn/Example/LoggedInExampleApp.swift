@@ -1,13 +1,9 @@
+import AuthInfrastructure
 import BundleDomain
 import BundleTesting
-import SearchDomain
-import SearchTesting
-import HandoffDomain
-import HandoffTesting
+import ClipboardInfrastructure
 import ConnectionDomain
 import ConnectionTesting
-import ItemDomain
-import ItemTesting
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
@@ -15,12 +11,21 @@ import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
-import GrepCore
+import FileInfrastructure
 import GrepCoreTesting
+import HandoffDomain
+import HandoffTesting
+import HistoryInfrastructure
+import ItemDomain
+import ItemTesting
+import NetworkInfrastructure
 import Observation
 import RIBs
 import RIBsSwiftUI
+import SearchDomain
+import SearchTesting
 import SwiftUI
+import TimeInfrastructure
 
 enum LoggedInDemoScenario: String, CaseIterable, Identifiable {
     case fullTabs = "전체 3탭 · 터미널 시작 (보관함 25건)"

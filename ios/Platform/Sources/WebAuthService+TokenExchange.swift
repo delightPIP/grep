@@ -1,5 +1,5 @@
+import AuthDomain
 import Foundation
-import GrepCore
 
 // Supabase `/auth/v1/token` 교환: PKCE 코드 → 세션, 갱신 토큰 → 새 접근 토큰.
 extension WebAuthService {

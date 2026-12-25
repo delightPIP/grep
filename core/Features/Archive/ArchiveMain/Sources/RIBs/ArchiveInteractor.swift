@@ -1,6 +1,6 @@
 import CommonDomain
 import FeatureArchiveInterface
-import GrepCore
+import PresentationCommon
 import RIBs
 import SearchDomain
 

@@ -1,6 +1,6 @@
 import BundleDomain
-import GrepCore
 import GrepData
+import NetworkInfrastructure
 
 /// `BundleRepository`를 서버 API로 채운다.
 @MainActor

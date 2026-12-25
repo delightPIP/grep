@@ -6,8 +6,11 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
+let presentationCommon: Target.Dependency = .product(name: "PresentationCommon", package: "Common")
 /// 조립이 구현을 만드는 업무 영역(ADR-0029). 영역마다 `<영역>Domain`·`<영역>Data`를 쓴다.
 let areas = ["Account", "Connection", "Item", "Handoff", "Search", "Bundle"]
+/// 조립이 플랫폼에서 받아 넘기는 기술(포트).
+let technologies = ["Auth", "Clipboard", "File", "History", "Item", "Network", "Time"]
 let features: [(package: String, name: String)] = [
     ("LoggedOut", "LoggedOut"), ("Terminal", "Terminal"), ("Archive", "Archive"),
     ("Settings", "Settings"), ("LoggedIn", "LoggedIn"),
@@ -21,11 +24,13 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/carti1108/carti-RIBs-Swift.git", .upToNextMinor(from: "0.4.0")),
         .package(path: "../Core"),
+        .package(path: "../Features/Common"),
     ] + features.map { .package(path: "../Features/\($0.package)") },
     targets: [
         .target(
             name: "GrepAppRoot",
-            dependencies: [ribs, core("GrepCore"), core("TimeInfrastructure")]
+            dependencies: [ribs, presentationCommon]
+                + technologies.map { core("\($0)Infrastructure") }
                 + areas.flatMap { [core("\($0)Domain"), core("\($0)Data")] }
                 + features.flatMap {
                     [feature($0.package, "Feature\($0.name)Interface"), feature($0.package, "Feature\($0.name)")]
@@ -34,7 +39,9 @@ let package = Package(
         ),
         .testTarget(
             name: "GrepAppRootTests",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"), "GrepAppRoot"]
+            dependencies: [
+                ribs, core("GrepCoreTesting"), core("ItemDomain"), core("NetworkInfrastructure"), "GrepAppRoot",
+            ]
                 + features.flatMap {
                     [feature($0.package, "Feature\($0.name)Interface"), feature($0.package, "Feature\($0.name)Testing")]
                 },

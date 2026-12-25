@@ -1,6 +1,6 @@
 import CommonDomain
-import GrepCore
 import ItemDomain
+import NetworkInfrastructure
 
 /// 자세히 보기 API(api/openapi.yaml `getItemDetail`). 응답 해석까지만 한다.
 public enum ItemDetailAPI {

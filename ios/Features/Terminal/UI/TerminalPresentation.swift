@@ -1,6 +1,6 @@
 import Foundation
 
-// 순수 뷰 모델(ADR-0015). `FeatureTerminalUI`는 SwiftUI와 Foundation에만 의존하고 `GrepCore`·`RIBs`를 모른다.
+// 순수 뷰 모델(ADR-0015). `FeatureTerminalUI`는 SwiftUI와 Foundation에만 의존하고 공유 코어와 `RIBs`를 모른다.
 // 화면 전체 값과 그 안의 확인 질문·편집 칸.
 
 public struct TerminalPresentation: Equatable, Sendable {

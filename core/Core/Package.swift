@@ -5,9 +5,8 @@ import PackageDescription
 // 계층 먼저, 그 안에서 업무 영역(또는 기술)으로 나눈다. 모듈 이름은 `<영역><계층>`, 자리는 `<계층>/<영역>/Sources`다.
 //   Domain          값·규칙·Repository 계약. 플랫폼·RIBs를 모른다. CommonDomain은 여러 영역이 함께 쓰는 결과 값
 //   Data            Repository 구현. 공용 GrepData(서버 API 클라이언트)는 5단계에서 영역 DataSource로 나눈다
-//   Infrastructure  플랫폼이 구현해 주입하는 기술(시간 등)
+//   Infrastructure  플랫폼이 구현해 주입하는 기술(HTTP 전송·로그인·클립보드·파일·기록·시간)
 //   Testing         계약의 가짜 구현
-//   GrepCore        플랫폼이 구현하는 포트(Ports/)
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 /// 셸 기능 표시(`ShellProvided`)와 오류 규칙(`ShellCallError`). 포트를 채널로 부르는 플랫폼(웹·Android)이 쓴다(ADR-0024).
@@ -45,33 +44,42 @@ let dataTargets: [Target] = [
     .target(
         name: "GrepData",
         dependencies: [
-            "BundleDomain", "CommonDomain", "ConnectionDomain", "GrepCore", "HandoffDomain", "ItemDomain",
-            "SearchDomain",
+            "BundleDomain", "CommonDomain", "ConnectionDomain", "HandoffDomain", "ItemDomain",
+            "NetworkInfrastructure", "SearchDomain",
         ],
         path: "Data/Sources"
     ),
     .testTarget(name: "GrepDataTests", dependencies: ["GrepCoreTesting", "GrepData", "ItemDomain"], path: "Data/Tests"),
     module(
-        "Data", "Account", "AccountDomain", "AuthDomain", "CommonDomain", "ConnectionDomain", "GrepCore", "GrepData"
+        "Data", "Account", "AccountDomain", "AuthDomain", "AuthInfrastructure", "CommonDomain", "ConnectionDomain",
+        "GrepData", "NetworkInfrastructure"
     ),
-    tests("Data", "Account", "CommonDomain", "GrepCore", "GrepCoreTesting"),
-    module("Data", "Bundle", "BundleDomain", "GrepCore", "GrepData"),
+    tests("Data", "Account", "CommonDomain", "GrepCoreTesting", "NetworkInfrastructure"),
+    module("Data", "Bundle", "BundleDomain", "GrepData", "NetworkInfrastructure"),
     tests("Data", "Bundle", "BundleDomain", "GrepCoreTesting"),
-    module("Data", "Connection", "ConnectionDomain", "GrepCore", "GrepData"),
-    tests("Data", "Connection", "ConnectionDomain", "GrepCore", "GrepCoreTesting"),
-    module("Data", "Handoff", "GrepCore", "GrepData", "HandoffDomain"),
+    module("Data", "Connection", "ConnectionDomain", "GrepData", "NetworkInfrastructure"),
+    tests("Data", "Connection", "ConnectionDomain", "GrepCoreTesting", "NetworkInfrastructure"),
+    module("Data", "Handoff", "GrepData", "HandoffDomain", "NetworkInfrastructure"),
     tests("Data", "Handoff", "GrepCoreTesting", "HandoffDomain"),
-    module("Data", "Item", "GrepCore", "GrepData", "ItemDomain"),
+    module("Data", "Item", "GrepData", "ItemDomain", "NetworkInfrastructure"),
     tests("Data", "Item", "GrepCoreTesting", "ItemDomain"),
     module(
-        "Data", "Search", "BundleDomain", "CommonDomain", "GrepCore", "GrepData", "ItemDomain", "SearchDomain",
-        "TimeInfrastructure"
+        "Data", "Search", "AuthInfrastructure", "BundleDomain", "CommonDomain", "GrepData", "ItemDomain",
+        "NetworkInfrastructure", "SearchDomain", "TimeInfrastructure"
     ),
     tests("Data", "Search", "GrepCoreTesting", "GrepData", "SearchDomain"),
 ]
 
 let infrastructureTargets: [Target] = [
-    .target(name: "GrepCore", dependencies: [ribs, ribsChannel, "AuthDomain", "ItemDomain"], path: "Ports/Sources"),
+    module("Infrastructure", "Auth", ribsChannel, "AuthDomain"),
+    tests("Infrastructure", "Auth", "AuthDomain"),
+    module("Infrastructure", "Clipboard", ribsChannel),
+    module("Infrastructure", "File", ribsChannel),
+    tests("Infrastructure", "File"),
+    module("Infrastructure", "History", ribsChannel),
+    module("Infrastructure", "Item", ribsChannel, "ItemDomain"),
+    module("Infrastructure", "Network", ribsChannel),
+    tests("Infrastructure", "Network", "GrepCoreTesting"),
     module("Infrastructure", "Time"),
 ]
 
@@ -79,7 +87,9 @@ let testingTargets: [Target] = [
     .target(
         name: "GrepCoreTesting",
         dependencies: [
-            ribs, "AuthDomain", "GrepCore", "ItemDomain",
+            ribs, "AuthDomain", "AuthInfrastructure", "ClipboardInfrastructure", "FileInfrastructure",
+            "HistoryInfrastructure", "ItemDomain", "ItemInfrastructure", "NetworkInfrastructure",
+            "TimeInfrastructure",
         ],
         path: "Testing/Sources"
     ),

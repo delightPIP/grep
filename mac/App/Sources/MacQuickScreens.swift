@@ -1,3 +1,4 @@
+import AuthInfrastructure
 import FeatureArchiveInterface
 import FeatureLoggedInAdapter
 import FeatureLoggedInUI
@@ -7,7 +8,6 @@ import FeatureSettingsInterface
 import FeatureTerminalAdapter
 import FeatureTerminalInterface
 import GrepAppRoot
-import GrepCore
 import ItemDomain
 import RIBs
 import RIBsSwiftUI

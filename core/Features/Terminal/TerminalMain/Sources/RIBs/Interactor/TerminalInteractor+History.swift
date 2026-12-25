@@ -1,6 +1,7 @@
 import AuthDomain
 import FeatureTerminalInterface
-import GrepCore
+import HistoryInfrastructure
+import PresentationCommon
 import SearchDomain
 
 // MARK: 터미널 기록(#68, COM-009)

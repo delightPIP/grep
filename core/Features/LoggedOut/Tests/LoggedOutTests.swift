@@ -1,7 +1,7 @@
 import AuthDomain
+import AuthInfrastructure
 import FeatureLoggedOutInterface
 import FeatureLoggedOutTesting
-import GrepCore
 import GrepCoreTesting
 import RIBs
 import Testing

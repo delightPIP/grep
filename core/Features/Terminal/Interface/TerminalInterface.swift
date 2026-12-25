@@ -1,4 +1,4 @@
-import GrepCore
+import ItemDomain
 import RIBs
 
 /// 터미널 화면의 자식 자리. 로그인한 화면의 탭(보관함·설정)이 여기에 놓인다.

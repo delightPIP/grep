@@ -1,7 +1,10 @@
 import AuthenticationServices
+import AuthInfrastructure
+import ClipboardInfrastructure
+import FileInfrastructure
 import Foundation
-import GrepCore
 import GrepPlatform
+import HistoryInfrastructure
 import Testing
 
 @MainActor

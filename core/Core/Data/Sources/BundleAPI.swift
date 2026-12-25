@@ -6,8 +6,8 @@ import Foundation
 
 import BundleDomain
 import CommonDomain
-import GrepCore
 import ItemDomain
+import NetworkInfrastructure
 
 /// 묶음 API(api/openapi.yaml `listBundles`·`getBundle`·`deleteBundle`·`addToBundle`·`removeFromBundle`). 응답 해석까지만 한다.
 public enum BundleAPI {

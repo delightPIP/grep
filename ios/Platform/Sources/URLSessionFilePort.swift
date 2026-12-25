@@ -1,5 +1,5 @@
+import FileInfrastructure
 import Foundation
-import GrepCore
 
 /// `URLSession` PUT으로 서명 URL에 파일을 올리는 파일 포트(COM-004).
 /// 바이트는 이 포트가 `id`로 들고 있고, 코어는 `id`·이름·크기만 안다.

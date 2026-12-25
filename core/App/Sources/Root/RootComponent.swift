@@ -1,7 +1,9 @@
 import AccountData
 import AccountDomain
+import AuthInfrastructure
 import BundleData
 import BundleDomain
+import ClipboardInfrastructure
 import ConnectionData
 import ConnectionDomain
 import FeatureArchiveInterface
@@ -12,11 +14,14 @@ import FeatureLoggedOutInterface
 import FeatureSettingsInterface
 import FeatureTerminal
 import FeatureTerminalInterface
-import GrepCore
+import FileInfrastructure
 import HandoffData
 import HandoffDomain
+import HistoryInfrastructure
 import ItemData
 import ItemDomain
+import ItemInfrastructure
+import NetworkInfrastructure
 import RIBs
 import SearchData
 import SearchDomain

@@ -1,6 +1,6 @@
-import GrepCore
 import GrepData
 import ItemDomain
+import NetworkInfrastructure
 
 /// `SaveRepository`를 서버 API로 채운다.
 @MainActor

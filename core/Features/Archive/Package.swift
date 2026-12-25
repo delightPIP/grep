@@ -31,8 +31,8 @@ let package = Package(
         .target(
             name: "FeatureArchive",
             dependencies: [
-                ribs, core("BundleDomain"), core("CommonDomain"), core("GrepCore"), core("ItemDomain"),
-                core("SearchDomain"), "FeatureArchiveInterface",
+                ribs, core("BundleDomain"), core("CommonDomain"), core("ItemDomain"), core("SearchDomain"),
+                common("PresentationCommon"), "FeatureArchiveInterface",
             ],
             path: "ArchiveMain/Sources"
         ),
@@ -44,7 +44,7 @@ let package = Package(
         .testTarget(
             name: "FeatureArchiveTests",
             dependencies: [
-                ribs, core("BundleDomain"), core("GrepCore"), core("GrepCoreTesting"), core("ItemDomain"),
+                ribs, core("BundleDomain"), core("GrepCoreTesting"), core("ItemDomain"), core("NetworkInfrastructure"),
                 core("SearchData"), core("SearchDomain"), core("SearchTesting"), core("TimeInfrastructure"),
                 "FeatureArchive", "FeatureArchiveInterface", "FeatureArchiveTesting",
             ],

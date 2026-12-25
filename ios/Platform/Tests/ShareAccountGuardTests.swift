@@ -1,6 +1,6 @@
 import AuthDomain
+import AuthInfrastructure
 import Foundation
-import GrepCore
 import GrepCoreTesting
 import ItemDomain
 import Testing

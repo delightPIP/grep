@@ -1,7 +1,7 @@
 import AccountData
 import CommonDomain
-import GrepCore
 import GrepCoreTesting
+import NetworkInfrastructure
 import Testing
 
 /// `GET /me` 응답 → 자료 수 조회 결과(ACC-001).
