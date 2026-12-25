@@ -186,14 +186,15 @@ check_data_import() {
 	problem="Data는 자기 <영역>Domain과 그 Domain이 쓰는 <영역>Domain만 가져온다"
 }
 
+# RIBsChannel은 플랫폼 포트의 계약(ShellProvided·ShellCallError)이라 허용한다(ADR-0034 결정 6).
 check_infrastructure_import() {
 	case "$2" in
-		"$1Data" | "$1Domain" | "$1Infrastructure") ;;
+		"$1Data" | "$1Domain" | "$1Infrastructure" | RIBsChannel | Foundation) ;;
 		*Testing) problem="제품 코드는 테스트 대역을 가져오지 않는다" ;;
 		*Data | *Domain) problem="Infrastructure는 자기 영역의 Data·Domain만 가져온다" ;;
 		*Infrastructure)
 			is_business_area "${2%Infrastructure}" && problem="Infrastructure는 다른 업무 영역의 Infrastructure를 가져오지 않는다" ;;
-		Feature* | PresentationCommon | GrepAppRoot) problem="Infrastructure는 화면과 조립을 모른다" ;;
+		*) problem="Infrastructure는 자기 영역의 Data·Domain, 기술 Infrastructure, RIBsChannel, Foundation만 가져온다" ;;
 	esac
 }
 

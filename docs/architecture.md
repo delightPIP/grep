@@ -26,7 +26,7 @@ import 허용:
 | `PresentationCommon` | `RIBs`, `<영역>Domain` |
 | `<영역>Domain` | 다른 `<영역>Domain`(한 방향). Foundation·플랫폼 프레임워크 금지 |
 | `<영역>Data` | 자기 `<영역>Domain`, 자기 Domain이 가져오는 다른 `<영역>Domain` |
-| `<영역>Infrastructure` | 자기 `<영역>Data`·`<영역>Domain`, 기술 Infrastructure |
+| `<영역>Infrastructure`·기술 Infrastructure | 자기 `<영역>Data`·`<영역>Domain`, 기술 Infrastructure, `RIBsChannel`(포트 계약 `ShellProvided`·`ShellCallError`), Foundation |
 | `GrepAppRoot` | 전부 |
 | `Feature<화면>Tests` | 자기 화면, 다른 모듈의 `Testing`. `<영역>Data`·`<영역>Infrastructure` 금지. 기술 Infrastructure(포트)는 4단계까지 허용 |
 
