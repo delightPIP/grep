@@ -67,6 +67,7 @@ jobs:
               - *all
               - 'core/**'
               - 'android/**'
+              - 'Scripts/check-apk-libs.sh'
             # 정책 합격 기준 검사가 읽는 테스트(데스크톱·맥 플랫폼·웹 폭 경계·서버)도 바뀌면 돈다.
             docs:
               - *all
@@ -262,6 +263,11 @@ jobs:
         env:
           SWIFT_CONFIGURATION: ${{ github.event_name == 'pull_request' && 'debug' || 'release' }}
         run: ./gradlew test assembleDebug -PswiftConfiguration="$SWIFT_CONFIGURATION"
+      # Swift 런타임 .so 목록(android/bridge/build.gradle.kts)에서 빠진 것이 있어도 빌드는 성공하고 앱이 실행 중에 꺼진다.
+      - name: APK 안 .so 의존성 확인
+        run: |
+          shopt -s globstar nullglob
+          bash Scripts/check-apk-libs.sh android/**/build/outputs/apk/**/*.apk
 
   docs:
     needs: changes

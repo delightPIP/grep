@@ -1,8 +1,9 @@
 #!/bin/bash
 # 문서 검사 (docs 플러그인)
 #
-#   1. 문서의 상대 링크가 실제 파일이나 폴더를 가리킨다.
-#   2. 정책·ADR·AI 로그 목록 표가 실제 파일(번호, 제목, 상태, 날짜)과 일치한다.
+#   1. 문서의 상대 링크가 실제 파일이나 폴더를 가리킨다. 참조 스타일 링크([글][이름]과 "[이름]: 경로" 정의)도 본다.
+#      링크에 #앵커가 있으면 그 .md 문서(또는 같은 문서)에 제목이나 id·name이 있다.
+#   2. 정책·ADR·AI 로그 목록 표가 실제 파일(번호, 제목, 상태, 날짜)과 일치한다. 번호는 겹치지 않는다.
 #   3. 정책 번호(SUB-001 등)와 ADR 번호(ADR-0001 등) 참조가 실제로 있는 번호를 가리킨다.
 #      아직 없는 정책 번호는 <문서 폴더>/policies/open-questions.md에 예정으로 적혀 있을 때만 허용한다.
 #      "CAT-001부터 발급한다" 같은 번호 발급 안내문("부터 발급"이 들어간 줄)은 참조로 보지 않는다.
@@ -41,7 +42,7 @@ if [ -z "$PYTHON" ]; then
 fi
 
 PYTHONIOENCODING=utf-8 "$PYTHON" - "$ROOT" <<'PY'
-import glob, os, re, sys
+import glob, os, re, sys, unicodedata
 from urllib.parse import unquote
 
 # 콘솔 코드페이지(cp949 등)와 상관없이 UTF-8로 출력한다.
@@ -138,15 +139,71 @@ def without_fences(text):
 
 # ---------- 1. 상대 링크
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+# 참조 스타일 링크. [^1] 각주는 링크가 아니다. [이름]만 쓴 축약형은 보통 글과 구별되지 않아 정의 쪽만 확인한다.
+REF_DEFINITION = re.compile(r"^ {0,3}\[(?!\^)([^\]]+)\]:\s*(<[^>]*>|\S+)")
+REF_USE = re.compile(r"\[([^\[\]]*)\]\[([^\[\]]*)\]")
+HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
+EXPLICIT_ANCHOR = re.compile(r"<[A-Za-z][^>]*\s(?:id|name)\s*=\s*[\"']([^\"']+)[\"']")
+
+def slug(heading):
+    """GitHub이 제목에 붙이는 앵커. 글자·숫자·밑줄·하이픈만 남기고 공백은 하이픈으로 바꾼다."""
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", heading)
+    text = re.sub(r"\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])", r"\1", text)
+    parts = re.split(r"(`[^`]*`)", text)
+    for index in range(0, len(parts), 2):  # 짝수 자리는 코드 밖의 글이다. 태그와 _강조_ 기호는 코드 밖에서만 뗀다.
+        parts[index] = re.sub(r"</?[A-Za-z][^>]*>", "", parts[index])
+        parts[index] = re.sub(r"(?<!\w)(__?)(?=\S)(.+?)(?<=\S)\1(?!\w)", r"\2", parts[index])
+    kept = (c for c in "".join(parts).strip().lower()
+            if c in " -" or unicodedata.category(c)[0] in "LM" or unicodedata.category(c) in ("Nd", "Nl", "Pc"))
+    return "".join(kept).replace(" ", "-")
+
+anchor_cache = {}
+
+def anchors(path):
+    """문서 안에서 링크가 가리킬 수 있는 앵커. 같은 제목이 또 나오면 GitHub처럼 -1, -2를 붙인다."""
+    if path not in anchor_cache:
+        found, seen = set(), {}
+        for line in without_fences(read(path)):
+            found.update(EXPLICIT_ANCHOR.findall(line))
+            heading = HEADING.match(line)
+            if heading:
+                name = slug(heading.group(1))
+                found.add(f"{name}-{seen[name]}" if name in seen else name)
+                seen[name] = seen.get(name, 0) + 1
+        anchor_cache[path] = found
+    return anchor_cache[path]
+
+def check_target(path, number, target):
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target):
+        return
+    file_part, _, fragment = target.partition("#")
+    resolved = os.path.normpath(os.path.join(os.path.dirname(path), unquote(file_part))) if file_part else path
+    if not os.path.exists(resolved):
+        report(f"깨진 링크: {rel(path)}:{number} → {target}")
+    elif fragment and resolved.endswith(".md") and unquote(fragment) not in anchors(resolved):
+        report(f"없는 앵커: {rel(path)}:{number} → {target}")
+
+def ref_label(text):
+    return " ".join(text.split()).casefold()
+
+def mask_code_brackets(line):
+    """인라인 코드 안의 대괄호를 지워 `a[0][1]` 같은 코드를 참조 링크로 읽지 않게 한다."""
+    return re.sub(r"`[^`]*`", lambda m: re.sub(r"[\[\]]", " ", m.group(0)), line)
+
 for path in scope:
-    for number, line in enumerate(without_fences(read(path)), start=1):
-        line = re.sub(r"`[^`]*`", "", line)
-        for target in LINK.findall(line):
-            if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", target) or target.startswith("#"):
-                continue
-            resolved = os.path.normpath(os.path.join(os.path.dirname(path), unquote(target.split("#")[0])))
-            if not os.path.exists(resolved):
-                report(f"깨진 링크: {rel(path)}:{number} → {target}")
+    lines = without_fences(read(path))
+    definitions = {number: m for number, m in enumerate(map(REF_DEFINITION.match, lines), start=1) if m}
+    labels = {ref_label(m.group(1)) for m in definitions.values()}
+    for number, line in enumerate(lines, start=1):
+        for target in LINK.findall(re.sub(r"`[^`]*`", "", line)):
+            check_target(path, number, target)
+        if number in definitions:
+            check_target(path, number, definitions[number].group(2).strip("<>"))
+            continue
+        for text, label in REF_USE.findall(mask_code_brackets(line)):
+            name = label if label.strip() else text
+            if name.strip() and ref_label(name) not in labels:
+                report(f"정의가 없는 참조 링크: {rel(path)}:{number} → [{name}]")
 
 # ---------- 2. 목록 표
 def section(text, heading):
@@ -167,6 +224,8 @@ def check_table(label, readme, heading, row_pattern, actual):
             m = row_pattern.match(line)
             if m is None:
                 report(f"{label} 목록 표의 행 형식이 올바르지 않음: {line[:60]}")
+            elif m.group(1) in rows:
+                report(f"{label} 목록 표에 번호가 겹침: {m.group(1)}")
             else:
                 rows[m.group(1)] = m.groups()
     for key in sorted(set(actual) - set(rows)):
@@ -198,6 +257,9 @@ if has_policies:
         status = field(lines, "상태")
         if not re.match(re.escape(head.group(1)) + r"(-|\.md$)", os.path.basename(path)):
             report(f"정책 파일명과 번호가 다름: {rel(path)}")
+        if head.group(1) in policies:
+            report(f"정책 번호가 겹침: {head.group(1)} ({rel(path)})")
+            continue
         link = os.path.relpath(path, policies_dir).replace(os.sep, "/")
         policies[head.group(1)] = {"fields": ["링크", "제목", "상태"], "values": [link, head.group(2), status]}
         prefixes.add(head.group(1).split("-")[0])
