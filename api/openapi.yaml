@@ -307,7 +307,9 @@ paths:
     post:
       operationId: restoreItems
       summary: 되살리기(ARC-008 규칙 4). 번호는 그대로 돌아온다
-      description: 번호 중 하나라도 휴지통에 없으면 아무것도 되살리지 않고 `not_found`(ARC-001 규칙 10의 `되살리기` 예외).
+      description: |
+        번호 중 하나라도 휴지통에 없으면 아무것도 되살리지 않고 `not_found`(ARC-001 규칙 10의 `되살리기` 예외).
+        처리가 끝나기 전에 버렸던 자료는 `received`로 돌아와 다시 처리된다(ARC-005 규칙 11). 처리가 끝난 자료는 상태 그대로다.
       requestBody:
         required: true
         content:
@@ -872,6 +874,7 @@ components:
         authProvider:
           type: string
           enum: [google, github]
+          description: 로그인 방식. 같은 이메일로 두 방식이 이어진 계정이면 처음 연결한 방식(ACC-001 규칙 4)
         itemCount:
           type: integer
           minimum: 0
@@ -1151,7 +1154,7 @@ components:
           description: 본문 전체 글자 수(`본문 3,420자`). `body`가 null이면 null(처리 전이거나 본문을 읽지 못했거나, 본문 저장 전에 처리한 자료. `status`로 구분한다)
         body:
           type: [string, "null"]
-          description: "본문 텍스트(펼치기용, 앞 2만 자). 본문이 없으면 null(`· 본문 없음: <이유>`)"
+          description: "본문 텍스트(펼치기용, 앞 2만 자, ARC-011 규칙 15). 넘으면 `bodyLength`가 이 글보다 길다. 본문이 없으면 null(`· 본문 없음: <이유>`)"
         bodyFromImage:
           type: boolean
           description: 이미지에서 읽은 글자면 true(`본문 (이미지에서 읽음)`)

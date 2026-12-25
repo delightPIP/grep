@@ -33,6 +33,12 @@ interface TrashRepository {
 	/** [trashedAt]이 null이면 휴지통에서 꺼낸다. */
 	fun setTrashedAt(userId: UUID, numbers: Collection<Long>, trashedAt: Instant?)
 
+	/**
+	 * 휴지통 밖 [numbers] 중 처리가 끝나지 않은 채 작업이 사라진 자료를 `received`로 되돌리고 작업을 다시 넣는다(ARC-005 규칙 11).
+	 * 처리가 끝난 자료(`ready`·`blocked`·`failed`)와, 기다리거나 도는 작업이 남은 자료는 그대로 둔다.
+	 */
+	fun requeueUnprocessed(userId: UUID, numbers: Collection<Long>)
+
 	/** 휴지통 자료를 [TrashCursor] 순서로 [limit]건. [notBefore] 이후에 지운 자료만 본다. */
 	fun findTrashed(userId: UUID, after: TrashCursor?, limit: Int, notBefore: Instant): List<TrashedItem>
 
@@ -70,7 +76,7 @@ class TrashService(
 	/** `버리기`(규칙 1). */
 	fun moveToTrash(userId: UUID, numbers: List<Long>): List<ItemRef> = change(userId, numbers, fromTrash = false)
 
-	/** `되살리기`(규칙 4). 번호는 그대로다. */
+	/** `되살리기`(규칙 4). 번호는 그대로다. 처리가 끝나기 전에 버렸던 자료는 처리를 다시 건다(ARC-005 규칙 11). */
 	fun restore(userId: UUID, numbers: List<Long>): List<ItemRef> = change(userId, numbers, fromTrash = true)
 
 	/** `휴지통`(규칙 5·10). 한 건 더 읽어 다음 쪽이 있는지 안다. 30일 경계를 넘긴 자료는 제외한다. */
@@ -127,6 +133,7 @@ class TrashService(
 			val missing = ordered.filterNot { it in found }
 			if (missing.isNotEmpty()) throw ApiProblem(ApiErrorCode.NOT_FOUND, numbers = missing)
 			trash.setTrashedAt(userId, ordered, if (fromTrash) null else clock.instant())
+			if (fromTrash) trash.requeueUnprocessed(userId, ordered)
 			ordered.map { found.getValue(it) }
 		}!!
 	}

@@ -11,13 +11,14 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import java.sql.Types
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * 휴지통 API와 30일 삭제 작업. 근거: ARC-008 규칙 1·2·4~10, ARC-001 규칙 6·10, COM-001 규칙 7, COM-006.
+ * 휴지통 API와 30일 삭제 작업. 근거: ARC-008 규칙 1·2·4~10, ARC-005 규칙 11, ARC-001 규칙 6·10, COM-001 규칙 7, COM-006.
  */
 class TrashApiTest : ArchiveApiTestSupport() {
 
@@ -130,6 +131,82 @@ class TrashApiTest : ArchiveApiTestSupport() {
 		listItems(token).andExpect { jsonPath("$.items[*].number") { value(contains(5, 4, 3, 2, 1)) } }
 		search(token, "텀블러").andExpect { jsonPath("$.total") { value(5) } }
 		postNumbers("/handoff", token, """{"numbers":[5]}""").andExpect { status { isOk() } }
+	}
+
+	/** 번호 1부터 [statuses] 상태로 두고 작업을 모두 끝낸 뒤 휴지통에 넣는다. */
+	private fun newUserWithTrashed(vararg statuses: String): String {
+		val token = newUser()
+		saveLinks(token, statuses.size)
+		val userId = userIdOf(token)
+		statuses.forEachIndexed { index, status ->
+			jdbc.sql("UPDATE items SET status = :status, blocked_reason = :reason WHERE user_id = :userId AND number = :number")
+				.param("status", status).param("reason", if (status == "blocked") "login_required" else null, Types.VARCHAR)
+				.param("userId", userId).param("number", index + 1L).update()
+		}
+		jdbc.sql("UPDATE item_jobs j SET status = 'done' FROM items i WHERE i.id = j.item_id AND i.user_id = :userId")
+			.param("userId", userId).update()
+		trash(token, """{"numbers":${(1..statuses.size).toList()}}""").andExpect { status { isOk() } }
+		return token
+	}
+
+	/** 번호마다 자료 상태와 기다리는 작업의 우선순위(없으면 null). */
+	private fun waitingJobs(token: String): Map<Long, Pair<String, Int?>> =
+		jdbc.sql(
+			"""
+			SELECT i.number, i.status, j.priority FROM items i
+			LEFT JOIN item_jobs j ON j.item_id = i.id AND j.status = 'queued'
+			WHERE i.user_id = :userId
+			""".trimIndent(),
+		)
+			.param("userId", userIdOf(token))
+			.query { rs, _ -> rs.getLong("number") to (rs.getString("status") to rs.getObject("priority")?.let { (it as Number).toInt() }) }
+			.list().toMap()
+
+	@Test
+	fun `작업이끝난여러상태의자료를버렸을때_되살리면_처리가끝나지않은자료만received로다시기다리는지`() {
+		// given(ARC-005 규칙 11, #411 U18-A-01)
+		val token = newUserWithTrashed("received", "processing", "ready", "blocked", "failed")
+
+		// when
+		restore(token, """{"numbers":[1,2,3,4,5]}""").andExpect { status { isOk() } }
+
+		// then
+		val expected = mapOf(
+			1L to ("received" to 0), 2L to ("received" to 0),
+			3L to ("ready" to null), 4L to ("blocked" to null), 5L to ("failed" to null),
+		)
+		assertEquals(expected, waitingJobs(token))
+	}
+
+	@Test
+	fun `기다리는작업이남은자료를버렸을때_되살리면_작업을하나더넣지않는지`() {
+		// given: 워커가 집기 전에 버렸다
+		val token = newUser()
+		saveLinks(token, 1)
+		trash(token, """{"numbers":[1]}""").andExpect { status { isOk() } }
+
+		// when
+		restore(token, """{"numbers":[1]}""").andExpect { status { isOk() } }
+
+		// then
+		val jobs = jdbc.sql("SELECT count(*) FROM item_jobs j JOIN items i ON i.id = j.item_id WHERE i.user_id = :userId")
+			.param("userId", userIdOf(token)).query(Int::class.java).single()
+		assertEquals(1, jobs)
+		assertEquals(mapOf(1L to ("received" to 0)), waitingJobs(token))
+	}
+
+	@Test
+	fun `가져온자료의작업이끝난뒤버렸을때_되살리면_낮은우선순위로다시기다리는지`() {
+		// given: 가져온 자료의 작업은 우선순위가 1이다(ADR-BCK-017)
+		val token = newUserWithTrashed("received")
+		jdbc.sql("UPDATE item_jobs j SET priority = 1 FROM items i WHERE i.id = j.item_id AND i.user_id = :userId")
+			.param("userId", userIdOf(token)).update()
+
+		// when
+		restore(token, """{"numbers":[1]}""").andExpect { status { isOk() } }
+
+		// then
+		assertEquals(mapOf(1L to ("received" to 1)), waitingJobs(token))
 	}
 
 	@Test

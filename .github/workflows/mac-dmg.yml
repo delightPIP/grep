@@ -39,15 +39,11 @@ jobs:
             echo "mac/Project.swift 버전($proj_ver)이 태그($tag)와 다르다" >&2
             exit 1
           fi
-      - name: 최신 Xcode 선택
+      - name: Xcode 26.3 선택
         run: |
-          XCODE_APP="$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n 1)"
-          if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
-          fi
+          sudo xcode-select -s /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
-      - name: Tuist 설치
-        run: brew install --cask tuist
+      - uses: ./.github/actions/setup-tuist
       - name: 로그인 값 넣기
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

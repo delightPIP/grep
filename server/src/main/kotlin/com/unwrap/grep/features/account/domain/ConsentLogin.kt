@@ -49,7 +49,7 @@ class ConsentLoginService(
 		return ConsentLoginResult.LoggedIn
 	}
 
-	/** 승인 화면 첫 줄의 `<계정>`: 이메일과 로그인 방식. 계정은 로그인 방식마다 따로다(ACC-001 규칙 4). */
+	/** 승인 화면 첫 줄의 `<계정>`: 이메일과 로그인 방식. 두 방식이 이어진 계정이면 처음 연결한 방식이다(ACC-001 규칙 4). */
 	private fun consentAccount(supabaseToken: String): ConsentAccount? {
 		val verified = tokens.verify(supabaseToken) ?: return null
 		val identity = verified.identity ?: return null

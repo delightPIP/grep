@@ -1,5 +1,7 @@
 package com.unwrap.grep.features.processing.domain
 
+import com.unwrap.grep.features.archive.api.ProcessingOutcome
+import com.unwrap.grep.features.archive.api.ProcessingQueue
 import com.unwrap.grep.features.archive.testing.ArchiveApiTestSupport
 import com.unwrap.grep.features.processing.testing.FakeLinkFetcher
 import com.unwrap.grep.features.processing.testing.FakeProcessingConfiguration
@@ -8,6 +10,10 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.context.annotation.Import
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.patch
+import org.springframework.test.web.servlet.post
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import javax.sql.DataSource
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,13 +23,19 @@ import kotlin.test.assertTrue
 
 /**
  * 처리 워커 한 바퀴. 가짜 가져오기·요약과 실제 DB로 본다.
- * 근거: ARC-005 규칙 4·5·7, ARC-006, ARC-002, ARC-004 규칙 8, COM-004 규칙 6, COM-005 규칙 3·4, H-06.
+ * 근거: ARC-005 규칙 4·5·7·11, ARC-006, ARC-002, ARC-004 규칙 8, COM-004 규칙 6, COM-005 규칙 3·4, H-06.
  */
 @Import(FakeProcessingConfiguration::class)
 class ProcessingWorkerTest : ArchiveApiTestSupport() {
 
 	@Autowired
 	lateinit var worker: ProcessingWorker
+
+	@Autowired
+	lateinit var queue: ProcessingQueue
+
+	@Autowired
+	lateinit var dataSource: DataSource
 
 	@Autowired
 	lateinit var fetcher: FakeLinkFetcher
@@ -256,6 +268,115 @@ class ProcessingWorkerTest : ArchiveApiTestSupport() {
 		assertEquals("received", item["status"])
 		assertEquals("done", item["job_status"])
 		assertTrue(summarizer.calls.isEmpty())
+	}
+
+	private fun restore(token: String, number: Long) {
+		mockMvc.post("/items/restore") {
+			header("Authorization", "Bearer $token")
+			contentType = MediaType.APPLICATION_JSON
+			content = """{"numbers":[$number]}"""
+		}.andExpect { status { isOk() } }
+	}
+
+	private fun itemStatus(token: String): String =
+		jdbc.sql("SELECT status FROM items WHERE user_id = :userId AND number = 1")
+			.param("userId", userIdOf(token)).query(String::class.java).single()
+
+	/** 자료 1번의 작업을 만든 차례로. */
+	private fun jobStatuses(token: String): List<String> =
+		jdbc.sql(
+			"""
+			SELECT j.status FROM item_jobs j JOIN items i ON i.id = j.item_id
+			WHERE i.user_id = :userId AND i.number = 1 ORDER BY j.id
+			""".trimIndent(),
+		).param("userId", userIdOf(token)).query { rs, _ -> rs.getString("status") }.list()
+
+	@Test
+	fun `처리전에버려작업이끝난자료일때_되살리면_received로다시기다리다처리되는지`() {
+		// given(#411 U18-A-01)
+		val token = newUser()
+		saveLink(token, "https://example.com/revive-before").andExpect { status { isCreated() } }
+		moveToTrash(token, 1)
+		worker.runOnce()
+
+		// when
+		restore(token, 1)
+		val afterRestore = itemStatus(token) to jobStatuses(token)
+		worker.runOnce()
+
+		// then
+		assertEquals("received" to listOf("done", "queued"), afterRestore)
+		assertEquals("ready", itemStatus(token))
+		assertEquals(listOf("done", "done"), jobStatuses(token))
+	}
+
+	@Test
+	fun `처리중에버려결과를버린자료일때_되살리면_received로다시기다리다처리되는지`() {
+		// given(#411 U18-A-01)
+		val token = newUser()
+		saveLink(token, "https://example.com/revive-during").andExpect { status { isCreated() } }
+		summarizer.respond = {
+			moveToTrash(token, 1)
+			summary
+		}
+		worker.runOnce()
+		summarizer.respond = { summary }
+
+		// when
+		restore(token, 1)
+		val afterRestore = itemStatus(token) to jobStatuses(token)
+		worker.runOnce()
+
+		// then
+		assertEquals("received" to listOf("done", "queued"), afterRestore)
+		assertEquals("ready", itemStatus(token))
+	}
+
+	@Test
+	fun `워커가휴지통자료의작업을집은뒤되살렸을때_작업을버리면_끝내지않고다시기다리다처리되는지`() {
+		// given: 집을 때는 휴지통에 있었고, 되살릴 때는 도는 작업이 남아 새 작업을 넣지 않았다
+		val token = newUser()
+		saveLink(token, "https://example.com/revive-claimed").andExpect { status { isCreated() } }
+		moveToTrash(token, 1)
+		val job = queue.claimNext(ProcessingWorker.LEASE, null)!!
+		restore(token, 1)
+
+		// when
+		queue.discard(job)
+		val afterDiscard = jobStatuses(token)
+		worker.runOnce()
+
+		// then
+		assertTrue(job.inTrash)
+		assertEquals(listOf("queued"), afterDiscard)
+		assertEquals("ready", itemStatus(token))
+	}
+
+	@Test
+	fun `다른요청이그자료를되살리고있을때_처리를끝내면_되살리기를기다렸다결과를쓰는지`() {
+		// given: 다른 트랜잭션이 휴지통에서 꺼내고 아직 커밋하지 않았다
+		val token = newUser()
+		saveLink(token, "https://example.com/revive-racing").andExpect { status { isCreated() } }
+		val job = queue.claimNext(ProcessingWorker.LEASE, null)!!
+		moveToTrash(token, 1)
+		val userId = userIdOf(token)
+		val restoring = dataSource.connection.apply { autoCommit = false }
+		restoring.prepareStatement("UPDATE items SET deleted_at = NULL WHERE user_id = ? AND number = 1").use {
+			it.setObject(1, userId)
+			it.executeUpdate()
+		}
+
+		// when: 끝내기는 되살리기가 커밋할 때까지 기다려야 한다
+		val finishing = CompletableFuture.supplyAsync { queue.finish(job, ProcessingOutcome.Blocked("login_required", null)) }
+		Thread.sleep(500)
+		val finishedBeforeCommit = finishing.isDone
+		restoring.commit()
+		restoring.close()
+
+		// then
+		assertFalse(finishedBeforeCommit)
+		assertTrue(finishing.get(10, TimeUnit.SECONDS))
+		assertEquals("blocked", itemStatus(token))
 	}
 
 	@Test

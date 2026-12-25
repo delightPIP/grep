@@ -68,6 +68,7 @@ object FakeSupabaseAuth {
 	fun token(
 		sub: String = UUID.randomUUID().toString(),
 		provider: String = "google",
+		providers: List<String> = listOf(provider),
 		sessionId: String = UUID.randomUUID().toString(),
 		issuer: String = this.issuer,
 		audience: String = "authenticated",
@@ -84,7 +85,7 @@ object FakeSupabaseAuth {
 			.claim("role", "authenticated")
 			.claim("email", "same@example.com")
 			.claim("session_id", sessionId)
-			.claim("app_metadata", mapOf("provider" to provider, "providers" to listOf(provider)))
+			.claim("app_metadata", mapOf("provider" to provider, "providers" to providers))
 			.build()
 		val key = if (signedByStranger) strangerKey else signingKey
 		val jwt = SignedJWT(JWSHeader.Builder(JWSAlgorithm.ES256).keyID(key.keyID).build(), claims)
