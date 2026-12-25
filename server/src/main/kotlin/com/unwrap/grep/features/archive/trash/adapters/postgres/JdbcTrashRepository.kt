@@ -47,6 +47,30 @@ class JdbcTrashRepository(private val jdbc: JdbcClient) : TrashRepository {
 			.update()
 	}
 
+	/**
+	 * [findRefsForUpdate]가 자료 행을 잠근 트랜잭션 안에서 부른다. 워커도 작업을 끝낼 때 같은 행을 잠그므로(JdbcProcessingQueue)
+	 * 남은 작업이 있으면 그 작업이 이어서 처리한다. 우선순위는 앞 작업의 것을 잇는다(가져온 자료는 낮음, ADR-BCK-017).
+	 */
+	override fun requeueUnprocessed(userId: UUID, numbers: Collection<Long>) {
+		jdbc.sql(
+			"""
+			WITH stopped AS (
+				UPDATE items i SET status = 'received', updated_at = now()
+				WHERE i.user_id = :userId AND i.number = ANY(:numbers) AND i.deleted_at IS NULL
+				  AND i.status IN ('received', 'processing')
+				  AND NOT EXISTS (SELECT 1 FROM item_jobs a WHERE a.item_id = i.id AND a.status IN ('queued', 'running'))
+				RETURNING i.id
+			)
+			INSERT INTO item_jobs (item_id, priority)
+			SELECT s.id, COALESCE((SELECT p.priority FROM item_jobs p WHERE p.item_id = s.id ORDER BY p.id DESC LIMIT 1), 0)
+			FROM stopped s
+			""".trimIndent(),
+		)
+			.param("userId", userId)
+			.param("numbers", numbers.toLongArray())
+			.update()
+	}
+
 	override fun findTrashed(userId: UUID, after: TrashCursor?, limit: Int, notBefore: Instant): List<TrashedItem> =
 		jdbc.sql(
 			"""

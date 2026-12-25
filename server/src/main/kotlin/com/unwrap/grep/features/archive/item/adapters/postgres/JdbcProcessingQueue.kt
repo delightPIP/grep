@@ -78,6 +78,7 @@ class JdbcProcessingQueue(
 
 	override fun finish(job: ProcessingJob, outcome: ProcessingOutcome): Boolean =
 		transaction.execute {
+			lockItemInTrash(job.jobId)
 			val written = writeItem(job.jobId, outcome)
 			val jobStatus = if (outcome is ProcessingOutcome.Failed) "failed" else "done"
 			val error = (outcome as? ProcessingOutcome.Failed)?.error
@@ -86,7 +87,9 @@ class JdbcProcessingQueue(
 		} ?: false
 
 	override fun discard(job: ProcessingJob) {
-		endJob(job.jobId, "done", "discarded: in trash")
+		transaction.executeWithoutResult {
+			if (lockItemInTrash(job.jobId)) endJob(job.jobId, "done", "discarded: in trash") else restartJob(job.jobId)
+		}
 	}
 
 	override fun retryLater(job: ProcessingJob, delay: Duration, error: String) {
@@ -168,6 +171,31 @@ class JdbcProcessingQueue(
 			.param("bodyFromImage", outcome.body?.fromImage ?: false)
 			.param("jobId", jobId)
 			.update() == 1
+	}
+
+	/**
+	 * 자료 행을 잠그고 지금 휴지통에 있는지 준다. 되살리기(JdbcTrashRepository)는 남은 작업이 있으면 새 작업을 넣지 않는다.
+	 * 잠그지 않고 작업을 끝내면 그 사이 되살린 자료에 작업이 하나도 남지 않는다(ARC-005 규칙 11).
+	 */
+	private fun lockItemInTrash(jobId: Long): Boolean =
+		jdbc.sql(
+			"""
+			SELECT i.deleted_at IS NOT NULL FROM items i JOIN item_jobs j ON j.item_id = i.id
+			WHERE j.id = :id FOR UPDATE OF i
+			""".trimIndent(),
+		)
+			.param("id", jobId)
+			.query(Boolean::class.java)
+			.optional()
+			.orElse(true)
+
+	/** 집은 뒤 되살린 자료의 작업. 아직 처리하지 않았으므로 처음부터 다시 기다리게 한다. */
+	private fun restartJob(jobId: Long) {
+		jdbc.sql(
+			"UPDATE item_jobs SET status = 'queued', attempts = 0, run_at = now(), locked_at = NULL, last_error = NULL WHERE id = :id",
+		)
+			.param("id", jobId)
+			.update()
 	}
 
 	/** locked_at은 지우지 않는다. 그날 집힌 작업 수(하루 한도, COM-005·ADR-BCK-017)를 이 시각으로 센다. 임대 만료는 running일 때만 본다. */

@@ -94,7 +94,7 @@ interface ProcessingQueue {
 	/** 결과를 쓰고 작업을 끝낸다. 그 사이 자료가 휴지통으로 갔으면 결과를 버리고 false(ARC-005 규칙 7). */
 	fun finish(job: ProcessingJob, outcome: ProcessingOutcome): Boolean
 
-	/** 휴지통 자료의 작업을 결과 없이 끝낸다(ARC-005 규칙 7). */
+	/** 휴지통 자료의 작업을 결과 없이 끝낸다(ARC-005 규칙 7). 집은 뒤에 되살렸으면 끝내지 않고 다시 기다리게 한다(규칙 11). */
 	fun discard(job: ProcessingJob)
 
 	/** 일시적 오류. 자료는 `processing` 그대로 두고 [delay] 뒤에 다시 집게 한다(ARC-005 규칙 5). */
