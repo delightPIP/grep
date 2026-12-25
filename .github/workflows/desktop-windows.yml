@@ -13,7 +13,7 @@ on:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2025-vs2026
     timeout-minutes: 40
     permissions:
       contents: write
@@ -27,8 +27,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
-      - uses: dtolnay/rust-toolchain@stable
+          node-version: "24.22.3"
+      - uses: dtolnay/rust-toolchain@1.100.1
       - name: 태그가 main 커밋이고 세 곳 버전이 같은지 확인
         if: startsWith(github.ref, 'refs/tags/desktop-v')
         run: |

@@ -1,10 +1,11 @@
 # 그렙 서버 이미지(#176). 빌드 문맥은 저장소 루트다: docker build -f server/Dockerfile .
 # 루트가 문맥인 까닭: processResources가 ../db/migrations(ADR-0010)와 ../db/seed(#102 샘플)를 jar에 넣는다.
 # 문맥에서 뺄 것은 server/Dockerfile.dockerignore(BuildKit)가 정한다.
+# 베이스 이미지는 패치 버전과 OS까지 고정한다(#411 U6-A-09). 올릴 때는 CI(.github/workflows/ci.yml)의 Swift·Node·JDK도 같이 올린다.
 
 # 웹(ADR-0016): Swift Wasm 브리지 → Vite 빌드. 결과(web/dist)를 서버가 정적 파일로 내보낸다.
 # Wasm SDK 경로·체크섬은 CI web 잡(.github/workflows/ci.yml)과 같다.
-FROM swift:6.4.2 AS wasm
+FROM swift:6.4.2-resolute AS wasm
 # swift 6.4.2는 설치를 마친 뒤 내려갈 때 가끔 죽는다(URLSession 정리 중). 종료 코드 대신 설치 목록으로 확인한다.
 RUN (swift sdk install     https://download.swift.org/swift-6.4.2-release/wasm-sdk/swift-6.4.2-RELEASE/swift-6.4.2-RELEASE_wasm.artifactbundle.tar.gz     --checksum 83baca83553f8c443cda7b84800912e6e709c3acd2e7ebf277794ca5836c0da5 || true)     && swift sdk list | grep -q swift-6.4.2-RELEASE_wasm
 # BridgeJS 코드 생성 플러그인이 node를 부른다. binaryen(wasm-opt)이 있어야 release 빌드가 디버그 정보를 빼고 최적화한다.
@@ -14,7 +15,7 @@ COPY core core
 COPY web web
 RUN cd web && swift package --swift-sdk swift-6.4.2-RELEASE_wasm js -c release
 
-FROM node:22-bookworm-slim AS web
+FROM node:22.23.5-bookworm-slim AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -26,7 +27,7 @@ ARG SUPABASE_URL
 ARG SUPABASE_PUBLISHABLE_KEY
 RUN VITE_SUPABASE_URL="$SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$SUPABASE_PUBLISHABLE_KEY" VITE_API_BASE_URL="" npm run build
 
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:21.0.13.1_2-jdk-resolute AS build
 WORKDIR /src
 # 의존성 층을 먼저 받아 두면 소스만 바뀐 빌드가 빨라진다
 COPY server/gradlew server/settings.gradle.kts server/build.gradle.kts server/
@@ -37,7 +38,7 @@ COPY db db
 COPY server/src server/src
 RUN cd server && ./gradlew --no-daemon --console=plain --warning-mode=none bootJar -x test
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:21.0.13.1_2-jre-resolute
 WORKDIR /app
 RUN useradd --system --uid 10001 grep
 COPY --from=build /src/server/build/libs/grep-server-*-SNAPSHOT.jar /app/grep-server.jar

@@ -1,0 +1,24 @@
+name: Tuist 설치 (macOS 러너)
+description: GitHub 릴리스의 Tuist를 체크섬으로 확인해 받고 PATH에 넣는다. Homebrew cask는 늘 최신 버전이라 쓰지 않는다.
+inputs:
+  version:
+    description: Tuist 버전. 올릴 때 sha256도 같이 바꾼다
+    default: 4.220.0
+  sha256:
+    description: 그 버전 tuist.zip의 SHA-256(릴리스의 SHASUMS256.txt)
+    default: 3a045932a93aaf4e328e0bc0a5f6a3b475d76bb5736f8e7f86a5983bef83bfa0
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        TUIST_VERSION: ${{ inputs.version }}
+        TUIST_SHA256: ${{ inputs.sha256 }}
+      run: |
+        zip="$RUNNER_TEMP/tuist-$TUIST_VERSION.zip"
+        dir="$RUNNER_TEMP/tuist-$TUIST_VERSION"
+        curl -fsSL -o "$zip" "https://github.com/tuist/tuist/releases/download/$TUIST_VERSION/tuist.zip"
+        echo "$TUIST_SHA256  $zip" | shasum -a 256 -c -
+        unzip -q "$zip" -d "$dir"
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/tuist" version
