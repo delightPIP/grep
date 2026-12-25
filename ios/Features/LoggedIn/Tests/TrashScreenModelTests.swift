@@ -4,6 +4,10 @@ import Foundation
 import ItemDomain
 import Testing
 
+// `ItemDomain`에도 같은 이름이 있다. 여기 대역은 어댑터 계약(`TrashClient`)을 구현한다.
+private typealias TrashPageOutcome = FeatureLoggedInAdapter.TrashPageOutcome
+private typealias TrashEmptyOutcome = FeatureLoggedInAdapter.TrashEmptyOutcome
+
 /// 설정 › 휴지통 화면(#97, ARC-008 규칙 5·6·10·11).
 @MainActor
 struct TrashScreenModelTests {

@@ -1,5 +1,5 @@
+import AuthTesting
 import Foundation
-import GrepCoreTesting
 import ItemData
 import NetworkInfrastructure
 import Testing

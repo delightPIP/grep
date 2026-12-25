@@ -4,26 +4,33 @@ import FoundationEssentials
 import Foundation
 #endif
 import AuthInfrastructure
+import AuthTesting
 import BundleData
 import BundleDomain
 import ClipboardInfrastructure
+import ClipboardTesting
 import ConnectionData
 import ConnectionDomain
 import FeatureTerminalInterface
 import FeatureTerminalTesting
 import FileInfrastructure
-import GrepCoreTesting
+import FileTesting
 import HandoffData
 import HandoffDomain
 import HistoryInfrastructure
+import HistoryTesting
 import ItemData
 import ItemDomain
 import ItemInfrastructure
+import ItemTesting
 import NetworkInfrastructure
+import NetworkTesting
+import PresentationCommonTesting
 import RIBs
 import SearchData
 import SearchDomain
 import TimeInfrastructure
+import TimeTesting
 
 @testable import FeatureTerminal
 

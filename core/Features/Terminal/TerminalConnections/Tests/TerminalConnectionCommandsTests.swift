@@ -1,7 +1,7 @@
 import ConnectionDomain
-import GrepCoreTesting
 import TerminalCommandKitTesting
 import Testing
+import TimeTesting
 
 @testable import TerminalConnections
 

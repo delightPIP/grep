@@ -44,9 +44,10 @@ let package = Package(
         .testTarget(
             name: "FeatureArchiveTests",
             dependencies: [
-                ribs, core("BundleDomain"), core("GrepCoreTesting"), core("ItemDomain"), core("NetworkInfrastructure"),
-                core("SearchData"), core("SearchDomain"), core("SearchTesting"), core("TimeInfrastructure"),
-                "FeatureArchive", "FeatureArchiveInterface", "FeatureArchiveTesting",
+                ribs, core("AuthTesting"), core("BundleDomain"), core("ItemDomain"), core("NetworkInfrastructure"),
+                core("NetworkTesting"), core("SearchData"), core("SearchDomain"), core("SearchTesting"),
+                core("TimeInfrastructure"), core("TimeTesting"), common("PresentationCommonTesting"), "FeatureArchive",
+                "FeatureArchiveInterface", "FeatureArchiveTesting",
             ],
             path: "ArchiveMain/Tests"
         ),

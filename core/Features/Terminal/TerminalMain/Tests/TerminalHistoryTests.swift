@@ -1,10 +1,10 @@
 import FeatureTerminalInterface
-import GrepCoreTesting
 import HistoryInfrastructure
 import ItemDomain
 import SearchDomain
 import TerminalDomain
 import Testing
+import TimeTesting
 
 @testable import FeatureTerminal
 

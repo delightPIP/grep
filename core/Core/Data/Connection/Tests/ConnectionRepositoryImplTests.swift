@@ -1,8 +1,9 @@
 import ConnectionData
 import ConnectionDomain
-import GrepCoreTesting
 import NetworkInfrastructure
+import NetworkTesting
 import Testing
+import TimeTesting
 
 /// 연결 API 응답 → 연결 조회·끊기 결과(ACC-002).
 @MainActor

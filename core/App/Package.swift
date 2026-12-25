@@ -6,7 +6,7 @@ import PackageDescription
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
-let presentationCommon: Target.Dependency = .product(name: "PresentationCommon", package: "Common")
+func common(_ name: String) -> Target.Dependency { .product(name: name, package: "Common") }
 /// 조립이 구현을 만드는 업무 영역(ADR-0029). 영역마다 `<영역>Domain`·`<영역>Data`를 쓴다.
 let areas = ["Account", "Connection", "Item", "Handoff", "Search", "Bundle"]
 /// 조립이 플랫폼에서 받아 넘기는 기술(포트).
@@ -29,7 +29,7 @@ let package = Package(
     targets: [
         .target(
             name: "GrepAppRoot",
-            dependencies: [ribs, presentationCommon]
+            dependencies: [ribs, common("PresentationCommon")]
                 + technologies.map { core("\($0)Infrastructure") }
                 + areas.flatMap { [core("\($0)Domain"), core("\($0)Data")] }
                 + features.flatMap {
@@ -40,7 +40,9 @@ let package = Package(
         .testTarget(
             name: "GrepAppRootTests",
             dependencies: [
-                ribs, core("GrepCoreTesting"), core("ItemDomain"), core("NetworkInfrastructure"), "GrepAppRoot",
+                ribs, core("AuthTesting"), core("ClipboardTesting"), core("FileTesting"), core("HistoryTesting"),
+                core("ItemDomain"), core("NetworkInfrastructure"), core("NetworkTesting"), core("TimeTesting"),
+                "GrepAppRoot",
             ]
                 + features.flatMap {
                     [feature($0.package, "Feature\($0.name)Interface"), feature($0.package, "Feature\($0.name)Testing")]

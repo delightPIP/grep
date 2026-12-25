@@ -6,9 +6,11 @@ import Foundation
 import AccountData
 import AccountDomain
 import AuthInfrastructure
+import AuthTesting
 import BundleData
 import BundleDomain
 import ClipboardInfrastructure
+import ClipboardTesting
 import CommonDomain
 import ConnectionData
 import ConnectionDomain
@@ -18,18 +20,22 @@ import FeatureTerminal
 import FeatureTerminalInterface
 import FeatureTerminalTesting
 import FileInfrastructure
-import GrepCoreTesting
+import FileTesting
 import HandoffData
 import HandoffDomain
 import HistoryInfrastructure
+import HistoryTesting
 import ItemData
 import ItemDomain
 import NetworkInfrastructure
+import NetworkTesting
+import PresentationCommonTesting
 import RIBs
 import SearchData
 import SearchDomain
 import Testing
 import TimeInfrastructure
+import TimeTesting
 
 @testable import FeatureLoggedIn
 

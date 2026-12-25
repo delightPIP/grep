@@ -8,7 +8,6 @@ import PackageDescription
 //   Infrastructure  플랫폼이 구현해 주입하는 기술(HTTP 전송·로그인·클립보드·파일·기록·시간)
 //   Testing         계약의 가짜 구현
 
-let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 /// 셸 기능 표시(`ShellProvided`)와 오류 규칙(`ShellCallError`). 포트를 채널로 부르는 플랫폼(웹·Android)이 쓴다(ADR-0024).
 let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "carti-RIBs-Swift")
 
@@ -49,25 +48,31 @@ let dataTargets: [Target] = [
         ],
         path: "Data/Sources"
     ),
-    .testTarget(name: "GrepDataTests", dependencies: ["GrepCoreTesting", "GrepData", "ItemDomain"], path: "Data/Tests"),
+    .testTarget(
+        name: "GrepDataTests",
+        dependencies: [
+            "GrepData", "ItemDomain", "NetworkTesting", "TimeTesting",
+        ],
+        path: "Data/Tests"
+    ),
     module(
         "Data", "Account", "AccountDomain", "AuthDomain", "AuthInfrastructure", "CommonDomain", "ConnectionDomain",
         "GrepData", "NetworkInfrastructure"
     ),
-    tests("Data", "Account", "CommonDomain", "GrepCoreTesting", "NetworkInfrastructure"),
+    tests("Data", "Account", "CommonDomain", "NetworkInfrastructure", "NetworkTesting", "TimeTesting"),
     module("Data", "Bundle", "BundleDomain", "GrepData", "NetworkInfrastructure"),
-    tests("Data", "Bundle", "BundleDomain", "GrepCoreTesting"),
+    tests("Data", "Bundle", "BundleDomain", "NetworkTesting", "TimeTesting"),
     module("Data", "Connection", "ConnectionDomain", "GrepData", "NetworkInfrastructure"),
-    tests("Data", "Connection", "ConnectionDomain", "GrepCoreTesting", "NetworkInfrastructure"),
+    tests("Data", "Connection", "ConnectionDomain", "NetworkInfrastructure", "NetworkTesting", "TimeTesting"),
     module("Data", "Handoff", "GrepData", "HandoffDomain", "NetworkInfrastructure"),
-    tests("Data", "Handoff", "GrepCoreTesting", "HandoffDomain"),
+    tests("Data", "Handoff", "HandoffDomain", "NetworkTesting", "TimeTesting"),
     module("Data", "Item", "GrepData", "ItemDomain", "NetworkInfrastructure"),
-    tests("Data", "Item", "GrepCoreTesting", "ItemDomain"),
+    tests("Data", "Item", "ItemDomain", "NetworkTesting", "TimeTesting"),
     module(
         "Data", "Search", "AuthInfrastructure", "BundleDomain", "CommonDomain", "GrepData", "ItemDomain",
         "NetworkInfrastructure", "SearchDomain", "TimeInfrastructure"
     ),
-    tests("Data", "Search", "GrepCoreTesting", "GrepData", "SearchDomain"),
+    tests("Data", "Search", "GrepData", "NetworkTesting", "SearchDomain", "TimeTesting"),
 ]
 
 let infrastructureTargets: [Target] = [
@@ -79,26 +84,23 @@ let infrastructureTargets: [Target] = [
     module("Infrastructure", "History", ribsChannel),
     module("Infrastructure", "Item", ribsChannel, "ItemDomain"),
     module("Infrastructure", "Network", ribsChannel),
-    tests("Infrastructure", "Network", "GrepCoreTesting"),
+    tests("Infrastructure", "Network", "NetworkTesting", "TimeTesting"),
     module("Infrastructure", "Time"),
 ]
 
 let testingTargets: [Target] = [
-    .target(
-        name: "GrepCoreTesting",
-        dependencies: [
-            ribs, "AuthDomain", "AuthInfrastructure", "ClipboardInfrastructure", "FileInfrastructure",
-            "HistoryInfrastructure", "ItemDomain", "ItemInfrastructure", "NetworkInfrastructure",
-            "TimeInfrastructure",
-        ],
-        path: "Testing/Sources"
-    ),
     module("Testing", "Account", "AccountDomain", "CommonDomain", "ConnectionDomain"),
+    module("Testing", "Auth", "AuthDomain", "AuthInfrastructure"),
     module("Testing", "Bundle", "BundleDomain"),
+    module("Testing", "Clipboard", "ClipboardInfrastructure"),
     module("Testing", "Connection", "ConnectionDomain"),
+    module("Testing", "File", "FileInfrastructure"),
     module("Testing", "Handoff", "HandoffDomain"),
-    module("Testing", "Item", "ItemDomain"),
+    module("Testing", "History", "HistoryInfrastructure"),
+    module("Testing", "Item", "ItemDomain", "ItemInfrastructure"),
+    module("Testing", "Network", "NetworkInfrastructure"),
     module("Testing", "Search", "BundleDomain", "CommonDomain", "SearchDomain"),
+    module("Testing", "Time", "TimeInfrastructure"),
 ]
 
 let targets = domainTargets + dataTargets + infrastructureTargets + testingTargets

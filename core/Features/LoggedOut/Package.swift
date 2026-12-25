@@ -32,16 +32,13 @@ let package = Package(
             ],
             path: "Sources"
         ),
-        .target(
-            name: "FeatureLoggedOutTesting",
-            dependencies: [ribs, core("GrepCoreTesting"), "FeatureLoggedOutInterface"],
-            path: "Testing"
-        ),
+        .target(name: "FeatureLoggedOutTesting", dependencies: [ribs, "FeatureLoggedOutInterface"], path: "Testing"),
         .testTarget(
             name: "FeatureLoggedOutTests",
             dependencies: [
-                ribs, core("AuthDomain"), core("AuthInfrastructure"), core("GrepCoreTesting"), "FeatureLoggedOut",
-                "FeatureLoggedOutInterface", "FeatureLoggedOutTesting",
+                ribs, core("AuthDomain"), core("AuthInfrastructure"), core("AuthTesting"), core("TimeTesting"),
+                common("PresentationCommonTesting"), "FeatureLoggedOut", "FeatureLoggedOutInterface",
+                "FeatureLoggedOutTesting",
             ],
             path: "Tests"
         ),

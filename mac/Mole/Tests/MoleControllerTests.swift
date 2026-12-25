@@ -1,7 +1,7 @@
 import FeatureDesktop
 import FeatureMacMole
-import GrepCoreTesting
 import Testing
+import TimeTesting
 
 @MainActor
 private final class FakeMoleHandler: MoleEffectHandler {

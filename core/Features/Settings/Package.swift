@@ -39,8 +39,9 @@ let package = Package(
         .testTarget(
             name: "FeatureSettingsTests",
             dependencies: [
-                ribs, core("AccountData"), core("AccountDomain"), core("AccountTesting"), core("ConnectionDomain"),
-                core("GrepCoreTesting"), core("NetworkInfrastructure"), "FeatureSettings", "FeatureSettingsInterface",
+                ribs, core("AccountData"), core("AccountDomain"), core("AccountTesting"), core("AuthTesting"),
+                core("ConnectionDomain"), core("NetworkInfrastructure"), core("NetworkTesting"), core("TimeTesting"),
+                common("PresentationCommonTesting"), "FeatureSettings", "FeatureSettingsInterface",
                 "FeatureSettingsTesting",
             ],
             path: "SettingsMain/Tests"

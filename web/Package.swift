@@ -19,7 +19,7 @@ let features = ["LoggedOut", "Terminal", "Archive", "Settings"]
 let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn", "Desktop"]
 func corePackage(of product: String) -> String {
     if product == "GrepAppRoot" { return "App" }
-    if product == "PresentationCommon" { return "Common" }
+    if product.hasPrefix("PresentationCommon") { return "Common" }
     if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") }) {
         return feature
     }

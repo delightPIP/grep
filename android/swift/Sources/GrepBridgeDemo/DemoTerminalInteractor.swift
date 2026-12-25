@@ -5,7 +5,6 @@ import FeatureTerminalAndroid
 import FeatureTerminalInterface
 import Foundation
 import GrepAndroidSupport
-import GrepCoreTesting
 import HandoffDomain
 import ItemDomain
 import RIBs

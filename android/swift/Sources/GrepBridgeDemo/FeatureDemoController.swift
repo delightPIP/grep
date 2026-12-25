@@ -7,7 +7,7 @@ import FeatureTerminalAndroid
 import FeatureTerminalInterface
 import GrepAndroid
 import GrepAndroidSupport
-import GrepCoreTesting
+import PresentationCommonTesting
 import RIBs
 import RIBsAndroid
 

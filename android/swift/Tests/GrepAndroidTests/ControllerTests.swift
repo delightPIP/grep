@@ -1,11 +1,16 @@
+import AuthTesting
+import ClipboardTesting
 import FeatureLoggedOutInterface
 import FeatureTerminalInterface
+import FileTesting
 import GrepAndroid
 import GrepAppRoot
 import GrepBridgeDemo
-import GrepCoreTesting
+import HistoryTesting
 import ItemDomain
+import NetworkTesting
 import Testing
+import TimeTesting
 @testable import GrepBridge
 
 @MainActor

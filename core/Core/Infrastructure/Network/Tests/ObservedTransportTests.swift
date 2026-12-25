@@ -1,6 +1,7 @@
-import GrepCoreTesting
 import NetworkInfrastructure
+import NetworkTesting
 import Testing
+import TimeTesting
 
 /// 연결 끊김 표시(COM-010)가 보는 신호 하나를 확인한다.
 @MainActor

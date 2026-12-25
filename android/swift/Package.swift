@@ -20,7 +20,7 @@ let features = ["LoggedOut", "Terminal", "Archive", "Settings"]
 let coreFeatures = ["LoggedOut", "Terminal", "Archive", "Settings", "LoggedIn"]
 func corePackage(of product: String) -> String {
     if product == "GrepAppRoot" { return "App" }
-    if product == "PresentationCommon" { return "Common" }
+    if product.hasPrefix("PresentationCommon") { return "Common" }
     if let feature = coreFeatures.first(where: { product.hasPrefix("Feature\($0)") }) {
         return feature
     }
@@ -79,8 +79,9 @@ let package = Package(
             name: "GrepBridgeDemo",
             dependencies: [
                 "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsAndroid,
-                core("GrepCoreTesting"), core("AuthDomain"), core("AuthInfrastructure"), core("BundleDomain"),
+                core("AuthDomain"), core("AuthInfrastructure"), core("AuthTesting"), core("BundleDomain"),
                 core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
+                core("PresentationCommonTesting"),
                 "FeatureLoggedOutAndroid", core("FeatureLoggedOutInterface"), core("FeatureLoggedOut"),
                 "FeatureTerminalAndroid", core("FeatureTerminalInterface"),
             ]
@@ -90,8 +91,10 @@ let package = Package(
             // 채널 코덱·포트 프록시를 쓰려고 GrepBridge를 가져온다.
             dependencies: [
                 "GrepBridge", "GrepBridgeDemo", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel,
-                core("BundleDomain"), core("ConnectionDomain"), core("GrepCoreTesting"), core("ItemData"),
-                core("ItemDomain"), core("PresentationCommon"), core("SearchDomain"), core("GrepAppRoot"),
+                core("AuthTesting"), core("BundleDomain"), core("ClipboardTesting"), core("ConnectionDomain"),
+                core("FileTesting"), core("HistoryTesting"), core("ItemData"), core("ItemDomain"),
+                core("NetworkTesting"), core("SearchDomain"), core("TimeTesting"), core("PresentationCommon"),
+                core("GrepAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")] }
         ),

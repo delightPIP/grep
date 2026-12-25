@@ -42,9 +42,9 @@ let platformTestsTarget: Target = .target(
     dependencies: [
         .target(name: "GrepMacPlatform"),
         ios("GrepPlatform"),
-        .package(product: "GrepCoreTesting"),
         .package(product: "ItemData"),
         .package(product: "NetworkInfrastructure"),
+        .package(product: "TimeTesting"),
         .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
@@ -75,7 +75,7 @@ let moleTestsTarget: Target = .target(
     sources: ["Mole/Tests/**"],
     dependencies: [
         .target(name: "FeatureMacMole"),
-        .package(product: "GrepCoreTesting"),
+        .package(product: "TimeTesting"),
         .package(product: "FeatureDesktop"),
     ],
     settings: swiftSettings
