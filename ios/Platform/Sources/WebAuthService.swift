@@ -105,6 +105,11 @@ public final class WebAuthService: AuthService {
         clearSession()
     }
 
+    public func clearExpiredSession() async throws(AuthServiceError) {
+        sessionGeneration += 1
+        clearSession()
+    }
+
     /// ACC-002 규칙 4·5: 서버의 모든 갱신 토큰을 끊은 뒤에 이 기기를 로그아웃한다(웹 `signOut({ scope: "global" })`과 같음).
     /// 끊지 못하면 이 기기 세션을 그대로 두고 실패를 올려, 다시 칠 수 있게 한다.
     /// 다른 기기는 접근 토큰이 만료될 때(최대 1시간) 로그아웃된다.

@@ -143,6 +143,7 @@ final class GrepAppTests {
         #expect(factory.root.screen === loggedOut)
         #expect(loggedOut.state == LoggedOutViewState(notice: .signedOut))
         #expect(auth.signOutCount == 1)
+        #expect(auth.clearExpiredSessionCount == 0)
     }
 
     @Test func 로그아웃한뒤일때_다시로그인하면_앞출력과치던줄없이빈터미널이보이는지() async {
@@ -175,7 +176,10 @@ final class GrepAppTests {
         #expect(factory.root.screen === loggedOut)
         #expect(loggedOut.state == LoggedOutViewState(notice: .expired))
         // 서버가 거부한 세션을 이 기기에 남기지 않는다(새로 고침해도 다시 만료 화면으로 가도록).
-        #expect(auth.signOutCount == 1)
+        #expect(auth.token == nil)
+        // 로그아웃이 아니다. 로그아웃으로 부르면 두 앱이 보존할 공유까지 지운다(MOB-003 규칙 9).
+        #expect(auth.clearExpiredSessionCount == 1)
+        #expect(auth.signOutCount == 0)
     }
 
     @Test func 계정A가치던줄을남기고만료됐을때_계정B로로그인하면_그줄을되살리지않는지() async {

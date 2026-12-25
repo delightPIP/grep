@@ -36,6 +36,9 @@ public protocol AuthService: AnyObject, ShellProvided {
     func signOut() async throws(AuthServiceError)
     /// 계정의 모든 기기 세션을 끝낸다(ACC-002 규칙 4).
     func signOutEverywhere() async throws(AuthServiceError)
+    /// 서버가 거부해 끝난 세션을 이 기기에서 지운다(ACC-001 규칙 7). 사용자가 로그아웃한 것이 아니다.
+    /// 로그아웃할 때 함께 지우는 것(공유 대기열·받아 둔 파일·실패 알림)은 남긴다(MOB-003 규칙 9).
+    func clearExpiredSession() async throws(AuthServiceError)
     /// 유효한 접근 토큰. 만료됐으면 갱신 토큰으로 조용히 새로 받는다(ACC-001 규칙 6).
     /// 세션이 없거나 서버가 갱신 토큰을 거절하면 nil이다. 코어는 이를 로그인 만료로 본다.
     /// 일시적으로 갱신하지 못한 것이면(연결 끊김, 5xx, 429·408) 세션을 남기고 마지막 토큰을 돌려준다.

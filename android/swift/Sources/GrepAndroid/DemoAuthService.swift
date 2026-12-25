@@ -29,5 +29,9 @@ final class DemoAuthService: AuthService {
         token = nil
     }
 
+    func clearExpiredSession() async {
+        token = nil
+    }
+
     func accessToken() async -> String? { token }
 }

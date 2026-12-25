@@ -136,6 +136,10 @@ private final class ExampleAuthService: AuthService {
         token = nil
     }
 
+    func clearExpiredSession() async throws(AuthServiceError) {
+        token = nil
+    }
+
     func accessToken() async throws(AuthServiceError) -> String? {
         token
     }

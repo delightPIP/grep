@@ -8,5 +8,6 @@ public final class UnconfiguredAuthService: AuthService {
 
     public func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult { .failed(reason: .denied) }
     public func signOut() async throws(AuthServiceError) {}
+    public func clearExpiredSession() async throws(AuthServiceError) {}
     public func accessToken() async throws(AuthServiceError) -> String? { nil }
 }

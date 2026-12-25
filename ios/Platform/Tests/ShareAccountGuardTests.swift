@@ -9,6 +9,8 @@ import Testing
 struct ShareAccountGuardTests {
     private let queue = FileShareQueue(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
 
+    private let failure = ShareFailureNotice(name: "https://example.com/a", reason: .serverError)
+
     private func entry(owner: String?) -> ShareQueueEntry {
         ShareQueueEntry(payload: .link(url: "https://example.com/\(UUID().uuidString)"), ownerSubject: owner)
     }
@@ -54,6 +56,54 @@ struct ShareAccountGuardTests {
         #expect(queue.pending().isEmpty)
     }
 
+    @Test func 대기열과실패알림이있을때_세션이만료되면_세션만지우고둘다남기는지() async throws {
+        // given: 받아 둔 파일도 대기열 폴더에 있다(MOB-003 규칙 9)
+        let payload = try queue.storeFile(Data([1, 2]), fileName: "a.png")
+        try queue.enqueue(ShareQueueEntry(payload: payload, ownerSubject: "user-a"))
+        let log = FileShareFailureLog(directory: queue.directory)
+        try log.record([failure], ownerSubject: "user-a")
+        let filesBefore = try FileManager.default.contentsOfDirectory(atPath: queue.directory.path).sorted()
+        let auth = AuthStub(token: fakeAccessToken(subject: "user-a"))
+        let guarded = ShareAccountGuard(wrapping: auth, queue: queue)
+
+        // when
+        try await guarded.clearExpiredSession()
+
+        // then
+        #expect(auth.clearExpiredSessionCount == 1)
+        #expect(auth.signOutCount == 0)
+        #expect(queue.pending().map(\.payload) == [payload])
+        #expect(try FileManager.default.contentsOfDirectory(atPath: queue.directory.path).sorted() == filesBefore)
+        #expect(log.take(for: "user-a") == [failure])
+    }
+
+    @Test func 세션이만료돼공유가남았을때_같은계정으로다시로그인하면_대기열을그대로두는지() async throws {
+        // given
+        let mine = entry(owner: "user-a")
+        try queue.enqueue(mine)
+        let guarded = ShareAccountGuard(wrapping: AuthStub(token: fakeAccessToken(subject: "user-a")), queue: queue)
+        try await guarded.clearExpiredSession()
+
+        // when
+        _ = try await guarded.signIn(.google)
+
+        // then
+        #expect(queue.pending().map(\.id) == [mine.id])
+    }
+
+    @Test func 실패알림이있을때_로그아웃하면_실패알림도지우는지() async throws {
+        // given
+        let log = FileShareFailureLog(directory: queue.directory)
+        try log.record([failure], ownerSubject: "user-a")
+        let guarded = ShareAccountGuard(wrapping: AuthStub(token: nil), queue: queue)
+
+        // when
+        try await guarded.signOut()
+
+        // then
+        #expect(log.take(for: "user-a").isEmpty)
+    }
+
     @Test func 앞계정칸과새계정칸이있을때_다른계정으로로그인하면_앞계정칸만지우는지() async throws {
         // given
         let mine = entry(owner: "user-b")
@@ -88,6 +138,7 @@ private final class AuthStub: AuthService {
     private let token: String?
     private let signInResult: SignInResult
     private(set) var signOutCount = 0
+    private(set) var clearExpiredSessionCount = 0
 
     init(token: String?, signInResult: SignInResult = .success) {
         self.token = token
@@ -96,5 +147,6 @@ private final class AuthStub: AuthService {
 
     func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult { signInResult }
     func signOut() async throws(AuthServiceError) { signOutCount += 1 }
+    func clearExpiredSession() async throws(AuthServiceError) { clearExpiredSessionCount += 1 }
     func accessToken() async throws(AuthServiceError) -> String? { token }
 }

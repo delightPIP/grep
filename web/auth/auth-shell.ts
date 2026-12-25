@@ -22,6 +22,15 @@ export function authServiceShell(service: AuthService): AuthServiceShell {
         return unreachable;
       }
     },
+    async clearExpiredSession() {
+      try {
+        // 웹에는 로그아웃할 때 함께 지울 공유 대기열이 없어 이 기기 로그아웃과 같다.
+        await service.signOut();
+        return { kind: "success" };
+      } catch {
+        return unreachable;
+      }
+    },
     async signOutEverywhere() {
       try {
         // 모든 기기 로그아웃을 모르는 모듈은 이 기기만 끝낸다(코어 `AuthService` 기본 구현과 같다).

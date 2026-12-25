@@ -2035,6 +2035,7 @@ interface AuthServiceShell {
     fun signIn(provider: AuthProvider, reply: (ShellResult<SignInResult, AuthServiceError>) -> Unit)
     fun signOut(reply: (ShellResult<Unit, AuthServiceError>) -> Unit)
     fun signOutEverywhere(reply: (ShellResult<Unit, AuthServiceError>) -> Unit)
+    fun clearExpiredSession(reply: (ShellResult<Unit, AuthServiceError>) -> Unit)
     fun accessToken(reply: (ShellResult<String?, AuthServiceError>) -> Unit)
 }
 
@@ -2189,6 +2190,7 @@ class ChannelStore(
                     "signIn" -> handler.signIn(AuthProvider.fromJsonValue((args.opt("provider") as String))) { reply(shellResultJson(it, { v -> v.toJson() }, { e -> shellErrorJson(e) })) }
                     "signOut" -> handler.signOut { reply(shellResultJson(it, { null }, { e -> shellErrorJson(e) })) }
                     "signOutEverywhere" -> handler.signOutEverywhere { reply(shellResultJson(it, { null }, { e -> shellErrorJson(e) })) }
+                    "clearExpiredSession" -> handler.clearExpiredSession { reply(shellResultJson(it, { null }, { e -> shellErrorJson(e) })) }
                     "accessToken" -> handler.accessToken { reply(shellResultJson(it, { v -> v ?: JSONObject.NULL }, { e -> shellErrorJson(e) })) }
                     else -> return false
                 }
