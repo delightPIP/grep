@@ -115,7 +115,7 @@ export type ArchiveScreenProps = {
   onRun: (command: string) => void;
   /** 명령을 터미널 입력줄에 찍고 터미널로 옮긴다(자세히 보기의 동작, ARC-011 규칙 10). */
   onInsert: (command: string) => void;
-  /** 터미널로 옮겨 명령을 실행한다(`휴지통`·`넘기기`). */
+  /** 터미널로 옮겨 명령을 실행한다(`휴지통`·`넘기기`·`찾아두기`). */
   onRunInTerminal: (command: string) => void;
   onSelect: (filter: ArchiveFilter) => void;
   onPeriod: (period: string | null) => void;
@@ -145,6 +145,8 @@ export function ArchiveScreen({
   resetKey,
 }: ArchiveScreenProps) {
   const [opened, setOpened] = useState<number | null>(null);
+  // 찾기 칸에 넣은 검색어. 코어 거르기는 구역에서 연 저장한 찾기와 같아서 머리줄을 가르려면 뷰가 기억한다(ARC-012 규칙 10·11).
+  const [typedQuery, setTypedQuery] = useState<string | null>(null);
   const listRef = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!resetKey) return;
@@ -162,6 +164,14 @@ export function ArchiveScreen({
     selected,
   };
   const detailChips: TerminalChips = { insert: onInsert, selected };
+  function selectSection(filter: ArchiveFilter) {
+    setTypedQuery(null);
+    onSelect(filter);
+  }
+  function search(query: string) {
+    setTypedQuery(query);
+    onSelect({ kind: "savedSearch", query });
+  }
   const isWide = layout === "sidebar";
   const closeDetail = useCallback(() => setOpened(null), []);
   const detail = opened === null ? null : latestDetail(openedDetail, lines, opened);
@@ -186,9 +196,15 @@ export function ArchiveScreen({
         {archive ? (
           <>
             {isArchiveHome(archive) ? (
-              <ArchiveHome archive={archive} onSelect={onSelect} onRunInTerminal={onRunInTerminal} />
+              <ArchiveHome archive={archive} onSelect={selectSection} onSearch={search} onRunInTerminal={onRunInTerminal} />
             ) : (
-              <ArchiveEnteredHead archive={archive} onSelect={onSelect} onPeriod={onPeriod} />
+              <ArchiveEnteredHead
+                archive={archive}
+                typedQuery={typedQuery}
+                onSelect={onSelect}
+                onPeriod={onPeriod}
+                onRunInTerminal={onRunInTerminal}
+              />
             )}
             {isImageFilter(archive) ? (
               <ImageGrid
