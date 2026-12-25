@@ -17,7 +17,11 @@ enum class AuthProvider(val claimValue: String) {
 /** 검증된 접근 토큰에서 읽은 사용자 확인 정보. 사용자 ID는 여기서만 나온다(COM-006 규칙 1). */
 data class TokenIdentity(val provider: AuthProvider, val externalId: String, val sessionId: UUID)
 
-/** 계정은 (로그인 방식, 외부 계정 ID) 한 쌍이다(ACC-001 규칙 4). */
+/**
+ * 계정은 토큰의 (로그인 방식, 외부 계정 ID) 한 쌍이다. 외부 계정 ID(`sub`)는 Supabase 사용자 ID다.
+ * 확인된 이메일이 같은 Google·GitHub는 Supabase가 한 사용자로 잇는다. 그러면 `sub`가 같고 [provider]도 어느 쪽으로 로그인하든
+ * 처음 연결한 방식이라 한 계정이 된다(ACC-001 규칙 4).
+ */
 data class Account(val userId: UUID, val provider: AuthProvider)
 
 data class SessionRecord(val userId: UUID, val startedAt: Instant, val lastSeenAt: Instant)

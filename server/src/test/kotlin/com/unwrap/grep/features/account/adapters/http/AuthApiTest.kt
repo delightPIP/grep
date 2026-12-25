@@ -201,11 +201,29 @@ class AuthApiTest {
 	}
 
 	@Test
-	fun `같은이메일로Google과GitHub로로그인했을때_me를부르면_다른계정이되는지`() {
-		// given: 두 토큰 모두 email이 same@example.com이고, 외부 ID까지 같은 가장 나쁜 경우
+	fun `Google로만든계정에같은이메일GitHub가이어졌을때_GitHub로로그인하면_같은계정을주는지`() {
+		// given: Supabase가 이으면 sub는 그대로고 provider는 처음 연결한 방식, providers는 둘 다다(ACC-001 규칙 4)
 		val sub = UUID.randomUUID().toString()
-		val google = FakeSupabaseAuth.token(sub = sub, provider = "google")
-		val github = FakeSupabaseAuth.token(sub = sub, provider = "github")
+		val googleUserId = userIdOf(FakeSupabaseAuth.token(sub = sub, provider = "google"))
+		val githubLogin = FakeSupabaseAuth.token(sub = sub, provider = "google", providers = listOf("google", "github"))
+
+		// when
+		val result = getMe(githubLogin)
+
+		// then
+		result.andExpect {
+			status { isOk() }
+			jsonPath("$.userId") { value(googleUserId) }
+			jsonPath("$.authProvider") { value("google") }
+		}
+		assertEquals(1, countUsers(sub))
+	}
+
+	@Test
+	fun `Supabase가잇지않은두로그인일때_이메일이같아도_다른계정이되는지`() {
+		// given: 두 토큰 모두 email이 same@example.com이고 sub가 다르다. 서버는 이메일로 계정을 합치지 않는다(ACC-001 규칙 4)
+		val google = FakeSupabaseAuth.token(provider = "google")
+		val github = FakeSupabaseAuth.token(provider = "github")
 
 		// when
 		val googleUserId = userIdOf(google)

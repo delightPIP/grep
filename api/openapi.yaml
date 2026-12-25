@@ -874,6 +874,7 @@ components:
         authProvider:
           type: string
           enum: [google, github]
+          description: 로그인 방식. 같은 이메일로 두 방식이 이어진 계정이면 처음 연결한 방식(ACC-001 규칙 4)
         itemCount:
           type: integer
           minimum: 0

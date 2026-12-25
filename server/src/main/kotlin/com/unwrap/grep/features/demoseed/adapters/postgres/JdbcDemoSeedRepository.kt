@@ -15,7 +15,7 @@ class JdbcDemoSeedRepository(private val jdbc: JdbcClient) : DemoSeedRepository 
 
 	/**
 	 * users에는 이메일이 없다(V1). 토큰 sub가 auth.users.id이므로 그 값으로 external_id를 잇는다.
-	 * 같은 이메일로 Google·GitHub를 모두 쓰면 계정이 둘이므로 로그인 방식으로 하나를 고른다(ACC-001 규칙 4).
+	 * 같은 이메일로 Google·GitHub를 모두 써도 계정은 보통 하나이고, [provider]는 처음 연결한 방식이다(ACC-001 규칙 4).
 	 */
 	override fun findUserId(provider: AuthProvider, email: String): UUID? =
 		jdbc.sql(
