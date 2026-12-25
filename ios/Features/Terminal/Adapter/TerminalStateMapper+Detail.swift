@@ -18,6 +18,41 @@ extension TerminalStateMapper {
         }
     }
 
+    /// 마지막 `열기 <번호>`가 실패로 끝난 번호와 그 실패 줄(U12-A-02). 다시 열면 답이 올 때까지 뺀다.
+    /// 명령은 동시에 돌아 답이 뒤 명령의 블록에 붙을 수 있으므로, 블록이 아니라 번호로 짝을 맞춘다.
+    static func openFailures(lines: [TerminalViewState.Line]) -> [Int: [TerminalOutputBlockLine]] {
+        var waiting: Set<Int> = []
+        var failures: [Int: [TerminalOutputBlockLine]] = [:]
+        for line in lines {
+            switch line {
+            case .prompt(let text):
+                guard let number = openedNumber(text) else { continue }
+                waiting.insert(number)
+                failures[number] = nil
+            case .itemDetail(let detail):
+                waiting.remove(detail.item.number)
+            case .notFound(let numbers):
+                for number in numbers where waiting.remove(number) != nil {
+                    failures[number] = mapPickLine(.notFound(numbers: [number]))
+                }
+            case .commandFailed(.peek, _, let retry):
+                guard let number = openedNumber(retry), waiting.remove(number) != nil else { continue }
+                failures[number] = mapIntroLine(line, failed: false)
+            default:
+                continue
+            }
+        }
+        return failures
+    }
+
+    /// `열기 <번호>`(영문 `peek`)면 그 번호.
+    private static func openedNumber(_ text: String) -> Int? {
+        guard let command = InputCommand(text), command.name == .peek,
+              case .numbers(let numbers) = PickCommand.parse(command.argument), numbers.count == 1
+        else { return nil }
+        return numbers[0]
+    }
+
     /// ARC-011 규칙 6 차례: 출처 → 저장 → 상태 → 요약 → 태그 → 묶음 → 본문 → 원본 → 다음 명령. 값이 없는 줄은 뺀다.
     static func itemDetail(_ detail: ItemDetail, isPicked: Bool) -> TerminalItemDetailPresentation {
         let item = detail.item

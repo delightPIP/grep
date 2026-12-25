@@ -36,13 +36,33 @@ struct ArchiveSearchField: View {
 }
 
 /// 들어간 화면 머리 `‹ 보관함 / <조건> N건`. `‹ 보관함`은 걸린 날짜와 조건을 모두 풀고 첫 화면으로 돌아간다.
+/// 찾기 결과면 줄 끝에 `이 찾기 저장`·`저장한 찾기`·`지우기` 가운데 하나를 둔다(ARC-012 규칙 10·11).
 struct ArchiveEnteredHead: View {
     let title: String
     let count: Int?
+    let savedSearchControl: ArchiveSavedSearchControl?
     let palette: LoggedInPalette
     let onBack: () -> Void
+    let onSaveSearch: () -> Void
+    let onDeleteSearch: () -> Void
 
     var body: some View {
+        // 검색어가 길거나 글자가 커서 한 줄에 다 못 들어가면 저장한 찾기 칸을 아랫줄로 내린다.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                titleLine
+                Spacer(minLength: 0)
+                savedSearchView
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                titleLine
+                savedSearchView
+            }
+        }
+        .scaledFont(size: 14, design: .monospaced)
+    }
+
+    private var titleLine: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Button(action: onBack) {
                 Text("‹ 보관함")
@@ -65,7 +85,25 @@ struct ArchiveEnteredHead: View {
                     .foregroundStyle(palette.inkMuted)
             }
         }
-        .scaledFont(size: 14, design: .monospaced)
+    }
+
+    @ViewBuilder
+    private var savedSearchView: some View {
+        switch savedSearchControl {
+        case .save:
+            GrepUIButton("이 찾기 저장", kind: .secondary, size: .md, action: onSaveSearch)
+                .accessibilityIdentifier("archiveSaveSearch")
+        case .saved:
+            Text("저장한 찾기")
+                .foregroundStyle(palette.inkMuted)
+                .accessibilityIdentifier("archiveSavedSearch")
+        case .delete:
+            GrepUIButton("지우기", kind: .danger, size: .md, action: onDeleteSearch)
+                .accessibilityLabel("저장한 찾기 지우기")
+                .accessibilityIdentifier("archiveDeleteSearch")
+        case nil:
+            EmptyView()
+        }
     }
 }
 

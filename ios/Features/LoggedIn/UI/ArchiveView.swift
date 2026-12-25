@@ -20,6 +20,10 @@ public struct ArchiveView: View {
     let onRetryPick: (() -> Void)?
     /// 격자 썸네일을 못 그렸다(U16-A-14).
     let onThumbnailFailed: (() -> Void)?
+    /// 머리줄 `이 찾기 저장`(ARC-012 규칙 10).
+    let onSaveSearch: (() -> Void)?
+    /// 머리줄 `지우기`(ARC-012 규칙 11).
+    let onDeleteSearch: (() -> Void)?
 
     public init(
         presentation: ArchivePresentation,
@@ -37,7 +41,9 @@ public struct ArchiveView: View {
         onOpenTrash: (() -> Void)? = nil,
         onBundlePicked: (() -> Void)? = nil,
         onRetryPick: (() -> Void)? = nil,
-        onThumbnailFailed: (() -> Void)? = nil
+        onThumbnailFailed: (() -> Void)? = nil,
+        onSaveSearch: (() -> Void)? = nil,
+        onDeleteSearch: (() -> Void)? = nil
     ) {
         self.presentation = presentation
         self.scrollToTopTrigger = scrollToTopTrigger
@@ -55,6 +61,8 @@ public struct ArchiveView: View {
         self.onBundlePicked = onBundlePicked
         self.onRetryPick = onRetryPick
         self.onThumbnailFailed = onThumbnailFailed
+        self.onSaveSearch = onSaveSearch
+        self.onDeleteSearch = onDeleteSearch
     }
 
     private let palette = LoggedInPalette.system
@@ -326,8 +334,11 @@ public struct ArchiveView: View {
                 ArchiveEnteredHead(
                     title: presentation.filterTitle,
                     count: presentation.headCount,
+                    savedSearchControl: presentation.savedSearchControl,
                     palette: palette,
-                    onBack: { onBackHome?() }
+                    onBack: { onBackHome?() },
+                    onSaveSearch: { onSaveSearch?() },
+                    onDeleteSearch: { onDeleteSearch?() }
                 )
                 periodRow
             }

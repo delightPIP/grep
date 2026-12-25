@@ -21,6 +21,8 @@ public struct TerminalPresentation: Equatable, Sendable {
     /// core가 마지막으로 연 자료의 자세히 보기. 처리 중이면 끝날 때까지 새로 온다(ARC-011 규칙 9).
     /// 출력 블록의 자세히 보기는 연 때 모습 그대로라, 보관함의 자세히 보기 화면은 이 값을 먼저 본다.
     public let openedDetail: TerminalItemDetailPresentation?
+    /// 마지막 `열기 <번호>`가 실패로 끝난 번호와 그 실패 줄(U12-A-02).
+    public let openFailures: [Int: [TerminalOutputBlockLine]]
 
     public init(
         title: String = "처음",
@@ -34,7 +36,8 @@ public struct TerminalPresentation: Equatable, Sendable {
         offersSamples: Bool = false,
         itemCountLine: String? = nil,
         mole: TerminalMoleCue? = nil,
-        openedDetail: TerminalItemDetailPresentation? = nil
+        openedDetail: TerminalItemDetailPresentation? = nil,
+        openFailures: [Int: [TerminalOutputBlockLine]] = [:]
     ) {
         self.title = title
         self.statusText = statusText
@@ -48,6 +51,7 @@ public struct TerminalPresentation: Equatable, Sendable {
         self.itemCountLine = itemCountLine
         self.mole = mole
         self.openedDetail = openedDetail
+        self.openFailures = openFailures
     }
 
     /// 출력 맨 위에 터미널 머리를 둘지(COM-009 규칙 5, 웹 `TerminalIntro`). 0건 첫 화면(`welcome` 줄)일 때만 뺀다.
@@ -108,7 +112,23 @@ public struct TerminalRevisePresentation: Equatable, Sendable {
     }
 }
 
+/// 보관함 자세히 보기 화면이 그릴 것(U12-A-02).
+public enum TerminalItemDetailContent: Equatable, Sendable {
+    /// `열기`의 답을 기다린다.
+    case loading
+    case detail(TerminalItemDetailPresentation)
+    /// `열기`가 실패로 끝났다. 터미널에 찍힌 것과 같은 실패 줄(`✗ 없는 번호` 등).
+    case failed([TerminalOutputBlockLine])
+}
+
 public extension TerminalPresentation {
+    /// 그 번호의 자세히 보기 화면에 그릴 것. 받은 자세히 보기가 있으면 실패보다 먼저다(웹·Android와 같음).
+    func itemDetailContent(number: Int) -> TerminalItemDetailContent {
+        if let detail = latestItemDetail(number: number) { return .detail(detail) }
+        if let lines = openFailures[number] { return .failed(lines) }
+        return .loading
+    }
+
     /// 그 번호를 마지막으로 연 자세히 보기(#273). 보관함 자세히 보기 화면이 다시 그린다.
     /// core가 열어 둔 자세히 보기가 그 번호면 그것을 준다. 처리가 끝나면 새로 오는 값이다(ARC-011 규칙 9).
     func latestItemDetail(number: Int) -> TerminalItemDetailPresentation? {

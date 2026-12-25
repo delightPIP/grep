@@ -30,7 +30,8 @@ public enum TerminalStateMapper {
             offersSamples: state.itemCount == 0,
             itemCountLine: state.itemCount.map { "자료 \(TerminalTextFormat.groupedCount($0))건" },
             mole: state.mole.map { TerminalMoleCue(action: moleAction($0.action), seq: $0.seq) },
-            openedDetail: state.openedDetail.map { itemDetail($0, isPicked: pickedNumbers.contains($0.item.number)) }
+            openedDetail: state.openedDetail.map { itemDetail($0, isPicked: pickedNumbers.contains($0.item.number)) },
+            openFailures: openFailures(lines: state.lines)
         )
     }
 
