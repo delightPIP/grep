@@ -8,6 +8,7 @@
 - 단계마다 core 패키지 테스트와 iOS·맥·Android·웹 빌드가 통과해야 머지한다.
 - 동작은 바꾸지 않는다. 화면 계약(`Interface`)이 바뀌면 `bash Scripts/bridge-gen.sh`를 같은 PR에서 돌린다.
 - 한 영역을 끝까지(Repository → 재배치 → UseCase → DataSource) 옮긴 뒤 다음 영역으로 가도 된다. 단계 순서만 지킨다.
+- 옮기면서 없어진 import 위반은 같은 PR에서 `Scripts/check-architecture.sh`의 `IMPORT_BASELINE`에서도 지운다. 이 목록이 3~5단계에 남은 일이다.
 
 ## 업무 영역 (초안)
 
@@ -33,7 +34,7 @@
 | 3. 재배치 | `GrepDomain`·피처 `Shared/Domain` → `Core/Domain/<영역>`, Repository 구현 → `Core/Data/<영역>`, 포트 → `Core/Infrastructure/<기술>`, 대역 → `Core/Testing/<영역>`. `ViewJSON` → `PresentationCommon`. 플랫폼 매니페스트 갱신 | `Features/*/Shared` 없음 |
 | 4. UseCase | 화면 동작마다 UseCase 프로토콜·Impl을 Domain에 두고, Interactor·명령 모듈은 UseCase만 받는다 | Features에서 Repository 프로토콜 참조 0 |
 | 5. DataSource·DTO | `…API`를 DataSource 프로토콜·DTO(Data)와 DataSource 구현(Infrastructure)으로 나눈다. Entity의 `Codable`·Foundation 제거 | Domain에 `Codable`·Foundation 0 |
-| 6. 기계 검사 | `check-architecture.sh`에 import 허용 표 검사를 넣고 옛 규칙(`Shared/Domain` 검사)을 뺀다 | CI 통과 |
+| 6. 기계 검사 | import 허용 표 검사는 3단계 도중에 앞당겨 넣었다. 남은 일은 옛 배치용 예외(`GrepDomain` 허용, `Shared/Domain` 경로)를 스크립트에서 빼는 것이다 | `IMPORT_BASELINE` 비움, CI 통과 |
 
 ## 진행
 
@@ -57,3 +58,5 @@
 | 3 | Search: 보관함 `Shared`(`ArchiveDomain`·`ArchiveData`·`ArchiveSharedTesting`)를 `SearchDomain`·`SearchData`·`SearchTesting`으로 | #394 | 끝 |
 | 3 | Account: 설정 `Shared`(`SettingsDomain`·`SettingsData`·`SettingsSharedTesting`)를 `AccountDomain`·`AccountData`·`AccountTesting`(새 모듈)으로 | #395 | 끝 |
 | 3 | Desktop: 링크 확인(`MoleLinkRepository`·구현)을 Item 영역으로, 두더지 판단(`DesktopDomain`)을 `Features/Desktop/Sources`(`FeatureDesktop`)로. `DesktopData` 삭제 | — | 진행 중 |
+| 6 | import 허용 표 검사와 `IMPORT_BASELINE`(파일 100개, 162건), 플랫폼 조립·테스트 대역 검사. 선언 없이 쓰던 core 모듈 의존을 매니페스트에 적음 | — | 진행 중 |
+| — | 플랫폼 6곳의 Repository 조립을 `GrepAppRoot`로, Android 테스트 대역을 `GrepBridgeDemo`로(ADR-AND-033) | — | 진행 중 |

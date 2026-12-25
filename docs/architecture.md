@@ -33,6 +33,7 @@ import 허용:
 - 화면 동작마다 UseCase 하나를 둔다. 화면은 UseCase와 Entity만 안다.
 - Foundation은 Infrastructure에서만 가져온다.
 - 새 코드는 목표 구조에 둔다. 들어갈 목표 모듈이 아직 없으면 이전 계획의 해당 단계를 먼저 한다.
+- 표는 `check-architecture.sh`가 검사한다. 옛 배치에 남은 위반은 스크립트의 `IMPORT_BASELINE`에 파일별로 적혀 있고, 새 위반은 바로 실패한다. 목록에는 더하지 않는다. 위반을 치운 PR에서 그 줄도 지운다(남겨 두면 실패한다).
 
 ## 1. core 패키지 배치 (옛 배치)
 
@@ -59,6 +60,10 @@ import 허용:
 4. 화면 계약은 core `Interface`의 Swift 타입 한 벌이다. 웹과 Android는 bridge-gen이 만든 코덱과 TS·Kotlin 타입(`Scripts/bridge-gen.sh`)으로 앱 채널에서 받는다(ADR-0023, ADR-0025). 화면 문구에 들어가는 정책 숫자는 core `TerminalLimits`에서 받는다. 플랫폼에 다시 적지 않는다.
 5. 새 기능은 기존 Interactor에 확장으로 덧붙이지 않고, 해당 피처나 새 모듈에 둔다.
 6. 소스 파일은 800줄을 넘기지 않는다(테스트·생성 파일 제외).
+7. 플랫폼은 Repository 구현(`…RepositoryImpl`)을 만들지 않고 `GrepAppRoot`의 조립 함수로 받는다(ADR-0029 결정 9).
+   - 앱 트리를 띄운 앱의 트리 밖 화면(설정 › 휴지통, 맥 두더지 저장)은 `PlatformServices.make…Repository()`를 쓴다. 트리와 같은 `ObservedTransport`를 지나야 서버에 닿지 못한 것이 `연결 끊김`(COM-010)에 잡힌다.
+   - 앱 트리를 띄우지 않는 진입점(iOS 공유 확장·공유 대기열, Android 공유 세션)은 `ShareSaveAssembly`를 쓴다.
+8. 플랫폼 제품 코드는 `…Testing`을 가져오지 않는다. iOS `Example` 앱과 Android 데모 라이브러리(`GrepBridgeDemo`, ADR-AND-033)만 쓴다.
 
 ## 4. 기계 검사
 
@@ -68,8 +73,11 @@ import 허용:
 |---|---|
 | 소스 파일 800줄 초과 | 3절 6 |
 | 한 파일에 Builder·Interactor·Router 중 둘 이상 | 3절 1 |
-| `ios/`·`android/swift/Sources`·`web/Sources`에서 `HTTPRequest(` 직접 생성 | 3절 3 |
-| 피처 `Shared/Domain`·`Interface`의 `GrepData` import | 2절 |
+| `ios/`·`mac/`·`android/swift/Sources`·`web/Sources`에서 `HTTPRequest(` 직접 생성 | 3절 3 |
+| `core/`의 import가 허용 표를 벗어남(`IMPORT_BASELINE` 제외) | 0절 |
+| `IMPORT_BASELINE`에 이미 치운 위반이 남음 | 0절 |
+| 플랫폼 제품 코드의 `GrepData`·`<영역>Data` import | 3절 7 |
+| 플랫폼 제품 코드의 `…Testing` import | 3절 8 |
 
 3절 2·4·5는 리뷰에서 본다.
 
