@@ -1,8 +1,8 @@
 import BackgroundTasks
 import Foundation
+import GrepAppRoot
 import GrepCore
 import GrepPlatform
-import ItemData
 import UIKit
 
 /// 앱 안에서 공유 대기열을 비우는 곳 하나(#204, ADR-IOS-009 결정 3).
@@ -32,7 +32,7 @@ final class ShareUploadService {
         let transfer = BackgroundShareTransfer(baseURL: baseURL, bodyDirectory: Self.bodyDirectory(queue))
         transfer.onEventsFinished = { [weak self] in self?.finishEvents(for: SharedContainer.backgroundSessionID) }
         let saver = CoreShareSaver(
-            saveRepository: SaveRepositoryImpl(httpTransport: transfer),
+            saveRepository: ShareSaveAssembly.makeSaveRepository(httpTransport: transfer),
             accessToken: { try? await authService.accessToken() },
             fileDirectory: queue.directory,
             uploader: transfer

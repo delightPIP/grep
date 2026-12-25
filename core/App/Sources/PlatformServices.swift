@@ -20,6 +20,8 @@ public struct PlatformServices {
     public let deviceTime: DeviceTime
     /// 공유로 끝내 저장하지 못한 것(MOB-003 규칙 6). 공유 시트가 없는 플랫폼은 비워 둔다.
     public let shareFailures: any ShareFailureInbox
+    /// `httpTransport`를 감싼 앱 하나의 관찰 전송. 요청이 서버에 닿았는지를 터미널이 연결 끊김 표시에 넣는다(COM-010 규칙 3).
+    let observedTransport: ObservedTransport
 
     public init(
         authService: any AuthService,
@@ -39,5 +41,6 @@ public struct PlatformServices {
         self.sleeper = sleeper
         self.deviceTime = deviceTime
         self.shareFailures = shareFailures
+        observedTransport = ObservedTransport(base: httpTransport)
     }
 }

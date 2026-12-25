@@ -9,9 +9,11 @@
 |---|---|
 | `swift/Sources/GrepAndroidSupport` | 루트 화면(`HostRootScreen`) |
 | `swift/Sources/FeatureXxxAndroid` | 피처의 Android 화면(뷰 계약을 따르는 `ChannelViewControllable`)과 뷰 팩토리 |
-| `swift/Sources/GrepAndroid` | 전체 앱(`GrepAppController`), 피처 데모(`FeatureDemoController`), 플랫폼 포트 어댑터 |
-| `swift/Sources/GrepBridge` | JNI 진입점(`JNI.swift`), 앱 채널 화면 생성(`AppChannelScreens`), 포트 프록시(`ChannelPorts`), bridge-gen Swift 코덱(`Generated/`) |
+| `swift/Sources/GrepAndroid` | 전체 앱(`GrepAppController`), 공유 저장(`ShareSaver`) |
+| `swift/Sources/GrepBridge` | JNI 진입점(`JNI.swift`), 앱 채널 화면 생성(`AppChannelScreens`), 포트 프록시(`ChannelPorts`), bridge-gen Swift 코덱(`Generated/`). 전체 앱의 `libGrepBridge.so` |
+| `swift/Sources/GrepBridgeDemo` | 피처 데모(`FeatureDemoController`)와 JNI 시작 함수. 단독 실행 앱의 `libGrepBridgeDemo.so`. 테스트 대역(`…Testing`)은 여기서만 쓴다([ADR-AND-033](../docs/adr/android/ADR-AND-033-demo-swift-library.md)) |
 | `bridge` | Kotlin 브리지(`SwiftBridge`, `RibActivity`, `AppChannel`), bridge-gen Kotlin 모델(`generated/`)과 플랫폼 포트 셸(`HttpUrlConnectionTransport`, `AndroidAuthPort`, `AndroidClipboardPort`, `AndroidFilePort`, `SharedPrefsHistoryStore`, `JsonShareFailureInbox`) |
+| `bridge-demo` | 데모 `.so`와 시작 함수(`SwiftDemoBridge`). 로그아웃·터미널 `demo` 앱만 의존한다 |
 | `feature/<피처>/ui` | 순수 Compose 뷰(`:bridge` 비의존) |
 | `feature/<피처>/adapter` | 채널 화면 상태를 `:ui` 모델로 바꾸고 액션을 보냄 |
 | `feature/<피처>/demo` | 해당 피처만 띄우는 단독 실행 앱 |

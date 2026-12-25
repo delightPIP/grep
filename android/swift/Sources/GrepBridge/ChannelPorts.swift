@@ -2,7 +2,6 @@ import Foundation
 import GrepAndroid
 import GrepAppRoot
 import GrepCore
-import ItemData
 import RIBsChannel
 
 /// 플랫폼 포트를 채널 프록시(bridge-gen 생성)로 만든다. Kotlin이 생성된 `<Port>Shell`로 처리한다(ADR-0026).
@@ -26,7 +25,7 @@ enum ChannelPorts {
         let call = call(on: channel)
         return ShareSaver(
             authService: AuthServiceChannelProxy(call: call),
-            saveRepository: SaveRepositoryImpl(httpTransport: HTTPTransportChannelProxy(call: call)),
+            saveRepository: ShareSaveAssembly.makeSaveRepository(httpTransport: HTTPTransportChannelProxy(call: call)),
             files: FilePortChannelProxy(call: call)
         )
     }

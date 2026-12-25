@@ -62,39 +62,27 @@ public func nativeIsMainQueueDraining(env: Env, thiz: jobject) -> jboolean {
 
 @_cdecl("Java_com_unwrap_grep_core_SwiftBridge_nativeStart")
 public func nativeStart(env: Env, thiz: jobject) {
-    start(env) { channel in
+    startController(env) { channel, sink in
         GrepAppController(
             platform: ChannelPorts.platform(on: channel),
             channelScreens: AppChannelScreens.make(channel),
-            sink: sendToKotlin
+            sink: sink
         )
     }
 }
 
-/// 피처 하나만 띄운다. `feature`는 `DemoFeature`, `scenario`는 각 피처 시나리오의 원시값(UTF-8).
-@_cdecl("Java_com_unwrap_grep_core_SwiftBridge_nativeStartDemo")
-public func nativeStartDemo(env: Env, thiz: jobject, feature: jbyteArray, scenario: jbyteArray?) {
-    let name = string(env, from: feature)
-    let scenarioName = scenario.map { string(env, from: $0) } ?? "initial"
-    guard let demo = DemoFeature(rawValue: name) else { preconditionFailure("Unknown demo feature: \(name)") }
-    start(env) { channel in
-        FeatureDemoController(
-            feature: demo,
-            scenarioName: scenarioName,
-            channelScreens: AppChannelScreens.make(channel),
-            sink: sendToKotlin
-        )
-    }
-}
-
-private func start(_ env: Env, makeController: @MainActor (Channel) -> any RibController) {
+/// 채널을 열고 RIB 트리 하나를 띄운다. 전체 앱(`nativeStart`)과 단독 실행 라이브러리(`GrepBridgeDemo`)가 쓴다.
+package func startController(
+    _ env: Env,
+    makeController: @MainActor (_ channel: Channel, _ sink: @escaping (String) -> Void) -> any RibController
+) {
     let target = makeRenderTarget(env)
     MainActor.assumeIsolated {
         precondition(controller == nil, "SwiftBridge.start called twice without stop")
         renderTarget = target
         let channel = Channel(host: KotlinChannelHost())
         appChannel = channel
-        let app = makeController(channel)
+        let app = makeController(channel, sendToKotlin)
         controller = app
         app.start()
     }
@@ -286,7 +274,7 @@ private func currentEnv() -> Env? {
 
 // MARK: - UTF-8 변환
 
-private func string(_ env: Env, from array: jbyteArray) -> String {
+package func string(_ env: Env, from array: jbyteArray) -> String {
     let jni = env.pointee!.pointee
     let count = Int(jni.GetArrayLength(env, array))
     var bytes = [UInt8](repeating: 0, count: count)

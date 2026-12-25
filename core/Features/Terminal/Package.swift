@@ -125,7 +125,7 @@ let package = Package(
         ),
         .target(
             name: "FeatureTerminalTesting",
-            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "FeatureTerminalInterface"],
+            dependencies: [ribs, core("GrepCore"), core("GrepCoreTesting"), "TerminalDomain", "FeatureTerminalInterface"],
             path: "TerminalMain/Testing"
         ),
         .testTarget(

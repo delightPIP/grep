@@ -60,8 +60,7 @@ final class RootComponent: EmptyComponent, LoggedOutDependency, LoggedInDependen
             authService: platform.authService, httpTransport: platform.httpTransport, deviceTime: platform.deviceTime
         )
         settingsRepository = SettingsRepositoryImpl(authService: platform.authService, httpTransport: platform.httpTransport)
-        // Repository 요청이 서버에 닿았는지를 터미널이 연결 끊김 표시에 넣는다(COM-010 규칙 3).
-        let observed = ObservedTransport(base: platform.httpTransport)
+        let observed = platform.observedTransport
         accountRepository = AccountRepositoryImpl(httpTransport: observed)
         connectionRepository = ConnectionRepositoryImpl(httpTransport: observed)
         trashRepository = TrashRepositoryImpl(httpTransport: observed)

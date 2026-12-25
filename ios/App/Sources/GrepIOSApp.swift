@@ -9,8 +9,8 @@ import FeatureTerminalInterface
 import Foundation
 import GrepAppRoot
 import GrepCore
-import ItemData
 import GrepPlatform
+import ItemDomain
 import Observation
 import RIBs
 import RIBsSwiftUI
@@ -63,13 +63,13 @@ final class AppViewFactory: GrepAppViewFactory {
     private let tabs = LoggedInTabsComposer()
     private let terminal: TerminalScreenFactory
 
-    init(authService: any AuthService, httpTransport: any HTTPTransport) {
+    init(authService: any AuthService, trashRepository: any TrashRepository) {
         let tabs = tabs
         self.terminal = TerminalScreenFactory { terminalView, context in
             AnyView(
                 LoggedInTabWrapper(
                     authService: authService,
-                    httpTransport: httpTransport,
+                    trashRepository: trashRepository,
                     tabs: tabs,
                     context: context,
                     terminalView: terminalView
@@ -95,7 +95,7 @@ private struct LoggedInTabWrapper: View {
 
     init(
         authService: any AuthService,
-        httpTransport: any HTTPTransport,
+        trashRepository: any TrashRepository,
         tabs: LoggedInTabsComposer,
         context: TerminalHostContext,
         terminalView: AnyView
@@ -131,9 +131,7 @@ private struct LoggedInTabWrapper: View {
         self._model = State(initialValue: model)
         self._trashModel = State(
             initialValue: TrashScreenModel(
-                client: HTTPTrashClient(
-                    authService: authService, trashRepository: TrashRepositoryImpl(httpTransport: httpTransport)
-                ),
+                client: HTTPTrashClient(authService: authService, trashRepository: trashRepository),
                 // 휴지통이 만료를 받으면 core 설정을 다시 열어 core의 만료 처리(로그인 화면)로 넘긴다(U12-A-01).
                 onSessionExpired: { [weak tabs] in tabs?.sendSettings(.open) },
                 // 휴지통 화면은 core를 거치지 않으니 되살린 뒤 터미널 `자료 N`을 다시 받게 한다(U12-B-06).
@@ -184,16 +182,15 @@ final class AppLauncher {
     init() {
         let baseURL = AppLauncher.resolveBaseURL()
         let authService = AppLauncher.guardShareQueue(AppLauncher.resolveAuthService())
-        let httpTransport = URLSessionHTTPTransport(baseURL: baseURL)
         let platform = PlatformServices(
             authService: authService,
-            httpTransport: httpTransport,
+            httpTransport: URLSessionHTTPTransport(baseURL: baseURL),
             clipboard: PasteboardClipboardPort(),
             files: URLSessionFilePort(),
             historyStore: UserDefaultsHistoryStore(),
             shareFailures: AppLauncher.shareFailureInbox(authService)
         )
-        let viewFactory = AppViewFactory(authService: authService, httpTransport: httpTransport)
+        let viewFactory = AppViewFactory(authService: authService, trashRepository: platform.makeTrashRepository())
         self.app = GrepApp(viewFactory: viewFactory, platform: platform)
         // #204 공유 대기열은 `ShareUploadService` 하나가 비운다. 로그인 인스턴스를 함께 쓴다.
         ShareUploadService.shared.configure(baseURL: baseURL, authService: authService)

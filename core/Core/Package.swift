@@ -49,7 +49,7 @@ let package = Package(
             dependencies: ["ConnectionData", "ConnectionDomain", "GrepCore", "GrepCoreTesting"],
             path: "Data/Connection/Tests"
         ),
-        .target(name: "ConnectionTesting", dependencies: ["ConnectionDomain"], path: "Testing/Connection/Sources"),
+        .target(name: "ConnectionTesting", dependencies: ["ConnectionDomain", "GrepDomain"], path: "Testing/Connection/Sources"),
         .target(name: "ItemDomain", dependencies: ["GrepDomain"], path: "Domain/Item/Sources"),
         .target(name: "ItemData", dependencies: ["ItemDomain", "GrepCore", "GrepData"], path: "Data/Item/Sources"),
         .testTarget(
@@ -57,7 +57,7 @@ let package = Package(
             dependencies: ["ItemData", "ItemDomain", "GrepCore", "GrepCoreTesting"],
             path: "Data/Item/Tests"
         ),
-        .target(name: "ItemTesting", dependencies: ["ItemDomain"], path: "Testing/Item/Sources"),
+        .target(name: "ItemTesting", dependencies: ["ItemDomain", "GrepDomain"], path: "Testing/Item/Sources"),
         .target(name: "BundleDomain", dependencies: ["GrepDomain"], path: "Domain/Bundle/Sources"),
         .target(name: "BundleData", dependencies: ["BundleDomain", "GrepCore", "GrepData"], path: "Data/Bundle/Sources"),
         .testTarget(
@@ -65,7 +65,7 @@ let package = Package(
             dependencies: ["BundleData", "BundleDomain", "GrepCore", "GrepCoreTesting"],
             path: "Data/Bundle/Tests"
         ),
-        .target(name: "BundleTesting", dependencies: ["BundleDomain"], path: "Testing/Bundle/Sources"),
+        .target(name: "BundleTesting", dependencies: ["BundleDomain", "GrepDomain"], path: "Testing/Bundle/Sources"),
         .target(name: "SearchDomain", dependencies: ["GrepDomain"], path: "Domain/Search/Sources"),
         .target(name: "SearchData", dependencies: ["SearchDomain", "GrepCore", "GrepData"], path: "Data/Search/Sources"),
         .testTarget(
@@ -81,7 +81,7 @@ let package = Package(
             dependencies: ["HandoffData", "HandoffDomain", "GrepCore", "GrepCoreTesting"],
             path: "Data/Handoff/Tests"
         ),
-        .target(name: "HandoffTesting", dependencies: ["HandoffDomain"], path: "Testing/Handoff/Sources"),
+        .target(name: "HandoffTesting", dependencies: ["HandoffDomain", "GrepDomain"], path: "Testing/Handoff/Sources"),
     ],
     swiftLanguageModes: [.v6]
 )

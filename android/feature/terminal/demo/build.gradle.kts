@@ -15,6 +15,8 @@ android {
         versionName = "0.1"
     }
     buildFeatures { compose = true }
+    // `:bridge-demo`의 libGrepBridgeDemo.so가 같은 코드를 품는다. 둘을 함께 싣지 않는다.
+    packaging { jniLibs.excludes += "**/libGrepBridge.so" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -23,4 +25,5 @@ android {
 
 dependencies {
     implementation(project(":feature:terminal:adapter"))
+    implementation(project(":bridge-demo"))
 }

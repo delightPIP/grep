@@ -50,6 +50,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.unwrap.grep.core.AppChannel
 import com.unwrap.grep.core.SwiftBridge
+import com.unwrap.grep.core.demo.SwiftDemoBridge
 import com.unwrap.grep.feature.loggedout.adapter.LOGGED_OUT_KIND
 import com.unwrap.grep.feature.loggedout.adapter.LoggedOutScreen
 import com.unwrap.grep.generated.LoggedOutChannelScreen
@@ -77,7 +78,7 @@ class LoggedOutDemoViewModel : ViewModel() {
     fun launch(scenario: LoggedOutDemoScenario) {
         stop()
         activeScenario = scenario
-        SwiftBridge.startDemo(LOGGED_OUT_KIND, scenario.rawValue) { raw ->
+        SwiftDemoBridge.start(LOGGED_OUT_KIND, scenario.rawValue) { raw ->
             val next = JSONObject(raw)
             val event = next.optString("event").takeIf { next.has("event") && it.isNotEmpty() }
             if (event != null) {

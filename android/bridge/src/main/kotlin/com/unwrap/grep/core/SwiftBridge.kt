@@ -8,6 +8,14 @@ import com.unwrap.grep.generated.ChannelShell
 import com.unwrap.grep.generated.ChannelStore
 
 /**
+ * [SwiftBridge]가 처음 쓰일 때 싣는 Swift 라이브러리 이름. 단독 실행 앱(`:bridge-demo`)만 바꾼다.
+ * 데모 라이브러리는 `GrepBridge`를 통째로 품으므로 앱 하나에는 하나만 싣는다.
+ */
+object SwiftLibrary {
+    var name = "GrepBridge"
+}
+
+/**
  * Swift 라이브러리(`libGrepBridge.so`)와의 JNI 경계. Swift 쪽 짝은 `android/swift/Sources/GrepBridge/JNI.swift`다.
  * 피처 화면과 플랫폼 포트는 모두 앱 채널([AppChannel])로 오간다. 포트는 생성된 `<Port>Shell`로 구현한다(ADR-0024·0026).
  * 공유 저장은 화면 없는 채널 세션([saveShared])으로 같은 포트를 쓴다.
@@ -32,7 +40,7 @@ object SwiftBridge {
                 "but was initialized on '${Thread.currentThread().name}'"
         }
         System.loadLibrary("c++_shared")
-        System.loadLibrary("GrepBridge")
+        System.loadLibrary(SwiftLibrary.name)
         check(nativeAttachMainLooper()) { "Failed to attach the Swift main queue to the main Looper" }
         Handler(Looper.getMainLooper()).postDelayed({
             check(nativeIsMainQueueDraining()) {
@@ -94,10 +102,10 @@ object SwiftBridge {
         nativeStart()
     }
 
-    /** 피처 하나만 띄운다(단독 실행 앱). 플랫폼 포트는 쓰지 않는다. */
-    fun startDemo(feature: String, scenario: String?, onRender: (String) -> Unit) {
+    /** 다른 네이티브 시작 함수로 트리를 띄운다. 단독 실행 앱(`SwiftDemoBridge`)이 쓰고, 플랫폼 포트는 쓰지 않는다. */
+    fun startWith(onRender: (String) -> Unit, nativeStart: () -> Unit) {
         renderListener = onRender
-        nativeStartDemo(feature.toByteArray(Charsets.UTF_8), scenario?.toByteArray(Charsets.UTF_8))
+        nativeStart()
     }
 
     fun stop() {
@@ -206,7 +214,6 @@ object SwiftBridge {
     private external fun nativeAttachMainLooper(): Boolean
     private external fun nativeIsMainQueueDraining(): Boolean
     private external fun nativeStart()
-    private external fun nativeStartDemo(feature: ByteArray, scenario: ByteArray?)
     private external fun nativeStop()
     private external fun nativeChannelReceive(message: ByteArray)
     private external fun nativeShareSave(

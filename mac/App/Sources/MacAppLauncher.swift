@@ -2,6 +2,7 @@ import Foundation
 import GrepAppRoot
 import GrepCore
 import GrepPlatform
+import ItemDomain
 import RIBsSwiftUI
 
 /// 빠른 창의 core 앱 트리를 만든다. iOS `AppLauncher`와 같은 포트 구현을 쓰고, 공유 확장 대기열은 맥에 없다.
@@ -9,7 +10,8 @@ import RIBsSwiftUI
 final class MacAppLauncher {
     let host = SwiftUIViewHost<RootScreen>()
     let authService: any AuthService
-    let httpTransport: any HTTPTransport
+    /// 두더지에 놓은 것을 저장한다(DSK-002).
+    let dropSaveRepository: any SaveRepository
     /// 두더지 카드가 빠른 창 터미널에 명령을 넘기는 통로(DSK-002 `되살리기`).
     let commandSink: QuickCommandSink
     private let app: GrepApp<MacAppViewFactory>
@@ -17,21 +19,21 @@ final class MacAppLauncher {
 
     init(onStatus: @escaping @MainActor (_ itemCount: Int, _ selectionCount: Int) -> Void) {
         let authService = Self.resolveAuthService()
-        let httpTransport = URLSessionHTTPTransport(baseURL: Self.resolveBaseURL())
         let platform = PlatformServices(
             authService: authService,
-            httpTransport: httpTransport,
+            httpTransport: URLSessionHTTPTransport(baseURL: Self.resolveBaseURL()),
             clipboard: PasteboardClipboardPort(),
             files: URLSessionFilePort(),
             historyStore: UserDefaultsHistoryStore()
         )
         self.authService = authService
-        self.httpTransport = httpTransport
+        dropSaveRepository = platform.makeSaveRepository()
         let commandSink = QuickCommandSink()
         self.commandSink = commandSink
         self.app = GrepApp(
             viewFactory: MacAppViewFactory(
-                authService: authService, httpTransport: httpTransport, commandSink: commandSink, onStatus: onStatus
+                authService: authService, trashRepository: platform.makeTrashRepository(),
+                commandSink: commandSink, onStatus: onStatus
             ),
             platform: platform
         )

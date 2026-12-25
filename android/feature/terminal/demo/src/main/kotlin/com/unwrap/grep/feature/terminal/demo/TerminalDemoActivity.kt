@@ -50,6 +50,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.unwrap.grep.core.AppChannel
 import com.unwrap.grep.core.SwiftBridge
+import com.unwrap.grep.core.demo.SwiftDemoBridge
 import com.unwrap.grep.feature.terminal.adapter.TERMINAL_KIND
 import com.unwrap.grep.feature.terminal.adapter.TerminalScreen
 import com.unwrap.grep.generated.TerminalChannelScreen
@@ -87,7 +88,7 @@ class TerminalDemoViewModel : ViewModel() {
     fun launch(scenario: TerminalDemoScenario) {
         stop()
         activeScenario = scenario
-        SwiftBridge.startDemo(TERMINAL_KIND, scenario.rawValue) { raw ->
+        SwiftDemoBridge.start(TERMINAL_KIND, scenario.rawValue) { raw ->
             val next = JSONObject(raw)
             val event = next.optString("event").takeIf { next.has("event") && it.isNotEmpty() }
             if (event != null) {
