@@ -16,11 +16,12 @@ object ShareAccount {
         SharedPrefsAuthSessionStorage(context.applicationContext).load()?.accessToken?.let(::jwtSubject)
 
     /**
-     * 로그아웃하거나 다른 계정으로 로그인하면 이 기기의 공유 대기열과 공유로 받아 둔 파일, 다음에 알릴 실패를 지운다(규칙 7).
-     * 다른 계정으로 바뀐 뒤 실행되는 작업은 작업자가 계정을 비교해 버린다.
+     * 로그아웃하면 이 기기의 공유 대기열(보존한 것 포함)과 공유로 받아 둔 파일, 다음에 알릴 실패를 지운다(규칙 7).
+     * 세션만 사라졌을 때는 부르지 않는다(규칙 9). 다른 계정으로 바뀐 뒤 실행되는 작업은 작업자가 계정을 비교해 버린다.
      */
     fun clearShares(context: Context) {
         ShareQueue.cancelAll(context)
+        ShareHeldStore.clear(context)
         File(context.cacheDir, SHARE_CACHE_DIR).deleteRecursively()
         ShareFailureStore.clear(context)
     }

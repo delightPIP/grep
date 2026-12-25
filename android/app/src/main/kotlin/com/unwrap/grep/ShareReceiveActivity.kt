@@ -21,6 +21,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
 import com.unwrap.grep.feature.share.adapter.ShareAccount
+import com.unwrap.grep.feature.share.adapter.ShareHeldStore
 import com.unwrap.grep.feature.share.adapter.ShareItem
 import com.unwrap.grep.feature.share.adapter.ShareQueue
 import com.unwrap.grep.feature.share.adapter.ShareRuntimeConfigStore
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,7 +53,7 @@ import java.util.UUID
 
 /**
  * 다른 앱의 `공유`에서 그렙을 고르면 뜨는 반투명 시트(ADR-AND-001, 시안 M4, MOB-003). 묻지 않고 대기열에 넣고 결과를 보인다.
- * 저장되거나 대기열에 넣으면 2초 뒤 닫히고, 시트에 손대면 멈춘다. 받는 종류: 링크·글·이미지·PDF.
+ * 저장되거나 대기열에 넣으면 2초 뒤 닫히고, 시트에 손대면 멈춘다. 받는 종류: 링크·글과 COM-004의 파일 8종.
  * 시트가 떠 있을 때 또 공유하면 그 공유를 아래에 더하고, 화면을 돌려도 결과 줄을 잃지 않는다(#272).
  */
 class ShareReceiveActivity : ComponentActivity() {
@@ -179,6 +181,9 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
             }
         return combine(WorkManager.getInstance(app).getWorkInfoByIdFlow(id), offline) { info, isOffline ->
             shareRowState(item, info, waitingForNetwork = isOffline)
+        }.onEach { row ->
+            // MOB-003 규칙 2: 로그인 안 됨을 보였으면 저장하지 않은 것으로 끝낸다. 보존하면 로그인한 뒤 몰래 저장된다.
+            if (row is ShareRowState.NotSignedIn) withContext(Dispatchers.IO) { ShareHeldStore.discard(app, id) }
         }
     }
 
@@ -205,8 +210,16 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
                 )
             }
         }
-        Intent.ACTION_SEND_MULTIPLE ->
-            IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty().map(::copyToCache)
+        Intent.ACTION_SEND_MULTIPLE -> {
+            val streams = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+            if (streams.isNotEmpty()) {
+                streams.map(::copyToCache)
+            } else {
+                // md·txt 여러 개를 받으려고 `text/plain`을 받으므로, 글만 여러 개 넘기는 앱도 온다.
+                intent.getCharSequenceArrayListExtra(Intent.EXTRA_TEXT).orEmpty()
+                    .mapNotNull { text -> shareItemFromText(text?.toString())?.let(Received::Ok) }
+            }
+        }
         else -> emptyList()
     }
 

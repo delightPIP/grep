@@ -37,9 +37,15 @@ object ShareQueue {
      * 대기열에 넣고 작업 id를 돌려준다. 받는 화면이 이 id로 결과를 지켜본다.
      * `owner`는 넣는 순간 로그인한 계정(MOB-003 규칙 1: 로그인 전이면 넣지 않는다). 작업자는 실행할 때 같은 계정인지 본다.
      */
-    fun enqueue(context: Context, item: ShareItem, config: ShareRuntimeConfig, owner: String): UUID {
+    fun enqueue(context: Context, item: ShareItem, config: ShareRuntimeConfig, owner: String): UUID = enqueue(
+        context,
+        inputData(item, config, idempotencyKey = UUID.randomUUID().toString(), owner = owner, cacheDir = context.cacheDir),
+    )
+
+    /** 이미 만든 입력을 그대로 넣는다. 멱등키도 같아서 앞 시도가 서버에 닿았어도 두 번 저장하지 않는다. */
+    internal fun enqueue(context: Context, input: Data): UUID {
         val request = OneTimeWorkRequestBuilder<ShareSaveWorker>()
-            .setInputData(inputData(item, config, idempotencyKey = UUID.randomUUID().toString(), owner = owner, cacheDir = context.cacheDir))
+            .setInputData(input)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
             .addTag(TAG)
@@ -92,6 +98,13 @@ object ShareQueue {
         val value = input.getString(KEY_VALUE) ?: return null
         if (!input.getBoolean(KEY_TEXT_IN_FILE, false)) return value
         return runCatching { File(value).readText(Charsets.UTF_8) }.getOrNull()
+    }
+
+    /** 입력이 캐시에 둔 파일(공유한 파일, 긴 글). 없으면 null. */
+    internal fun cachedFile(input: Data): File? {
+        val value = input.getString(KEY_VALUE) ?: return null
+        val isInFile = input.getString(KEY_KIND) == "file" || input.getBoolean(KEY_TEXT_IN_FILE, false)
+        return if (isInFile) File(value) else null
     }
 
     private fun writeTextToCache(text: String, cacheDir: File): File {

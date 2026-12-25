@@ -2,6 +2,7 @@ package com.unwrap.grep
 
 import com.unwrap.grep.core.SharedPrefsAuthSessionStorage
 import com.unwrap.grep.core.SharedPrefsHistoryStore
+import com.unwrap.grep.feature.share.adapter.ShareHeldStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -10,17 +11,18 @@ import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * 로그인 토큰과 터미널 기록 저장소가 자동 백업과 기기 간 전송에서 빠지는지(#408 U17-A-04).
+ * 로그인 토큰, 터미널 기록, 보존한 공유 저장소가 자동 백업과 기기 간 전송에서 빠지는지(#408 U17-A-04).
  * 규칙이 없으면 SharedPreferences는 기본으로 백업된다. 저장소 이름이 바뀌면 규칙도 같이 바뀌어야 한다.
  */
 class BackupRulesTest {
     private val keptOnDevice = listOf(
         "${SharedPrefsAuthSessionStorage.PREFS_NAME}.xml",
         "${SharedPrefsHistoryStore.PREFS_NAME}.xml",
+        "${ShareHeldStore.PREFS_NAME}.xml",
     )
 
     @Test
-    fun 추출규칙을읽었을때_클라우드백업과기기전송모두_토큰과기록저장소를빼는지() {
+    fun 추출규칙을읽었을때_클라우드백업과기기전송모두_토큰과기록과공유저장소를빼는지() {
         // given
         val rules = parse("src/main/res/xml/data_extraction_rules.xml")
 
@@ -34,7 +36,7 @@ class BackupRulesTest {
     }
 
     @Test
-    fun 옛백업규칙을읽었을때_토큰과기록저장소를빼는지() {
+    fun 옛백업규칙을읽었을때_토큰과기록과공유저장소를빼는지() {
         // given: Android 11 이하는 fullBackupContent를 읽는다(minSdk 28)
         val rules = parse("src/main/res/xml/backup_rules.xml")
 
