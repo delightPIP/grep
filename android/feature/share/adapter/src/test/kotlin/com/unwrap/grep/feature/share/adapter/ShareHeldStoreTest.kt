@@ -16,7 +16,7 @@ class ShareHeldStoreTest {
 
     private fun held(workId: String, item: ShareItem, owner: String) = HeldShare(
         workId,
-        ShareQueue.inputData(item, config, idempotencyKey = "key-$workId", owner = owner, cacheDir = temp.root),
+        ShareQueue.inputData(item, config, idempotencyKey = "key-$workId", owner = owner, directory = temp.root),
     )
 
     @Test
@@ -58,7 +58,7 @@ class ShareHeldStoreTest {
     }
 
     @Test
-    fun 작업입력일때_캐시파일을찾으면_파일과긴글만경로를돌려주는지() {
+    fun 작업입력일때_받아둔파일을찾으면_파일과긴글만경로를돌려주는지() {
         // given
         val file = held("1", ShareItem.File("/c/share/1-a.pdf", "a.pdf", 10), "user-1").input
         val longText = held("2", ShareItem.Text("가".repeat(5_000)), "user-1").input
@@ -66,9 +66,9 @@ class ShareHeldStoreTest {
         val shortText = held("4", ShareItem.Text("메모"), "user-1").input
 
         // when & then
-        assertEquals(File("/c/share/1-a.pdf"), ShareQueue.cachedFile(file))
-        assertEquals("가".repeat(5_000), ShareQueue.cachedFile(longText)?.readText())
-        assertNull(ShareQueue.cachedFile(link))
-        assertNull(ShareQueue.cachedFile(shortText))
+        assertEquals(File("/c/share/1-a.pdf"), ShareQueue.storedFile(file))
+        assertEquals("가".repeat(5_000), ShareQueue.storedFile(longText)?.readText())
+        assertNull(ShareQueue.storedFile(link))
+        assertNull(ShareQueue.storedFile(shortText))
     }
 }

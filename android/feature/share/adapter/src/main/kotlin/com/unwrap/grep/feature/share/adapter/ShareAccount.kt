@@ -17,17 +17,26 @@ object ShareAccount {
 
     /**
      * 로그아웃하면 이 기기의 공유 대기열(보존한 것 포함)과 공유로 받아 둔 파일, 다음에 알릴 실패를 지운다(규칙 7).
-     * 세션만 사라졌을 때는 부르지 않는다(규칙 9). 다른 계정으로 바뀐 뒤 실행되는 작업은 작업자가 계정을 비교해 버린다.
+     * 사용자가 로그아웃할 때만 불린다(`AuthEvents.onSignedOut`). 세션이 만료되면 불리지 않아 모두 남는다(규칙 9).
+     * 다른 계정으로 바뀐 뒤 실행되는 작업은 작업자가 계정을 비교해 버린다.
      */
     fun clearShares(context: Context) {
         ShareQueue.cancelAll(context)
         ShareHeldStore.clear(context)
-        File(context.cacheDir, SHARE_CACHE_DIR).deleteRecursively()
+        filesDirectory(context).deleteRecursively()
+        // 앞 버전이 캐시에 둔 파일.
+        File(context.cacheDir, FILES_DIR).deleteRecursively()
         ShareFailureStore.clear(context)
     }
 
-    /** 공유 파일을 복사해 두는 앱 캐시 폴더 이름. */
-    const val SHARE_CACHE_DIR = "share"
+    /**
+     * 공유로 받은 파일과 긴 글을 두는 폴더. 캐시는 저장 공간이 모자라면 OS가 지워, 다시 로그인할 때까지 보존하지 못한다(규칙 9).
+     * shortcut: 받다가 앱이 죽어 남은 파일은 로그아웃할 때 폴더째 지운다, 쌓이는 것이 보이면 앱을 열 때 정리한다.
+     */
+    fun filesDirectory(context: Context): File = File(context.filesDir, FILES_DIR)
+
+    /** 백업에서 뺀다(`backup_rules.xml`, `data_extraction_rules.xml`). */
+    const val FILES_DIR = "share"
 }
 
 /** JWT 가운데 조각의 `sub`. 읽지 못하면 null. 서명은 서버가 본다(여기서는 계정 구분에만 쓴다). */

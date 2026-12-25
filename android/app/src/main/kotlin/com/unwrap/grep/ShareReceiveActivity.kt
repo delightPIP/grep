@@ -152,7 +152,7 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
                 if (tracked.value.isEmpty()) onNothing()
                 return@launch
             }
-            // 긴 글은 대기열에 넣을 때 캐시 파일로 쓰므로 IO에서 넣는다.
+            // 긴 글은 대기열에 넣을 때 파일로 쓰므로 IO에서 넣는다.
             tracked.value = tracked.value + withContext(Dispatchers.IO) { received.map(::track) }
         }
     }
@@ -170,13 +170,13 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
         val owner = ShareAccount.current(app)
         // MOB-003 규칙 1: 로그인 전이면 저장하지 않고 대기열에도 넣지 않는다. 복사해 둔 파일은 쓸 곳이 없다.
         if (config == null || owner == null) {
-            deleteCachedCopy(item)
+            deleteCopy(item)
             return flowOf(ShareRowState.NotSignedIn(shareItemLabel(item)))
         }
-        // 입력이 WorkManager 한도를 넘거나 캐시에 쓰지 못해도 죽지 않고 실패로 보인다(#400).
+        // 입력이 WorkManager 한도를 넘거나 파일을 쓰지 못해도 죽지 않고 실패로 보인다(#400).
         val id = runCatching { ShareQueue.enqueue(app, item, config, owner) }
             .getOrElse {
-                deleteCachedCopy(item)
+                deleteCopy(item)
                 return flowOf(ShareRowState.Failed(shareItemLabel(item), ShareFailure("missingFile")))
             }
         return combine(WorkManager.getInstance(app).getWorkInfoByIdFlow(id), offline) { info, isOffline ->
@@ -187,7 +187,7 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private fun deleteCachedCopy(item: ShareItem) {
+    private fun deleteCopy(item: ShareItem) {
         if (item is ShareItem.File) File(item.path).delete()
     }
 
@@ -197,12 +197,12 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
         data class TooLarge(val name: String, val bytes: Long) : Received
     }
 
-    /** 보낸 앱의 값을 저장할 것으로 나눈다. 파일은 화면이 닫혀도 쓸 수 있게 앱 캐시로 복사한다. */
+    /** 보낸 앱의 값을 저장할 것으로 나눈다. 파일은 화면이 닫혀도 쓸 수 있게 앱 전용 폴더로 복사한다. */
     private fun readItems(intent: Intent): List<Received> = when (intent.action) {
         Intent.ACTION_SEND -> {
             val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
             if (stream != null) {
-                listOf(copyToCache(stream))
+                listOf(copyToStorage(stream))
             } else {
                 listOfNotNull(
                     shareItemFromText(intent.getStringExtra(Intent.EXTRA_TEXT), intent.getStringExtra(Intent.EXTRA_SUBJECT))
@@ -213,7 +213,7 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
         Intent.ACTION_SEND_MULTIPLE -> {
             val streams = IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
             if (streams.isNotEmpty()) {
-                streams.map(::copyToCache)
+                streams.map(::copyToStorage)
             } else {
                 // md·txt 여러 개를 받으려고 `text/plain`을 받으므로, 글만 여러 개 넘기는 앱도 온다.
                 intent.getCharSequenceArrayListExtra(Intent.EXTRA_TEXT).orEmpty()
@@ -223,12 +223,12 @@ class ShareReceiveModel(application: Application) : AndroidViewModel(application
         else -> emptyList()
     }
 
-    private fun copyToCache(uri: Uri): Received {
+    private fun copyToStorage(uri: Uri): Received {
         val name = runCatching { displayName(uri) }.getOrNull() ?: uri.lastPathSegment ?: "파일"
         // 상한을 넘는 파일은 복사하지도 메모리에 올리지도 않는다. 크기를 모르면 복사한 뒤에 본다.
         val announced = runCatching { announcedSize(uri) }.getOrNull()
         if (announced != null && shareFileTooLarge(announced)) return Received.TooLarge(name, announced)
-        val dir = File(app.cacheDir, ShareAccount.SHARE_CACHE_DIR)
+        val dir = ShareAccount.filesDirectory(app)
         val target = File(dir, "${UUID.randomUUID()}-${name.replace('/', '_')}")
         return runCatching {
             dir.mkdirs()

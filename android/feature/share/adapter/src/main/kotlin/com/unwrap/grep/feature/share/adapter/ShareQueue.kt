@@ -12,7 +12,7 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-/** 공유로 받은 것 한 건. 파일은 받는 화면이 앱 캐시로 복사한 경로다(보내는 앱의 URI 권한은 화면이 닫히면 끝난다). */
+/** 공유로 받은 것 한 건. 파일은 받는 화면이 앱 전용 폴더로 복사한 경로다(보내는 앱의 URI 권한은 화면이 닫히면 끝난다). */
 sealed interface ShareItem {
     data class Link(val url: String) : ShareItem
     data class Text(val text: String) : ShareItem
@@ -39,7 +39,7 @@ object ShareQueue {
      */
     fun enqueue(context: Context, item: ShareItem, config: ShareRuntimeConfig, owner: String): UUID = enqueue(
         context,
-        inputData(item, config, idempotencyKey = UUID.randomUUID().toString(), owner = owner, cacheDir = context.cacheDir),
+        inputData(item, config, idempotencyKey = UUID.randomUUID().toString(), owner = owner, directory = ShareAccount.filesDirectory(context)),
     )
 
     /** 이미 만든 입력을 그대로 넣는다. 멱등키도 같아서 앞 시도가 서버에 닿았어도 두 번 저장하지 않는다. */
@@ -61,18 +61,18 @@ object ShareQueue {
 
     /**
      * 작업 입력. 멱등키는 넣을 때 한 번 만들고 다시 올릴 때도 같다.
-     * WorkManager 입력은 직렬화 크기가 10,240바이트를 넘으면 예외라, 긴 글은 파일처럼 캐시에 두고 경로만 싣는다(#400).
+     * WorkManager 입력은 직렬화 크기가 10,240바이트를 넘으면 예외라, 긴 글은 [directory]에 파일로 두고 경로만 싣는다(#400).
      */
     internal fun inputData(
         item: ShareItem,
         config: ShareRuntimeConfig,
         idempotencyKey: String,
         owner: String,
-        cacheDir: File,
+        directory: File,
     ): Data {
         val textFile = (item as? ShareItem.Text)
             ?.takeIf { it.text.toByteArray(Charsets.UTF_8).size > INLINE_TEXT_MAX_BYTES }
-            ?.let { writeTextToCache(it.text, cacheDir) }
+            ?.let { writeTextFile(it.text, directory) }
         val (kind, value, name, size) = when (item) {
             is ShareItem.Link -> ShareInput("link", item.url, "", 0L)
             is ShareItem.Text -> ShareInput("text", textFile?.path ?: item.text, "", 0L)
@@ -93,23 +93,23 @@ object ShareQueue {
         )
     }
 
-    /** 글 입력의 본문. 긴 글은 캐시 파일에서 읽는다. 파일이 사라졌으면 null이다. */
+    /** 글 입력의 본문. 긴 글은 파일에서 읽는다. 파일이 사라졌으면 null이다. */
     internal fun textValue(input: Data): String? {
         val value = input.getString(KEY_VALUE) ?: return null
         if (!input.getBoolean(KEY_TEXT_IN_FILE, false)) return value
         return runCatching { File(value).readText(Charsets.UTF_8) }.getOrNull()
     }
 
-    /** 입력이 캐시에 둔 파일(공유한 파일, 긴 글). 없으면 null. */
-    internal fun cachedFile(input: Data): File? {
+    /** 입력이 가리키는 파일(공유한 파일, 긴 글). 없으면 null. */
+    internal fun storedFile(input: Data): File? {
         val value = input.getString(KEY_VALUE) ?: return null
         val isInFile = input.getString(KEY_KIND) == "file" || input.getBoolean(KEY_TEXT_IN_FILE, false)
         return if (isInFile) File(value) else null
     }
 
-    private fun writeTextToCache(text: String, cacheDir: File): File {
-        val dir = File(cacheDir, ShareAccount.SHARE_CACHE_DIR).apply { mkdirs() }
-        return File(dir, "${UUID.randomUUID()}.txt").apply { writeText(text, Charsets.UTF_8) }
+    private fun writeTextFile(text: String, directory: File): File {
+        directory.mkdirs()
+        return File(directory, "${UUID.randomUUID()}.txt").apply { writeText(text, Charsets.UTF_8) }
     }
 
     private data class ShareInput(val kind: String, val value: String, val name: String, val size: Long)

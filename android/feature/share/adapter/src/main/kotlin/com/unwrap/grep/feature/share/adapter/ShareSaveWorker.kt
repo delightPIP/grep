@@ -29,7 +29,7 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         shareOwnerMismatch(owner = input.getString(ShareQueue.KEY_OWNER), current = ShareAccount.current(applicationContext))
             ?.let { return finish(it) }
         val fileBytes = if (kind == "file") {
-            readCachedFile(value) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)))
+            readStoredFile(value) ?: return finish(ShareSaveResult.Failed(ShareFailure(MISSING_FILE)))
         } else {
             null
         }
@@ -82,36 +82,22 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         }
     }
 
-    /**
-     * 결과를 대기열 걸음으로 바꾸고, 끝났으면(성공·실패) 캐시에 둔 파일을 지운다. 세션이 없으면 파일과 함께 보존한다(MOB-003 규칙 9).
-     * 끝내 실패하면 다음에 앱을 열 때 알리도록 넣은 계정과 함께 남긴다(규칙 6·7).
-     */
-    private fun finish(result: ShareSaveResult): Result = when (shareWorkDecision(result, runAttemptCount)) {
-        ShareWorkDecision.SUCCESS -> {
-            deleteCachedFile()
-            Result.success(outputData(result))
-        }
-        ShareWorkDecision.RETRY -> Result.retry()
-        ShareWorkDecision.HOLD ->
-            if (ShareHeldStore.hold(applicationContext, id, inputData)) Result.failure(outputData(result)) else Result.retry()
-        ShareWorkDecision.FAILURE -> {
-            deleteCachedFile()
-            shareFailureToRemember(result)?.let(::rememberFailure)
-            Result.failure(outputData(result))
+    private fun finish(result: ShareSaveResult): Result {
+        val decision = settleShareWork(
+            result = result,
+            attempt = runAttemptCount,
+            input = inputData,
+            hold = { ShareHeldStore.hold(applicationContext, id, it) },
+            remember = { ShareFailureStore.record(applicationContext, it) },
+        )
+        return when (decision) {
+            ShareWorkDecision.SUCCESS -> Result.success(outputData(result))
+            ShareWorkDecision.RETRY -> Result.retry()
+            ShareWorkDecision.HOLD, ShareWorkDecision.FAILURE -> Result.failure(outputData(result))
         }
     }
 
-    private fun deleteCachedFile() {
-        ShareQueue.cachedFile(inputData)?.delete()
-    }
-
-    private fun rememberFailure(failure: ShareFailure) {
-        val label = inputData.getString(ShareQueue.KEY_LABEL).orEmpty()
-        val owner = inputData.getString(ShareQueue.KEY_OWNER)
-        ShareFailureStore.record(applicationContext, RememberedShareFailure(label, failure, ownerSubject = owner))
-    }
-
-    private fun readCachedFile(path: String): ByteArray? = runCatching { File(path).readBytes() }.getOrNull()
+    private fun readStoredFile(path: String): ByteArray? = runCatching { File(path).readBytes() }.getOrNull()
 
     companion object {
         private const val MISSING_FILE = "missingFile"
@@ -153,4 +139,31 @@ class ShareSaveWorker(context: Context, params: WorkerParameters) : CoroutineWor
         const val OUT_STATUS = "status"
         const val OUT_REASON = "reason"
     }
+}
+
+/**
+ * 결과를 대기열 걸음으로 바꾸고, 끝났으면(성공·실패) 받아 둔 파일을 지운다. 세션이 없으면 파일과 함께 보존한다(MOB-003 규칙 9).
+ * 보존하지 못하면([hold]가 false) 다시 시도한다. 끝내 실패하면 다음에 앱을 열 때 알리도록 넣은 계정과 함께 남긴다(규칙 6·7).
+ */
+internal fun settleShareWork(
+    result: ShareSaveResult,
+    attempt: Int,
+    input: Data,
+    hold: (Data) -> Boolean,
+    remember: (RememberedShareFailure) -> Unit,
+): ShareWorkDecision {
+    val decision = shareWorkDecision(result, attempt)
+    when (decision) {
+        ShareWorkDecision.RETRY -> Unit
+        ShareWorkDecision.HOLD -> if (!hold(input)) return ShareWorkDecision.RETRY
+        ShareWorkDecision.SUCCESS -> ShareQueue.storedFile(input)?.delete()
+        ShareWorkDecision.FAILURE -> {
+            ShareQueue.storedFile(input)?.delete()
+            shareFailureToRemember(result)?.let { failure ->
+                val label = input.getString(ShareQueue.KEY_LABEL).orEmpty()
+                remember(RememberedShareFailure(label, failure, ownerSubject = input.getString(ShareQueue.KEY_OWNER)))
+            }
+        }
+    }
+    return decision
 }

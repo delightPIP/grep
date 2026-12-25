@@ -9,8 +9,57 @@ import java.util.UUID
 /** 올리다 세션이 사라져 보존한 공유 한 건. [input]은 작업 입력 그대로라 멱등키와 넣은 계정이 남는다. */
 internal data class HeldShare(val workId: String, val input: Data)
 
+/** 보존 목록을 적어 두는 곳. 단위 테스트에서 SharedPreferences 없이 검증한다. */
+internal interface HeldShareStorage {
+    fun load(): String?
+
+    /** 기기에 쓰지 못하면 false. */
+    fun save(json: String): Boolean
+}
+
 /**
- * 세션이 사라진 뒤 남은 공유를 다시 로그인할 때까지 두는 곳(MOB-003 규칙 9).
+ * 세션이 사라진 뒤 남은 공유를 다시 로그인할 때까지 두는 목록(MOB-003 규칙 9).
+ * [currentSubject]는 지금 로그인한 계정(로그인 전이면 null), [enqueue]는 대기열에 다시 넣기다.
+ */
+internal class HeldShares(
+    private val storage: HeldShareStorage,
+    private val currentSubject: () -> String?,
+    private val enqueue: (Data) -> Unit,
+) {
+    /** 보존한다. 파일은 그 자리에 그대로 둔다. 기기에 쓰지 못하면 false. */
+    fun hold(workId: UUID, input: Data): Boolean = save(load() + HeldShare(workId.toString(), input))
+
+    /** 로그인한 계정이 넣은 것은 다시 대기열에 넣고, 다른 계정이 넣은 것은 파일과 함께 버린다(규칙 7). 로그인 전이면 그대로 둔다. */
+    fun release() {
+        val current = currentSubject() ?: return
+        val held = load()
+        if (held.isEmpty()) return
+        val (mine, others) = splitHeldShares(held, current)
+        // 넣고 나서 지운다. 사이에 앱이 죽어 두 번 넣어도 멱등키가 같다.
+        mine.forEach { enqueue(it.input) }
+        others.forEach { ShareQueue.storedFile(it.input)?.delete() }
+        save(emptyList())
+    }
+
+    /** 작업 하나의 보존을 파일과 함께 없앤다. */
+    fun discard(workId: UUID) {
+        val (discarded, kept) = load().partition { it.workId == workId.toString() }
+        if (discarded.isEmpty()) return
+        discarded.forEach { ShareQueue.storedFile(it.input)?.delete() }
+        save(kept)
+    }
+
+    fun clear() {
+        save(emptyList())
+    }
+
+    private fun load(): List<HeldShare> = decodeHeldShares(storage.load())
+
+    private fun save(held: List<HeldShare>): Boolean = storage.save(encodeHeldShares(held))
+}
+
+/**
+ * 이 기기의 [HeldShares]. 작업자, 공유 시트, 앱이 함께 쓴다.
  * WorkManager에 다시 시도로 두면 로그인을 기다리는 동안 시도 상한([MAX_ATTEMPTS])을 다 써서 작업에서 빼 여기에 둔다.
  */
 object ShareHeldStore {
@@ -18,49 +67,35 @@ object ShareHeldStore {
     const val PREFS_NAME = "grep.share.held"
     private const val KEY = "held"
 
-    /** 보존한다. 파일은 캐시에 그대로 둔다. 기기에 쓰지 못하면 false. */
     @Synchronized
-    internal fun hold(context: Context, workId: UUID, input: Data): Boolean =
-        save(context, load(context) + HeldShare(workId.toString(), input))
+    internal fun hold(context: Context, workId: UUID, input: Data): Boolean = shares(context).hold(workId, input)
 
-    /**
-     * 로그인한 계정이 넣은 것은 다시 대기열에 넣고, 다른 계정이 넣은 것은 파일과 함께 버린다(규칙 7).
-     * 로그인 전이면 그대로 둔다. 앱이 터미널을 열 때(앱 시작, 로그인 직후) 부른다.
-     */
+    /** 앱이 터미널을 열 때(앱 시작, 로그인 직후) 부른다. */
     @Synchronized
-    fun release(context: Context) {
-        val current = ShareAccount.current(context) ?: return
-        val held = load(context)
-        if (held.isEmpty()) return
-        val (mine, others) = splitHeldShares(held, current)
-        // 넣고 나서 지운다. 사이에 앱이 죽어 두 번 넣어도 멱등키가 같다.
-        mine.forEach { ShareQueue.enqueue(context, it.input) }
-        others.forEach { ShareQueue.cachedFile(it.input)?.delete() }
-        save(context, emptyList())
-    }
+    fun release(context: Context) = shares(context).release()
 
     /** 공유 시트가 로그인 안 됨을 보였다. 저장하지 않은 것으로 끝낸다(규칙 1·2). */
     @Synchronized
-    fun discard(context: Context, workId: UUID) {
-        val (discarded, kept) = load(context).partition { it.workId == workId.toString() }
-        if (discarded.isEmpty()) return
-        discarded.forEach { ShareQueue.cachedFile(it.input)?.delete() }
-        save(context, kept)
-    }
+    fun discard(context: Context, workId: UUID) = shares(context).discard(workId)
 
     /** 로그아웃했다. 파일은 [ShareAccount.clearShares]가 폴더째 지운다. */
     @Synchronized
-    fun clear(context: Context) {
-        save(context, emptyList())
+    fun clear(context: Context) = shares(context).clear()
+
+    private fun shares(context: Context) = HeldShares(
+        storage = PrefsHeldShareStorage(context),
+        currentSubject = { ShareAccount.current(context) },
+        enqueue = { ShareQueue.enqueue(context, it) },
+    )
+
+    private class PrefsHeldShareStorage(context: Context) : HeldShareStorage {
+        private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        override fun load(): String? = prefs.getString(KEY, null)
+
+        // 작업이 끝나면 프로세스가 바로 죽을 수 있어 기다려 쓴다.
+        override fun save(json: String): Boolean = prefs.edit().putString(KEY, json).commit()
     }
-
-    private fun load(context: Context): List<HeldShare> = decodeHeldShares(prefs(context).getString(KEY, null))
-
-    // 작업이 끝나면 프로세스가 바로 죽을 수 있어 기다려 쓴다.
-    private fun save(context: Context, held: List<HeldShare>): Boolean =
-        prefs(context).edit().putString(KEY, encodeHeldShares(held)).commit()
-
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 }
 
 /** 지금 계정이 넣은 것과 다른 계정이 넣은 것. */
