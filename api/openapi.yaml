@@ -1153,7 +1153,7 @@ components:
           description: 본문 전체 글자 수(`본문 3,420자`). `body`가 null이면 null(처리 전이거나 본문을 읽지 못했거나, 본문 저장 전에 처리한 자료. `status`로 구분한다)
         body:
           type: [string, "null"]
-          description: "본문 텍스트(펼치기용, 앞 2만 자). 본문이 없으면 null(`· 본문 없음: <이유>`)"
+          description: "본문 텍스트(펼치기용, 앞 2만 자, ARC-011 규칙 15). 넘으면 `bodyLength`가 이 글보다 길다. 본문이 없으면 null(`· 본문 없음: <이유>`)"
         bodyFromImage:
           type: boolean
           description: 이미지에서 읽은 글자면 true(`본문 (이미지에서 읽음)`)
