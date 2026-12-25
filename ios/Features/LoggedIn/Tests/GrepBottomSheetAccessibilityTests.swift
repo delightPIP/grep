@@ -1,9 +1,30 @@
+import Darwin
 @testable import FeatureLoggedInUI
 import SwiftUI
 import Testing
 import UIKit
 
+/// SwiftUI는 시스템 접근성이 켜져 있을 때만 접근성 트리를 만든다. CI가 쓰는 새 시뮬레이터는 꺼져 있어 트리가 비므로,
+/// 스위트가 도는 동안만 켜고 원래 값으로 되돌린다. 켜는 공개 API가 없어 KIF처럼 libAccessibility를 부른다(테스트 전용).
+private struct SystemAccessibilityEnabledTrait: SuiteTrait, TestScoping {
+    private typealias Getter = @convention(c) () -> Int32
+    private typealias Setter = @convention(c) (Int32) -> Void
+
+    func provideScope(
+        for test: Test, testCase: Test.Case?, performing function: @Sendable () async throws -> Void
+    ) async throws {
+        let library = try #require(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW))
+        let isEnabled = unsafeBitCast(try #require(dlsym(library, "_AXSAutomationEnabled")), to: Getter.self)
+        let setEnabled = unsafeBitCast(try #require(dlsym(library, "_AXSSetAutomationEnabled")), to: Setter.self)
+        let original = isEnabled()
+        setEnabled(1)
+        defer { setEnabled(original) }
+        try await function()
+    }
+}
+
 /// 확인 시트가 떠 있으면 VoiceOver가 뒤쪽 버튼에 닿지 않는다(U12-A-08).
+@Suite(SystemAccessibilityEnabledTrait())
 @MainActor
 struct GrepBottomSheetAccessibilityTests {
     private func sheet(onCancel: @escaping () -> Void = {}) -> some View {
