@@ -1,8 +1,3 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
 import FeatureTerminalInterface
 import SearchDomain
 import SearchTesting
@@ -11,28 +6,18 @@ import Testing
 
 @MainActor
 struct TerminalPeriodTests {
-    @Test func 기준일이목요일일때_시점낱말을파싱하면_한국시간월요일시작반열린구간을돌려주는지() throws {
-        // given: 2026-11-26(목) 15:00 KST
-        let tz = try #require(TimeZone(secondsFromGMT: 9 * 3600))
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = tz
-        let now = try #require(cal.date(from: DateComponents(timeZone: tz, year: 2026, month: 11, day: 26, hour: 15)))
+    @Test(arguments: ["최근 지난주", "찾기 결제 지난주", "찾기 결제 지난주 | 넘기기"])
+    func 시점을붙인명령일때_엔터로치면_기기날짜로읽은구간을보내는지(command: String) async {
+        // given: 오늘은 2026-11-28(토), 한국 시간
+        let fixture = TerminalFixture()
+        await fixture.attach(itemCount: 10)
 
         // when
-        let thisWeek = PeriodParser.parse("이번주", now: now, timeZone: tz)
-        let lastWeek = PeriodParser.parse("지난주", now: now, timeZone: tz)
-        let threeWeeksAgo = PeriodParser.parse("3주전", now: now, timeZone: tz)
-        let lastMonth = PeriodParser.parse("지난달", now: now, timeZone: tz)
-        let nov = PeriodParser.parse("11월", now: now, timeZone: tz)
-        let dec = PeriodParser.parse("12월", now: now, timeZone: tz)
+        await fixture.submit(command)
 
         // then
-        #expect(thisWeek == Period(label: "이번주", from: "2026-11-23T00:00:00+09:00", to: "2026-11-30T00:00:00+09:00"))
-        #expect(lastWeek == Period(label: "지난주", from: "2026-11-16T00:00:00+09:00", to: "2026-11-23T00:00:00+09:00"))
-        #expect(threeWeeksAgo == Period(label: "3주전", from: "2026-11-02T00:00:00+09:00", to: "2026-11-09T00:00:00+09:00"))
-        #expect(lastMonth == Period(label: "지난달", from: "2026-10-01T00:00:00+09:00", to: "2026-11-01T00:00:00+09:00"))
-        #expect(nov == Period(label: "11월", from: "2026-11-01T00:00:00+09:00", to: "2026-12-01T00:00:00+09:00"))
-        #expect(dec == Period(label: "12월", from: "2025-12-01T00:00:00+09:00", to: "2026-01-01T00:00:00+09:00"))
+        let sent = fixture.stubs.fetchRecentItems.received.compactMap(\.period) + fixture.stubs.searchItems.received.compactMap(\.period)
+        #expect(sent == [Period(label: "지난주", from: "2026-11-16T00:00:00+09:00", to: "2026-11-23T00:00:00+09:00")])
     }
 
     @Test func 최근시점으로조회할때_서버가total을주면_recentList에total과period를채우는지() async {

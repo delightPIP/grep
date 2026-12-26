@@ -6,7 +6,7 @@ import ItemDomain
 import SearchDomain
 
 // 공용 값의 화면 계약 모양. 필드 이름과 문자열 값의 원본은 `web/support/view-state.ts`다.
-// `ItemSummary`의 Codable은 API 모양(`login_required`)이고, 화면 계약은 Swift case 이름(`loginRequired`)이다.
+// `BlockedReason`의 raw value는 API 값(`login_required`)이고, 화면 계약은 Swift case 이름(`loginRequired`)이다.
 
 extension BlockedReason {
     public var viewName: String {

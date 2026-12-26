@@ -29,7 +29,7 @@ extension TerminalBrowseCommands {
             head = left
             pipesToHandoff = true
         }
-        switch GatherCommand.parse(head) {
+        switch GatherCommand.parse(head, parsePeriod: useCases.parsePeriod.execute) {
         case .list where !pipesToHandoff:
             showSavedSearches(typed: typed)
         case .list, .missingArgument:

@@ -4,17 +4,20 @@ import ConnectionDomain
 import ConnectionTesting
 import FeatureTerminalInterface
 import HandoffTesting
+import ItemDomain
 import ItemTesting
+import SearchDomain
 import SearchTesting
 import TerminalDomain
 import TerminalTesting
 
 /// 터미널이 쓰는 UseCase 대역 전부. 화면 테스트, 명령 모듈 테스트, Example이 쓴다.
-/// 기록·기다리기·도달 신호는 판단이 UseCase에 있어 실제 구현에 가짜 저장소·타이머·신호를 꽂는다.
+/// 기록·기다리기·도달 신호·시점 읽기는 판단이 UseCase에 있어 실제 구현에 가짜 저장소·타이머·신호·달력을 꽂는다.
 @MainActor
 public final class TerminalUseCaseStubs {
     // 담기
     public let saveItem = SaveItemUseCaseStub()
+    public let saveKeys = FakeSaveKeySource()
     public let saveDroppedFiles = SaveDroppedFilesUseCaseStub()
     public let releaseDroppedFiles = ReleaseDroppedFilesUseCaseSpy()
     public let startImport = StartImportUseCaseStub()
@@ -28,6 +31,8 @@ public final class TerminalUseCaseStubs {
     public let fetchSavedSearches = FetchSavedSearchesUseCaseStub()
     public let saveSearch = SaveSearchUseCaseStub()
     public let deleteSavedSearch = DeleteSavedSearchUseCaseStub()
+    /// 오늘은 2026-11-28(토), 한국 시간이다.
+    public let parsePeriod = ParsePeriodUseCaseImpl(calendar: FakeDeviceCalendar())
     // 넘기기
     public let composeHandoff = ComposeHandoffUseCaseStub()
     public let composeBundleHandoff = ComposeBundleHandoffUseCaseStub()
@@ -61,18 +66,20 @@ public final class TerminalUseCaseStubs {
     public var useCases: TerminalUseCases {
         TerminalUseCases(
             save: TerminalSaveUseCases(
-                saveItem: saveItem, saveDroppedFiles: saveDroppedFiles, releaseDroppedFiles: releaseDroppedFiles,
-                startImport: startImport, fetchImportStatus: fetchImportStatus, saveSamples: saveSamples,
-                fetchRecentItems: fetchRecentItems, waitForPoll: waitForPoll
+                saveItem: saveItem, issueSaveKey: IssueSaveKeyUseCaseImpl(keys: saveKeys),
+                saveDroppedFiles: saveDroppedFiles, releaseDroppedFiles: releaseDroppedFiles, startImport: startImport,
+                fetchImportStatus: fetchImportStatus, saveSamples: saveSamples, fetchRecentItems: fetchRecentItems,
+                waitForPoll: waitForPoll
             ),
             browse: TerminalBrowseUseCases(
                 fetchRecentItems: fetchRecentItems, searchItems: searchItems, fetchItemDetail: fetchItemDetail,
-                fetchSavedSearches: fetchSavedSearches, saveSearch: saveSearch, deleteSavedSearch: deleteSavedSearch
+                fetchSavedSearches: fetchSavedSearches, saveSearch: saveSearch, deleteSavedSearch: deleteSavedSearch,
+                parsePeriod: parsePeriod
             ),
             handoff: TerminalHandoffUseCases(
                 fetchItemStatuses: fetchItemStatuses, searchItems: searchItems, composeHandoff: composeHandoff,
                 composeBundleHandoff: composeBundleHandoff, copyHandoffText: copyHandoffText,
-                reportHandoffCopied: reportHandoffCopied
+                reportHandoffCopied: reportHandoffCopied, parsePeriod: parsePeriod
             ),
             collections: TerminalCollectionUseCases(
                 trashItems: trashItems, restoreItems: restoreItems, fetchTrash: fetchTrash, emptyTrash: emptyTrash,

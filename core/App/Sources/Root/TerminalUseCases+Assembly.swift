@@ -7,6 +7,7 @@ import HandoffInfrastructure
 import ItemDomain
 import ItemInfrastructure
 import SearchDomain
+import SearchInfrastructure
 import TerminalDomain
 import TerminalInfrastructure
 
@@ -15,7 +16,7 @@ extension TerminalUseCases {
     init(platform: PlatformServices, repositories: AppRepositories) {
         self.init(
             save: .init(platform: platform, repositories: repositories),
-            browse: .init(repositories: repositories),
+            browse: .init(platform: platform, repositories: repositories),
             handoff: .init(platform: platform, repositories: repositories),
             collections: .init(repositories: repositories),
             connections: .init(
@@ -32,6 +33,7 @@ private extension TerminalSaveUseCases {
         let files = DroppedFileStoreImpl(files: platform.files)
         self.init(
             saveItem: SaveItemUseCaseImpl(repository: repositories.save),
+            issueSaveKey: IssueSaveKeyUseCaseImpl(keys: SaveKeySourceImpl()),
             saveDroppedFiles: SaveDroppedFilesUseCaseImpl(repository: repositories.save, files: files),
             releaseDroppedFiles: ReleaseDroppedFilesUseCaseImpl(files: files),
             startImport: StartImportUseCaseImpl(repository: repositories.importing, files: files),
@@ -44,14 +46,15 @@ private extension TerminalSaveUseCases {
 }
 
 private extension TerminalBrowseUseCases {
-    init(repositories: AppRepositories) {
+    init(platform: PlatformServices, repositories: AppRepositories) {
         self.init(
             fetchRecentItems: FetchRecentItemsUseCaseImpl(repository: repositories.search),
             searchItems: SearchItemsUseCaseImpl(repository: repositories.search),
             fetchItemDetail: FetchItemDetailUseCaseImpl(repository: repositories.item),
             fetchSavedSearches: FetchSavedSearchesUseCaseImpl(repository: repositories.savedSearch),
             saveSearch: SaveSearchUseCaseImpl(repository: repositories.savedSearch),
-            deleteSavedSearch: DeleteSavedSearchUseCaseImpl(repository: repositories.savedSearch)
+            deleteSavedSearch: DeleteSavedSearchUseCaseImpl(repository: repositories.savedSearch),
+            parsePeriod: ParsePeriodUseCaseImpl(calendar: DeviceCalendarImpl(deviceTime: platform.deviceTime))
         )
     }
 }
@@ -64,7 +67,8 @@ private extension TerminalHandoffUseCases {
             composeHandoff: ComposeHandoffUseCaseImpl(repository: repositories.handoff),
             composeBundleHandoff: ComposeBundleHandoffUseCaseImpl(repository: repositories.handoff),
             copyHandoffText: CopyHandoffTextUseCaseImpl(clipboard: HandoffClipboardImpl(clipboard: platform.clipboard)),
-            reportHandoffCopied: ReportHandoffCopiedUseCaseImpl(repository: repositories.handoff)
+            reportHandoffCopied: ReportHandoffCopiedUseCaseImpl(repository: repositories.handoff),
+            parsePeriod: ParsePeriodUseCaseImpl(calendar: DeviceCalendarImpl(deviceTime: platform.deviceTime))
         )
     }
 }

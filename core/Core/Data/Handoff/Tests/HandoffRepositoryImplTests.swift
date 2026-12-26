@@ -1,51 +1,62 @@
-import HandoffData
+import CommonData
+import CommonDomain
 import HandoffDomain
-import NetworkTesting
+import HandoffTesting
 import Testing
-import TimeTesting
 
-/// 넘길 글 API 응답 → 넘기기 결과, 측정 이벤트 전송(COM-008, #105).
+@testable import HandoffData
+
+/// 넘기기 DataSource → 넘기기 결과와 측정 이벤트(COM-008, #105).
 @MainActor
 struct HandoffRepositoryImplTests {
-    private let transport = FakeHTTPTransport()
-    private let tokens = FakeAccessTokenProvider(token: "tok")
-    private let eventTransport = FakeHTTPTransport()
+    private let remote = FakeHandoffRemoteDataSource()
+    private var repository: HandoffRepositoryImpl { HandoffRepositoryImpl(remote: remote) }
 
-    @Test func 묶음이없을때_묶음을넘기면_묶음없음으로돌려주는지() async {
+    @Test(arguments: [
+        (ErrorDTO(numbers: [9]), HandoffOutcome.notFound(numbers: [9]), HandoffOutcome.notFound(numbers: [9])),
+        (ErrorDTO(), .failed(.serverError), .bundleNotFound),
+    ])
+    func 없다고답할때_번호나묶음을넘기면_번호없음과묶음없음을나누는지(
+        body: ErrorDTO, forNumbers: HandoffOutcome, forBundle: HandoffOutcome
+    ) async {
         // given
-        let repository = HandoffRepositoryImpl(httpTransport: transport, eventTransport: eventTransport, tokenProvider: tokens)
-        let result = HandoffBox()
+        remote.compositions.answer = { _ in .failure(.rejected(.notFound, body)) }
 
         // when
-        let task = Task { result.outcome = await repository.compose(bundle: "pay") }
-        await runCurrent()
-        transport.respond(status: 404, json: "{}")
-        await task.value
+        let numbers = await repository.compose(numbers: [9])
+        let bundle = await repository.compose(bundle: "결제")
 
         // then
-        #expect(result.outcome == .bundleNotFound)
-        #expect(transport.requests.first?.body == #"{"bundle":"pay"}"#)
+        #expect(numbers == forNumbers)
+        #expect(bundle == forBundle)
     }
 
-    @Test func 복사했을때_보고하면_이벤트전송으로보내는지() async {
+    @Test func 빠진건수가오지않을때_넘길글을받으면_0건으로채우는지() async {
         // given
-        let repository = HandoffRepositoryImpl(httpTransport: transport, eventTransport: eventTransport, tokenProvider: tokens)
+        remote.compositions.answer = { _ in
+            .success(HandoffDTO(
+                text: "글", charCount: 1, items: [.init(number: 3, title: "자료 3")], missingSummaryCount: 0, bundle: nil, removedCount: nil
+            ))
+        }
 
         // when
-        let task = Task { await repository.reportCopied(numbers: [3], method: .pick) }
-        await runCurrent()
-        eventTransport.respond(status: 204, json: "")
-        await task.value
+        let outcome = await repository.compose(numbers: [3])
 
         // then
-        #expect(transport.requests.isEmpty)
-        #expect(eventTransport.requests.first?.path == "/events")
-        #expect(eventTransport.requests.first?.body?.contains(#""method":"pick""#) == true)
+        #expect(outcome == .composed(HandoffResult(
+            items: [.init(number: 3, title: "자료 3")], charCount: 1, missingSummaryCount: 0, text: "글"
+        )))
     }
-}
 
-/// 결과가 `Sendable`이 아니라 `Task.value`로 꺼낼 수 없어 여기에 받아 둔다.
-@MainActor
-private final class HandoffBox {
-    var outcome: HandoffOutcome = .cancelled
+    @Test(arguments: [([3], 1), ([], 0)])
+    func 복사했을때_보고하면_넘긴자료가있을때만보내는지(numbers: [Int], expected: Int) async {
+        // given
+        remote.events.answer = { _ in .failure(.unreachable) }
+
+        // when: 실패해도 결과가 없다
+        await repository.reportCopied(numbers: numbers, method: .pipe)
+
+        // then
+        #expect(remote.events.received.count == expected)
+    }
 }

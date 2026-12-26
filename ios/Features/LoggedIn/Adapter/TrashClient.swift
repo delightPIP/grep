@@ -21,7 +21,7 @@ extension ArchiveLoadFailure {
 }
 
 /// 휴지통 한 줄(api `TrashItem`). `daysLeft`는 영구 삭제까지 남은 날(ARC-008 규칙 10).
-public struct TrashListEntry: Equatable, Sendable, Decodable {
+public struct TrashListEntry: Equatable, Sendable {
     public let item: ItemSummary
     public let daysLeft: Int
 

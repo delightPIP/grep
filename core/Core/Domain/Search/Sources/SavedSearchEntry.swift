@@ -1,6 +1,6 @@
 
 /// `찾아두기` 목록 한 줄(ARC-012).
-public struct SavedSearchEntry: Equatable, Sendable, Codable {
+public struct SavedSearchEntry: Equatable, Sendable {
     public let query: String
     public let count: Int
 

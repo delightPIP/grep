@@ -1,8 +1,4 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
+import CommonDomain
 import ItemDomain
 
 /// 보관함 목록 한 행의 글자(ARC-004, ARC-005, #91). iOS·Android 보관함 화면이 같은 규칙을 쓴다.
@@ -52,20 +48,13 @@ public enum ItemRowText {
 
     /// ARC-004 규칙 7: 저장 시각은 한국 시간 `yyyy-MM-dd HH:mm`. 읽지 못하면 받은 글 그대로.
     public static func savedAt(_ rfc3339: String) -> String {
-        let withFraction = Date.ISO8601FormatStyle(includingFractionalSeconds: true)
-        let plain = Date.ISO8601FormatStyle()
-        guard let date = (try? withFraction.parse(rfc3339)) ?? (try? plain.parse(rfc3339)),
-              let kst = TimeZone(secondsFromGMT: kstOffsetSeconds) else {
-            return rfc3339
-        }
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = kst
-        let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
-        return "\(pad(c.year, 4))-\(pad(c.month))-\(pad(c.day)) \(pad(c.hour)):\(pad(c.minute))"
+        guard let saved = ZonedInstant(rfc3339: rfc3339)?.at(utcOffsetSeconds: kstOffsetSeconds) else { return rfc3339 }
+        let date = [pad(saved.day.year, 4), pad(saved.day.month), pad(saved.day.day)].joined(separator: "-")
+        return "\(date) \(pad(saved.hour)):\(pad(saved.minute))"
     }
 
-    private static func pad(_ value: Int?, _ width: Int = 2) -> String {
-        let text = String(value ?? 0)
+    private static func pad(_ value: Int, _ width: Int = 2) -> String {
+        let text = String(value)
         return String(repeating: "0", count: max(0, width - text.count)) + text
     }
 }

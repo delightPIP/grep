@@ -1,68 +1,82 @@
-import ItemData
+import CommonData
 import ItemDomain
-import NetworkTesting
+import ItemTesting
 import Testing
-import TimeTesting
 
-/// 저장 API 요청 → 저장 결과(ARC-005, COM-001).
+@testable import ItemData
+
+/// 저장 DataSource → 저장 결과와 여러 건 저장의 차례(COM-004 규칙 3·8, COM-005, #336).
 @MainActor
 struct SaveRepositoryImplTests {
-    private let transport = FakeHTTPTransport()
-    private let tokens = FakeAccessTokenProvider(token: "tok")
+    private static let item = ItemSummaryDTO(number: 5, kind: .link, title: "자료 5", status: .ready, savedAt: "2026-11-27T10:00:00+09:00")
 
-    @Test func 같은링크가있을때_저장하면_이미있다고돌려주고멱등성키를소문자로보내는지() async {
-        // given
-        let repository = SaveRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
-        let result = SaveBox()
+    private let remote = FakeSaveRemoteDataSource()
+    /// 여러 건 저장이 받는, 계정에 고정한 DataSource.
+    private let account = FakeSaveRemoteDataSource()
+    private let keys = FakeSaveKeySource()
+    private var repository: SaveRepositoryImpl { SaveRepositoryImpl(remote: remote, keys: keys) }
 
-        // when
-        let task = Task {
-            result.outcome = await repository.save(
-                .link(url: "https://example.com"), idempotencyKey: "ABC-1"
-            )
-        }
-        await runCurrent()
-        transport.respond(json: #"""
-        {"result":"duplicate","item":{"number":5,"kind":"link","title":"자료 5","source":"example.com","status":"ready","tags":[],"savedAt":"2026-11-27T10:00:00+09:00"}}
-        """#)
-        await task.value
-
-        // then
-        guard case .duplicate(let item) = result.outcome else {
-            Issue.record("이미 있음이 아님: \(result.outcome)")
-            return
-        }
-        #expect(item.number == 5)
-        #expect(transport.requests.first?.path == "/items")
-        #expect(transport.requests.first?.headers["Idempotency-Key"] == "abc-1")
+    init() {
+        let account = account
+        remote.pins.answer = { _ in .success(account) }
+        account.saves.answer = { _ in .success(SaveResultDTO(result: .saved, item: Self.item)) }
+        account.uploads.answer = { _ in .success(UploadSlotDTO(uploadId: "up-1", uploadUrl: "https://storage.test/up-1")) }
     }
 
-    @Test func 파일을올릴때_업로드자리를받으면_올릴주소와업로드번호를돌려주는지() async {
+    @Test(arguments: [
+        (RemoteDataSourceError.unreachable, SaveFailure.disconnected),
+        (.timedOut, .timedOut),
+        (.invalidResponse, .serverError),
+        (.rejected(.other, ErrorDTO()), .serverError),
+        (.rejected(.tooLarge, ErrorDTO(code: "text_too_large", bytes: 3_000_000)), .textTooLarge(bytes: 3_000_000, limitMegabytes: 2)),
+        (.rejected(.tooLarge, ErrorDTO(code: "too_large", fileName: "a.mp4", bytes: 30)), .tooLarge(fileName: "a.mp4", bytes: 30)),
+        (.rejected(.tooLarge, ErrorDTO(code: "too_large", bytes: 30)), .serverError),
+        (.rejected(.unsupportedFormat, ErrorDTO(fileExtension: "zip")), .unsupportedFormat(fileExtension: "zip")),
+        (.rejected(.unsupportedFormat, ErrorDTO()), .serverError),
+    ])
+    func 저장에실패했을때_결과를받으면_정책의실패이유로바꾸는지(error: RemoteDataSourceError, expected: SaveFailure) async {
         // given
-        let repository = SaveRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
-        let result = UploadSlotBox()
+        remote.saves.answer = { _ in .failure(error) }
 
         // when
-        let task = Task {
-            result.outcome = await repository.createUpload(fileName: "a.pdf", size: 10)
-        }
-        await runCurrent()
-        transport.respond(json: #"{"uploadId":"up-1","uploadUrl":"https://storage.example/up-1"}"#)
-        await task.value
+        let outcome = await repository.save(.text("메모"), idempotencyKey: "key-1")
 
         // then
-        #expect(result.outcome == .created(uploadID: "up-1", uploadURL: "https://storage.example/up-1"))
-        #expect(transport.requests.first?.path == "/uploads")
+        #expect(outcome == .failed(expected))
+        #expect(remote.saves.received.map(\.idempotencyKey) == ["key-1"])
     }
-}
 
-@MainActor
-private final class UploadSlotBox {
-    var outcome: UploadSlotOutcome = .cancelled
-}
+    @Test func 여러건일때_저장하면_고정한계정으로만건마다다른키를붙여보내는지() async {
+        // given
+        let items: [SaveBatchItem] = [.save(.text("a")), .file(name: "a.pdf", size: 10) { _ in .uploaded }]
 
-/// 결과가 `Sendable`이 아니라 `Task.value`로 꺼낼 수 없어 여기에 받아 둔다.
-@MainActor
-private final class SaveBox {
-    var outcome: SaveOutcome = .cancelled
+        // when
+        let outcome = await repository.save(items) { _, _ in true }
+
+        // then
+        #expect(outcome == .finished(SaveTally(saved: 2)))
+        #expect(remote.pins.received.count == 1)
+        #expect(remote.saves.received.isEmpty)
+        #expect(account.saves.received.map(\.request) == [SaveRequestDTO(.text("a")), SaveRequestDTO(.file(uploadID: "up-1"))])
+        #expect(account.saves.received.map(\.idempotencyKey) == keys.issued)
+        #expect(Set(keys.issued).count == 2)
+    }
+
+    @Test(arguments: [
+        (RemoteDataSourceError.sessionExpired, SaveBatchOutcome.sessionExpired),
+        (.loginUnavailable, .sessionExpired),
+        (.cancelled, .cancelled),
+    ])
+    func 계정을고정하지못할때_여러건을저장하면_하나도보내지않는지(error: RemoteDataSourceError, expected: SaveBatchOutcome) async {
+        // given
+        remote.pins.answer = { _ in .failure(error) }
+
+        // when
+        let outcome = await repository.save([.save(.text("a"))]) { _, _ in true }
+
+        // then
+        #expect(outcome == expected)
+        #expect(account.saves.received.isEmpty)
+        #expect(remote.saves.received.isEmpty)
+    }
 }

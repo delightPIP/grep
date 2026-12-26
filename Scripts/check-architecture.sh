@@ -2,7 +2,7 @@
 # 구조 규칙 검사(docs/architecture.md "기계 검사" 절, #196).
 # git이 추적하는 파일만 본다. 위반이 있으면 목록을 찍고 1로 끝난다.
 # 예외는 아래 *_EXCEPTIONS에 "경로  # 이유" 꼴로 둔다. 이유 없는 예외는 두지 않는다.
-# 옛 배치에 남은 import는 IMPORT_BASELINE에 파일별로 둔다. 목록은 줄이기만 한다.
+# import 예외는 IMPORT_BASELINE에 파일별로 둔다. 지금은 0건이다.
 
 set -euo pipefail
 
@@ -19,58 +19,10 @@ LONG_FILE_EXCEPTIONS=(
 HTTP_REQUEST_EXCEPTIONS=(
 )
 
-# import 허용 표(4번 검사)를 아직 어기는 옛 배치 파일. "경로: 모듈 모듈" 꼴이고, 적힌 모듈만 봐준다.
-# 치우는 때는 모듈마다 같다(docs/planning/clean-architecture-migration-plan.md).
-#   Data의 GrepData·…Infrastructure                         5단계. 공용 …API를 영역 DataSource로 나누고 구현을 Infrastructure로 내린다
-#   Foundation                                              5단계. JSON·시간 처리를 Infrastructure로 내린다
+# import 허용 표(4번 검사)를 어기는 파일. "경로: 모듈 모듈" 꼴이고, 적힌 모듈만 봐준다.
+# ADR-0029 5단계에서 0건이 됐다. 새로 넣지 않는다. 넣어야 한다면 이유와 치우는 때를 ADR에 남긴다.
 # 파일에서 import를 지우면 여기서도 지운다. 남겨 두면 검사가 실패한다.
 IMPORT_BASELINE=(
-	# Domain
-	"core/Core/Domain/Auth/Sources/AccessTokenSubject.swift: Foundation"
-	"core/Core/Domain/Search/Sources/PeriodParser.swift: Foundation"
-	"core/Core/Domain/Search/Sources/SeekCommand.swift: Foundation"
-	"core/Core/Domain/Terminal/Sources/Commands/GatherCommand.swift: Foundation"
-	"core/Core/Domain/Terminal/Sources/Commands/RecentCommand.swift: Foundation"
-	# Data
-	"core/Core/Data/Account/Sources/AccountRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Account/Sources/SettingsAPI.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Account/Sources/SettingsRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Bundle/Sources/BundleRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Connection/Sources/ConnectionRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Handoff/Sources/HandoffRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Item/Sources/ImportRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Item/Sources/ItemRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Item/Sources/SampleRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Item/Sources/SaveRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Item/Sources/TrashRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Search/Sources/ArchiveAPI.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Search/Sources/ArchiveQuery.swift: Foundation GrepData"
-	"core/Core/Data/Search/Sources/ArchiveRepositoryImpl.swift: GrepData NetworkInfrastructure TimeInfrastructure"
-	"core/Core/Data/Search/Sources/SavedSearchRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Search/Sources/SearchRepositoryImpl.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Sources/BrowseAPI.swift: Foundation NetworkInfrastructure"
-	"core/Core/Data/Sources/BundleAPI.swift: Foundation NetworkInfrastructure"
-	"core/Core/Data/Sources/ConnectionNoticesAPI.swift: NetworkInfrastructure"
-	"core/Core/Data/Sources/ConnectionsAPI.swift: NetworkInfrastructure"
-	"core/Core/Data/Sources/EventsAPI.swift: NetworkInfrastructure"
-	"core/Core/Data/Sources/HandoffAPI.swift: NetworkInfrastructure"
-	"core/Core/Data/Sources/ImportAPI.swift: NetworkInfrastructure"
-	"core/Core/Data/Sources/ItemDetailAPI.swift: NetworkInfrastructure"
-	"core/Core/Data/Sources/ItemsAPI.swift: Foundation NetworkInfrastructure"
-	"core/Core/Data/Sources/MeAPI.swift: Foundation NetworkInfrastructure"
-	"core/Core/Data/Sources/ReviseAPI.swift: Foundation NetworkInfrastructure"
-	"core/Core/Data/Sources/SamplesAPI.swift: NetworkInfrastructure"
-	"core/Core/Data/Sources/SaveBatch.swift: Foundation NetworkInfrastructure"
-	"core/Core/Data/Sources/SavedSearchAPI.swift: Foundation NetworkInfrastructure"
-	"core/Core/Data/Sources/TrashAPI.swift: Foundation NetworkInfrastructure"
-	# 화면
-	"core/Features/Common/Sources/ItemRowText.swift: Foundation"
-	"core/Features/Common/Sources/ViewJSON.swift: Foundation"
-	"core/Features/Desktop/Sources/MoleCopy.swift: Foundation"
-	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistory.swift: Foundation"
-	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistoryV1.swift: Foundation"
-	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalRouter.swift: Foundation"
-	"core/Features/Terminal/TerminalSave/Sources/TerminalSaveCommands.swift: Foundation"
 )
 
 violations=0
@@ -148,25 +100,26 @@ check_domain_import() {
 }
 
 # 자기 Domain이 다른 영역 값을 담고 있으면 Data가 그 값을 만들어야 하므로 그 영역 Domain까지 가져올 수 있다(ADR-0034).
-# 영역이 없는 공용 GrepData(core/Core/Data/Sources)는 5단계에서 영역 DataSource로 나뉠 때까지 모든 Domain을 쓴다.
+# CommonData는 여러 영역이 같이 쓰는 DTO와 원격 오류라서 모든 영역 Data가 가져오고, 자기는 필요한 Domain을 가져온다(ADR-0036).
 check_data_import() {
 	local area="$1" module="$2"
 	case "$module" in
-		"${area}Domain") return ;;
+		"${area}Domain" | CommonData) return ;;
 		*Domain)
-			[ "$area" = Sources ] && return
+			[ "$area" = Common ] && return
 			grep -rqsE "^${IMPORT_PREFIX}((struct|class|enum|protocol)[[:space:]]+)?${module}\b" "core/Core/Domain/$area/Sources" && return
 			;;
 	esac
-	problem="Data는 자기 <영역>Domain과 그 Domain이 쓰는 <영역>Domain만 가져온다"
+	problem="Data는 자기 <영역>Domain과 그 Domain이 쓰는 <영역>Domain, CommonData만 가져온다"
 }
 
 # RIBsChannel은 플랫폼 포트의 계약(ShellProvided·ShellCallError)이라 허용한다(ADR-0034 결정 6).
+# CommonData·CommonDomain은 원격 오류와 날짜 값이라 모든 영역이 쓴다(ADR-0036).
 check_infrastructure_import() {
 	case "$2" in
-		"$1Data" | "$1Domain" | "$1Infrastructure" | RIBsChannel | Foundation) ;;
+		"$1Data" | "$1Domain" | "$1Infrastructure" | CommonData | CommonDomain | RIBsChannel | Foundation) ;;
 		*Testing) problem="제품 코드는 테스트 대역을 가져오지 않는다" ;;
-		*Data | *Domain) problem="Infrastructure는 자기 영역의 Data·Domain만 가져온다" ;;
+		*Data | *Domain) problem="Infrastructure는 자기 영역과 Common의 Data·Domain만 가져온다" ;;
 		*Infrastructure)
 			is_business_area "${2%Infrastructure}" && problem="Infrastructure는 다른 업무 영역의 Infrastructure를 가져오지 않는다" ;;
 		*) problem="Infrastructure는 자기 영역의 Data·Domain, 기술 Infrastructure, RIBsChannel, Foundation만 가져온다" ;;
@@ -190,10 +143,11 @@ check_interface_import() {
 	esac
 }
 
+# RIBsChannel은 화면 JSON을 글로 쓰고 읽는 JSONValue 때문에 허용한다(ADR-0036).
 check_presentation_common_import() {
 	case "$1" in
-		RIBs | *Domain) ;;
-		*) problem="PresentationCommon은 RIBs와 <영역>Domain만 가져온다" ;;
+		RIBs | RIBsChannel | *Domain) ;;
+		*) problem="PresentationCommon은 RIBs·RIBsChannel과 <영역>Domain만 가져온다" ;;
 	esac
 }
 
@@ -273,7 +227,6 @@ done
 while IFS="$TAB" read -r file module; do
 	is_test_or_generated "$file" && continue
 	case "$module" in
-		GrepData) report "$file: $module import(Repository 조립은 GrepAppRoot의 조립 함수를 쓴다)" ;;
 		*Data)
 			is_business_area "${module%Data}" && report "$file: $module import(Repository 조립은 GrepAppRoot의 조립 함수를 쓴다)" ;;
 		*Testing)
@@ -292,7 +245,7 @@ while IFS= read -r -d '' file; do
 		core/Features/*/Shared/*) report "$file: 목표 구조에 없는 자리(업무 규칙은 core/Core, 화면 코드는 화면 모듈에 둔다)" ;;
 		core/Features/*/*) ;;
 		core/Core/Domain/*/Sources/* | core/Core/Domain/*/Tests/*) ;;
-		core/Core/Data/*/Sources/* | core/Core/Data/*/Tests/* | core/Core/Data/Sources/* | core/Core/Data/Tests/*) ;;
+		core/Core/Data/*/Sources/* | core/Core/Data/*/Tests/*) ;;
 		core/Core/Infrastructure/*/Sources/* | core/Core/Infrastructure/*/Tests/*) ;;
 		core/Core/Testing/*/Sources/* | core/Core/Testing/*/Tests/*) ;;
 		*) report "$file: 목표 구조에 없는 자리(core/Core/<계층>/<영역>/Sources·Tests에 둔다)" ;;
@@ -310,6 +263,13 @@ while IFS= read -r -d '' file; do
 		report "$file: accessToken을 다룸(토큰은 AccessTokenProvider로만 넘긴다)"
 	fi
 done < <(git ls-files -z -- 'core/Features/*.swift' 'core/Core/Domain/*.swift')
+
+# 8. Domain이 서버·저장 JSON 모양을 앎(ADR-0029 5단계). JSON은 Data의 DTO가 맡는다.
+while IFS= read -r -d '' file; do
+	if grep -qE '\b(Codable|Decodable|Encodable|CodingKeys?)\b' "$file"; then
+		report "$file: Domain이 Codable을 씀(JSON 모양은 <영역>Data의 DTO에 둔다)"
+	fi
+done < <(git ls-files -z -- 'core/Core/Domain/*/Sources/*.swift')
 
 if [ "$violations" -gt 0 ]; then
 	echo "구조 검사 실패: ${violations}건. 규칙은 docs/architecture.md"

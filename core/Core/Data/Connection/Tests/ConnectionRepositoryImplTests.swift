@@ -1,146 +1,73 @@
-import ConnectionData
+import CommonData
+import CommonDomain
 import ConnectionDomain
-import NetworkInfrastructure
-import NetworkTesting
+import ConnectionTesting
 import Testing
 import TimeTesting
 
-/// 연결 API 응답 → 연결 조회·끊기 결과(ACC-002).
+@testable import ConnectionData
+
+/// 연결 DataSource → 연결 결과와 끊김 알림(ACC-002, ADR-0030).
 @MainActor
 struct ConnectionRepositoryImplTests {
-    private let transport = FakeHTTPTransport()
-    private let tokens = FakeAccessTokenProvider(token: "tok")
-    private var repository: ConnectionRepositoryImpl { ConnectionRepositoryImpl(httpTransport: transport, tokenProvider: tokens) }
+    private let remote = FakeConnectionRemoteDataSource()
+    /// 알림 받기와 확인이 함께 쓰는, 계정에 고정한 DataSource.
+    private let account = FakeConnectionRemoteDataSource()
+    private var repository: ConnectionRepositoryImpl { ConnectionRepositoryImpl(remote: remote) }
 
-    @Test func 연결목록응답이200일때_목록을받으면_주소와연결을돌려주는지() async {
+    init() {
+        let account = account
+        remote.pins.answer = { _ in .success(account) }
+    }
+
+    @Test(arguments: [
+        (RemoteDataSourceError.loginUnavailable, ConnectionOutcome<Int>.failed(.disconnected)),
+        (.sessionExpired, .sessionExpired),
+        (.unreachable, .failed(.disconnected)),
+        (.invalidResponse, .failed(.serverError)),
+    ])
+    func 모두끊지못할때_모든기기에서로그아웃하면_로그인모듈오류를만료로보지않는지(
+        error: RemoteDataSourceError, expected: ConnectionOutcome<Int>
+    ) async {
         // given
-        let json = #"{"mcpUrl":"https://g/mcp","connections":[{"number":1,"client":"Claude","connectedAt":"2026-11-20T10:00:00+09:00","lastReadAt":null}]}"#
-        let result = ListBox()
-        let repository = repository
+        remote.endAlls.answer = { _ in .failure(error) }
 
         // when
-        let task = Task { result.outcome = await repository.list() }
-        await runCurrent()
-        transport.respond(json: json)
-        await task.value
+        let outcome = await repository.revokeAll()
 
         // then
-        let claude = ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil)
-        #expect(result.outcome == .success(ConnectionList(mcpUrl: "https://g/mcp", connections: [claude])))
+        #expect(outcome == expected)
     }
 
-    @Test func 끊을연결이없을때_연결을끊으면_없음을돌려주는지() async {
+    @Test(arguments: [("alreadyEnded", true), ("ended", false)])
+    func 연결이있을때_끊으면_이미끊겼는지를나누는지(result: String, already: Bool) async {
         // given
-        let result = EndBox()
-        let repository = repository
+        remote.ends.answer = { _ in .success(ConnectionEndDTO(result: result, client: "Claude")) }
 
         // when
-        let task = Task { result.outcome = await repository.end(number: 9) }
-        await runCurrent()
-        transport.respond(status: 404, json: #"{"code":"not_found"}"#)
-        await task.value
+        let outcome = await repository.end(number: 3)
 
         // then
-        #expect(result.outcome == .notFound)
-        #expect(transport.requests.first?.path == "/connections/9")
+        #expect(outcome == .success(EndedConnection(client: "Claude", already: already)))
+        #expect(remote.ends.received == [3])
     }
 
-    // MARK: 끊김 알림(ACC-002 규칙 11, ADR-0030)
-
-    /// 알림을 받기 시작하고 요청이 나갈 때까지 기다린다.
-    private func startTakingNotices(into result: NoticesBox) async -> Task<Void, Never> {
-        let repository = repository
-        let task = Task { result.notices = await repository.takeNotices() }
-        await runCurrent()
-        return task
-    }
-
-    private func noticesRequest(seen: String) -> HTTPRequest {
-        HTTPRequest(
-            method: .post,
-            path: "/connections/notices",
-            headers: ["Authorization": "Bearer tok", "Content-Type": "application/json"],
-            body: #"{"seen":\#(seen)}"#
-        )
-    }
-
-    @Test func 끊긴연결이있을때_알림을받으면_확인응답을기다리지않고돌려주며읽은번호를알리는지() async {
+    @Test func 번호없는알림이섞였을때_알림을받으면_고정한계정으로번호있는것만읽었다고알리는지() async {
         // given
-        let result = NoticesBox()
-        let task = await startTakingNotices(into: result)
+        account.noticeRequests.answer = { _ in
+            .success(ConnectionNoticesDTO(ended: [
+                .init(number: 2, client: "Claude", reason: .expired), .init(number: nil, client: "Cursor", reason: .revoked),
+            ]))
+        }
 
         // when
-        transport.respond(json: #"{"ended":[{"number":2,"client":"Claude","reason":"expired"},{"number":5,"client":"Cursor","reason":"revoked"}]}"#)
-        await task.value
+        let notices = await repository.takeNotices()
         await runCurrent()
 
         // then
-        #expect(result.notices == [
-            ConnectionNotice(client: "Claude", reason: .expired),
-            ConnectionNotice(client: "Cursor", reason: .revoked),
-        ])
-        #expect(transport.requests == [noticesRequest(seen: "[]"), noticesRequest(seen: "[2,5]")])
+        #expect(notices == [ConnectionNotice(client: "Claude", reason: .expired), ConnectionNotice(client: "Cursor", reason: .revoked)])
+        #expect(account.noticeRequests.received == [SeenNoticesDTO(seen: []), SeenNoticesDTO(seen: [2])])
+        #expect(remote.pins.received.count == 1)
+        #expect(remote.noticeRequests.received.isEmpty)
     }
-
-    @Test func 응답을읽을수없을때_알림을받으면_읽었다고알리지않아다음에다시받는지() async {
-        // given
-        let result = NoticesBox()
-        let task = await startTakingNotices(into: result)
-
-        // when
-        transport.respond(json: #"{"ended":[{"number":2,"cli"#)
-        await task.value
-        await runCurrent()
-
-        // then
-        #expect(result.notices.isEmpty)
-        #expect(transport.requests == [noticesRequest(seen: "[]")])
-    }
-
-    @Test func 알림을기다리던화면이떨어졌을때_응답이오면_읽었다고알리지않는지() async {
-        // given
-        let result = NoticesBox()
-        let task = await startTakingNotices(into: result)
-
-        // when
-        transport.respond(json: #"{"ended":[{"number":2,"client":"Claude","reason":"expired"}]}"#)
-        task.cancel()
-        await task.value
-        await runCurrent()
-
-        // then
-        #expect(result.notices.isEmpty)
-        #expect(transport.requests == [noticesRequest(seen: "[]")])
-    }
-
-    @Test func 끊긴연결이없을때_알림을받으면_확인을보내지않는지() async {
-        // given
-        let result = NoticesBox()
-        let task = await startTakingNotices(into: result)
-
-        // when
-        transport.respond(json: #"{"ended":[]}"#)
-        await task.value
-        await runCurrent()
-
-        // then
-        #expect(result.notices.isEmpty)
-        #expect(transport.requests == [noticesRequest(seen: "[]")])
-    }
-}
-
-/// 조회 결과는 `Sendable`이 아니라 `Task.value`로 꺼낼 수 없어 여기에 받아 둔다.
-@MainActor
-private final class ListBox {
-    var outcome: ConnectionOutcome<ConnectionList> = .cancelled
-}
-
-@MainActor
-private final class EndBox {
-    var outcome: ConnectionOutcome<EndedConnection> = .cancelled
-}
-
-@MainActor
-private final class NoticesBox {
-    var notices: [ConnectionNotice] = []
 }

@@ -2,6 +2,7 @@ import AuthDomain
 import AuthInfrastructure
 import ItemData
 import ItemDomain
+import ItemInfrastructure
 import NetworkInfrastructure
 
 // 앱 트리 밖에서 UseCase가 필요한 플랫폼 코드의 조립 함수(ADR-0029 결정 9).
@@ -27,11 +28,13 @@ public extension PlatformServices {
 
     /// 맥 두더지에 놓은 것 저장.
     func makeSaveItemsUseCase() -> any SaveItemsUseCase {
-        SaveItemsUseCaseImpl(repository: SaveRepositoryImpl(httpTransport: observedTransport, tokenProvider: session))
+        SaveItemsUseCaseImpl(
+            repository: SaveRepositoryImpl(remote: SaveRemoteDataSourceImpl(api: api), keys: SaveKeySourceImpl())
+        )
     }
 
     private var trashRepository: any TrashRepository {
-        TrashRepositoryImpl(httpTransport: observedTransport, tokenProvider: session)
+        TrashRepositoryImpl(remote: TrashRemoteDataSourceImpl(api: api))
     }
 }
 
@@ -49,25 +52,14 @@ public enum ShareSaveAssembly {
 
     /// 이미 받은 토큰 하나로 묶는다. 확인한 계정과 저장하는 계정이 갈리지 않게 토큰을 다시 받지 않는다(COM-006).
     public static func makeSession(accessToken: String, httpTransport: any HTTPTransport) -> ShareSaveSession {
-        let repository = SaveRepositoryImpl(
-            httpTransport: httpTransport, tokenProvider: FixedAccessToken(accessToken)
+        let api = RemoteAPI(
+            httpTransport: httpTransport, tokenProvider: FixedAccessTokenProvider(token: accessToken)
         )
+        let repository = SaveRepositoryImpl(remote: SaveRemoteDataSourceImpl(api: api), keys: SaveKeySourceImpl())
         return ShareSaveSession(
             subject: AccessTokenSubject.read(from: accessToken),
             saveItem: SaveItemUseCaseImpl(repository: repository),
             createUpload: CreateUploadUseCaseImpl(repository: repository)
         )
     }
-}
-
-/// 받아 둔 토큰 하나만 주는 토큰 공급.
-@MainActor
-private final class FixedAccessToken: AccessTokenProvider {
-    private let token: String
-
-    init(_ token: String) {
-        self.token = token
-    }
-
-    func accessToken() -> String? { token }
 }

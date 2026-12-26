@@ -1,80 +1,53 @@
-import AccountData
 import AccountDomain
+import AccountTesting
+import CommonData
 import CommonDomain
 import ConnectionDomain
-import NetworkTesting
+import ConnectionTesting
 import Testing
 
-/// 설정 탭의 계정 칸과 AI 도구 연결(#168, ACC-002).
+@testable import AccountData
+
+/// 계정 DataSource와 연결 Repository → 자료 수·설정 칸(ACC-001, ACC-002, #168).
 @MainActor
 struct SettingsRepositoryImplTests {
-    private let transport = FakeHTTPTransport()
-    private let tokens = FakeAccessTokenProvider(token: "tok")
-    private var repository: SettingsRepositoryImpl { SettingsRepositoryImpl(httpTransport: transport, tokenProvider: tokens) }
-
-    @Test func 로그인했을때_계정칸을받으면_로그인방식과자료수를돌려주는지() async {
-        // given
-        let repository = repository
-
-        // when
-        let outcome = await transport.exchange(.json(#"{"userId":"u","authProvider":"github","itemCount":34}"#)) {
-            await repository.account()
-        }
-
-        // then
-        #expect(transport.requests.map(\.path) == ["/me"])
-        #expect(transport.requests.first?.headers["Authorization"] == "Bearer tok")
-        #expect(outcome == .success(SettingsAccount(authProvider: .github, itemCount: 34)))
-    }
-
-    @Test func 연결이있을때_연결을받으면_연결목록만돌려주는지() async {
-        // given
-        let repository = repository
-        let json = #"{"mcpUrl":"https://grep.example/mcp","connections":["#
-            + #"{"number":1,"client":"Claude","connectedAt":"2026-11-20T10:00:00+09:00","lastReadAt":null}]}"#
-
-        // when
-        let outcome = await transport.exchange(.json(json)) { await repository.connections() }
-
-        // then
-        #expect(transport.requests.map(\.path) == ["/connections"])
-        #expect(outcome == .success([
-            ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil),
-        ]))
-    }
+    private let remote = FakeAccountRemoteDataSource()
+    private let connections = FakeConnectionRepository()
+    private var repository: SettingsRepositoryImpl { SettingsRepositoryImpl(remote: remote, connectionRepository: connections) }
 
     @Test(arguments: [
-        (FakeHTTPTransport.Reply.json(#"{"code":"session_expired"}"#, status: 401), FetchOutcome<SettingsAccount>.sessionExpired),
-        (.failure(.unreachable), .failed),
-    ])
-    func 계정칸을받지못할때_부르면_만료와실패를나누는지(
-        reply: FakeHTTPTransport.Reply, expected: FetchOutcome<SettingsAccount>
-    ) async {
+        ("github", .success(SettingsAccount(authProvider: .github, itemCount: 34))), ("apple", .failed), (nil, .failed),
+    ] as [(String?, FetchOutcome<SettingsAccount>)])
+    func 로그인방식이올때_계정칸을받으면_아는방식만돌려주는지(provider: String?, expected: FetchOutcome<SettingsAccount>) async {
         // given
-        let repository = repository
-
-        // when
-        let outcome = await transport.exchange(reply) { await repository.account() }
-
-        // then
-        #expect(outcome == expected)
-    }
-
-    @Test func 로그인하지않았을때_설정을받으면_요청없이세션만료인지() async {
-        // given
-        let repository = repository
-        let count = AccountRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
-        tokens.token = nil
+        remote.mes.answer = { _ in .success(MeDTO(itemCount: 34, authProvider: provider)) }
 
         // when
         let account = await repository.account()
-        let connections = await repository.connections()
-        let itemCount = await count.loadItemCount()
+        let itemCount = await AccountRepositoryImpl(remote: remote).loadItemCount()
+
+        // then: 자료 수는 로그인 방식을 몰라도 쓴다
+        #expect(account == expected)
+        #expect(itemCount == .success(34))
+    }
+
+    @Test(arguments: [
+        (ConnectionOutcome<ConnectionList>.success(ConnectionList(mcpUrl: "https://g/mcp", connections: [])), FetchOutcome<[ConnectionEntry]>.success([])),
+        (.notFound, .failed),
+        (.failed(.timedOut), .failed),
+        (.sessionExpired, .sessionExpired),
+        (.cancelled, .cancelled),
+    ])
+    func 연결결과가올때_설정의연결을받으면_실패이유를합치는지(
+        outcome: ConnectionOutcome<ConnectionList>, expected: FetchOutcome<[ConnectionEntry]>
+    ) async {
+        // given
+        connections.listOutcome = outcome
+
+        // when
+        let received = await repository.connections()
 
         // then
-        #expect(account == .sessionExpired)
-        #expect(connections == .sessionExpired)
-        #expect(itemCount == .sessionExpired)
-        #expect(transport.requests.isEmpty)
+        #expect(received == expected)
     }
 }

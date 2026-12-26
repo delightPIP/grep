@@ -1,8 +1,3 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
 import FeatureTerminalInterface
 import ItemDomain
 import PresentationCommon
@@ -22,18 +17,6 @@ enum TerminalHistory {
         var selection: [ItemRef]
     }
 
-    private struct Payload: Codable {
-        let version: Int
-        let input: String
-        let selection: ViewJSON
-        /// 줄들의 JSON. 줄이 그대로면 다시 만들지 않도록 글로 둔다.
-        let lines: String
-    }
-
-    private struct VersionOnly: Decodable {
-        let version: Int
-    }
-
     static func encode(_ snapshot: Snapshot) -> String {
         payload(linesJSON: encodeLines(snapshot.lines), input: snapshot.input, selection: snapshot.selection)
     }
@@ -43,26 +26,25 @@ enum TerminalHistory {
         kept(lines).viewJSON.text
     }
 
+    /// [linesJSON]은 줄들의 JSON이다. 줄이 그대로면 다시 만들지 않도록 글로 받아 글로 넣는다.
     static func payload(linesJSON: String, input: String, selection: [ItemRef]) -> String {
-        let payload = Payload(version: version, input: input, selection: selection.viewJSON, lines: linesJSON)
-        // 고정 모양의 값이라 인코딩은 실패하지 않는다.
-        let data = (try? JSONEncoder().encode(payload)) ?? Data()
-        return String(decoding: data, as: UTF8.self)
+        ViewJSON.object([
+            "version": .int(version), "input": .string(input), "selection": selection.viewJSON, "lines": .string(linesJSON),
+        ]).text
     }
 
     /// 모양이 다르거나 모르는 버전이면 nil. 읽지 못하는 줄은 버린다.
     static func decode(_ payload: String) -> Snapshot? {
-        let data = Data(payload.utf8)
-        switch (try? JSONDecoder().decode(VersionOnly.self, from: data))?.version {
+        guard let payload = ViewJSON(text: payload), let input = payload["input"]?.string,
+              let selection = [ItemRef](viewJSON: payload["selection"]),
+              let lines = payload["lines"]?.string.flatMap(ViewJSON.init(text:))?.array else { return nil }
+        switch payload["version"]?.int {
         case version:
-            guard let payload = try? JSONDecoder().decode(Payload.self, from: data),
-                  let selection = [ItemRef](viewJSON: payload.selection),
-                  let lines = ViewJSON(text: payload.lines)?.array else { return nil }
             return Snapshot(
-                lines: lines.compactMap(TerminalViewState.Line.init(viewJSON:)), input: payload.input, selection: selection
+                lines: lines.compactMap(TerminalViewState.Line.init(viewJSON:)), input: input, selection: selection
             )
         case 1:
-            return TerminalHistoryV1.decode(payload)
+            return Snapshot(lines: lines.compactMap(TerminalHistoryV1.line), input: input, selection: selection)
         default:
             return nil
         }

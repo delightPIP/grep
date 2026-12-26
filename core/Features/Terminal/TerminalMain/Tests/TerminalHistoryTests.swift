@@ -1,5 +1,7 @@
 import FeatureTerminalInterface
+import HandoffDomain
 import ItemDomain
+import PresentationCommon
 import SearchDomain
 import TerminalDomain
 import Testing
@@ -386,6 +388,75 @@ struct TerminalHistoryTests {
 
         // then
         #expect(decoded?.selection == [ItemRef(number: 12, title: "메모", kind: .text, source: nil)])
+    }
+
+    // MARK: 버전 1 기록(#68~#179)
+
+    /// 버전 1의 줄 하나를 되살린다.
+    private func restored(_ line: String) -> [TerminalViewState.Line]? {
+        let payload = ViewJSON.object([
+            "version": .int(1), "input": .string(""), "selection": .array([]), "lines": .string("[\(line)]"),
+        ])
+        return TerminalHistory.decode(payload.text)?.lines
+    }
+
+    @Test func 막힌자료가든버전1기록일때_읽으면_API값의이유를되살리는지() {
+        // given: 버전 1은 이유를 `login_required`로, 없는 칸은 빼고 남겼다
+        let item = #"{"number":7,"kind":"link","title":"막힌 자료","status":"blocked","blockedReason":"login_required","#
+            + #""tags":[],"savedAt":"2026-11-27T10:00:00+09:00"}"#
+
+        // when
+        let list = restored(#"{"kind":"recentList","items":[\#(item)],"hasMore":false}"#)
+        let bin = restored(#"{"kind":"binList","total":1,"hasMore":false,"trashEntries":[{"item":\#(item),"trashedAt":"t","daysLeft":3}]}"#)
+
+        // then
+        let blocked = ItemSummary(
+            number: 7, kind: .link, title: "막힌 자료", source: nil, status: .blocked, blockedReason: .loginRequired,
+            tags: [], savedAt: "2026-11-27T10:00:00+09:00"
+        )
+        #expect(list == [.recentList(items: [blocked], hasMore: false, total: nil, period: nil)])
+        #expect(bin == [.binList(total: 1, items: [TrashEntry(item: blocked, trashedAt: "t", daysLeft: 3)], hasMore: false)])
+    }
+
+    @Test(arguments: [
+        (
+            #"{"kind":"saveFailed","saveFailure":{"kind":"tooLarge","fileName":"a.mp4","bytes":30},"recovery":{"kind":"file","text":"a.mp4"}}"#,
+            TerminalViewState.Line.saveFailed(reason: .tooLarge(fileName: "a.mp4", bytes: 30), recovery: .file(name: "a.mp4"))
+        ),
+        (
+            #"{"kind":"unpicked","refs":[{"number":3,"title":"자료 3"}],"count":2}"#,
+            .unpicked(items: [ItemRef(number: 3, title: "자료 3")], remaining: 2)
+        ),
+        (
+            #"{"kind":"handedOff","handoff":{"items":[{"number":3,"title":"자료 3"}],"charCount":9,"missingSummaryCount":0,"text":"글"}}"#,
+            .handedOff(result: HandoffResult(items: [ItemRef(number: 3, title: "자료 3")], charCount: 9, missingSummaryCount: 0, text: "글"))
+        ),
+        (
+            #"{"kind":"noResults","query":{"text":"결제","words":"결제","tags":[]},"items":[]}"#,
+            .noResults(query: SearchQuery(text: "결제", words: "결제", tags: []), recent: [], period: nil, related: [])
+        ),
+        (
+            #"{"kind":"importFinished","importCounts":{"saved":4,"skipped":2,"failed":1,"overLimit":0},"urls":["https:\/\/a.test"]}"#,
+            .importFinished(saved: 4, skipped: 2, failed: 1, overLimit: 0, failedUrls: ["https://a.test"])
+        ),
+    ])
+    func 버전1기록의줄일때_읽으면_지금의줄로되살리는지(json: String, expected: TerminalViewState.Line) {
+        // given, when
+        let lines = restored(json)
+
+        // then
+        #expect(lines == [expected])
+    }
+
+    @Test func 버전1기록에모르는줄이섞였을때_읽으면_그줄만버리는지() {
+        // given
+        let json = #"{"kind":"없는 줄"},{"kind":"welcome"},{"kind":"saved"}"#
+
+        // when
+        let lines = restored(json)
+
+        // then
+        #expect(lines == [.welcome])
     }
 
     // MARK: 되살리는 동안 끼어든 것(#333 U3-A-02·03·04)

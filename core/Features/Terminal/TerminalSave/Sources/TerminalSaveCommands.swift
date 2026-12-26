@@ -1,8 +1,3 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
 import FeatureTerminalInterface
 import ItemDomain
 import TerminalCommandKit
@@ -13,7 +8,7 @@ import TerminalDomain
 public final class TerminalSaveCommands: TerminalCommandBase<TerminalSaveUseCases>, TerminalCommand {
     /// 실패해 입력줄에 되돌린 저장 줄과 그때의 멱등성 키. 같은 줄을 다시 치면 같은 키로 보낸다.
     /// 응답 없음 뒤 서버가 이미 저장했어도 두 번 만들지 않는다(글은 COM-001 판정이 없다).
-    private var retryableSave: (typed: String, key: UUID)?
+    private var retryableSave: (typed: String, key: String)?
     /// `가져오기`를 치고 북마크 파일을 기다린다. 다른 입력을 치면 놓는다.
     var isAwaitingImport = false
     /// `가져오기`를 제안한 북마크 파일(#172). 다음 입력이 `가져오기`면 이 파일을 보내고, 다른 입력이면 놓는다.
@@ -42,11 +37,11 @@ public final class TerminalSaveCommands: TerminalCommandBase<TerminalSaveUseCase
     /// [relayID]가 있으면 두더지 창이 넘긴 것이라 결과를 `finishedDrops`에 낸다(#336).
     private func keep(_ request: SaveRequest, typed: String, relayID: String? = nil) {
         update(viewState.appending(lines: [.prompt(text: typed)]).with(input: ""))
-        let key = retryableSave.flatMap { $0.typed == typed ? $0.key : nil } ?? UUID()
+        let key = retryableSave.flatMap { $0.typed == typed ? $0.key : nil } ?? useCases.issueSaveKey.execute()
         retryableSave = nil
         startTask { [weak self] in
             guard let self else { return }
-            let outcome = await useCases.saveItem.execute(request, idempotencyKey: key.uuidString)
+            let outcome = await useCases.saveItem.execute(request, idempotencyKey: key)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .saved, .duplicate, .inTrash, .failed:
