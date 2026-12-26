@@ -1,54 +1,43 @@
-import GrepData
-import NetworkInfrastructure
+import CommonData
 import SearchDomain
 
-/// `SearchRepository`를 서버 API로 채운다.
+/// `SearchRepository`를 서버 자료로 채운다.
 @MainActor
 public final class SearchRepositoryImpl: SearchRepository {
-    private let httpTransport: any HTTPTransport
-    private let tokenProvider: any AccessTokenProvider
+    private let remote: any SearchRemoteDataSource
 
-    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
-        self.httpTransport = httpTransport
-        self.tokenProvider = tokenProvider
+    public init(remote: any SearchRemoteDataSource) {
+        self.remote = remote
     }
 
     public func recent(limit: Int, cursor: String?, period: Period?) async -> ItemPageOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            switch await BrowseAPI.recent(
-                limit: limit, cursor: cursor, period: period, transport: httpTransport, accessToken: token
-            ) {
-            case .page(let items, let total, let nextCursor): .page(items: items, total: total, nextCursor: nextCursor)
-            case .sessionExpired: .sessionExpired
-            case .failed(let reason): .failed(reason)
-            case .cancelled: .cancelled
-            }
+        do {
+            let page = try await remote.recent(limit: limit, cursor: cursor, period: period)
+            return .page(items: page.items.map { $0.toDomain() }, total: page.total, nextCursor: page.nextCursor)
+        } catch {
+            return error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 
     public func search(_ query: SearchQuery, limit: Int, cursor: String?, period: Period?) async -> SearchPageOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            switch await BrowseAPI.search(
-                query, limit: limit, cursor: cursor, period: period, transport: httpTransport, accessToken: token
-            ) {
-            case .page(let items, let total, let nextCursor, let isSavedSearch, let related):
-                .page(items: items, total: total, nextCursor: nextCursor, isSavedSearch: isSavedSearch, related: related)
-            case .sessionExpired: .sessionExpired
-            case .failed(let reason): .failed(reason)
-            case .cancelled: .cancelled
-            }
+        do {
+            let page = try await remote.search(query, limit: limit, cursor: cursor, period: period)
+            return .page(
+                items: page.items.map { $0.toDomain() }, total: page.total, nextCursor: page.nextCursor,
+                isSavedSearch: page.isSavedSearch, related: page.related?.map { $0.toDomain() } ?? []
+            )
+        } catch {
+            return error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 
     public func statuses(of numbers: [Int]) async -> ItemLookupOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            switch await BrowseAPI.statuses(of: numbers, transport: httpTransport, accessToken: token) {
-            case .found(let items, let missing): .found(items: items, missing: missing)
-            case .sessionExpired: .sessionExpired
-            case .unauthorized: .unauthorized
-            case .failed(let reason): .failed(reason)
-            case .cancelled: .cancelled
-            }
+        do {
+            let lookup = try await remote.statuses(of: numbers)
+            return .found(items: lookup.items.map { $0.toDomain() }, missing: lookup.missing)
+        } catch {
+            if case .rejected(.unauthorized, _) = error { return .unauthorized }
+            return error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 }

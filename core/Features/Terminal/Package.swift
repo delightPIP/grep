@@ -136,9 +136,9 @@ let package = Package(
             name: "FeatureTerminalTesting",
             dependencies: [
                 ribs, core("AuthTesting"), core("BundleTesting"), core("CommonDomain"), core("ConnectionDomain"),
-                core("ConnectionTesting"), core("HandoffTesting"), core("ItemTesting"), core("SearchTesting"),
-                core("TerminalDomain"), core("TerminalTesting"), common("PresentationCommonTesting"),
-                "FeatureTerminalInterface",
+                core("ConnectionTesting"), core("HandoffTesting"), core("ItemDomain"), core("ItemTesting"),
+                core("SearchDomain"), core("SearchTesting"), core("TerminalDomain"), core("TerminalTesting"),
+                common("PresentationCommonTesting"), "FeatureTerminalInterface",
             ],
             path: "TerminalMain/Testing"
         ),

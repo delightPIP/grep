@@ -1,5 +1,5 @@
 /// 요청에 붙일 접근 토큰을 주는 곳(ACC-001 규칙 6). App이 로그인 세션에 연결한다.
-/// Repository만 쓴다. 화면과 UseCase는 토큰을 모른다(ADR-0029).
+/// `RemoteAPI`만 묻는다. 화면·UseCase·Repository는 토큰을 모른다(ADR-0036).
 @MainActor
 public protocol AccessTokenProvider: AnyObject {
     /// 유효한 접근 토큰. 세션이 없으면 nil이다.
@@ -11,17 +11,14 @@ public enum AccessTokenError: Error, Equatable, Sendable {
     case unavailable
 }
 
-public extension AccessTokenProvider {
-    /// 토큰을 받아 [request]를 부른다. 토큰이 없거나 받지 못하면 요청하지 않고 [expired]를 돌려준다(ACC-001 규칙 7).
-    /// 토큰을 받는 사이 부른 쪽이 취소했으면 [cancelled]다. 뗀 화면에 만료를 알리지 않는다.
-    func withToken<Outcome>(
-        expired: Outcome,
-        cancelled: Outcome,
-        _ request: @MainActor (_ accessToken: String) async -> Outcome
-    ) async -> Outcome {
-        let token = try? await accessToken()
-        guard !Task.isCancelled else { return cancelled }
-        guard let token else { return expired }
-        return await request(token)
+/// 이미 받은 토큰 하나를 주는 곳. 여러 요청을 한 계정으로 묶거나, 앱 밖(공유 확장)에서 받은 토큰을 쓴다.
+@MainActor
+public final class FixedAccessTokenProvider: AccessTokenProvider {
+    private let token: String
+
+    public init(token: String) {
+        self.token = token
     }
+
+    public func accessToken() async throws(AccessTokenError) -> String? { token }
 }

@@ -1,8 +1,4 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
+import enum RIBsChannel.JSONValue
 
 /// 플랫폼 뷰에 넘기는 화면 계약의 JSON 값(ADR-0018). 모양의 원본은 `web/support/view-state.ts`다.
 /// 웹 브리지·Android 브리지·터미널 기록이 이 값 하나로 화면 상태를 주고받는다.
@@ -95,17 +91,43 @@ extension ViewJSON: Codable {
 
 extension ViewJSON {
     /// JSON 글. 키는 정렬한다(같은 상태면 같은 글).
-    public var text: String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        guard let data = try? encoder.encode(self), let text = String(data: data, encoding: .utf8) else { return "null" }
-        return text
+    public var text: String { jsonValue.serialized }
+
+    /// 읽지 못하면 nil. 정수가 아닌 수는 화면 계약에 없어 읽지 못한 것으로 본다.
+    public init?(text: String) {
+        guard let json = try? JSONValue.parse(text), let value = ViewJSON(json) else { return nil }
+        self = value
     }
 
-    /// 읽지 못하면 nil.
-    public init?(text: String) {
-        guard let value = try? JSONDecoder().decode(ViewJSON.self, from: Data(text.utf8)) else { return nil }
-        self = value
+    private var jsonValue: JSONValue {
+        switch self {
+        case .null: .null
+        case .bool(let value): .bool(value)
+        case .int(let value): .number(String(value))
+        case .string(let value): .string(value)
+        case .array(let values): .array(values.map(\.jsonValue))
+        case .object(let fields): .object(fields.mapValues(\.jsonValue))
+        }
+    }
+
+    private init?(_ json: JSONValue) {
+        switch json {
+        case .null: self = .null
+        case .bool(let value): self = .bool(value)
+        case .number(let digits):
+            // `1.0`처럼 쓴 정수도 정수로 읽는다.
+            guard let value = Int(digits) ?? Double(digits).flatMap(Int.init(exactly:)) else { return nil }
+            self = .int(value)
+        case .string(let value): self = .string(value)
+        case .array(let items):
+            let values = items.compactMap(ViewJSON.init)
+            guard values.count == items.count else { return nil }
+            self = .array(values)
+        case .object(let fields):
+            let values = fields.compactMapValues(ViewJSON.init)
+            guard values.count == fields.count else { return nil }
+            self = .object(values)
+        }
     }
 }
 

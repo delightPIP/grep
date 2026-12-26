@@ -1,9 +1,3 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
-
 /// `찾기 <검색어> [시점]`(commands 3절, #114). 검색어와 `#태그`, 마지막 낱말 시점을 나눈다(ARC-002 규칙 5~7).
 public enum SeekCommand {
     public enum Parsed: Equatable {
@@ -22,12 +16,13 @@ public enum SeekCommand {
     public static let noResultsRecentCount = 3
     private static let tagPrefix: Character = "#"
 
-    public static func parse(_ argument: String, now: Date = Date()) -> Parsed {
+    /// [parsePeriod]는 시점 낱말을 구간으로 읽고, 시점이 아니면 nil을 준다.
+    public static func parse(_ argument: String, parsePeriod: (String) -> Period?) -> Parsed {
         var tokens = argument.split(whereSeparator: \.isWhitespace).map(String.init)
         guard !tokens.isEmpty else { return .missingArgument }
 
         var period: Period?
-        if let last = tokens.last, last.first != tagPrefix, let parsed = PeriodParser.parse(last, now: now) {
+        if let last = tokens.last, last.first != tagPrefix, let parsed = parsePeriod(last) {
             period = parsed
             tokens.removeLast()
             // 서버는 검색어와 태그가 둘 다 없는 찾기를 받지 않는다(api/openapi.yaml `GET /items/search`).

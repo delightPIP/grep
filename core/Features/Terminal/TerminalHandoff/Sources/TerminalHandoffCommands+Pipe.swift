@@ -18,7 +18,7 @@ extension TerminalHandoffCommands {
             update(viewState.appending(lines: [.prompt(text: typed), .unknownCommand(name: tail)]).with(input: ""))
             return true
         }
-        switch SeekCommand.parse(head) {
+        switch SeekCommand.parse(head, parsePeriod: useCases.parsePeriod.execute) {
         case .missingArgument:
             update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .seek)]).with(input: ""))
         case .periodOnly(let suggestion):

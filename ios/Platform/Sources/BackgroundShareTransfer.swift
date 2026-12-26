@@ -2,7 +2,7 @@ import Foundation
 import NetworkInfrastructure
 
 /// 백그라운드 `URLSession`으로 보내는 전송(#204, ADR-IOS-009 결정 3).
-/// - `HTTPTransport`로 core `ItemsAPI`의 요청을 그대로 보낸다(요청은 core가 만든다, #196 규칙).
+/// - `HTTPTransport`로 core `SaveRemoteDataSourceImpl`의 요청을 그대로 보낸다(요청은 core가 만든다, #196 규칙).
 /// - `ShareFileUploading`으로 서명 URL에 파일을 PUT한다.
 /// 공유 시트가 닫혀 확장이 끝나도 시스템이 전송을 이어 간다. 프로세스가 끝나 결과를 받지 못하면
 /// 대기열 칸이 남고, 다음 비우기에서 같은 `Idempotency-Key`로 다시 보내 두 번 저장되지 않는다.

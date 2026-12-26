@@ -3,7 +3,7 @@ plugins {
 }
 
 // 공유로 저장 대기열(#220, ADR-AND-001). 다른 앱의 공유로 받은 링크·글·파일을 WorkManager로 올린다.
-// 저장 요청은 Swift `ShareSaveHandle`(core `ItemsAPI`)이 만든다. Kotlin은 HTTP 요청을 만들지 않는다.
+// 저장 요청은 Swift `ShareSaveHandle`(core `SaveRemoteDataSourceImpl`)이 만든다. Kotlin은 HTTP 요청을 만들지 않는다.
 android {
     namespace = "com.unwrap.grep.feature.share.adapter"
     compileSdk = 37

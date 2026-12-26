@@ -2,7 +2,7 @@
 // 계약 2(#157) 묶음·자세히 보기·찾아두기·연결 줄에 담는 값. 이름은 `web/support/view-state.ts`와 같다.
 
 /// 자세히 보기(api `ItemDetail`, ARC-011 규칙 6). 차례와 문구는 뷰가 정책대로 그린다.
-public struct ItemDetail: Equatable, Sendable, Codable {
+public struct ItemDetail: Equatable, Sendable {
     public let item: ItemSummary
     /// 링크의 원래 주소. 출처를 누르면 새 탭으로 연다(ARC-011 규칙 6-2). 링크가 아니면 nil.
     public let url: String?

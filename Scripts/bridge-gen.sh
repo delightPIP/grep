@@ -15,6 +15,7 @@ cd "$ROOT/web"
 # 플러그인이 실패해도 `swift package`가 0으로 끝나는 경우가 있어, 출력의 오류 줄로도 실패를 판정한다.
 LOG="$(mktemp)"
 trap 'rm -f "$LOG"' EXIT
+# 코덱은 --core-dir 안의 모든 파일에서 import를 모은다. Data를 가져오는 원격 구현이 있는 영역은 포트 폴더(Sources/Port)만 적는다.
 CONTRACTS=(
   --features-dir ../core/Features
   --core-dir ../core/Core/Domain/Common/Sources
@@ -26,9 +27,9 @@ CONTRACTS=(
   --core-dir ../core/Core/Infrastructure/Auth/Sources
   --core-dir ../core/Core/Infrastructure/Clipboard/Sources
   --core-dir ../core/Core/Infrastructure/File/Sources
-  --core-dir ../core/Core/Infrastructure/Network/Sources
+  --core-dir ../core/Core/Infrastructure/Network/Sources/Port
   --core-dir ../core/Core/Infrastructure/History/Sources
-  --core-dir ../core/Core/Infrastructure/Item/Sources
+  --core-dir ../core/Core/Infrastructure/Item/Sources/Port
   --core-dir ../core/Core/Domain/Terminal/Sources
   --core-dir ../core/Features/Terminal/Interface
   --core-dir ../core/Core/Domain/Search/Sources

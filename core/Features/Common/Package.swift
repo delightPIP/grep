@@ -6,6 +6,8 @@ import PackageDescription
 //   Testing  PresentationCommonTesting  화면 하나를 붙여 보는 부모 Router(TestParentRouter)
 
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
+/// Foundation 없이 JSON 글을 읽고 쓰는 `JSONValue`(ADR-0036).
+let ribsChannel: Target.Dependency = .product(name: "RIBsChannel", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
 
 let package = Package(
@@ -20,7 +22,7 @@ let package = Package(
         .target(
             name: "PresentationCommon",
             dependencies: [
-                ribs, core("BundleDomain"), core("CommonDomain"), core("ConnectionDomain"), core("HandoffDomain"),
+                ribs, ribsChannel, core("BundleDomain"), core("CommonDomain"), core("ConnectionDomain"), core("HandoffDomain"),
                 core("ItemDomain"), core("SearchDomain"),
             ],
             path: "Sources"

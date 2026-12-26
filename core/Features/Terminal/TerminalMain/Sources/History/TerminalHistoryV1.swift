@@ -1,8 +1,3 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
 import BundleDomain
 import CommonDomain
 import ConnectionDomain
@@ -13,114 +8,38 @@ import PresentationCommon
 import SearchDomain
 import TerminalDomain
 
-/// 버전 1 기록의 모양. `decode`만 한다.
+/// 버전 1 기록(#68~#179)의 줄을 읽는다. 쓰지는 않는다(새 기록은 버전 2, 코어 화면 계약 JSON).
+/// 읽기만 하므로 줄 종류를 더해도 고치지 않는다. 값 하나하나의 모양은 화면 계약 JSON과 같다.
 enum TerminalHistoryV1 {
-    private struct Payload: Decodable {
-        let input: String
-        let selection: [StoredRef]
-        let lines: String
+    private static let blockedReasonKey = "blockedReason"
+
+    /// 읽지 못하는 줄이면 nil.
+    static func line(_ json: ViewJSON) -> TerminalViewState.Line? {
+        StoredLine(json: withViewNames(json))?.line
     }
 
-    static func decode(_ payload: String) -> TerminalHistory.Snapshot? {
-        guard let payload = try? JSONDecoder().decode(Payload.self, from: Data(payload.utf8)),
-              let lines = try? JSONDecoder().decode([StoredLine].self, from: Data(payload.lines.utf8)) else { return nil }
-        return TerminalHistory.Snapshot(
-            lines: lines.compactMap(\.line), input: payload.input, selection: payload.selection.map(\.ref)
-        )
-    }
-}
-
-// 버전 1 기록(#68~#179)을 읽는다. 쓰지는 않는다(새 기록은 버전 2, 코어 화면 계약 JSON).
-// 읽기만 하므로 줄 종류를 더해도 고치지 않는다. 읽지 못하는 줄은 버린다.
-
-private struct StoredRef: Decodable {
-    let number: Int
-    let title: String
-    /// #179 전에 남긴 기록에는 없다. 없으면 글로 되살린다.
-    let kind: ItemKind?
-    let source: String?
-
-    var ref: ItemRef { ItemRef(number: number, title: title, kind: kind ?? .text, source: source) }
-}
-
-private struct StoredQuery: Decodable {
-    let text: String
-    let words: String
-    let tags: [String]
-
-    var query: SearchQuery { SearchQuery(text: text, words: words, tags: tags) }
-}
-
-private struct StoredHandoff: Decodable {
-    let items: [StoredRef]
-    /// 계약 2. 그 전 기록에는 없다.
-    let bundle: String?
-    let removedCount: Int?
-    let charCount: Int
-    let missingSummaryCount: Int
-    let text: String
-
-    var result: HandoffResult {
-        HandoffResult(
-            items: items.map(\.ref),
-            bundle: bundle,
-            removedCount: removedCount ?? 0,
-            charCount: charCount,
-            missingSummaryCount: missingSummaryCount,
-            text: text
-        )
-    }
-}
-
-private struct StoredSaveFailure: Decodable {
-    enum Kind: String, Codable {
-        case disconnected, timedOut, serverError, unsupportedFormat, tooLarge
-    }
-
-    let kind: Kind
-    var fileExtension: String?
-    var fileName: String?
-    var bytes: Int?
-
-    var failure: SaveFailure? {
-        switch kind {
-        case .disconnected: .disconnected
-        case .timedOut: .timedOut
-        case .serverError: .serverError
-        case .unsupportedFormat: fileExtension.map { .unsupportedFormat(fileExtension: $0) }
-        case .tooLarge:
-            if let fileName, let bytes { .tooLarge(fileName: fileName, bytes: bytes) } else { nil }
+    /// 버전 1은 막힌 이유만 API 값(`login_required`)으로 남겼다. 화면 계약 이름(`loginRequired`)으로 바꾼다.
+    private static func withViewNames(_ json: ViewJSON) -> ViewJSON {
+        switch json {
+        case .array(let values):
+            .array(values.map(withViewNames))
+        case .object(let fields):
+            .object(Dictionary(uniqueKeysWithValues: fields.map { key, value in
+                (key, key == blockedReasonKey ? blockedReasonName(value) : withViewNames(value))
+            }))
+        case .null, .bool, .int, .string:
+            json
         }
     }
-}
 
-private struct StoredRecovery: Decodable {
-    enum Kind: String, Codable {
-        case inputKept, retry, file
+    private static func blockedReasonName(_ json: ViewJSON) -> ViewJSON {
+        json.string.flatMap(BlockedReason.init(rawValue:)).map { .string($0.viewName) } ?? json
     }
-
-    let kind: Kind
-    var text: String?
-
-    var recovery: SaveRecovery? {
-        switch kind {
-        case .inputKept: .inputKept
-        case .retry: text.map { .retry(command: $0) }
-        case .file: text.map { .file(name: $0) }
-        }
-    }
-}
-
-private struct StoredImportCounts: Decodable {
-    let saved: Int
-    let skipped: Int
-    let failed: Int
-    let overLimit: Int
 }
 
 /// 출력 한 줄. 줄 종류마다 쓰는 칸만 채운다.
-private struct StoredLine: Decodable {
-    enum Kind: String, Codable {
+private struct StoredLine {
+    enum Kind: String {
         case prompt, unknownCommand, missingArgument, missingTag, saved, alreadySaved, inTrash, saveFailed
         case recentList, searchResult, noResults, picked, notFound, invalidNumber, handedOff, handoffFailed
         case commandFailed, handoffConfirm, cancelled, welcome, guide, about, reconnected
@@ -135,38 +54,56 @@ private struct StoredLine: Decodable {
     }
 
     let kind: Kind
-    var text: String?
-    var suggestion: String?
-    var command: String?
-    var reason: String?
-    var number: Int?
-    var numbers: [Int]?
-    var total: Int?
-    var hasMore: Bool?
-    var items: [ItemSummary]?
-    var refs: [StoredRef]?
-    var trashEntries: [TrashEntry]?
-    var period: Period?
-    var tags: [String]?
-    var firstNumber: Int?
-    var lastNumber: Int?
-    var count: Int?
-    var query: StoredQuery?
-    var handoff: StoredHandoff?
-    var saveFailure: StoredSaveFailure?
-    var recovery: StoredRecovery?
-    var name: String?
-    var extraCount: Int?
-    var bundles: [BundleEntry]?
-    var detail: ItemDetail?
+    private let json: ViewJSON
+
+    init?(json: ViewJSON) {
+        guard let kind = json["kind"]?.string.flatMap(Kind.init(rawValue:)) else { return nil }
+        self.kind = kind
+        self.json = json
+    }
+
+    private var text: String? { json["text"]?.string }
+    private var suggestion: String? { json["suggestion"]?.string }
+    private var command: String? { json["command"]?.string }
+    private var reason: String? { json["reason"]?.string }
+    private var name: String? { json["name"]?.string }
+    private var number: Int? { json["number"]?.int }
+    private var total: Int? { json["total"]?.int }
+    private var count: Int? { json["count"]?.int }
+    private var extraCount: Int? { json["extraCount"]?.int }
+    private var firstNumber: Int? { json["firstNumber"]?.int }
+    private var lastNumber: Int? { json["lastNumber"]?.int }
+    private var hasMore: Bool? { json["hasMore"]?.bool }
     /// 참·거짓 하나를 쓰는 줄의 값(찾아둔 여부, 이미 찾아둠·이미 끊김).
-    var flag: Bool?
-    var searches: [SavedSearchEntry]?
-    var importCounts: StoredImportCounts?
-    var urls: [String]?
-    var connections: [ConnectionEntry]?
+    private var flag: Bool? { json["flag"]?.bool }
+    private var numbers: [Int]? { json.ints("numbers") }
+    private var tags: [String]? { json.strings("tags") }
+    private var urls: [String]? { json.strings("urls") }
+    private var items: [ItemSummary]? { [ItemSummary](viewJSON: json["items"]) }
     /// 0건 줄의 뜻이 가까운 자료(#128). 그 전 기록에는 없다.
-    var related: [ItemSummary]?
+    private var related: [ItemSummary]? { [ItemSummary](viewJSON: json["related"]) }
+    /// 종류가 없는 #179 전 기록은 글로 읽는다.
+    private var refs: [ItemRef]? { [ItemRef](viewJSON: json["refs"]) }
+    private var trashEntries: [TrashEntry]? { [TrashEntry](viewJSON: json["trashEntries"]) }
+    private var bundles: [BundleEntry]? { [BundleEntry](viewJSON: json["bundles"]) }
+    private var searches: [SavedSearchEntry]? { [SavedSearchEntry](viewJSON: json["searches"]) }
+    private var connections: [ConnectionEntry]? { [ConnectionEntry](viewJSON: json["connections"]) }
+    private var period: Period? { json["period"].flatMap(Period.init(viewJSON:)) }
+    private var query: SearchQuery? { json["query"].flatMap(SearchQuery.init(viewJSON:)) }
+    private var handoff: HandoffResult? { json["handoff"].flatMap(HandoffResult.init(viewJSON:)) }
+    private var detail: ItemDetail? { json["detail"].flatMap(ItemDetail.init(viewJSON:)) }
+    private var saveFailure: SaveFailure? { json["saveFailure"].flatMap(SaveFailure.init(viewJSON:)) }
+
+    private var recovery: SaveRecovery? {
+        let recovery = json["recovery"]
+        let text = recovery?["text"]?.string
+        return switch recovery?["kind"]?.string {
+        case "inputKept": .inputKept
+        case "retry": text.map { .retry(command: $0) }
+        case "file": text.map { .file(name: $0) }
+        default: nil
+        }
+    }
 
     /// 아직 남기지 않는 줄(계약 2, 각 이슈에서 더한다)이면 nil.
     var line: TerminalViewState.Line? {
@@ -182,24 +119,24 @@ private struct StoredLine: Decodable {
         case .alreadySaved: return items?.first.map { .alreadySaved(item: $0) }
         case .inTrash: return number.map { .inTrash(number: $0) }
         case .saveFailed:
-            guard let failure = saveFailure?.failure, let recovery = recovery?.recovery else { return nil }
-            return .saveFailed(reason: failure, recovery: recovery)
+            guard let saveFailure, let recovery else { return nil }
+            return .saveFailed(reason: saveFailure, recovery: recovery)
         case .recentList:
             guard let items, let hasMore else { return nil }
             return .recentList(items: items, hasMore: hasMore, total: total, period: period)
         case .searchResult:
             guard let query, let total, let items, let hasMore else { return nil }
             return .searchResult(
-                query: query.query, total: total, items: items, hasMore: hasMore, period: period,
+                query: query, total: total, items: items, hasMore: hasMore, period: period,
                 isSavedSearch: flag
             )
         case .noResults:
             guard let query, let items else { return nil }
-            return .noResults(query: query.query, recent: items, period: period, related: related ?? [])
-        case .picked: return refs.map { .picked(items: $0.map(\.ref)) }
+            return .noResults(query: query, recent: items, period: period, related: related ?? [])
+        case .picked: return refs.map { .picked(items: $0) }
         case .notFound: return numbers.map { .notFound(numbers: $0) }
         case .invalidNumber: return text.map { .invalidNumber(input: $0) }
-        case .handedOff: return handoff.map { .handedOff(result: $0.result) }
+        case .handedOff: return handoff.map { .handedOff(result: $0) }
         case .handoffFailed: return failure.map { .handoffFailed(reason: $0, preview: text) }
         case .commandFailed:
             guard let commandName, let failure, let text else { return nil }
@@ -211,8 +148,8 @@ private struct StoredLine: Decodable {
         case .about: return commandName.map { .about(command: $0) }
         case .reconnected: return .reconnected
         case .dropConfirm: return total.map { .dropConfirm(total: $0) }
-        case .dropped: return refs.map { .dropped(items: $0.map(\.ref)) }
-        case .revived: return refs.map { .revived(items: $0.map(\.ref)) }
+        case .dropped: return refs.map { .dropped(items: $0) }
+        case .revived: return refs.map { .revived(items: $0) }
         case .binList:
             guard let total, let trashEntries, let hasMore else { return nil }
             return .binList(total: total, items: trashEntries, hasMore: hasMore)
@@ -227,7 +164,7 @@ private struct StoredLine: Decodable {
             return .samplesSaved(firstNumber: firstNumber, lastNumber: lastNumber, items: items)
         case .unpicked:
             guard let refs, let count else { return nil }
-            return .unpicked(items: refs.map(\.ref), remaining: count)
+            return .unpicked(items: refs, remaining: count)
         case .pickCleared: return count.map { .pickCleared(count: $0) }
         case .signOutEverywhereConfirm: return .signOutEverywhereConfirm(connectionCount: count)
         default: return bundleLine
@@ -294,10 +231,10 @@ private struct StoredLine: Decodable {
             guard let count, let total else { return nil }
             return .importProgress(done: count, total: total)
         case .importFinished:
-            guard let importCounts, let urls else { return nil }
+            guard let counts = json["importCounts"], let saved = counts["saved"]?.int, let skipped = counts["skipped"]?.int,
+                  let failed = counts["failed"]?.int, let overLimit = counts["overLimit"]?.int, let urls else { return nil }
             return .importFinished(
-                saved: importCounts.saved, skipped: importCounts.skipped, failed: importCounts.failed,
-                overLimit: importCounts.overLimit, failedUrls: urls
+                saved: saved, skipped: skipped, failed: failed, overLimit: overLimit, failedUrls: urls
             )
         default: return nil
         }

@@ -37,6 +37,8 @@ public struct TerminalUseCases {
 @MainActor
 public struct TerminalSaveUseCases {
     public let saveItem: any SaveItemUseCase
+    /// 한 건 저장마다 붙일 멱등성 키.
+    public let issueSaveKey: any IssueSaveKeyUseCase
     public let saveDroppedFiles: any SaveDroppedFilesUseCase
     public let releaseDroppedFiles: any ReleaseDroppedFilesUseCase
     public let startImport: any StartImportUseCase
@@ -48,6 +50,7 @@ public struct TerminalSaveUseCases {
 
     public init(
         saveItem: any SaveItemUseCase,
+        issueSaveKey: any IssueSaveKeyUseCase,
         saveDroppedFiles: any SaveDroppedFilesUseCase,
         releaseDroppedFiles: any ReleaseDroppedFilesUseCase,
         startImport: any StartImportUseCase,
@@ -57,6 +60,7 @@ public struct TerminalSaveUseCases {
         waitForPoll: any WaitForPollUseCase
     ) {
         self.saveItem = saveItem
+        self.issueSaveKey = issueSaveKey
         self.saveDroppedFiles = saveDroppedFiles
         self.releaseDroppedFiles = releaseDroppedFiles
         self.startImport = startImport
@@ -76,6 +80,8 @@ public struct TerminalBrowseUseCases {
     public let fetchSavedSearches: any FetchSavedSearchesUseCase
     public let saveSearch: any SaveSearchUseCase
     public let deleteSavedSearch: any DeleteSavedSearchUseCase
+    /// `최근`·`찾기`·`찾아두기`에 친 시점 낱말을 읽는다.
+    public let parsePeriod: any ParsePeriodUseCase
 
     public init(
         fetchRecentItems: any FetchRecentItemsUseCase,
@@ -83,7 +89,8 @@ public struct TerminalBrowseUseCases {
         fetchItemDetail: any FetchItemDetailUseCase,
         fetchSavedSearches: any FetchSavedSearchesUseCase,
         saveSearch: any SaveSearchUseCase,
-        deleteSavedSearch: any DeleteSavedSearchUseCase
+        deleteSavedSearch: any DeleteSavedSearchUseCase,
+        parsePeriod: any ParsePeriodUseCase
     ) {
         self.fetchRecentItems = fetchRecentItems
         self.searchItems = searchItems
@@ -91,6 +98,7 @@ public struct TerminalBrowseUseCases {
         self.fetchSavedSearches = fetchSavedSearches
         self.saveSearch = saveSearch
         self.deleteSavedSearch = deleteSavedSearch
+        self.parsePeriod = parsePeriod
     }
 }
 
@@ -103,6 +111,8 @@ public struct TerminalHandoffUseCases {
     public let composeBundleHandoff: any ComposeBundleHandoffUseCase
     public let copyHandoffText: any CopyHandoffTextUseCase
     public let reportHandoffCopied: any ReportHandoffCopiedUseCase
+    /// 이어 쓰기 앞의 `찾기`에 친 시점 낱말을 읽는다.
+    public let parsePeriod: any ParsePeriodUseCase
 
     public init(
         fetchItemStatuses: any FetchItemStatusesUseCase,
@@ -110,7 +120,8 @@ public struct TerminalHandoffUseCases {
         composeHandoff: any ComposeHandoffUseCase,
         composeBundleHandoff: any ComposeBundleHandoffUseCase,
         copyHandoffText: any CopyHandoffTextUseCase,
-        reportHandoffCopied: any ReportHandoffCopiedUseCase
+        reportHandoffCopied: any ReportHandoffCopiedUseCase,
+        parsePeriod: any ParsePeriodUseCase
     ) {
         self.fetchItemStatuses = fetchItemStatuses
         self.searchItems = searchItems
@@ -118,6 +129,7 @@ public struct TerminalHandoffUseCases {
         self.composeBundleHandoff = composeBundleHandoff
         self.copyHandoffText = copyHandoffText
         self.reportHandoffCopied = reportHandoffCopied
+        self.parsePeriod = parsePeriod
     }
 }
 

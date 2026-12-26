@@ -1,56 +1,38 @@
-import GrepData
+import CommonData
 import HandoffDomain
-import NetworkInfrastructure
 
-/// `HandoffRepository`를 서버 API로 채운다.
+/// `HandoffRepository`를 서버 자료로 채운다.
 @MainActor
 public final class HandoffRepositoryImpl: HandoffRepository {
-    private let httpTransport: any HTTPTransport
-    private let eventTransport: any HTTPTransport
-    private let tokenProvider: any AccessTokenProvider
+    private let remote: any HandoffRemoteDataSource
 
-    /// [eventTransport]는 측정 이벤트용이다. 도달 신호를 알리지 않는 전송을 넘긴다.
-    public init(httpTransport: any HTTPTransport, eventTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
-        self.httpTransport = httpTransport
-        self.eventTransport = eventTransport
-        self.tokenProvider = tokenProvider
+    public init(remote: any HandoffRemoteDataSource) {
+        self.remote = remote
     }
 
     public func compose(numbers: [Int]) async -> HandoffOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await HandoffAPI.compose(numbers: numbers, transport: httpTransport, accessToken: token).domain
-        }
+        await compose(HandoffRequestDTO(numbers: numbers))
     }
 
     public func compose(bundle: String) async -> HandoffOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await HandoffAPI.compose(bundle: bundle, transport: httpTransport, accessToken: token).domain
-        }
+        await compose(HandoffRequestDTO(bundle: bundle))
     }
 
+    /// 실패해도 화면은 그대로 둔다(08 6절 개발 답 9).
     public func reportCopied(numbers: [Int], method: HandoffMethod) async {
-        let eventMethod: EventsAPI.Method = switch method {
-        case .pick: .pick
-        case .pipe: .pipe
-        case .bundle: .bundle
-        }
-        await tokenProvider.withToken(expired: (), cancelled: ()) { token in
-            await EventsAPI.reportHandoffCopied(
-                numbers: numbers, method: eventMethod, transport: eventTransport, accessToken: token
-            )
-        }
+        guard !numbers.isEmpty else { return }
+        try? await remote.reportCopied(HandoffCopiedDTO(numbers: numbers, method: .init(method)))
     }
-}
 
-private extension HandoffAPI.Outcome {
-    var domain: HandoffOutcome {
-        switch self {
-        case .composed(let result): .composed(result)
-        case .notFound(let numbers): .notFound(numbers: numbers)
-        case .bundleNotFound: .bundleNotFound
-        case .sessionExpired: .sessionExpired
-        case .failed(let reason): .failed(reason)
-        case .cancelled: .cancelled
+    private func compose(_ request: HandoffRequestDTO) async -> HandoffOutcome {
+        do {
+            return .composed(try await remote.compose(request).toDomain())
+        } catch {
+            if case .rejected(.notFound, let body) = error {
+                if let numbers = body.numbers, !numbers.isEmpty { return .notFound(numbers: numbers) }
+                if request.bundle != nil { return .bundleNotFound }
+            }
+            return error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 }

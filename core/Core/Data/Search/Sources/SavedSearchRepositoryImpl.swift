@@ -1,48 +1,48 @@
-import GrepData
-import NetworkInfrastructure
+import CommonData
 import SearchDomain
 
-/// `SavedSearchRepository`를 서버 API로 채운다.
+/// `SavedSearchRepository`를 서버 자료로 채운다.
 @MainActor
 public final class SavedSearchRepositoryImpl: SavedSearchRepository {
-    private let httpTransport: any HTTPTransport
-    private let tokenProvider: any AccessTokenProvider
+    private let remote: any SavedSearchRemoteDataSource
 
-    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
-        self.httpTransport = httpTransport
-        self.tokenProvider = tokenProvider
+    public init(remote: any SavedSearchRemoteDataSource) {
+        self.remote = remote
     }
 
     public func list() async -> SavedSearchOutcome<[SavedSearchEntry]> {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await SavedSearchAPI.list(transport: httpTransport, accessToken: token).domain { $0 }
+        do {
+            return .success(try await remote.list().toDomain())
+        } catch {
+            return SavedSearchOutcome(error)
         }
     }
 
     public func save(query: String) async -> SavedSearchOutcome<SavedSearch> {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await SavedSearchAPI.save(query: query, transport: httpTransport, accessToken: token).domain {
-                SavedSearch(query: $0.query, count: $0.count, already: $0.already)
-            }
+        do {
+            let saved = try await remote.save(SavedSearchRequestDTO(query: query))
+            return .success(SavedSearch(query: saved.body.query, count: saved.body.count, already: !saved.isNew))
+        } catch {
+            return SavedSearchOutcome(error)
         }
     }
 
     public func delete(query: String) async -> SavedSearchOutcome<Bool> {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await SavedSearchAPI.delete(query: query, transport: httpTransport, accessToken: token).domain { $0 }
+        do {
+            try await remote.delete(query: query)
+            return .success(true)
+        } catch {
+            return SavedSearchOutcome(error)
         }
     }
 }
 
-private extension SavedSearchAPI.Outcome {
-    func domain<Other: Equatable>(_ transform: (Value) -> Other) -> SavedSearchOutcome<Other> {
-        switch self {
-        case .success(let value): .success(transform(value))
-        case .notFound: .notFound
-        case .rejected: .rejected
-        case .sessionExpired: .sessionExpired
-        case .failed(let reason): .failed(reason)
-        case .cancelled: .cancelled
+private extension SavedSearchOutcome {
+    init(_ error: RemoteDataSourceError) {
+        switch error {
+        case .rejected(.notFound, _): self = .notFound
+        case .rejected(.badRequest, _): self = .rejected
+        default: self = error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 }

@@ -24,6 +24,19 @@ struct SaveUseCaseTests {
         #expect(repository.saved == [.init(request: .text("글"), idempotencyKey: "key-1")])
     }
 
+    @Test func 저장할때마다_키를받으면_만드는곳에서새키를꺼내는지() {
+        // given
+        let keys = FakeSaveKeySource()
+        let sut = IssueSaveKeyUseCaseImpl(keys: keys)
+
+        // when
+        let received = [sut.execute(), sut.execute()]
+
+        // then
+        #expect(received == keys.issued)
+        #expect(Set(received).count == 2)
+    }
+
     @Test func 올릴파일이있을때_업로드자리를받으면_이름과크기를넘기는지() async {
         // given
         repository.uploadOutcome = .created(uploadID: "up-1", uploadURL: "https://storage/up-1")

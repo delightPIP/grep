@@ -6,7 +6,7 @@ import java.net.URI
 import java.time.Instant
 
 /**
- * openapi `ItemSummary`. 필드 13개를 null이어도 모두 키로 넣는다(코어 ItemsAPI.swift가 이 모양으로 읽는다).
+ * openapi `ItemSummary`. 필드 13개를 null이어도 모두 키로 넣는다(코어 ItemSummaryDTO.swift가 이 모양으로 읽는다).
  * 내부 id는 싣지 않고 번호로만 가리킨다(ARC-001).
  */
 data class ItemSummaryResponse(

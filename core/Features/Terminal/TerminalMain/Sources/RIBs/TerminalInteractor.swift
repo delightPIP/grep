@@ -239,12 +239,13 @@ final class TerminalInteractor: PresentableInteractor<any TerminalViewContract>,
         case .keep:
             save.keep(command.argument, typed: text)
         case .recent:
-            let parsed = RecentCommand.parse(command.argument)
+            let parsed = RecentCommand.parse(command.argument, parsePeriod: useCases.browse.parsePeriod.execute)
             browse.showRecent(limit: parsed.limit, period: parsed.period, typed: text)
         case .seek where handoff.pipe(seekArgument: command.argument, typed: text):
             break
         case .seek:
-            browse.seek(SeekCommand.parse(command.argument), typed: text)
+            let parsed = SeekCommand.parse(command.argument, parsePeriod: useCases.browse.parsePeriod.execute)
+            browse.seek(parsed, typed: text)
         case .pick:
             handoff.pick(PickCommand.parse(command.argument), typed: text)
         case .drop:

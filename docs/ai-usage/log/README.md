@@ -282,5 +282,7 @@
 | 279 | 2026-12-26 | [import 허용 표 검사, 플랫폼 Repository 조립 정리, Android 테스트 대역 분리](279-import-table-check-app-root-assembly.md) |
 | 280 | 2026-12-26 | [공유 코어 재배치 마무리(ADR-0029 3단계)](280-core-redistribution-stage3.md) |
 | 281 | 2026-12-26 | [화면을 UseCase로 바꾸고 접근 토큰을 화면에서 빼기(ADR-0029 4단계)](281-use-case-token-provider-stage4.md) |
+| 282 | 2026-12-26 | [서버 API를 DataSource·DTO로 나누고 Domain에서 Foundation 빼기(ADR-0029 5단계)](282-remote-data-source-dto-stage5.md) |
+| 283 | 2026-12-26 | [ADR-0029 5단계 교차 리뷰 반영(기기 시간대, ADR 조정 범위)](283-device-time-zone-adr-scope.md) |
 
 새 항목 파일을 만들 때 이 표에 한 줄을 추가한다. 파일명은 `NNN-<영문-슬러그>.md`이고 NNN은 다음 번호다.

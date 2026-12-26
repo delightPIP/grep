@@ -1,53 +1,56 @@
-import BundleData
 import BundleDomain
-import NetworkTesting
+import BundleTesting
+import CommonData
+import CommonDomain
 import Testing
-import TimeTesting
 
-/// 묶음 API 응답 → 묶음 결과(ARC-003).
+@testable import BundleData
+
+/// 묶음 DataSource → 묶음 결과(ARC-003).
 @MainActor
 struct BundleRepositoryImplTests {
-    private let transport = FakeHTTPTransport()
-    private let tokens = FakeAccessTokenProvider(token: "tok")
+    private let remote = FakeBundleRemoteDataSource()
+    private var repository: BundleRepositoryImpl { BundleRepositoryImpl(remote: remote) }
 
-    @Test func 넣기응답이200일때_묶음에넣으면_넣은건수를돌려주는지() async {
+    @Test(arguments: [
+        (RemoteDataSourceError.rejected(.notFound, ErrorDTO()), BundleOutcome<BundleAdded>.rejected(.bundleNotFound)),
+        (.rejected(.notFound, ErrorDTO(numbers: [9])), .rejected(.notFound(numbers: [9]))),
+        (.rejected(.notFound, ErrorDTO(code: "not_in_bundle", numbers: [9])), .rejected(.notInBundle(numbers: [9]))),
+        (.rejected(.badRequest, ErrorDTO(code: "not_in_bundle", numbers: [9])), .rejected(.notInBundle(numbers: [9]))),
+        (.rejected(.badRequest, ErrorDTO(code: "not_in_bundle")), .failed(.serverError)),
+        (.rejected(.badRequest, ErrorDTO(code: "invalid_bundle_name", reason: "reserved")), .rejected(.invalidName(.reserved))),
+        (.rejected(.badRequest, ErrorDTO(code: "invalid_bundle_name", reason: "모르는 이유")), .rejected(.invalidName(.format))),
+        (.rejected(.badRequest, ErrorDTO(code: "invalid_bundle_name")), .rejected(.invalidName(.format))),
+        (.rejected(.badRequest, ErrorDTO()), .failed(.serverError)),
+        (.unreachable, .failed(.disconnected)),
+        (.sessionExpired, .sessionExpired),
+    ])
+    func 서버가거절할때_묶음에담으면_정책의이유로나누는지(error: RemoteDataSourceError, expected: BundleOutcome<BundleAdded>) async {
         // given
-        let repository = BundleRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
-        let result = AddedBox()
+        remote.adds.answer = { _ in .failure(error) }
 
         // when
-        let task = Task { result.outcome = await repository.add(name: "읽을거리", numbers: [1, 2]) }
-        await runCurrent()
-        transport.respond(json: #"{"name":"읽을거리","count":2,"alreadyCount":1}"#)
-        await task.value
+        let outcome = await repository.add(name: "결제", numbers: [9])
 
         // then
-        #expect(result.outcome == .success(BundleAdded(name: "읽을거리", count: 2, alreadyCount: 1)))
+        #expect(outcome == expected)
     }
 
-    @Test func 묶음이없을때_묶음을지우면_묶음없음으로거절하는지() async {
+    @Test func 묶음이있을때_목록을받고지우고빼면_서버값을그대로돌려주는지() async {
         // given
-        let repository = BundleRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
-        let result = DeletedBox()
+        remote.lists.answer = { _ in .success(BundleListDTO(bundles: [.init(name: "결제", count: 2)])) }
+        remote.deletes.answer = { _ in .success(()) }
+        remote.removes.answer = { _ in .success(CountDTO(count: 1)) }
 
         // when
-        let task = Task { result.outcome = await repository.delete(name: "없음") }
-        await runCurrent()
-        transport.respond(status: 404, json: #"{"code":"not_found"}"#)
-        await task.value
+        let list = await repository.list()
+        let deleted = await repository.delete(name: "결제")
+        let left = await repository.remove(name: "결제", numbers: [3])
 
         // then
-        #expect(result.outcome == .rejected(.bundleNotFound))
+        #expect(list == .success([BundleEntry(name: "결제", count: 2)]))
+        #expect(deleted == .success(true))
+        #expect(left == .success(1))
+        #expect(remote.removes.received.map(\.numbers) == [NumbersDTO(numbers: [3])])
     }
-}
-
-/// 결과가 `Sendable`이 아니라 `Task.value`로 꺼낼 수 없어 여기에 받아 둔다.
-@MainActor
-private final class AddedBox {
-    var outcome: BundleOutcome<BundleAdded> = .cancelled
-}
-
-@MainActor
-private final class DeletedBox {
-    var outcome: BundleOutcome<Bool> = .cancelled
 }

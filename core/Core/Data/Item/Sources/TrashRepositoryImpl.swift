@@ -1,61 +1,55 @@
-import GrepData
+import CommonData
 import ItemDomain
-import NetworkInfrastructure
 
-/// `TrashRepository`를 서버 API로 채운다.
+/// `TrashRepository`를 서버 자료로 채운다.
 @MainActor
 public final class TrashRepositoryImpl: TrashRepository {
-    private let httpTransport: any HTTPTransport
-    private let tokenProvider: any AccessTokenProvider
+    private let remote: any TrashRemoteDataSource
 
-    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
-        self.httpTransport = httpTransport
-        self.tokenProvider = tokenProvider
+    public init(remote: any TrashRemoteDataSource) {
+        self.remote = remote
     }
 
     public func trash(numbers: [Int]) async -> TrashMoveOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await TrashAPI.trash(numbers: numbers, transport: httpTransport, accessToken: token).domain
+        do {
+            return .moved(try await remote.trash(NumbersDTO(numbers: numbers)).toDomain())
+        } catch {
+            return TrashMoveOutcome(error)
         }
     }
 
     public func restore(numbers: [Int]) async -> TrashMoveOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await TrashAPI.restore(numbers: numbers, transport: httpTransport, accessToken: token).domain
+        do {
+            return .moved(try await remote.restore(NumbersDTO(numbers: numbers)).toDomain())
+        } catch {
+            return TrashMoveOutcome(error)
         }
     }
 
     public func list(limit: Int, cursor: String?) async -> TrashPageOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            switch await TrashAPI.list(limit: limit, cursor: cursor, transport: httpTransport, accessToken: token) {
-            case .page(let total, let items, let nextCursor): .page(total: total, items: items, nextCursor: nextCursor)
-            case .sessionExpired: .sessionExpired
-            case .failed(let reason): .failed(reason)
-            case .cancelled: .cancelled
-            }
+        do {
+            let page = try await remote.list(limit: limit, cursor: cursor)
+            return .page(total: page.total, items: page.items.map { $0.toDomain() }, nextCursor: page.nextCursor)
+        } catch {
+            return error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 
     public func empty() async -> TrashEmptyOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            switch await TrashAPI.empty(transport: httpTransport, accessToken: token) {
-            case .emptied(let count): .emptied(count: count)
-            case .sessionExpired: .sessionExpired
-            case .failed(let reason): .failed(reason)
-            case .cancelled: .cancelled
-            }
+        do {
+            return .emptied(count: try await remote.empty().count)
+        } catch {
+            return error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 }
 
-private extension TrashAPI.MoveOutcome {
-    var domain: TrashMoveOutcome {
-        switch self {
-        case .moved(let items): .moved(items)
-        case .notFound(let numbers): .notFound(numbers: numbers)
-        case .sessionExpired: .sessionExpired
-        case .failed(let reason): .failed(reason)
-        case .cancelled: .cancelled
+private extension TrashMoveOutcome {
+    init(_ error: RemoteDataSourceError) {
+        if case .rejected(.notFound, let body) = error, let numbers = body.numbers, !numbers.isEmpty {
+            self = .notFound(numbers: numbers)
+        } else {
+            self = error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 }

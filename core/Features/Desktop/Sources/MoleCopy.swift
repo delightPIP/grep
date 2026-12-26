@@ -1,8 +1,3 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
 import ItemDomain
 
 /// 두더지 카드 문구. 근거는 DSK-001·DSK-002 사용자 문구 표, 받는 형식은 COM-004, 실패 낱말은 ARC-005.

@@ -1,45 +1,47 @@
-import GrepData
+import CommonData
 import ItemDomain
-import NetworkInfrastructure
 
-/// `ImportRepository`를 서버 API로 채운다.
+/// `ImportRepository`를 서버 자료로 채운다.
 @MainActor
 public final class ImportRepositoryImpl: ImportRepository {
-    private let httpTransport: any HTTPTransport
-    private let tokenProvider: any AccessTokenProvider
+    private let remote: any ImportRemoteDataSource
 
-    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
-        self.httpTransport = httpTransport
-        self.tokenProvider = tokenProvider
+    public init(remote: any ImportRemoteDataSource) {
+        self.remote = remote
     }
 
     public func start(html: String) async -> ImportOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await ImportAPI.start(html: html, transport: httpTransport, accessToken: token).domain
+        do {
+            return .status(try await remote.start(ImportStartDTO(html: html)).toDomain())
+        } catch {
+            return ImportOutcome(error)
         }
     }
 
     public func status(id: String) async -> ImportOutcome {
-        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
-            await ImportAPI.status(id: id, transport: httpTransport, accessToken: token).domain
+        do {
+            return .status(try await remote.status(id: id).toDomain())
+        } catch {
+            return ImportOutcome(error)
         }
     }
 }
 
-private extension ImportAPI.Outcome {
-    var domain: ImportOutcome {
-        switch self {
-        case .status(let status):
-            .status(ImportStatus(
-                id: status.id, isFinished: status.isFinished, total: status.total, done: status.done,
-                saved: status.saved, skipped: status.skipped, failed: status.failed,
-                overLimit: status.overLimit, failedUrls: status.failedUrls
-            ))
-        case .notFound: .notFound
-        case .sessionExpired: .sessionExpired
-        case .failed(let reason): .failed(reason)
-        case .tooLarge(let bytes): .tooLarge(bytes: bytes)
-        case .cancelled: .cancelled
+private extension ImportOutcome {
+    static let tooLargeCode = "import_too_large"
+
+    init(_ error: RemoteDataSourceError) {
+        switch error {
+        case .rejected(.notFound, _):
+            self = .notFound
+        case .rejected(.tooLarge, let body):
+            if body.code == Self.tooLargeCode, let bytes = body.bytes {
+                self = .tooLarge(bytes: bytes)
+            } else {
+                self = .failed(.serverError)
+            }
+        default:
+            self = error.outcome(expired: .sessionExpired, cancelled: .cancelled) { .failed($0) }
         }
     }
 }

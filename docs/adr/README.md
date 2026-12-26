@@ -70,4 +70,5 @@
 | [ADR-0032](ADR-0032-mole-no-lookup-before-save.md) | 두더지는 `담기` 전에 링크를 서버에 확인하지 않고, 두더지 세션은 통신을 모른다 | 채택 | 2026-12-25 |
 | [ADR-AND-033](android/ADR-AND-033-demo-swift-library.md) | Android 단독 실행 앱은 테스트 대역을 담은 Swift 라이브러리를 따로 싣는다 | 제안 | 2026-12-26 |
 | [ADR-0034](ADR-0034-import-table-adjustments.md) | import 허용 표를 재배치에서 드러난 다섯 곳만 고치고, 여러 영역이 쓰는 결과 값은 `CommonDomain`에 둔다 | 제안 | 2026-12-26 |
-| [ADR-0035](ADR-0035-access-token-provider-in-repositories.md) | 접근 토큰은 Repository 구현이 `AccessTokenProvider`로 받고, UseCase와 화면은 토큰을 모른다 | 제안 | 2026-12-26 |
+| [ADR-0035](ADR-0035-access-token-provider-in-repositories.md) | 접근 토큰은 Repository 구현이 `AccessTokenProvider`로 받고, UseCase와 화면은 토큰을 모른다 | 제안 (일부 대체됨: 결정 1·3·4 → ADR-0036) | 2026-12-26 |
+| [ADR-0036](ADR-0036-remote-data-source-dto.md) | 서버 요청은 영역별 `RemoteDataSource`로 나누고, 토큰·JSON·오류 분류는 `RemoteAPI` 하나가 맡는다 | 제안 | 2026-12-26 |
