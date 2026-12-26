@@ -13,7 +13,8 @@ public final class SettingsBuilder: Builder<any SettingsDependency>, SettingsBui
         let view = viewFactory.makeSettingsView()
         let interactor = SettingsInteractor(
             presenter: view,
-            repository: dependency.settingsRepository,
+            fetchAccountUseCase: dependency.fetchSettingsAccountUseCase,
+            fetchConnectionsUseCase: dependency.fetchSettingsConnectionsUseCase,
             listener: listener
         )
         return SettingsBuild(router: SettingsRouter(interactor: interactor, viewController: view), handle: interactor)

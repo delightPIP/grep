@@ -27,13 +27,13 @@ public final class FakeItemRepository: ItemRepository {
         self.reviseOutcome = reviseOutcome
     }
 
-    public func detail(number: Int, accessToken: String) async -> ItemDetailOutcome {
+    public func detail(number: Int) async -> ItemDetailOutcome {
         detailNumbers.append(number)
         return detailOutcome
     }
 
     public func revise(
-        number: Int, title: String?, summary: String?, removeTags: [String]?, accessToken: String
+        number: Int, title: String?, summary: String?, removeTags: [String]?
     ) async -> ItemReviseOutcome {
         revisions.append(Revision(number: number, title: title, summary: summary, removeTags: removeTags))
         return reviseOutcome

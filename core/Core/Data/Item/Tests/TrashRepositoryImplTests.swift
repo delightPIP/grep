@@ -8,14 +8,15 @@ import TimeTesting
 @MainActor
 struct TrashRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
 
     @Test func 버리기응답이200일때_버리면_옮긴자료를돌려주는지() async {
         // given
-        let repository = TrashRepositoryImpl(httpTransport: transport)
+        let repository = TrashRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = MoveBox()
 
         // when
-        let task = Task { result.outcome = await repository.trash(numbers: [5], accessToken: "tok") }
+        let task = Task { result.outcome = await repository.trash(numbers: [5]) }
         await runCurrent()
         transport.respond(json: #"{"items":[{"number":5,"title":"자료 5"}]}"#)
         await task.value
@@ -27,11 +28,11 @@ struct TrashRepositoryImplTests {
 
     @Test func 없는번호가있을때_되살리면_없는번호를돌려주는지() async {
         // given
-        let repository = TrashRepositoryImpl(httpTransport: transport)
+        let repository = TrashRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = MoveBox()
 
         // when
-        let task = Task { result.outcome = await repository.restore(numbers: [9], accessToken: "tok") }
+        let task = Task { result.outcome = await repository.restore(numbers: [9]) }
         await runCurrent()
         transport.respond(status: 404, json: #"{"numbers":[9]}"#)
         await task.value

@@ -54,10 +54,10 @@ extension TerminalHandoffCommands {
     private func select(_ numbers: [Int], typed: String) {
         guard !numbers.allSatisfy(pickingNumbers.contains) else { return }
         pickingNumbers.formUnion(numbers)
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
             defer { pickingNumbers.subtract(numbers) }
-            let outcome = await searchRepository.statuses(of: numbers, accessToken: token)
+            let outcome = await useCases.fetchItemStatuses.execute(numbers: numbers)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .found(let items, _):

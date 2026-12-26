@@ -20,7 +20,7 @@ struct PendingDisconnect: Equatable {
 }
 
 /// `연결`·`연결 끊기 <번호>`·`로그아웃 모든기기` 확인(ACC-002).
-public final class TerminalConnectionCommands: TerminalCommandBase, TerminalCommand {
+public final class TerminalConnectionCommands: TerminalCommandBase<TerminalConnectionUseCases>, TerminalCommand {
     /// 답을 기다리는 `연결 끊기 <번호>` 확인(ACC-002 규칙 8, COM-007).
     private var pendingDisconnect: PendingDisconnect?
     /// 답을 기다리는 `로그아웃 모든기기` 확인(ACC-002 규칙 4, COM-007).
@@ -74,9 +74,9 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
     }
 
     private func confirmDisconnect(_ pending: PendingDisconnect, typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await connectionRepository.end(number: pending.number, accessToken: token)
+            let outcome = await useCases.endConnection.execute(number: pending.number)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let ended):
@@ -102,8 +102,7 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
         let confirmIndex = viewState.lines.count - 1
         startTask { [weak self] in
             guard let self else { return }
-            guard let token = try? await authService.accessToken(), !Task.isCancelled else { return }
-            let outcome = await connectionRepository.list(accessToken: token)
+            let outcome = await useCases.fetchConnections.execute()
             guard !Task.isCancelled, case .success(let list) = outcome,
                   viewState.lines.indices.contains(confirmIndex),
                   case .signOutEverywhereConfirm = viewState.lines[confirmIndex] else { return }
@@ -114,9 +113,9 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
     }
 
     private func showConnections(typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await connectionRepository.list(accessToken: token)
+            let outcome = await useCases.fetchConnections.execute()
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let list):
@@ -136,9 +135,9 @@ public final class TerminalConnectionCommands: TerminalCommandBase, TerminalComm
     /// 확인 줄에 AI 도구 이름을 넣으려고 목록을 먼저 받는다. 목록에 없는 번호면 묻지 않는다.
     private func askDisconnect(_ number: Int, typed: String) {
         let sequence = inputSequence
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await connectionRepository.list(accessToken: token)
+            let outcome = await useCases.fetchConnections.execute()
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let list):

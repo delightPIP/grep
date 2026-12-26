@@ -1,12 +1,13 @@
 import FeatureTerminal
 import FeatureTerminalInterface
 import ItemDomain
+import ItemTesting
 import TerminalDomain
 import Testing
 
 @MainActor
 struct TerminalReviseTests {
-    @Test func 고치기번호를칠때_편집을열고제출하면_PATCH후고침줄을찍는지() async {
+    @Test func 고치기번호를칠때_편집을열고제출하면_고치기를요청하고고침줄을찍는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
@@ -18,16 +19,17 @@ struct TerminalReviseTests {
 
         // when
         await fixture.submit("고치기 5")
-        await fixture.respond(json: TerminalFixture.lookupJSON([original]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [original], missing: []))
         let opened = fixture.state.revising
         await fixture.send(.reviseSubmitted(number: 5, title: "새 제목", summary: "직접 쓴 요약"))
-        await fixture.respond(json: TerminalFixture.json(updated))
+        await fixture.respond(\.reviseItem, .revised(updated))
 
         // then
         #expect(opened == Revising(number: 5, title: "자료 5", summary: "원래 요약"))
         #expect(fixture.state.revising == nil)
-        #expect(fixture.transport.requests.last?.method == .patch)
-        #expect(fixture.transport.requests.last?.path == "/items/5")
+        #expect(fixture.stubs.reviseItem.received == [
+            ReviseItemCall(number: 5, title: "새 제목", summary: "직접 쓴 요약", removeTags: nil),
+        ])
         #expect(fixture.state.lines.contains(.revised(item: updated)))
     }
 
@@ -36,14 +38,15 @@ struct TerminalReviseTests {
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5")
-        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, summary: "원래 요약")]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [TerminalFixture.item(5, summary: "원래 요약")], missing: []))
 
         // when
         await fixture.send(.reviseSubmitted(number: 5, title: "새 제목", summary: "원래 요약"))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .patch)
-        #expect(fixture.transport.requests.last?.body == #"{"title":"새 제목"}"#)
+        #expect(fixture.stubs.reviseItem.received == [
+            ReviseItemCall(number: 5, title: "새 제목", summary: nil, removeTags: nil),
+        ])
     }
 
     @Test func 고치기편집중일때_요약만바꿔제출하면_제목은보내지않는지() async {
@@ -51,14 +54,15 @@ struct TerminalReviseTests {
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5")
-        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, summary: "원래 요약")]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [TerminalFixture.item(5, summary: "원래 요약")], missing: []))
 
         // when
         await fixture.send(.reviseSubmitted(number: 5, title: "자료 5", summary: "직접 쓴 요약"))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .patch)
-        #expect(fixture.transport.requests.last?.body == #"{"summary":"직접 쓴 요약"}"#)
+        #expect(fixture.stubs.reviseItem.received == [
+            ReviseItemCall(number: 5, title: nil, summary: "직접 쓴 요약", removeTags: nil),
+        ])
     }
 
     @Test func 고치기편집중일때_아무칸도안바꾸고제출하면_요청없이취소됨을찍는지() async {
@@ -66,14 +70,14 @@ struct TerminalReviseTests {
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5")
-        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, summary: "원래 요약")]))
-        let requestsBefore = fixture.transport.requests.count
+        await fixture.respond(\.fetchItemStatuses, .found(items: [TerminalFixture.item(5, summary: "원래 요약")], missing: []))
+        let requestsBefore = fixture.stubs.requestCount
 
         // when
         await fixture.send(.reviseSubmitted(number: 5, title: "자료 5", summary: "원래 요약"))
 
         // then
-        #expect(fixture.transport.requests.count == requestsBefore)
+        #expect(fixture.stubs.requestCount == requestsBefore)
         #expect(fixture.state.revising == nil)
         #expect(fixture.state.lines.contains(.cancelled))
     }
@@ -83,7 +87,7 @@ struct TerminalReviseTests {
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5")
-        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5)]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [TerminalFixture.item(5)], missing: []))
 
         // when
         await fixture.send(.reviseCancelled)
@@ -93,7 +97,7 @@ struct TerminalReviseTests {
         #expect(fixture.state.lines.contains(.cancelled))
     }
 
-    @Test func 태그지우기명령을칠때_PATCH가성공하면_태그지움줄을찍는지() async {
+    @Test func 태그지우기명령을칠때_고치기가성공하면_태그지움줄을찍는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
@@ -101,26 +105,27 @@ struct TerminalReviseTests {
 
         // when
         await fixture.submit("고치기 5 -#광고 -#스팸")
-        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, tags: ["광고", "스팸"])]))
-        await fixture.respond(json: TerminalFixture.json(updated))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [TerminalFixture.item(5, tags: ["광고", "스팸"])], missing: []))
+        await fixture.respond(\.reviseItem, .revised(updated))
 
         // then
-        #expect(fixture.transport.requests.last?.method == .patch)
-        #expect(fixture.transport.requests.last?.path == "/items/5")
+        #expect(fixture.stubs.reviseItem.received == [
+            ReviseItemCall(number: 5, title: nil, summary: nil, removeTags: ["광고", "스팸"]),
+        ])
         #expect(fixture.state.lines.contains(.tagsRemoved(item: updated, tags: ["광고", "스팸"])))
     }
 
-    @Test func 자료에없는태그를지우라고쳤을때_번호를확인하면_PATCH없이없는태그줄을찍는지() async {
+    @Test func 자료에없는태그를지우라고쳤을때_번호를확인하면_고치기요청없이없는태그줄을찍는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5 -#없음")
 
         // when
-        await fixture.respond(json: TerminalFixture.lookupJSON([TerminalFixture.item(5, tags: ["광고"])]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [TerminalFixture.item(5, tags: ["광고"])], missing: []))
 
         // then
-        #expect(!fixture.transport.requests.contains { $0.method == .patch })
+        #expect(fixture.stubs.reviseItem.received.isEmpty)
         #expect(fixture.state.lines.last == .tagsNotFound(number: 5, tags: ["없음"]))
     }
 
@@ -137,13 +142,13 @@ struct TerminalReviseTests {
             savedAt: "2026-11-27T10:00:00+09:00"
         )
         await fixture.submit("고르기 5")
-        await fixture.respond(json: TerminalFixture.lookupJSON([file]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [file], missing: []))
         await fixture.submit("고치기 5")
-        await fixture.respond(json: TerminalFixture.lookupJSON([file]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [file], missing: []))
 
         // when
         await fixture.send(.reviseSubmitted(number: 5, title: "새 명세.pdf", summary: ""))
-        await fixture.respond(json: TerminalFixture.json(updated))
+        await fixture.respond(\.reviseItem, .revised(updated))
 
         // then
         #expect(fixture.state.selection == [ItemRef(number: 5, title: "새 명세.pdf", kind: .file, source: "pdf")])

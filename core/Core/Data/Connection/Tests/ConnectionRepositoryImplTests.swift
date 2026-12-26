@@ -9,7 +9,8 @@ import TimeTesting
 @MainActor
 struct ConnectionRepositoryImplTests {
     private let transport = FakeHTTPTransport()
-    private var repository: ConnectionRepositoryImpl { ConnectionRepositoryImpl(httpTransport: transport) }
+    private let tokens = FakeAccessTokenProvider(token: "tok")
+    private var repository: ConnectionRepositoryImpl { ConnectionRepositoryImpl(httpTransport: transport, tokenProvider: tokens) }
 
     @Test func 연결목록응답이200일때_목록을받으면_주소와연결을돌려주는지() async {
         // given
@@ -18,7 +19,7 @@ struct ConnectionRepositoryImplTests {
         let repository = repository
 
         // when
-        let task = Task { result.outcome = await repository.list(accessToken: "tok") }
+        let task = Task { result.outcome = await repository.list() }
         await runCurrent()
         transport.respond(json: json)
         await task.value
@@ -34,7 +35,7 @@ struct ConnectionRepositoryImplTests {
         let repository = repository
 
         // when
-        let task = Task { result.outcome = await repository.end(number: 9, accessToken: "tok") }
+        let task = Task { result.outcome = await repository.end(number: 9) }
         await runCurrent()
         transport.respond(status: 404, json: #"{"code":"not_found"}"#)
         await task.value
@@ -49,7 +50,7 @@ struct ConnectionRepositoryImplTests {
     /// 알림을 받기 시작하고 요청이 나갈 때까지 기다린다.
     private func startTakingNotices(into result: NoticesBox) async -> Task<Void, Never> {
         let repository = repository
-        let task = Task { result.notices = await repository.takeNotices(accessToken: "tok") }
+        let task = Task { result.notices = await repository.takeNotices() }
         await runCurrent()
         return task
     }

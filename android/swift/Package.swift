@@ -54,7 +54,7 @@ let package = Package(
             name: "GrepAndroid",
             dependencies: [
                 ribs, ribsAndroid, ribsChannel, "GrepAndroidSupport",
-                core("AuthInfrastructure"), core("FileInfrastructure"), core("ItemDomain"), core("GrepAppRoot"),
+                core("FileInfrastructure"), core("ItemDomain"), core("GrepAppRoot"),
             ]
                 + features.flatMap { name -> [Target.Dependency] in
                     [.target(name: "Feature\(name)Android"), core("Feature\(name)Interface")]
@@ -79,8 +79,7 @@ let package = Package(
             name: "GrepBridgeDemo",
             dependencies: [
                 "GrepBridge", "GrepAndroid", "GrepAndroidSupport", ribs, ribsAndroid,
-                core("AuthDomain"), core("AuthInfrastructure"), core("AuthTesting"), core("BundleDomain"),
-                core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
+                core("AuthDomain"), core("AuthTesting"), core("BundleDomain"), core("ConnectionDomain"), core("HandoffDomain"), core("ItemDomain"), core("SearchDomain"),
                 core("PresentationCommonTesting"),
                 "FeatureLoggedOutAndroid", core("FeatureLoggedOutInterface"), core("FeatureLoggedOut"),
                 "FeatureTerminalAndroid", core("FeatureTerminalInterface"),
@@ -92,7 +91,7 @@ let package = Package(
             dependencies: [
                 "GrepBridge", "GrepBridgeDemo", "GrepAndroid", "GrepAndroidSupport", ribs, ribsChannel,
                 core("AuthTesting"), core("BundleDomain"), core("ClipboardTesting"), core("ConnectionDomain"),
-                core("FileTesting"), core("HistoryTesting"), core("ItemData"), core("ItemDomain"),
+                core("FileTesting"), core("HistoryTesting"), core("ItemDomain"), core("ItemTesting"),
                 core("NetworkTesting"), core("SearchDomain"), core("TimeTesting"), core("PresentationCommon"),
                 core("GrepAppRoot"),
             ]

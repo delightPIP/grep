@@ -11,20 +11,12 @@ extension TerminalSaveCommands {
         startTask { [weak self] in
             guard let self else { return }
             defer { isSavingSamples = false }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                expire()
-                return
-            }
-            let outcome = await sampleRepository.save(accessToken: token)
+            let outcome = await useCases.saveSamples.execute()
             guard !Task.isCancelled else { return }
             switch outcome {
             case .saved(let firstNumber, let lastNumber, let created):
                 let count = max(1, lastNumber - firstNumber + 1)
-                let recentOutcome = await searchRepository.recent(
-                    limit: count, cursor: nil, accessToken: token
-                )
+                let recentOutcome = await useCases.fetchRecentItems.execute(limit: count, cursor: nil, period: nil)
                 guard !Task.isCancelled else { return }
                 let items: [ItemSummary]
                 switch recentOutcome {

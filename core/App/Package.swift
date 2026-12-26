@@ -7,10 +7,12 @@ import PackageDescription
 let ribs: Target.Dependency = .product(name: "RIBs", package: "carti-RIBs-Swift")
 func core(_ name: String) -> Target.Dependency { .product(name: name, package: "Core") }
 func common(_ name: String) -> Target.Dependency { .product(name: name, package: "Common") }
-/// 조립이 구현을 만드는 업무 영역(ADR-0029). 영역마다 `<영역>Domain`·`<영역>Data`를 쓴다.
-let areas = ["Account", "Connection", "Item", "Handoff", "Search", "Bundle"]
-/// 조립이 플랫폼에서 받아 넘기는 기술(포트).
-let technologies = ["Auth", "Clipboard", "File", "History", "Item", "Network", "Time"]
+/// 조립이 구현을 만드는 업무 영역(ADR-0029). 영역마다 `<영역>Domain`을 쓴다.
+let areas = ["Account", "Auth", "Bundle", "Connection", "Handoff", "Item", "Search", "Terminal"]
+/// Repository 구현이 있는 영역. Auth·Terminal은 서버를 직접 부르지 않아 Infrastructure 구현만 있다.
+let dataAreas = ["Account", "Bundle", "Connection", "Handoff", "Item", "Search"]
+/// Domain 의존 프로토콜의 구현과, 플랫폼에서 받아 넘기는 포트.
+let infrastructures = ["Auth", "Clipboard", "File", "Handoff", "History", "Item", "Network", "Terminal", "Time"]
 let features: [(package: String, name: String)] = [
     ("LoggedOut", "LoggedOut"), ("Terminal", "Terminal"), ("Archive", "Archive"),
     ("Settings", "Settings"), ("LoggedIn", "LoggedIn"),
@@ -30,8 +32,9 @@ let package = Package(
         .target(
             name: "GrepAppRoot",
             dependencies: [ribs, common("PresentationCommon")]
-                + technologies.map { core("\($0)Infrastructure") }
-                + areas.flatMap { [core("\($0)Domain"), core("\($0)Data")] }
+                + infrastructures.map { core("\($0)Infrastructure") }
+                + areas.map { core("\($0)Domain") }
+                + dataAreas.map { core("\($0)Data") }
                 + features.flatMap {
                     [feature($0.package, "Feature\($0.name)Interface"), feature($0.package, "Feature\($0.name)")]
                 },
@@ -40,9 +43,9 @@ let package = Package(
         .testTarget(
             name: "GrepAppRootTests",
             dependencies: [
-                ribs, core("AuthTesting"), core("ClipboardTesting"), core("FileTesting"), core("HistoryTesting"),
-                core("ItemDomain"), core("NetworkInfrastructure"), core("NetworkTesting"), core("TimeTesting"),
-                "GrepAppRoot",
+                ribs, core("AuthTesting"), core("ClipboardTesting"), core("CommonDomain"), core("FileTesting"),
+                core("HistoryTesting"), core("ItemDomain"), core("NetworkInfrastructure"), core("NetworkTesting"),
+                core("TimeTesting"), "GrepAppRoot",
             ]
                 + features.flatMap {
                     [feature($0.package, "Feature\($0.name)Interface"), feature($0.package, "Feature\($0.name)Testing")]

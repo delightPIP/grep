@@ -3,9 +3,9 @@ import CommonDomain
 /// 찾아두기(ARC-002 `찾아두기`, #134).
 @MainActor
 public protocol SavedSearchRepository: AnyObject {
-    func list(accessToken: String) async -> SavedSearchOutcome<[SavedSearchEntry]>
-    func save(query: String, accessToken: String) async -> SavedSearchOutcome<SavedSearch>
-    func delete(query: String, accessToken: String) async -> SavedSearchOutcome<Bool>
+    func list() async -> SavedSearchOutcome<[SavedSearchEntry]>
+    func save(query: String) async -> SavedSearchOutcome<SavedSearch>
+    func delete(query: String) async -> SavedSearchOutcome<Bool>
 }
 
 public enum SavedSearchOutcome<Value: Equatable>: Equatable {
@@ -18,6 +18,8 @@ public enum SavedSearchOutcome<Value: Equatable>: Equatable {
     case failed(CommandFailure)
     case cancelled
 }
+
+extension SavedSearchOutcome: Sendable where Value: Sendable {}
 
 /// 찾아둔 결과.
 public struct SavedSearch: Equatable, Sendable {

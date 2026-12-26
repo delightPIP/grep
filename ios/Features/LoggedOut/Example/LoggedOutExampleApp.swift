@@ -1,6 +1,4 @@
 import AuthDomain
-import AuthInfrastructure
-import AuthTesting
 import FeatureLoggedOut
 import FeatureLoggedOutAdapter
 import FeatureLoggedOutInterface
@@ -72,8 +70,8 @@ final class LoggedOutExampleHarness: LoggedOutListener, LoggedOutDependency {
     var activeScenario: LoggedOutDemoScenario?
     private(set) var lastEvent = "부모 이벤트 없음"
 
-    @ObservationIgnored private let exampleAuth = ExampleAuthService()
-    var authService: any AuthService { exampleAuth }
+    @ObservationIgnored private let signIn = ExampleSignIn()
+    var signInUseCase: any SignInUseCase { signIn }
     @ObservationIgnored private let parent = TestParentRouter()
     @ObservationIgnored private var currentRouter: (any ViewableRouting)?
 
@@ -98,7 +96,7 @@ final class LoggedOutExampleHarness: LoggedOutListener, LoggedOutDependency {
             notice = nil; nextResult = .failed(reason: .denied)
         }
 
-        exampleAuth.nextResult = nextResult
+        signIn.nextResult = nextResult
         let router = LoggedOutBuilder(dependency: self, viewFactory: LoggedOutScreenFactory())
             .build(listener: self, notice: notice)
         parent.attach(router)
@@ -121,28 +119,13 @@ final class LoggedOutExampleHarness: LoggedOutListener, LoggedOutDependency {
     }
 }
 
+/// 로그인 창이 닫히기까지의 시간을 흉내 내고 시나리오가 정한 결과로 답한다.
 @MainActor
-private final class ExampleAuthService: AuthService {
+private final class ExampleSignIn: SignInUseCase {
     var nextResult: SignInResult = .success
-    private var token: String?
 
-    func signIn(_ provider: AuthProvider) async throws(AuthServiceError) -> SignInResult {
+    func execute(_ provider: AuthProvider) async -> SignInResult {
         try? await Task.sleep(for: .milliseconds(400))
-        if nextResult == .success {
-            token = fakeAccessToken(subject: "example-\(provider.rawValue)")
-        }
         return nextResult
-    }
-
-    func signOut() async throws(AuthServiceError) {
-        token = nil
-    }
-
-    func clearExpiredSession() async throws(AuthServiceError) {
-        token = nil
-    }
-
-    func accessToken() async throws(AuthServiceError) -> String? {
-        token
     }
 }

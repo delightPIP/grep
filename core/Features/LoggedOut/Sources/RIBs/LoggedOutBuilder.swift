@@ -13,7 +13,7 @@ public final class LoggedOutBuilder: Builder<any LoggedOutDependency>, LoggedOut
         let view = viewFactory.makeLoggedOutView()
         let interactor = LoggedOutInteractor(
             presenter: view,
-            authService: dependency.authService,
+            signInUseCase: dependency.signInUseCase,
             listener: listener,
             notice: notice
         )

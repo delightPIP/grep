@@ -27,33 +27,30 @@ let package = Package(
     targets: [
         .target(
             name: "FeatureLoggedInInterface",
-            dependencies: [ribs, core("AccountDomain"), core("AuthInfrastructure"), core("ConnectionDomain")],
+            dependencies: [ribs, core("AccountDomain"), core("AuthDomain"), core("ConnectionDomain")],
             path: "Interface"
         ),
         .target(
             name: "FeatureLoggedIn",
             dependencies: [
-                ribs, core("AccountDomain"), core("AuthDomain"), core("AuthInfrastructure"), core("CommonDomain"),
-                core("ConnectionDomain"), common("PresentationCommon"), "FeatureLoggedInInterface",
-                archive("FeatureArchiveInterface"), settings("FeatureSettingsInterface"),
-                terminal("FeatureTerminalInterface"),
+                ribs, core("AccountDomain"), core("AuthDomain"), core("CommonDomain"), core("ConnectionDomain"),
+                common("PresentationCommon"), "FeatureLoggedInInterface", archive("FeatureArchiveInterface"),
+                settings("FeatureSettingsInterface"), terminal("FeatureTerminalInterface"),
             ],
             path: "Sources"
         ),
-        .target(name: "FeatureLoggedInTesting", dependencies: ["FeatureLoggedInInterface"], path: "Testing"),
+        .target(
+            name: "FeatureLoggedInTesting",
+            dependencies: [ribs, common("PresentationCommonTesting"), "FeatureLoggedInInterface"],
+            path: "Testing"
+        ),
         .testTarget(
             name: "FeatureLoggedInTests",
             dependencies: [
-                ribs, core("AccountData"), core("AccountDomain"), core("AuthInfrastructure"), core("AuthTesting"),
-                core("BundleData"), core("BundleDomain"), core("ClipboardInfrastructure"), core("ClipboardTesting"),
-                core("CommonDomain"), core("ConnectionData"), core("ConnectionDomain"), core("FileInfrastructure"),
-                core("FileTesting"), core("HandoffData"), core("HandoffDomain"), core("HistoryInfrastructure"),
-                core("HistoryTesting"), core("ItemData"), core("ItemDomain"), core("NetworkInfrastructure"),
-                core("NetworkTesting"), core("SearchData"), core("SearchDomain"), core("TimeInfrastructure"),
-                core("TimeTesting"), common("PresentationCommonTesting"), "FeatureLoggedIn", "FeatureLoggedInInterface",
-                "FeatureLoggedInTesting", archive("FeatureArchive"), archive("FeatureArchiveInterface"),
-                archive("FeatureArchiveTesting"), settings("FeatureSettings"), settings("FeatureSettingsInterface"),
-                settings("FeatureSettingsTesting"), terminal("FeatureTerminal"), terminal("FeatureTerminalInterface"),
+                ribs, core("AccountDomain"), core("AccountTesting"), core("AuthDomain"), core("AuthTesting"),
+                core("CommonDomain"), core("ConnectionDomain"), core("ConnectionTesting"), core("TimeTesting"),
+                common("PresentationCommonTesting"), "FeatureLoggedIn", "FeatureLoggedInInterface",
+                "FeatureLoggedInTesting", archive("FeatureArchiveTesting"), settings("FeatureSettingsTesting"),
                 terminal("FeatureTerminalTesting"),
             ],
             path: "Tests"

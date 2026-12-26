@@ -1,5 +1,4 @@
 import AccountDomain
-import AuthInfrastructure
 import CommonDomain
 import ConnectionDomain
 import GrepData
@@ -8,21 +7,23 @@ import NetworkInfrastructure
 /// `SettingsRepository`를 서버 API로 채운다.
 @MainActor
 public final class SettingsRepositoryImpl: SettingsRepository {
-    private let authService: any AuthService
     private let httpTransport: any HTTPTransport
+    private let tokenProvider: any AccessTokenProvider
 
-    public init(authService: any AuthService, httpTransport: any HTTPTransport) {
-        self.authService = authService
+    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
         self.httpTransport = httpTransport
+        self.tokenProvider = tokenProvider
     }
 
     public func account() async -> FetchOutcome<SettingsAccount> {
-        guard let token = try? await authService.accessToken() else { return .sessionExpired }
-        return await SettingsAPI.account(transport: httpTransport, accessToken: token)
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await SettingsAPI.account(transport: httpTransport, accessToken: token)
+        }
     }
 
     public func connections() async -> FetchOutcome<[ConnectionEntry]> {
-        guard let token = try? await authService.accessToken() else { return .sessionExpired }
-        return await ConnectionsAPI.list(transport: httpTransport, accessToken: token).fetchOutcome.map(\.connections)
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await ConnectionsAPI.list(transport: httpTransport, accessToken: token).fetchOutcome.map(\.connections)
+        }
     }
 }

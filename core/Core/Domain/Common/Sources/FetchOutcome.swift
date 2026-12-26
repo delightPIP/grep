@@ -14,3 +14,5 @@ public enum FetchOutcome<Value: Equatable>: Equatable {
         }
     }
 }
+
+extension FetchOutcome: Sendable where Value: Sendable {}

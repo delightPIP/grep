@@ -22,9 +22,9 @@ extension TerminalBrowseCommands {
     }
 
     private func openDetail(_ number: Int, typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await itemRepository.detail(number: number, accessToken: token)
+            let outcome = await useCases.fetchItemDetail.execute(number: number)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .detail(let detail):
@@ -44,13 +44,7 @@ extension TerminalBrowseCommands {
     /// 열어 둔 자세히 보기를 다시 받아 그 값만 바꾼다. 줄은 찍지 않는다(규칙 9).
     /// 계속 폴링해도 되면 true. 만료·취소면 false.
     public func refreshOpenedDetail(number: Int) async -> Bool {
-        let token = try? await authService.accessToken()
-        guard !Task.isCancelled else { return false }
-        guard let token else {
-            expire()
-            return false
-        }
-        let outcome = await itemRepository.detail(number: number, accessToken: token)
+        let outcome = await useCases.fetchItemDetail.execute(number: number)
         guard !Task.isCancelled else { return false }
         // 기다리는 사이 다른 자료를 열었으면 이 답은 버린다.
         let isStillOpened = viewState.openedDetail?.item.number == number

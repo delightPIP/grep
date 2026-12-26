@@ -4,14 +4,13 @@ import FoundationEssentials
 import Foundation
 #endif
 import FeatureTerminalInterface
-import FileInfrastructure
 import ItemDomain
 import TerminalCommandKit
 import TerminalDomain
 
 /// `담기`·붙여 넣기·끌어다 놓기·`가져오기`·샘플(commands 3·6절, ARC-005, COM-004, ARC-010).
 /// 가져오기·샘플은 같은 이름의 확장 파일에 있다.
-public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
+public final class TerminalSaveCommands: TerminalCommandBase<TerminalSaveUseCases>, TerminalCommand {
     /// 실패해 입력줄에 되돌린 저장 줄과 그때의 멱등성 키. 같은 줄을 다시 치면 같은 키로 보낸다.
     /// 응답 없음 뒤 서버가 이미 저장했어도 두 번 만들지 않는다(글은 COM-001 판정이 없다).
     private var retryableSave: (typed: String, key: UUID)?
@@ -47,15 +46,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
         retryableSave = nil
         startTask { [weak self] in
             guard let self else { return }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                restoreInput(typed)
-                finishRelay(relayID, nil)
-                expire()
-                return
-            }
-            let outcome = await saveRepository.save(request, idempotencyKey: key.uuidString, accessToken: token)
+            let outcome = await useCases.saveItem.execute(request, idempotencyKey: key.uuidString)
             guard !Task.isCancelled else { return }
             switch outcome {
             case .saved, .duplicate, .inTrash, .failed:
@@ -120,20 +111,8 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
             guard let self else { return }
             // 결과를 받은 파일은 그때 놓고, 받지 못한 파일(세션 만료·취소)은 끝날 때 놓는다.
             var handled = 0
-            defer { dropped[handled...].forEach { self.files.releaseLater($0.id) } }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                finishRelay(relayID, nil)
-                expire()
-                return
-            }
-            let items = dropped.map { file in
-                SaveBatchItem.file(name: file.name, size: file.size) { [files] url in
-                    await Self.upload(file.id, to: url, files: files)
-                }
-            }
-            let outcome = await saveRepository.save(items, accessToken: token) { index, outcome in
+            defer { useCases.releaseDroppedFiles.execute(Array(dropped[handled...])) }
+            let outcome = await useCases.saveDroppedFiles.execute(dropped) { index, outcome in
                 handled = index + 1
                 return showDropped(dropped[index], outcome)
             }
@@ -160,7 +139,7 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
     private func showDropped(_ file: DroppedFile, _ outcome: SaveOutcome) -> Bool {
         // 북마크 파일이면 `가져오기`에 쓰려고 놓지 않는다(#172).
         let suggestsImport = !Task.isCancelled && Self.suggestsImport(outcome)
-        if !suggestsImport { files.releaseLater(file.id) }
+        if !suggestsImport { useCases.releaseDroppedFiles.execute([file]) }
         guard !Task.isCancelled else { return false }
         switch outcome {
         case .failed(let reason) where suggestsImport:
@@ -173,21 +152,6 @@ public final class TerminalSaveCommands: TerminalCommandBase, TerminalCommand {
             return false
         }
         return true
-    }
-
-    /// 놓은 파일 바이트를 서명 URL에 올린다.
-    private static func upload(_ fileID: String, to url: String, files: any FilePort) async -> SaveUploadResult {
-        do {
-            try await files.upload(fileID, to: url)
-            return .uploaded
-        } catch {
-            switch error {
-            case .cancelled: return .cancelled
-            case .unreachable: return .failed(.disconnected)
-            case .timedOut: return .failed(.timedOut)
-            case .rejected, .missingFile: return .failed(.serverError)
-            }
-        }
     }
 
     /// 서버가 자료를 가진 결과(새로 저장, 이미 있음, 휴지통에 있음)를 줄로 찍는다.

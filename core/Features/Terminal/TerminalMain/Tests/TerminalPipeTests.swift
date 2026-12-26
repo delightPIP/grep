@@ -1,6 +1,7 @@
 import FeatureTerminalInterface
 import ItemDomain
 import SearchDomain
+import SearchTesting
 import Testing
 
 @testable import FeatureTerminal
@@ -11,7 +12,8 @@ struct TerminalPipeTests {
     private typealias Fixture = TerminalFixture
     private let fixture = Fixture()
     private static let typed = "찾기 pay | 넘기기"
-    private static let firstPagePath = "/items/search?q=pay&limit=10"
+    private static let query = SearchQuery(text: "pay", words: "pay", tags: [])
+    private static let firstPage = SearchItemsCall(query: query, limit: 10, cursor: nil, period: nil)
 
     private static func items(_ range: ClosedRange<Int>) -> [ItemSummary] {
         range.map { Fixture.item($0) }
@@ -20,7 +22,7 @@ struct TerminalPipeTests {
     /// `찾기 pay | 넘기기`를 치고 서버가 `total`건 중 앞 10건까지 답하게 한다. 자료 번호는 1부터다.
     private func search(total: Int) async {
         await fixture.submit(Self.typed)
-        await fixture.respond(json: Fixture.searchJSON(
+        await fixture.respond(\.searchItems, Fixture.found(
             Self.items(1...min(total, 10)), total: total, nextCursor: total > 10 ? "next" : nil
         ))
     }
@@ -38,7 +40,7 @@ struct TerminalPipeTests {
         // then
         #expect(fixture.state.lines == [.prompt(text: typed)])
         #expect(fixture.state.input == "")
-        #expect(fixture.transport.requests == [Fixture.get(Self.firstPagePath)])
+        #expect(fixture.stubs.searchItems.received == [Self.firstPage])
     }
 
     @Test func 터미널화면일때_낱자ㅣ를붙여쓰면_이어쓰기로보지않고검색어로찾는지() async {
@@ -49,7 +51,7 @@ struct TerminalPipeTests {
         await fixture.submit("찾기 payㅣ넘기기")
 
         // then
-        #expect(fixture.transport.requests == [Fixture.get("/items/search?q=pay%E3%85%A3%EB%84%98%EA%B8%B0%EA%B8%B0&limit=10")])
+        #expect(fixture.stubs.searchItems.received.map(\.query.words) == ["payㅣ넘기기"])
     }
 
     @Test(arguments: [("찾기 pay | 고르기 1", "고르기 1"), ("찾기 pay | 넘기기 결제조사", "넘기기 결제조사"), ("찾기 pay | 찻기", "찻기")])
@@ -62,7 +64,7 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines == [.prompt(text: typed), .unknownCommand(name: tail)])
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     @Test(arguments: [("찾기 | 넘기기", TerminalViewState.Line.missingArgument(command: .seek)), ("찾기 ㅣ 넘기기", .missingArgument(command: .seek)),
@@ -78,7 +80,7 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines == [.prompt(text: typed), line])
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     @Test func 터미널화면일때_시점만붙인찾기를이어쓰면_요청없이검색어없음과최근안내를그리는지() async {
@@ -90,7 +92,7 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines == [.prompt(text: "찾기 오늘 | 넘기기"), .missingArgument(command: .seek, suggestion: "최근 오늘")])
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     // MARK: 건수별 동작(COM-008 규칙 1~3)
@@ -102,11 +104,11 @@ struct TerminalPipeTests {
         // when
         await search(total: 5)
         let result = Fixture.handoff([1, 2, 3, 4, 5])
-        await fixture.respond(json: Fixture.handoffJSON(result))
+        await fixture.respond(\.composeHandoff, Fixture.composed(result))
 
         // then
-        #expect(fixture.transport.requests.filter { $0.path != "/events" }.last == Fixture.handoffRequest([1, 2, 3, 4, 5]))
-        #expect(fixture.fakeClipboard.copied == [result.text])
+        #expect(fixture.stubs.composeHandoff.received == [[1, 2, 3, 4, 5]])
+        #expect(fixture.stubs.copyHandoffText.received == [result.text])
         #expect(fixture.state.lines == [.prompt(text: Self.typed), .handedOff(result: result)])
         #expect(fixture.state.selection.isEmpty)
     }
@@ -119,10 +121,10 @@ struct TerminalPipeTests {
         // when
         await search(total: 3)
         let result = Fixture.handoff([1, 2, 3])
-        await fixture.respond(json: Fixture.handoffJSON(result))
+        await fixture.respond(\.composeHandoff, Fixture.composed(result))
 
         // then: 이어 쓰기는 찾기 결과를 넘기고 이미 고른 선택은 건드리지 않는다(COM-008 규칙 9).
-        #expect(fixture.fakeClipboard.copied == [result.text])
+        #expect(fixture.stubs.copyHandoffText.received == [result.text])
         #expect(fixture.state.lines.last == .handedOff(result: result))
         #expect(fixture.state.selection == [Fixture.ref(30), Fixture.ref(25)])
     }
@@ -137,23 +139,22 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines == [.prompt(text: Self.typed), .handoffConfirm(total: total)])
-        #expect(fixture.transport.requests == [Fixture.get(Self.firstPagePath)])
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.searchItems.received == [Self.firstPage])
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 이어쓴찾기를기다릴때_0건이오면_넘기지않고0건과최근자료를그리는지() async {
         // given
         await fixture.attach()
         await fixture.submit(Self.typed)
-        await fixture.respond(json: Fixture.searchJSON([], total: 0))
+        await fixture.respond(\.searchItems, Fixture.found([], total: 0))
 
         // when
-        await fixture.respond(json: #"{"items":[\#(Fixture.json(Fixture.item(9)))],"nextCursor":null}"#)
+        await fixture.respond(\.fetchRecentItems, Fixture.recent([Fixture.item(9)]))
 
         // then
-        let query = SearchQuery(text: "pay", words: "pay", tags: [])
-        #expect(fixture.state.lines == [.prompt(text: Self.typed), .noResults(query: query, recent: [Fixture.item(9)])])
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.state.lines == [.prompt(text: Self.typed), .noResults(query: Self.query, recent: [Fixture.item(9)])])
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 이어쓴찾기를기다릴때_서버에닿지못하면_찾기실패줄과다시칠명령을그리는지() async {
@@ -162,7 +163,7 @@ struct TerminalPipeTests {
         await fixture.submit(Self.typed)
 
         // when
-        await fixture.fail(.unreachable)
+        await fixture.disconnect(\.searchItems, .failed(.disconnected))
 
         // then
         #expect(fixture.state.lines == [
@@ -182,11 +183,12 @@ struct TerminalPipeTests {
 
         // when
         await fixture.submit(answer)
-        await fixture.respond(json: Fixture.handoffJSON(result))
+        await fixture.respond(\.composeHandoff, Fixture.composed(result))
 
         // then
-        #expect(fixture.transport.requests.filter { $0.path != "/events" }.suffix(2) == [Fixture.get(Self.firstPagePath), Fixture.handoffRequest(numbers)])
-        #expect(fixture.fakeClipboard.copied == [result.text])
+        #expect(fixture.stubs.searchItems.received == [Self.firstPage])
+        #expect(fixture.stubs.composeHandoff.received == [numbers])
+        #expect(fixture.stubs.copyHandoffText.received == [result.text])
         #expect(fixture.state.lines.suffix(2) == [.prompt(text: answer), .handedOff(result: result)])
     }
 
@@ -198,11 +200,11 @@ struct TerminalPipeTests {
 
         // when
         await fixture.submit("앞10")
-        await fixture.respond(json: Fixture.handoffJSON(result))
+        await fixture.respond(\.composeHandoff, Fixture.composed(result))
 
         // then
-        #expect(fixture.transport.requests.filter { $0.path != "/events" }.last == Fixture.handoffRequest(Array(1...10)))
-        #expect(fixture.fakeClipboard.copied == [result.text])
+        #expect(fixture.stubs.composeHandoff.received == [Array(1...10)])
+        #expect(fixture.stubs.copyHandoffText.received == [result.text])
     }
 
     @Test func 열한건확인을기다릴때_전부라고답하면_남은쪽을받아모두복사하는지() async {
@@ -213,13 +215,14 @@ struct TerminalPipeTests {
 
         // when
         await fixture.submit("전부")
-        await fixture.respond(json: Fixture.searchJSON([Fixture.item(11)], total: 11))
-        await fixture.respond(json: Fixture.handoffJSON(result))
+        await fixture.respond(\.searchItems, Fixture.found([Fixture.item(11)], total: 11))
+        await fixture.respond(\.composeHandoff, Fixture.composed(result))
 
         // then
-        #expect(fixture.transport.requests.filter { $0.path != "/events" }.suffix(2) == [
-            Fixture.get("/items/search?q=pay&limit=50&cursor=next"), Fixture.handoffRequest(Array(1...11)),
+        #expect(fixture.stubs.searchItems.received == [
+            Self.firstPage, SearchItemsCall(query: Self.query, limit: 50, cursor: "next", period: nil),
         ])
+        #expect(fixture.stubs.composeHandoff.received == [Array(1...11)])
         #expect(fixture.state.lines.suffix(2) == [.prompt(text: "전부"), .handedOff(result: result)])
     }
 
@@ -227,16 +230,17 @@ struct TerminalPipeTests {
         // given: `찾기 pay 지난달 | 넘기기`가 11건이다(COM-008, 시점 F22, QA BUG-05)
         await fixture.attach()
         await fixture.submit("찾기 pay 지난달 | 넘기기")
-        await fixture.respond(json: Fixture.searchJSON(Self.items(1...10), total: 11, nextCursor: "next"))
+        await fixture.respond(\.searchItems, Fixture.found(Self.items(1...10), total: 11, nextCursor: "next"))
 
         // when
         await fixture.submit("전부")
-        await fixture.respond(json: Fixture.searchJSON([Fixture.item(11)], total: 11))
+        await fixture.respond(\.searchItems, Fixture.found([Fixture.item(11)], total: 11))
 
         // then
-        let nextPage = fixture.transport.requests.last { $0.path.contains("cursor=next") }
-        #expect(nextPage?.path.contains("from=") == true)
-        #expect(nextPage?.path.contains("to=") == true)
+        let calls = fixture.stubs.searchItems.received
+        #expect(calls.map(\.cursor) == [nil, "next"])
+        #expect(calls.last?.period?.label == "지난달")
+        #expect(calls.last?.period == calls.first?.period)
     }
 
     @Test func 열한건확인에전부라고답했을때_남은쪽을받지못하면_복사실패줄을그리는지() async {
@@ -246,11 +250,11 @@ struct TerminalPipeTests {
         await fixture.submit("전부")
 
         // when
-        await fixture.fail(.timedOut)
+        await fixture.respond(\.searchItems, .failed(.timedOut))
 
         // then
         #expect(fixture.state.lines.last == .handoffFailed(reason: .timedOut, preview: nil))
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 열건확인을기다릴때_앞10이라고답하면_선택지가아니라취소하고없는명령으로그리는지() async {
@@ -263,7 +267,7 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines.suffix(3) == [.cancelled, .prompt(text: "앞10"), .unknownCommand(name: "앞10")])
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 이어쓴찾기를기다릴때_그새다른명령을치면_늦게온확인을묻자마자취소하는지() async {
@@ -273,7 +277,7 @@ struct TerminalPipeTests {
         await fixture.submit("도움말")
 
         // when
-        await fixture.respond(json: Fixture.searchJSON(Self.items(1...8), total: 8))
+        await fixture.respond(\.searchItems, Fixture.found(Self.items(1...8), total: 8))
         await fixture.submit("전부")
 
         // then
@@ -281,7 +285,7 @@ struct TerminalPipeTests {
             .prompt(text: Self.typed), .prompt(text: "도움말"), .guide, .handoffConfirm(total: 8), .cancelled,
             .prompt(text: "전부"), .unknownCommand(name: "전부"),
         ])
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 확인을기다릴때_다른명령을치면_취소됨을찍고그명령을실행하는지() async {
@@ -294,8 +298,8 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines.suffix(2) == [.cancelled, .prompt(text: "찾기 tumbler")])
-        #expect(fixture.transport.requests.last == Fixture.get("/items/search?q=tumbler&limit=10"))
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.searchItems.received.last?.query.words == "tumbler")
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 확인을기다릴때_실행낱말뒤에다른낱말을붙이면_취소하고새명령으로보는지() async {
@@ -308,7 +312,7 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines.suffix(3) == [.cancelled, .prompt(text: "전부 다"), .unknownCommand(name: "전부")])
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test(arguments: ["", "   "])
@@ -323,7 +327,7 @@ struct TerminalPipeTests {
         // then
         #expect(fixture.state.lines == [.prompt(text: Self.typed), .handoffConfirm(total: 8), .cancelled])
         #expect(fixture.state.input == "")
-        #expect(fixture.transport.requests.count == 1)
+        #expect(fixture.stubs.requestCount == 1)
     }
 
     @Test func 확인이취소된뒤일때_전부라고치면_넘기지않고없는명령으로그리는지() async {
@@ -337,7 +341,7 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines.suffix(2) == [.prompt(text: "전부"), .unknownCommand(name: "전부")])
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 확인을기다릴때_글을붙여넣으면_취소됨을찍고저장하는지() async {
@@ -350,6 +354,6 @@ struct TerminalPipeTests {
 
         // then
         #expect(fixture.state.lines.suffix(2) == [.cancelled, .prompt(text: "담기 https://example.com/a")])
-        #expect(fixture.transport.requests.last?.path == "/items")
+        #expect(fixture.stubs.saveItem.received.map(\.request) == [.link(url: "https://example.com/a")])
     }
 }

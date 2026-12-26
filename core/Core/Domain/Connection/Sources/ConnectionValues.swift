@@ -10,6 +10,8 @@ public enum ConnectionOutcome<Value: Equatable>: Equatable {
     case cancelled
 }
 
+extension ConnectionOutcome: Sendable where Value: Sendable {}
+
 /// `연결` 목록. `mcpUrl`은 AI 도구에 넣을 주소다.
 public struct ConnectionList: Equatable, Sendable {
     public let mcpUrl: String

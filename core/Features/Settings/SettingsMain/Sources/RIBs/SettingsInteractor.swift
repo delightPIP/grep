@@ -6,13 +6,20 @@ import RIBs
 /// 설정 탭(#168). 열 때 계정과 AI 도구 연결을 차례로 받는다.
 /// 하나를 받지 못하면 그 칸만 전에 받은 값을 둔다. 연결 끊기·로그아웃은 터미널에 있던 명령을 그대로 쓴다.
 final class SettingsInteractor: PresentableInteractor<any SettingsViewContract>, SettingsHandle {
-    private let repository: any SettingsRepository
+    private let fetchAccountUseCase: any FetchSettingsAccountUseCase
+    private let fetchConnectionsUseCase: any FetchSettingsConnectionsUseCase
     private weak var listener: (any SettingsListener)?
     /// 처음 열기 전이면 nil.
     private var state: SettingsState?
 
-    init(presenter: any SettingsViewContract, repository: any SettingsRepository, listener: any SettingsListener) {
-        self.repository = repository
+    init(
+        presenter: any SettingsViewContract,
+        fetchAccountUseCase: any FetchSettingsAccountUseCase,
+        fetchConnectionsUseCase: any FetchSettingsConnectionsUseCase,
+        listener: any SettingsListener
+    ) {
+        self.fetchAccountUseCase = fetchAccountUseCase
+        self.fetchConnectionsUseCase = fetchConnectionsUseCase
         self.listener = listener
         super.init(presenter: presenter)
     }
@@ -53,7 +60,7 @@ final class SettingsInteractor: PresentableInteractor<any SettingsViewContract>,
         startTask { [weak self] in
             guard let self else { return }
             var hadFailure = false
-            let outcome = await repository.account()
+            let outcome = await fetchAccountUseCase.execute()
             guard !Task.isCancelled else { return }
             switch outcome {
             case .success(let account):
@@ -72,7 +79,7 @@ final class SettingsInteractor: PresentableInteractor<any SettingsViewContract>,
     }
 
     private func fetchConnections(accountFailed: Bool = false) async {
-        let outcome = await repository.connections()
+        let outcome = await fetchConnectionsUseCase.execute()
         guard !Task.isCancelled, let state else { return }
         switch outcome {
         case .success(let connections):

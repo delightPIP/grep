@@ -32,8 +32,7 @@ final class ShareUploadService {
         let transfer = BackgroundShareTransfer(baseURL: baseURL, bodyDirectory: Self.bodyDirectory(queue))
         transfer.onEventsFinished = { [weak self] in self?.finishEvents(for: SharedContainer.backgroundSessionID) }
         let saver = CoreShareSaver(
-            saveRepository: ShareSaveAssembly.makeSaveRepository(httpTransport: transfer),
-            accessToken: { try? await authService.accessToken() },
+            session: { await ShareSaveAssembly.makeSession(authService: authService, httpTransport: transfer) },
             fileDirectory: queue.directory,
             uploader: transfer
         )

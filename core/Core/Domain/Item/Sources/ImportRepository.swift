@@ -3,8 +3,8 @@ import CommonDomain
 /// 북마크 가져오기(user-flow 10절, #127). 시작하고 진행을 묻는다.
 @MainActor
 public protocol ImportRepository: AnyObject {
-    func start(html: String, accessToken: String) async -> ImportOutcome
-    func status(id: String, accessToken: String) async -> ImportOutcome
+    func start(html: String) async -> ImportOutcome
+    func status(id: String) async -> ImportOutcome
 }
 
 /// 가져오기 진행.
@@ -36,7 +36,7 @@ public struct ImportStatus: Equatable, Sendable {
 }
 
 /// 가져오기 시작·진행 결과.
-public enum ImportOutcome: Equatable {
+public enum ImportOutcome: Equatable, Sendable {
     case status(ImportStatus)
     /// 진행을 더 물을 수 없다.
     case notFound

@@ -28,15 +28,24 @@ func tests(_ layer: String, _ area: String, _ dependencies: Target.Dependency...
 let domainTargets: [Target] = [
     module("Domain", "Common"),
     module("Domain", "Auth"),
-    tests("Domain", "Auth"),
+    tests("Domain", "Auth", "AuthTesting"),
     module("Domain", "Item", "CommonDomain"),
-    tests("Domain", "Item"),
+    tests("Domain", "Item", "CommonDomain", "ItemTesting"),
     module("Domain", "Bundle", "CommonDomain", "ItemDomain"),
+    tests("Domain", "Bundle", "BundleTesting"),
     module("Domain", "Connection", "CommonDomain"),
+    tests("Domain", "Connection", "ConnectionTesting"),
     module("Domain", "Handoff", "CommonDomain", "ItemDomain"),
+    tests("Domain", "Handoff", "HandoffTesting"),
     module("Domain", "Search", "BundleDomain", "CommonDomain", "ItemDomain"),
+    tests("Domain", "Search", "BundleDomain", "CommonDomain", "SearchTesting"),
     module("Domain", "Account", "AuthDomain", "CommonDomain", "ConnectionDomain"),
+    tests(
+        "Domain", "Account", "AccountTesting", "AuthDomain", "AuthTesting", "CommonDomain", "ConnectionDomain",
+        "ConnectionTesting"
+    ),
     module("Domain", "Terminal", "BundleDomain", "ItemDomain", "SearchDomain"),
+    tests("Domain", "Terminal", "TerminalTesting", "TimeTesting"),
 ]
 
 let dataTargets: [Target] = [
@@ -56,50 +65,72 @@ let dataTargets: [Target] = [
         path: "Data/Tests"
     ),
     module(
-        "Data", "Account", "AccountDomain", "AuthDomain", "AuthInfrastructure", "CommonDomain", "ConnectionDomain",
-        "GrepData", "NetworkInfrastructure"
+        "Data", "Account", "AccountDomain", "AuthDomain", "CommonDomain", "ConnectionDomain", "GrepData",
+        "NetworkInfrastructure"
     ),
-    tests("Data", "Account", "CommonDomain", "NetworkInfrastructure", "NetworkTesting", "TimeTesting"),
+    tests(
+        "Data", "Account", "AccountDomain", "CommonDomain", "ConnectionDomain", "NetworkInfrastructure", "NetworkTesting",
+        "TimeTesting"
+    ),
     module("Data", "Bundle", "BundleDomain", "GrepData", "NetworkInfrastructure"),
-    tests("Data", "Bundle", "BundleDomain", "NetworkTesting", "TimeTesting"),
+    tests("Data", "Bundle", "BundleDomain", "ItemDomain", "NetworkTesting", "TimeTesting"),
     module("Data", "Connection", "ConnectionDomain", "GrepData", "NetworkInfrastructure"),
-    tests("Data", "Connection", "ConnectionDomain", "NetworkInfrastructure", "NetworkTesting", "TimeTesting"),
+    tests("Data", "Connection", "CommonDomain", "ConnectionDomain", "NetworkInfrastructure", "NetworkTesting", "TimeTesting"),
     module("Data", "Handoff", "GrepData", "HandoffDomain", "NetworkInfrastructure"),
-    tests("Data", "Handoff", "HandoffDomain", "NetworkTesting", "TimeTesting"),
-    module("Data", "Item", "GrepData", "ItemDomain", "NetworkInfrastructure"),
-    tests("Data", "Item", "ItemDomain", "NetworkTesting", "TimeTesting"),
-    module(
-        "Data", "Search", "AuthInfrastructure", "BundleDomain", "CommonDomain", "GrepData", "ItemDomain",
-        "NetworkInfrastructure", "SearchDomain", "TimeInfrastructure"
+    tests(
+        "Data", "Handoff", "CommonDomain", "HandoffDomain", "ItemDomain", "NetworkInfrastructure", "NetworkTesting",
+        "TimeTesting"
     ),
-    tests("Data", "Search", "GrepData", "NetworkTesting", "SearchDomain", "TimeTesting"),
+    module("Data", "Item", "GrepData", "ItemDomain", "NetworkInfrastructure"),
+    tests("Data", "Item", "CommonDomain", "ItemDomain", "NetworkTesting", "TimeTesting"),
+    module(
+        "Data", "Search", "BundleDomain", "CommonDomain", "GrepData", "ItemDomain", "NetworkInfrastructure",
+        "SearchDomain", "TimeInfrastructure"
+    ),
+    tests(
+        "Data", "Search", "BundleDomain", "CommonDomain", "GrepData", "ItemDomain", "NetworkInfrastructure",
+        "NetworkTesting", "SearchDomain", "TimeInfrastructure", "TimeTesting"
+    ),
 ]
 
 let infrastructureTargets: [Target] = [
-    module("Infrastructure", "Auth", ribsChannel, "AuthDomain"),
-    tests("Infrastructure", "Auth", "AuthDomain"),
+    module("Infrastructure", "Auth", ribsChannel, "AuthDomain", "NetworkInfrastructure"),
+    tests("Infrastructure", "Auth", "AuthDomain", "AuthTesting", "NetworkInfrastructure", "TimeTesting"),
     module("Infrastructure", "Clipboard", ribsChannel),
     module("Infrastructure", "File", ribsChannel),
     tests("Infrastructure", "File"),
     module("Infrastructure", "History", ribsChannel),
-    module("Infrastructure", "Item", ribsChannel, "ItemDomain"),
+    module("Infrastructure", "Handoff", "ClipboardInfrastructure", "HandoffDomain"),
+    tests("Infrastructure", "Handoff", "ClipboardTesting"),
+    module("Infrastructure", "Item", ribsChannel, "FileInfrastructure", "ItemDomain"),
+    tests("Infrastructure", "Item", "FileInfrastructure", "FileTesting", "ItemDomain", "ItemTesting", "TimeTesting"),
     module("Infrastructure", "Network", ribsChannel),
     tests("Infrastructure", "Network", "NetworkTesting", "TimeTesting"),
+    module(
+        "Infrastructure", "Terminal", "HistoryInfrastructure", "NetworkInfrastructure", "TerminalDomain",
+        "TimeInfrastructure"
+    ),
+    tests(
+        "Infrastructure", "Terminal", "HistoryInfrastructure", "HistoryTesting", "NetworkInfrastructure",
+        "NetworkTesting", "TerminalDomain", "TimeTesting"
+    ),
     module("Infrastructure", "Time"),
 ]
 
 let testingTargets: [Target] = [
-    module("Testing", "Account", "AccountDomain", "CommonDomain", "ConnectionDomain"),
-    module("Testing", "Auth", "AuthDomain", "AuthInfrastructure"),
-    module("Testing", "Bundle", "BundleDomain"),
+    module("Testing", "Account", "AccountDomain", "CommonDomain", "CommonTesting", "ConnectionDomain"),
+    module("Testing", "Auth", "AuthDomain", "AuthInfrastructure", "CommonTesting"),
+    module("Testing", "Bundle", "BundleDomain", "CommonTesting"),
     module("Testing", "Clipboard", "ClipboardInfrastructure"),
-    module("Testing", "Connection", "ConnectionDomain"),
+    module("Testing", "Common"),
+    module("Testing", "Connection", "CommonTesting", "ConnectionDomain"),
     module("Testing", "File", "FileInfrastructure"),
-    module("Testing", "Handoff", "HandoffDomain"),
+    module("Testing", "Handoff", "CommonTesting", "HandoffDomain"),
     module("Testing", "History", "HistoryInfrastructure"),
-    module("Testing", "Item", "ItemDomain", "ItemInfrastructure"),
-    module("Testing", "Network", "NetworkInfrastructure"),
-    module("Testing", "Search", "BundleDomain", "CommonDomain", "SearchDomain"),
+    module("Testing", "Item", "CommonTesting", "ItemDomain", "ItemInfrastructure"),
+    module("Testing", "Network", "NetworkInfrastructure", "TimeTesting"),
+    module("Testing", "Search", "BundleDomain", "CommonDomain", "CommonTesting", "SearchDomain"),
+    module("Testing", "Terminal", "TerminalDomain", "TimeTesting"),
     module("Testing", "Time", "TimeInfrastructure"),
 ]
 

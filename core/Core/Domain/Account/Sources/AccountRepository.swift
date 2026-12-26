@@ -4,5 +4,5 @@ import CommonDomain
 @MainActor
 public protocol AccountRepository: AnyObject {
     /// `GET /me`의 저장한 자료 수. 401 `session_expired`면 `sessionExpired`.
-    func loadItemCount(accessToken: String) async -> FetchOutcome<Int>
+    func loadItemCount() async -> FetchOutcome<Int>
 }

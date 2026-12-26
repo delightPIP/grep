@@ -6,31 +6,43 @@ import NetworkInfrastructure
 @MainActor
 public final class BundleRepositoryImpl: BundleRepository {
     private let httpTransport: any HTTPTransport
+    private let tokenProvider: any AccessTokenProvider
 
-    public init(httpTransport: any HTTPTransport) {
+    public init(httpTransport: any HTTPTransport, tokenProvider: any AccessTokenProvider) {
         self.httpTransport = httpTransport
+        self.tokenProvider = tokenProvider
     }
 
-    public func list(accessToken: String) async -> BundleOutcome<[BundleEntry]> {
-        await BundleAPI.list(transport: httpTransport, accessToken: accessToken).domain { $0 }
+    public func list() async -> BundleOutcome<[BundleEntry]> {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await BundleAPI.list(transport: httpTransport, accessToken: token).domain { $0 }
+        }
     }
 
-    public func page(name: String, limit: Int, cursor: String?, accessToken: String) async -> BundleOutcome<BundlePage> {
-        await BundleAPI.page(name: name, limit: limit, cursor: cursor, transport: httpTransport, accessToken: accessToken)
-            .domain { BundlePage(name: $0.name, total: $0.total, items: $0.items, nextCursor: $0.nextCursor) }
+    public func page(name: String, limit: Int, cursor: String?) async -> BundleOutcome<BundlePage> {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await BundleAPI.page(name: name, limit: limit, cursor: cursor, transport: httpTransport, accessToken: token)
+                .domain { BundlePage(name: $0.name, total: $0.total, items: $0.items, nextCursor: $0.nextCursor) }
+        }
     }
 
-    public func delete(name: String, accessToken: String) async -> BundleOutcome<Bool> {
-        await BundleAPI.delete(name: name, transport: httpTransport, accessToken: accessToken).domain { $0 }
+    public func delete(name: String) async -> BundleOutcome<Bool> {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await BundleAPI.delete(name: name, transport: httpTransport, accessToken: token).domain { $0 }
+        }
     }
 
-    public func add(name: String, numbers: [Int], accessToken: String) async -> BundleOutcome<BundleAdded> {
-        await BundleAPI.add(name: name, numbers: numbers, transport: httpTransport, accessToken: accessToken)
-            .domain { BundleAdded(name: $0.name, count: $0.count, alreadyCount: $0.alreadyCount) }
+    public func add(name: String, numbers: [Int]) async -> BundleOutcome<BundleAdded> {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await BundleAPI.add(name: name, numbers: numbers, transport: httpTransport, accessToken: token)
+                .domain { BundleAdded(name: $0.name, count: $0.count, alreadyCount: $0.alreadyCount) }
+        }
     }
 
-    public func remove(name: String, numbers: [Int], accessToken: String) async -> BundleOutcome<Int> {
-        await BundleAPI.remove(name: name, numbers: numbers, transport: httpTransport, accessToken: accessToken).domain { $0 }
+    public func remove(name: String, numbers: [Int]) async -> BundleOutcome<Int> {
+        await tokenProvider.withToken(expired: .sessionExpired, cancelled: .cancelled) { token in
+            await BundleAPI.remove(name: name, numbers: numbers, transport: httpTransport, accessToken: token).domain { $0 }
+        }
     }
 }
 

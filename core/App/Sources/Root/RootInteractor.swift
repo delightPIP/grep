@@ -1,10 +1,6 @@
-import AuthInfrastructure
-import FeatureLoggedIn
+import AuthDomain
 import FeatureLoggedInInterface
-import FeatureLoggedOut
 import FeatureLoggedOutInterface
-import FeatureTerminal
-import FeatureTerminalInterface
 import PresentationCommon
 import RIBs
 
@@ -19,12 +15,14 @@ protocol RootRouting: AnyObject {
 /// 로그인 여부에 따라 로그인 화면과 터미널 화면 중 하나를 붙인다(ACC-001 규칙 1).
 final class RootInteractor: Interactor, LoggedOutListener, LoggedInListener {
     weak var router: (any RootRouting)?
-    private let authService: any AuthService
+    private let fetchSession: any FetchSessionUseCase
+    private let clearExpiredSession: any ClearExpiredSessionUseCase
     /// 로그인 만료 때 입력줄에 치던 줄과 그 계정. 같은 계정으로 다시 로그인하면 되살린다(ACC-001 규칙 7).
     private var pendingInput: PendingInput?
 
-    init(authService: any AuthService) {
-        self.authService = authService
+    init(fetchSession: any FetchSessionUseCase, clearExpiredSession: any ClearExpiredSessionUseCase) {
+        self.fetchSession = fetchSession
+        self.clearExpiredSession = clearExpiredSession
         super.init()
     }
 
@@ -32,9 +30,9 @@ final class RootInteractor: Interactor, LoggedOutListener, LoggedInListener {
     override func didBecomeActive() {
         startTask { [weak self] in
             guard let self else { return }
-            let hasSession = (try? await authService.accessToken()) != nil
+            let session = await fetchSession.execute()
             guard !Task.isCancelled else { return }
-            if hasSession {
+            if session != nil {
                 router?.routeToLoggedIn(pendingInput: nil)
             } else {
                 router?.routeToLoggedOut(notice: nil)
@@ -70,7 +68,7 @@ final class RootInteractor: Interactor, LoggedOutListener, LoggedInListener {
         router?.routeAwayFromLoggedIn()
         startTask { [weak self] in
             guard let self else { return }
-            try? await authService.clearExpiredSession()
+            await clearExpiredSession.execute()
             guard !Task.isCancelled else { return }
             router?.routeToLoggedOut(notice: .expired)
         }

@@ -23,7 +23,6 @@ import NetworkInfrastructure
 import PresentationCommon
 import SearchDomain
 import TerminalDomain
-import TimeInfrastructure
 
 enum BridgeJSONError: Error, Equatable {
     case typeMismatch(expected: String)

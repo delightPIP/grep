@@ -8,14 +8,15 @@ import TimeTesting
 @MainActor
 struct BundleRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
 
     @Test func 넣기응답이200일때_묶음에넣으면_넣은건수를돌려주는지() async {
         // given
-        let repository = BundleRepositoryImpl(httpTransport: transport)
+        let repository = BundleRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = AddedBox()
 
         // when
-        let task = Task { result.outcome = await repository.add(name: "읽을거리", numbers: [1, 2], accessToken: "tok") }
+        let task = Task { result.outcome = await repository.add(name: "읽을거리", numbers: [1, 2]) }
         await runCurrent()
         transport.respond(json: #"{"name":"읽을거리","count":2,"alreadyCount":1}"#)
         await task.value
@@ -26,11 +27,11 @@ struct BundleRepositoryImplTests {
 
     @Test func 묶음이없을때_묶음을지우면_묶음없음으로거절하는지() async {
         // given
-        let repository = BundleRepositoryImpl(httpTransport: transport)
+        let repository = BundleRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = DeletedBox()
 
         // when
-        let task = Task { result.outcome = await repository.delete(name: "없음", accessToken: "tok") }
+        let task = Task { result.outcome = await repository.delete(name: "없음") }
         await runCurrent()
         transport.respond(status: 404, json: #"{"code":"not_found"}"#)
         await task.value

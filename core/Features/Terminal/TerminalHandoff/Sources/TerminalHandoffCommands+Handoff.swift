@@ -1,4 +1,3 @@
-import ClipboardInfrastructure
 import HandoffDomain
 import ItemDomain
 import TerminalCommandKit
@@ -14,9 +13,9 @@ extension TerminalHandoffCommands {
             update(viewState.appending(lines: [.prompt(text: typed), .missingArgument(command: .handoff)]).with(input: ""))
             return
         }
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            await handOff(viewState.selection, typed: typed, accessToken: token, clearsSelection: true, method: .pick)
+            await handOff(viewState.selection, typed: typed, clearsSelection: true, method: .pick)
         }
     }
 
@@ -27,34 +26,33 @@ extension TerminalHandoffCommands {
             update(viewState.appending(lines: [.prompt(text: typed), .bundleNameInvalid(reason: problem)]).with(input: ""))
             return
         }
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
-            let outcome = await handoffRepository.compose(bundle: argument, accessToken: token)
+            let outcome = await useCases.composeBundleHandoff.execute(bundle: argument)
             guard !Task.isCancelled else { return }
             await finishHandoff(
-                outcome, typed: typed, accessToken: token, clearsSelection: false, method: .bundle, bundle: argument
+                outcome, typed: typed, clearsSelection: false, method: .bundle, bundle: argument
             )
         }
     }
 
-    /// `POST /handoff`로 받은 글을 그대로 클립보드에 넣는다. 화면 글자 수는 그 글과 함께 온 값이다(AC-13).
+    /// 넘길 글을 받아 그대로 클립보드에 넣는다. 화면 글자 수는 그 글과 함께 온 값이다(AC-13).
     /// 복사한 뒤에는 요약이 새로 와도 다시 복사하지 않는다(H-05).
     /// 선택한 자료를 넘기는 데 성공하면 선택을 푼다. 이어 쓰기는 선택을 건드리지 않고, 실패하면 선택을 남긴다(COM-008 규칙 5·8·9).
-    /// 복사에 성공한 뒤에만 `POST /events`로 `handoff_copied`를 보고한다(결과를 기다리지 않고 실패해도 화면 그대로, #105).
+    /// 복사에 성공한 뒤에만 `handoff_copied`를 보고한다(결과를 기다리지 않고 실패해도 화면 그대로, #105).
     /// 서버는 넘긴 자료의 번호·제목만 주므로, 종류·출처는 `refs`에서 찾아 채운다(ARC-003 규칙 14).
     func handOff(
         _ refs: [ItemRef],
         typed: String,
-        accessToken: String,
         clearsSelection: Bool = false,
         method: HandoffMethod = .pipe
     ) async {
         let numbers = refs.map(\.number)
-        let outcome = await handoffRepository.compose(numbers: numbers, accessToken: accessToken)
+        let outcome = await useCases.composeHandoff.execute(numbers: numbers)
         guard !Task.isCancelled else { return }
         await finishHandoff(
             outcome.resolvingKinds(from: refs),
-            typed: typed, accessToken: accessToken, clearsSelection: clearsSelection, method: method
+            typed: typed, clearsSelection: clearsSelection, method: method
         )
     }
 
@@ -62,20 +60,13 @@ extension TerminalHandoffCommands {
     private func finishHandoff(
         _ outcome: HandoffOutcome,
         typed: String,
-        accessToken: String,
         clearsSelection: Bool,
         method: HandoffMethod?,
         bundle: String? = nil
     ) async {
         switch outcome {
         case .composed(let result):
-            let isCopied: Bool
-            do throws(ClipboardError) {
-                try await clipboard.copy(result.text)
-                isCopied = true
-            } catch {
-                isCopied = false
-            }
+            let isCopied = await useCases.copyHandoffText.execute(result.text)
             guard !Task.isCancelled else { return }
             switch isCopied {
             case true:
@@ -85,7 +76,7 @@ extension TerminalHandoffCommands {
                 guard let method, !copiedNumbers.isEmpty else { return }
                 startTask { [weak self] in
                     guard let self else { return }
-                    await handoffRepository.reportCopied(numbers: copiedNumbers, method: method, accessToken: accessToken)
+                    await useCases.reportHandoffCopied.execute(numbers: copiedNumbers, method: method)
                 }
             // 넘길 글을 펼쳐 직접 복사하게 한다(COM-008 규칙 6).
             case false:

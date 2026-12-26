@@ -1,5 +1,5 @@
 import AuthDomain
-import AuthInfrastructure
+import AuthTesting
 import FeatureLoggedOut
 import FeatureLoggedOutAndroid
 import FeatureLoggedOutInterface
@@ -17,7 +17,7 @@ import RIBsAndroid
 public final class FeatureDemoController: RibController {
     private let feature: DemoFeature
     private let scenarioName: String
-    public let authService: any AuthService
+    public let signInUseCase: any SignInUseCase
     private let stack: RenderStack
     private let channelScreens: AndroidChannelScreens
     private let root: HostRootScreen
@@ -27,7 +27,6 @@ public final class FeatureDemoController: RibController {
     public init(
         feature: DemoFeature,
         scenarioName: String = "initial",
-        authService: (any AuthService)? = nil,
         channelScreens: AndroidChannelScreens,
         sink: @escaping (String) -> Void
     ) {
@@ -35,7 +34,7 @@ public final class FeatureDemoController: RibController {
         self.channelScreens = channelScreens
         self.scenarioName = scenarioName
         let loggedOutScenario = DemoLoggedOutScenario(rawValue: scenarioName) ?? .initial
-        self.authService = authService ?? Self.makeAuthService(for: loggedOutScenario)
+        signInUseCase = SignInUseCaseStub(outcome: Self.signInResult(for: loggedOutScenario))
         stack = RenderStack(sink: sink)
         root = HostRootScreen(renderer: stack.renderer)
     }
@@ -43,13 +42,11 @@ public final class FeatureDemoController: RibController {
     public convenience init(
         feature: DemoFeature,
         scenario: DemoLoggedOutScenario,
-        authService: (any AuthService)? = nil,
         channelScreens: AndroidChannelScreens,
         sink: @escaping (String) -> Void
     ) {
         self.init(
-            feature: feature, scenarioName: scenario.rawValue, authService: authService,
-            channelScreens: channelScreens, sink: sink
+            feature: feature, scenarioName: scenario.rawValue, channelScreens: channelScreens, sink: sink
         )
     }
 
@@ -60,8 +57,7 @@ public final class FeatureDemoController: RibController {
         sink: @escaping (String) -> Void
     ) {
         self.init(
-            feature: feature, scenarioName: terminalScenario.rawValue, authService: nil,
-            channelScreens: channelScreens, sink: sink
+            feature: feature, scenarioName: terminalScenario.rawValue, channelScreens: channelScreens, sink: sink
         )
     }
 
@@ -107,20 +103,14 @@ public final class FeatureDemoController: RibController {
         }
     }
 
-    private static func makeAuthService(for scenario: DemoLoggedOutScenario) -> any AuthService {
-        let result: SignInResult = switch scenario {
-        case .initial, .expired, .signedOut:
-            .success
-        case .failDisconnected:
-            .failed(reason: .disconnected)
-        case .failTimedOut:
-            .failed(reason: .timedOut)
-        case .failDenied:
-            .failed(reason: .denied)
-        case .cancelled:
-            .cancelled
+    private static func signInResult(for scenario: DemoLoggedOutScenario) -> SignInResult {
+        switch scenario {
+        case .initial, .expired, .signedOut: .success
+        case .failDisconnected: .failed(reason: .disconnected)
+        case .failTimedOut: .failed(reason: .timedOut)
+        case .failDenied: .failed(reason: .denied)
+        case .cancelled: .cancelled
         }
-        return DemoAuthService(result: result)
     }
 }
 

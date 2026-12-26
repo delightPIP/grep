@@ -21,8 +21,6 @@ HTTP_REQUEST_EXCEPTIONS=(
 
 # import 허용 표(4번 검사)를 아직 어기는 옛 배치 파일. "경로: 모듈 모듈" 꼴이고, 적힌 모듈만 봐준다.
 # 치우는 때는 모듈마다 같다(docs/planning/clean-architecture-migration-plan.md).
-#   화면의 …Infrastructure                                  4단계. 화면이 포트 대신 UseCase를 받는다
-#   테스트의 <영역>Data·<영역>Infrastructure·Feature<화면>  4단계. UseCase 대역과 자식 Buildable 대역으로 바꾼다
 #   Data의 GrepData·…Infrastructure                         5단계. 공용 …API를 영역 DataSource로 나누고 구현을 Infrastructure로 내린다
 #   Foundation                                              5단계. JSON·시간 처리를 Infrastructure로 내린다
 # 파일에서 import를 지우면 여기서도 지운다. 남겨 두면 검사가 실패한다.
@@ -36,7 +34,7 @@ IMPORT_BASELINE=(
 	# Data
 	"core/Core/Data/Account/Sources/AccountRepositoryImpl.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Account/Sources/SettingsAPI.swift: GrepData NetworkInfrastructure"
-	"core/Core/Data/Account/Sources/SettingsRepositoryImpl.swift: AuthInfrastructure GrepData NetworkInfrastructure"
+	"core/Core/Data/Account/Sources/SettingsRepositoryImpl.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Bundle/Sources/BundleRepositoryImpl.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Connection/Sources/ConnectionRepositoryImpl.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Handoff/Sources/HandoffRepositoryImpl.swift: GrepData NetworkInfrastructure"
@@ -47,7 +45,7 @@ IMPORT_BASELINE=(
 	"core/Core/Data/Item/Sources/TrashRepositoryImpl.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Search/Sources/ArchiveAPI.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Search/Sources/ArchiveQuery.swift: Foundation GrepData"
-	"core/Core/Data/Search/Sources/ArchiveRepositoryImpl.swift: AuthInfrastructure GrepData NetworkInfrastructure TimeInfrastructure"
+	"core/Core/Data/Search/Sources/ArchiveRepositoryImpl.swift: GrepData NetworkInfrastructure TimeInfrastructure"
 	"core/Core/Data/Search/Sources/SavedSearchRepositoryImpl.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Search/Sources/SearchRepositoryImpl.swift: GrepData NetworkInfrastructure"
 	"core/Core/Data/Sources/BrowseAPI.swift: Foundation NetworkInfrastructure"
@@ -69,33 +67,10 @@ IMPORT_BASELINE=(
 	"core/Features/Common/Sources/ItemRowText.swift: Foundation"
 	"core/Features/Common/Sources/ViewJSON.swift: Foundation"
 	"core/Features/Desktop/Sources/MoleCopy.swift: Foundation"
-	"core/Features/LoggedIn/Interface/LoggedInBuildable.swift: AuthInfrastructure"
-	"core/Features/LoggedIn/Sources/RIBs/LoggedInInteractor.swift: AuthInfrastructure"
-	"core/Features/LoggedOut/Interface/LoggedOutBuildable.swift: AuthInfrastructure"
-	"core/Features/LoggedOut/Sources/RIBs/LoggedOutInteractor.swift: AuthInfrastructure"
-	"core/Features/Terminal/Interface/TerminalBuildable.swift: AuthInfrastructure ClipboardInfrastructure FileInfrastructure Foundation HistoryInfrastructure ItemInfrastructure NetworkInfrastructure TimeInfrastructure"
-	"core/Features/Terminal/TerminalCommandKit/Sources/TerminalCommandBase.swift: AuthInfrastructure ClipboardInfrastructure FileInfrastructure TimeInfrastructure"
-	"core/Features/Terminal/TerminalCommandKit/Sources/TerminalContext.swift: AuthInfrastructure ClipboardInfrastructure FileInfrastructure TimeInfrastructure"
-	"core/Features/Terminal/TerminalHandoff/Sources/TerminalHandoffCommands+Handoff.swift: ClipboardInfrastructure"
 	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistory.swift: Foundation"
 	"core/Features/Terminal/TerminalMain/Sources/History/TerminalHistoryV1.swift: Foundation"
-	"core/Features/Terminal/TerminalMain/Sources/RIBs/Interactor/TerminalInteractor+History.swift: HistoryInfrastructure"
-	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalBuilder.swift: Foundation"
-	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalInteractor.swift: AuthInfrastructure ClipboardInfrastructure FileInfrastructure Foundation HistoryInfrastructure ItemInfrastructure NetworkInfrastructure TimeInfrastructure"
 	"core/Features/Terminal/TerminalMain/Sources/RIBs/TerminalRouter.swift: Foundation"
-	"core/Features/Terminal/TerminalSave/Sources/TerminalSaveCommands.swift: FileInfrastructure Foundation"
-	# 화면 테스트
-	"core/Features/Archive/ArchiveMain/Tests/ArchiveTests.swift: SearchData"
-	"core/Features/LoggedIn/Tests/LoggedInTabsTests.swift: AccountData AuthInfrastructure BundleData ConnectionData FeatureArchive FeatureSettings FeatureTerminal HandoffData ItemData SearchData"
-	"core/Features/LoggedIn/Tests/LoggedInTests.swift: AccountData AuthInfrastructure BundleData ConnectionData FeatureTerminal HandoffData ItemData SearchData"
-	"core/Features/LoggedOut/Tests/LoggedOutTests.swift: AuthInfrastructure"
-	"core/Features/Settings/SettingsMain/Tests/SettingsTests.swift: AccountData"
-	"core/Features/Terminal/TerminalCommandKit/Testing/FakeTerminalContext.swift: AuthInfrastructure"
-	"core/Features/Terminal/TerminalMain/Tests/TerminalBrowseTests.swift: AuthInfrastructure BundleData ConnectionData HandoffData ItemData SearchData"
-	"core/Features/Terminal/TerminalMain/Tests/TerminalFixture.swift: AuthInfrastructure BundleData ConnectionData HandoffData ItemData ItemInfrastructure SearchData"
-	"core/Features/Terminal/TerminalMain/Tests/TerminalSeekTests.swift: AuthInfrastructure BundleData ConnectionData HandoffData ItemData SearchData"
-	"core/Features/Terminal/TerminalMain/Tests/TerminalShareFailureTests.swift: ItemInfrastructure"
-	"core/Features/Terminal/TerminalMain/Tests/TerminalTests.swift: AuthInfrastructure BundleData ConnectionData HandoffData ItemData SearchData"
+	"core/Features/Terminal/TerminalSave/Sources/TerminalSaveCommands.swift: Foundation"
 )
 
 violations=0
@@ -225,10 +200,7 @@ check_presentation_common_import() {
 check_screen_test_import() {
 	local screen="$1" module="$2"
 	case "$module" in
-		*Data) problem="화면 테스트는 데이터 구현 대신 <영역>Testing을 쓴다" ;;
-		# 기술 포트(NetworkInfrastructure 등)는 화면 Dependency를 채우는 데 쓴다. 4단계에서 화면이 포트를 모르게 되면 막는다(ADR-0034).
-		*Infrastructure)
-			is_business_area "${module%Infrastructure}" && problem="화면 테스트는 데이터 구현 대신 <영역>Testing을 쓴다" ;;
+		*Data | *Infrastructure) problem="화면 테스트는 데이터 구현과 포트 대신 <영역>Testing의 UseCase 대역을 쓴다" ;;
 		"Feature$screen" | Feature*Interface | Feature*Testing) ;;
 		Feature*) problem="화면 테스트는 다른 화면의 구현 대신 Testing을 쓴다" ;;
 	esac
@@ -326,6 +298,18 @@ while IFS= read -r -d '' file; do
 		*) report "$file: 목표 구조에 없는 자리(core/Core/<계층>/<영역>/Sources·Tests에 둔다)" ;;
 	esac
 done < <(git ls-files -z -- 'core/*.swift')
+
+# 7. 화면이 Repository나 접근 토큰을 다룸(ADR-0029 4단계). 화면은 UseCase만 알고, 토큰은 Repository 구현이 AccessTokenProvider로 받는다.
+while IFS= read -r -d '' file; do
+	if grep -qE '\b[A-Za-z]+Repository(Impl)?\b' "$file"; then
+		report "$file: 화면이 Repository를 씀(<영역>Domain의 UseCase를 받는다)"
+	fi
+done < <(git ls-files -z -- 'core/Features/*.swift')
+while IFS= read -r -d '' file; do
+	if grep -qE '\baccessToken\b' "$file"; then
+		report "$file: accessToken을 다룸(토큰은 AccessTokenProvider로만 넘긴다)"
+	fi
+done < <(git ls-files -z -- 'core/Features/*.swift' 'core/Core/Domain/*.swift')
 
 if [ "$violations" -gt 0 ]; then
 	echo "구조 검사 실패: ${violations}건. 규칙은 docs/architecture.md"

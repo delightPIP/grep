@@ -60,18 +60,8 @@ extension TerminalCollectionCommands {
         update(viewState.with(revising: nil))
         startTask { [weak self] in
             guard let self else { return }
-            let token = try? await authService.accessToken()
-            guard !Task.isCancelled else { return }
-            guard let token else {
-                expire(restoring: retry)
-                return
-            }
-            let outcome = await itemRepository.revise(
-                number: number,
-                title: changedTitle,
-                summary: changedSummary,
-                removeTags: nil,
-                accessToken: token
+            let outcome = await useCases.reviseItem.execute(
+                number: number, title: changedTitle, summary: changedSummary, removeTags: nil
             )
             guard !Task.isCancelled else { return }
             switch outcome {
@@ -111,8 +101,8 @@ extension TerminalCollectionCommands {
     }
 
     private func openReviseEditor(number: Int, typed: String) {
-        run(typed: typed) { [weak self] token in
-            guard let self, let item = await lookUpItem(number, typed: typed, accessToken: token) else { return }
+        run(typed: typed) { [weak self] in
+            guard let self, let item = await lookUpItem(number, typed: typed) else { return }
             update(viewState.with(revising: Revising(
                 number: item.number,
                 title: item.title,
@@ -124,8 +114,8 @@ extension TerminalCollectionCommands {
     /// 자료에 있는 태그만 보내고, 없는 태그는 `✗ <번호>번에 없는 태그`로 알린다(commands 6절).
     /// 서버는 없는 태그를 무시하고 성공으로 답하므로 보내기 전에 그 자료의 태그를 확인한다.
     private func removeTags(number: Int, tags: [String], typed: String) {
-        run(typed: typed) { [weak self] token in
-            guard let self, let current = await lookUpItem(number, typed: typed, accessToken: token) else { return }
+        run(typed: typed) { [weak self] in
+            guard let self, let current = await lookUpItem(number, typed: typed) else { return }
             // 서버도 대소문자를 가리지 않고 지운다(ARC-002 규칙 5와 같은 기준).
             let attached = Set(current.tags.map { $0.lowercased() })
             let present = tags.filter { attached.contains($0.lowercased()) }
@@ -135,8 +125,8 @@ extension TerminalCollectionCommands {
                 update(viewState.appending(lines: missingLines))
                 return
             }
-            let outcome = await itemRepository.revise(
-                number: number, title: nil, summary: nil, removeTags: present, accessToken: token
+            let outcome = await useCases.reviseItem.execute(
+                number: number, title: nil, summary: nil, removeTags: present
             )
             guard !Task.isCancelled else { return }
             switch outcome {
@@ -160,8 +150,8 @@ extension TerminalCollectionCommands {
     }
 
     /// 고칠 자료의 지금 값을 받는다. 없는 번호이거나 받지 못하면 그 줄을 찍고 nil을 돌려준다.
-    private func lookUpItem(_ number: Int, typed: String, accessToken: String) async -> ItemSummary? {
-        let outcome = await searchRepository.statuses(of: [number], accessToken: accessToken)
+    private func lookUpItem(_ number: Int, typed: String) async -> ItemSummary? {
+        let outcome = await useCases.fetchItemStatuses.execute(numbers: [number])
         guard !Task.isCancelled else { return nil }
         switch outcome {
         case .found(let items, _):

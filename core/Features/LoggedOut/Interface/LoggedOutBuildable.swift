@@ -1,9 +1,9 @@
-import AuthInfrastructure
+import AuthDomain
 import RIBs
 
 @MainActor
 public protocol LoggedOutDependency: Dependency {
-    var authService: any AuthService { get }
+    var signInUseCase: any SignInUseCase { get }
 }
 
 /// 자식 → 부모: 로그인 성공. 라우팅은 부모가 정한다.

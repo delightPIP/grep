@@ -1,16 +1,18 @@
 import AccountDomain
-import AuthInfrastructure
+import AuthDomain
 import ConnectionDomain
 import RIBs
 
 @MainActor
 public protocol LoggedInDependency: Dependency {
-    var authService: any AuthService { get }
-    var accountRepository: any AccountRepository { get }
-    var connectionRepository: any ConnectionRepository { get }
+    var fetchSessionUseCase: any FetchSessionUseCase { get }
+    var fetchItemCountUseCase: any FetchItemCountUseCase { get }
+    var takeConnectionNoticesUseCase: any TakeConnectionNoticesUseCase { get }
+    var signOutUseCase: any SignOutUseCase { get }
+    var signOutEverywhereUseCase: any SignOutEverywhereUseCase { get }
 }
 
-/// 만료 때 입력줄에 치던 줄과, 그 줄을 친 계정(접근 토큰의 `sub`).
+/// 만료 때 입력줄에 치던 줄과, 그 줄을 친 계정.
 /// 같은 계정으로 다시 로그인했을 때만 되살린다(ACC-001 규칙 7, COM-009 규칙 3·4).
 public struct PendingInput: Equatable, Sendable {
     public let text: String

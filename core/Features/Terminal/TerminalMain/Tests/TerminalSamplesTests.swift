@@ -1,10 +1,11 @@
 import FeatureTerminal
 import FeatureTerminalInterface
+import SearchTesting
 import Testing
 
 @MainActor
 struct TerminalSamplesTests {
-    @Test func 샘플저장버튼을눌렀을때_서버가201로답하면_완료줄과목록을찍고건수를올리는지() async {
+    @Test func 샘플저장버튼을눌렀을때_새로저장되면_완료줄과목록을찍고건수를올리는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 0)
@@ -13,54 +14,54 @@ struct TerminalSamplesTests {
 
         // when
         await fixture.send(.samplesRequested)
-        await fixture.respond(status: 201, json: #"{"firstNumber":1,"lastNumber":8}"#)
-        await fixture.respond(json: #"{"items":[\#(TerminalFixture.json(sample2)),\#(TerminalFixture.json(sample1))],"nextCursor":null}"#)
+        await fixture.respond(\.saveSamples, .saved(firstNumber: 1, lastNumber: 8, created: true))
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent([sample2, sample1]))
 
         // then
-        #expect(fixture.transport.requests.first?.method == .post)
-        #expect(fixture.transport.requests.first?.path == "/samples")
+        #expect(fixture.stubs.saveSamples.received.count == 1)
+        #expect(fixture.stubs.fetchRecentItems.received == [FetchRecentItemsCall(limit: 8, cursor: nil, period: nil)])
         #expect(fixture.state.itemCount == 8)
         #expect(fixture.state.lines.contains(.samplesSaved(firstNumber: 1, lastNumber: 8, items: [sample2, sample1])))
     }
 
-    @Test func 이미샘플을받은계정일때_다시요청해200을받으면_건수를중복증가시키지않는지() async {
+    @Test func 이미샘플을받은계정일때_다시요청해이미받았다고오면_건수를중복증가시키지않는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 8)
 
         // when
         await fixture.send(.samplesRequested)
-        await fixture.respond(status: 200, json: #"{"firstNumber":1,"lastNumber":8}"#)
-        await fixture.respond(json: #"{"items":[],"nextCursor":null}"#)
+        await fixture.respond(\.saveSamples, .saved(firstNumber: 1, lastNumber: 8, created: false))
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent([]))
 
         // then
         #expect(fixture.state.itemCount == 8)
         #expect(fixture.state.lines.contains(.samplesSaved(firstNumber: 1, lastNumber: 8, items: [])))
     }
 
-    @Test func 받은샘플을모두버려자료가0건일때_다시요청해200을받으면_건수를올리지않는지() async {
-        // given: 휴지통 자료는 건수에 넣지 않는다(ARC-010 규칙 1). 200은 서버가 아무것도 만들지 않았다는 답이다
+    @Test func 받은샘플을모두버려자료가0건일때_다시요청해이미받았다고오면_건수를올리지않는지() async {
+        // given: 휴지통 자료는 건수에 넣지 않는다(ARC-010 규칙 1). 이미 받았다는 답은 서버가 아무것도 만들지 않았다는 뜻이다
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: 0)
 
         // when
         await fixture.send(.samplesRequested)
-        await fixture.respond(status: 200, json: #"{"firstNumber":1,"lastNumber":8}"#)
-        await fixture.respond(json: #"{"items":[],"nextCursor":null}"#)
+        await fixture.respond(\.saveSamples, .saved(firstNumber: 1, lastNumber: 8, created: false))
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent([]))
 
         // then
         #expect(fixture.state.itemCount == 0)
     }
 
-    @Test func 자료수를아직모를때_다시요청해200을받으면_샘플수로채우는지() async {
+    @Test func 자료수를아직모를때_다시요청해이미받았다고오면_샘플수로채우는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach(itemCount: nil)
 
         // when
         await fixture.send(.samplesRequested)
-        await fixture.respond(status: 200, json: #"{"firstNumber":1,"lastNumber":8}"#)
-        await fixture.respond(json: #"{"items":[],"nextCursor":null}"#)
+        await fixture.respond(\.saveSamples, .saved(firstNumber: 1, lastNumber: 8, created: false))
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent([]))
 
         // then
         #expect(fixture.state.itemCount == 8)
@@ -73,7 +74,7 @@ struct TerminalSamplesTests {
 
         // when
         await fixture.send(.samplesRequested)
-        await fixture.respond(status: 500, json: "{}")
+        await fixture.respond(\.saveSamples, .failed(.serverError))
 
         // then
         #expect(fixture.state.lines.last == .samplesFailed)

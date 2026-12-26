@@ -14,12 +14,12 @@ public final class FakeImportRepository: ImportRepository {
         self.statusOutcomes = statusOutcomes
     }
 
-    public func start(html: String, accessToken: String) async -> ImportOutcome {
+    public func start(html: String) async -> ImportOutcome {
         startedHTML.append(html)
         return startOutcome
     }
 
-    public func status(id: String, accessToken: String) async -> ImportOutcome {
+    public func status(id: String) async -> ImportOutcome {
         askedIDs.append(id)
         return statusOutcomes.isEmpty ? .cancelled : statusOutcomes.removeFirst()
     }
@@ -35,7 +35,7 @@ public final class FakeSampleRepository: SampleRepository {
         self.saveOutcome = saveOutcome
     }
 
-    public func save(accessToken: String) async -> SampleSaveOutcome {
+    public func save() async -> SampleSaveOutcome {
         saveCount += 1
         return saveOutcome
     }

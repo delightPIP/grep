@@ -3,8 +3,10 @@ import RIBs
 
 @MainActor
 public protocol SettingsDependency: Dependency {
-    /// 설정이 받는 값. 조립 쪽이 `SettingsRepositoryImpl`(AccountData)을 넣는다.
-    var settingsRepository: any SettingsRepository { get }
+    /// 계정 칸.
+    var fetchSettingsAccountUseCase: any FetchSettingsAccountUseCase { get }
+    /// AI 도구 연결(ACC-002).
+    var fetchSettingsConnectionsUseCase: any FetchSettingsConnectionsUseCase { get }
 }
 
 /// 설정 → 부모(컨테이너).

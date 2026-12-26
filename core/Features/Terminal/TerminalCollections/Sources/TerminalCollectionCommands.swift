@@ -1,7 +1,8 @@
+import FeatureTerminalInterface
 import TerminalCommandKit
 
 /// `묶음`·`버리기`·`되살리기`·`휴지통`·`고치기`(ARC-003, ARC-008, ARC-004). 기능별 코드는 같은 이름의 확장 파일에 있다.
-public final class TerminalCollectionCommands: TerminalCommandBase, TerminalCommand {
+public final class TerminalCollectionCommands: TerminalCommandBase<TerminalCollectionUseCases>, TerminalCommand {
     /// 답을 기다리는 `버리기` 2건 이상 확인(ARC-008 규칙 1, COM-007).
     var pendingDrop: PendingDrop?
     /// 답을 기다리는 `휴지통 비우기` 확인(ARC-008 규칙 6, COM-007).

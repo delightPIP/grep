@@ -22,9 +22,10 @@ enum ChannelPorts {
     /// 공유 저장 세션이 쓰는 포트(인증·HTTP·파일).
     static func shareSaver(on channel: Channel) -> ShareSaver {
         let call = call(on: channel)
+        let authService = AuthServiceChannelProxy(call: call)
+        let httpTransport = HTTPTransportChannelProxy(call: call)
         return ShareSaver(
-            authService: AuthServiceChannelProxy(call: call),
-            saveRepository: ShareSaveAssembly.makeSaveRepository(httpTransport: HTTPTransportChannelProxy(call: call)),
+            session: { await ShareSaveAssembly.makeSession(authService: authService, httpTransport: httpTransport) },
             files: FilePortChannelProxy(call: call)
         )
     }

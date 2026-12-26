@@ -1,4 +1,5 @@
 import ConnectionDomain
+import FeatureTerminalTesting
 import TerminalCommandKitTesting
 import Testing
 import TimeTesting
@@ -9,7 +10,8 @@ import TimeTesting
 @MainActor
 struct TerminalConnectionCommandsTests {
     private let context = FakeTerminalContext()
-    private var commands: TerminalConnectionCommands { TerminalConnectionCommands(context: context) }
+    private let stubs = TerminalUseCaseStubs()
+    private var commands: TerminalConnectionCommands { TerminalConnectionCommands(context: context, useCases: stubs.useCases.connections) }
 
     @Test func 로그아웃모든기기를물었을때_로그아웃으로답하면_전역로그아웃을요청하는지() async {
         // given
@@ -43,8 +45,8 @@ struct TerminalConnectionCommandsTests {
         // given
         let commands = commands
         let claude = ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil)
-        context.connections.listOutcome = .success(ConnectionList(mcpUrl: "https://g/mcp", connections: [claude]))
-        context.connections.endOutcome = .success(EndedConnection(client: "Claude", already: false))
+        stubs.fetchConnections.outcome = .success(ConnectionList(mcpUrl: "https://g/mcp", connections: [claude]))
+        stubs.endConnection.outcome = .success(EndedConnection(client: "Claude", already: false))
         commands.handleConnections("끊기 1", typed: "연결 끊기 1")
         await runCurrent()
 
@@ -54,7 +56,7 @@ struct TerminalConnectionCommandsTests {
 
         // then
         #expect(answered)
-        #expect(context.connections.endedNumbers == [1])
+        #expect(stubs.endConnection.received == [1])
         #expect(context.connectionsChangedCount == 1)
     }
 
@@ -62,8 +64,8 @@ struct TerminalConnectionCommandsTests {
         // given
         let commands = commands
         let claude = ConnectionEntry(number: 1, client: "Claude", connectedAt: "2026-11-20T10:00:00+09:00", lastReadAt: nil)
-        context.connections.listOutcome = .success(ConnectionList(mcpUrl: "https://g/mcp", connections: [claude]))
-        context.connections.endOutcome = .failed(.disconnected)
+        stubs.fetchConnections.outcome = .success(ConnectionList(mcpUrl: "https://g/mcp", connections: [claude]))
+        stubs.endConnection.outcome = .failed(.disconnected)
         commands.handleConnections("끊기 1", typed: "연결 끊기 1")
         await runCurrent()
 

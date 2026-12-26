@@ -12,21 +12,15 @@ public enum DroppedThing: Equatable, Sendable {
     case unreadable(name: String)
 }
 
-/// 놓은 것을 core `SaveRepository` 여러 건 저장으로 하나씩 저장하고 결과를 `MoleDropResult` 하나로 받는다(DSK-002, #336).
+/// 놓은 것을 core 여러 건 저장 UseCase로 하나씩 저장하고 결과를 `MoleDropResult` 하나로 받는다(DSK-002, #336).
 /// 요청과 합치기는 core가 한다(#196 규칙). 여기서는 놓은 것을 저장 요청으로 바꾸고 파일 바이트를 올리기만 한다.
 @MainActor
 public final class MacDropSaver {
-    private let saveRepository: any SaveRepository
-    private let accessToken: @MainActor () async -> String?
+    private let saveItems: any SaveItemsUseCase
     private let uploader: any ShareFileUploading
 
-    public init(
-        saveRepository: any SaveRepository,
-        accessToken: @escaping @MainActor () async -> String?,
-        uploader: any ShareFileUploading
-    ) {
-        self.saveRepository = saveRepository
-        self.accessToken = accessToken
+    public init(saveItems: any SaveItemsUseCase, uploader: any ShareFileUploading) {
+        self.saveItems = saveItems
         self.uploader = uploader
     }
 
@@ -37,8 +31,7 @@ public final class MacDropSaver {
         let unreadableNames = things.compactMap(unreadableName)
         var tally = MoleDropResult()
         if !readable.isEmpty {
-            guard let token = await accessToken() else { return nil }
-            switch await saveRepository.save(readable, accessToken: token, each: { _, _ in true }) {
+            switch await saveItems.execute(readable, each: { _, _ in true }) {
             case .finished(let saved): tally = saved
             case .sessionExpired, .cancelled: return nil
             }

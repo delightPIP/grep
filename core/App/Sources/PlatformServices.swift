@@ -1,16 +1,9 @@
 import AuthInfrastructure
 import ClipboardInfrastructure
-import FeatureLoggedIn
-import FeatureLoggedInInterface
-import FeatureLoggedOut
-import FeatureLoggedOutInterface
-import FeatureTerminal
-import FeatureTerminalInterface
 import FileInfrastructure
 import HistoryInfrastructure
 import ItemInfrastructure
 import NetworkInfrastructure
-import RIBs
 import TimeInfrastructure
 
 /// 플랫폼이 구현해 넘기는 것 전부.
@@ -28,6 +21,8 @@ public struct PlatformServices {
     public let shareFailures: any ShareFailureInbox
     /// `httpTransport`를 감싼 앱 하나의 관찰 전송. 요청이 서버에 닿았는지를 터미널이 연결 끊김 표시에 넣는다(COM-010 규칙 3).
     let observedTransport: ObservedTransport
+    /// `authService`로 만든 앱 하나의 로그인 세션. 화면의 로그인 UseCase와 Repository의 토큰 공급이 함께 쓴다.
+    let session: AuthSessionImpl
 
     public init(
         authService: any AuthService,
@@ -48,5 +43,6 @@ public struct PlatformServices {
         self.deviceTime = deviceTime
         self.shareFailures = shareFailures
         observedTransport = ObservedTransport(base: httpTransport)
+        session = AuthSessionImpl(authService: authService)
     }
 }

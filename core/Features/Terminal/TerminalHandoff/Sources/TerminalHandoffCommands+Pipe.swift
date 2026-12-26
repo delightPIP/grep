@@ -35,28 +35,22 @@ extension TerminalHandoffCommands {
     /// 결과가 5건 이하면 바로 복사하고, 넘으면 복사하지 않고 묻는다(COM-008 규칙 1~3). 0건은 찾기와 같다.
     private func searchThenHandOff(_ query: SearchQuery, period: Period?, typed: String) {
         let sequence = inputSequence
-        run(typed: typed) { [weak self] token in
-            await self?.searchAndHandOff(query, period: period, typed: typed, sequence: sequence, accessToken: token)
+        run(typed: typed) { [weak self] in
+            await self?.searchAndHandOff(query, period: period, typed: typed, sequence: sequence)
         }
     }
 
     /// 친 줄은 이미 찍혀 있다. `sequence`는 명령을 친 때의 입력 차례(`찾아두기 … | 넘기기`도 쓴다).
-    public func searchAndHandOff(
-        _ query: SearchQuery,
-        period: Period?,
-        typed: String,
-        sequence: Int,
-        accessToken token: String
-    ) async {
-        let outcome = await searchRepository.search(
-            query, limit: SeekCommand.pageSize, cursor: nil, period: period, accessToken: token
+    public func searchAndHandOff(_ query: SearchQuery, period: Period?, typed: String, sequence: Int) async {
+        let outcome = await useCases.searchItems.execute(
+            query, limit: SeekCommand.pageSize, cursor: nil, period: period
         )
         guard !Task.isCancelled else { return }
         switch outcome {
         case .page(let items, _, _, _, let related) where items.isEmpty:
-            await showNoResults(for: query, period: period, related: related, typed: typed, accessToken: token)
+            await showNoResults(for: query, period: period, related: related, typed: typed)
         case .page(let items, let total, _, _, _) where total <= PendingHandoff.instantLimit:
-            await handOff(items.map(ItemRef.init), typed: typed, accessToken: token)
+            await handOff(items.map(ItemRef.init), typed: typed)
         // 기다리는 동안 다른 입력이 있었으면 그 입력이 이미 답이다. 묻자마자 취소한다(COM-007 규칙 1·3).
         case .page(_, let total, _, _, _) where inputSequence != sequence:
             update(viewState.appending(lines: [.handoffConfirm(total: total), .cancelled]))
@@ -76,13 +70,13 @@ extension TerminalHandoffCommands {
 
     /// 기다리던 확인에 실행 낱말로 답했다. `앞10`은 첫 쪽만, `전부`는 남은 쪽까지 받아 넘긴다.
     func confirmHandoff(_ pending: PendingHandoff, choice: PendingHandoff.Choice, typed: String) {
-        run(typed: typed) { [weak self] token in
+        run(typed: typed) { [weak self] in
             guard let self else { return }
             var refs = pending.firstPage
             var cursor = choice == .all ? pending.nextCursor : nil
             while let next = cursor {
-                let outcome = await searchRepository.search(
-                    pending.query, limit: Self.remainingPageSize, cursor: next, period: pending.period, accessToken: token
+                let outcome = await useCases.searchItems.execute(
+                    pending.query, limit: Self.remainingPageSize, cursor: next, period: pending.period
                 )
                 guard !Task.isCancelled else { return }
                 switch outcome {
@@ -99,7 +93,7 @@ extension TerminalHandoffCommands {
                     return
                 }
             }
-            await handOff(refs, typed: typed, accessToken: token)
+            await handOff(refs, typed: typed)
         }
     }
 

@@ -1,7 +1,7 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// 보관함 탭 피처(#168, ARC-007). 값·Repository는 core `Search` 영역(SearchDomain·SearchData·SearchTesting)에 있다(ADR-0029).
+// 보관함 탭 피처(#168, ARC-007). 값·UseCase는 core `Search` 영역(SearchDomain·SearchTesting)에 있다(ADR-0029).
 //   Interface    FeatureArchiveInterface(화면 계약)
 //   ArchiveMain  FeatureArchive(RIB) · FeatureArchiveTesting(가짜) · 테스트
 
@@ -38,15 +38,14 @@ let package = Package(
         ),
         .target(
             name: "FeatureArchiveTesting",
-            dependencies: [ribs, "FeatureArchiveInterface"],
+            dependencies: [ribs, common("PresentationCommonTesting"), "FeatureArchiveInterface"],
             path: "ArchiveMain/Testing"
         ),
         .testTarget(
             name: "FeatureArchiveTests",
             dependencies: [
-                ribs, core("AuthTesting"), core("BundleDomain"), core("ItemDomain"), core("NetworkInfrastructure"),
-                core("NetworkTesting"), core("SearchData"), core("SearchDomain"), core("SearchTesting"),
-                core("TimeInfrastructure"), core("TimeTesting"), common("PresentationCommonTesting"), "FeatureArchive",
+                ribs, core("BundleDomain"), core("CommonDomain"), core("ItemDomain"), core("SearchDomain"),
+                core("SearchTesting"), core("TimeTesting"), common("PresentationCommonTesting"), "FeatureArchive",
                 "FeatureArchiveInterface", "FeatureArchiveTesting",
             ],
             path: "ArchiveMain/Tests"

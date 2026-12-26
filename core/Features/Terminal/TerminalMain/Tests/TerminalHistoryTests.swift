@@ -1,5 +1,4 @@
 import FeatureTerminalInterface
-import HistoryInfrastructure
 import ItemDomain
 import SearchDomain
 import TerminalDomain
@@ -14,8 +13,8 @@ struct TerminalHistoryTests {
     private typealias Fixture = TerminalFixture
     private typealias Snapshot = TerminalHistory.Snapshot
 
-    private static func record(_ snapshot: Snapshot, subject: String = Fixture.subject) -> HistoryRecord {
-        HistoryRecord(subject: subject, payload: TerminalHistory.encode(snapshot))
+    private static func record(_ snapshot: Snapshot, subject: String = Fixture.subject) -> TerminalHistoryRecord {
+        TerminalHistoryRecord(subject: subject, payload: TerminalHistory.encode(snapshot))
     }
 
     private static let saved = Snapshot(
@@ -25,7 +24,7 @@ struct TerminalHistoryTests {
     )
 
     private func snapshot(of fixture: Fixture) -> Snapshot? {
-        fixture.fakeHistory.record.flatMap { TerminalHistory.decode($0.payload) }
+        fixture.stubs.historyStorage.record.flatMap { TerminalHistory.decode($0.payload) }
     }
 
     // MARK: 남기기(규칙 1)
@@ -40,23 +39,23 @@ struct TerminalHistoryTests {
         await fixture.send(.inputChanged(text: "넘기"))
 
         // then
-        #expect(fixture.fakeHistory.record?.subject == Fixture.subject)
+        #expect(fixture.stubs.historyStorage.record?.subject == Fixture.subject)
         #expect(snapshot(of: fixture) == Snapshot(
             lines: [.prompt(text: "고르기 25"), .picked(items: [Fixture.ref(25)])], input: "넘기", selection: [Fixture.ref(25)]
         ))
     }
 
-    @Test func 토큰을받지못할때_글을쳐도_기록을남기지않는지() async {
+    @Test func 로그인한계정을모를때_글을쳐도_기록을남기지않는지() async {
         // given
         let fixture = Fixture()
-        fixture.auth.token = nil
+        fixture.stubs.fetchSession.outcome = .some(nil)
         await fixture.attach(itemCount: nil)
 
         // when
         await fixture.send(.inputChanged(text: "찾"))
 
         // then
-        #expect(fixture.fakeHistory.record == nil)
+        #expect(fixture.stubs.historyStorage.record == nil)
     }
 
     @Test func 줄이상한보다많을때_기록을남기면_최근줄만명령줄부터남기는지() {
@@ -156,7 +155,7 @@ struct TerminalHistoryTests {
 
     @Test func 읽을수없는기록이있을때_터미널을열면_빈화면으로시작하는지() async {
         // given
-        let fixture = Fixture(history: HistoryRecord(subject: Fixture.subject, payload: "{broken"))
+        let fixture = Fixture(history: TerminalHistoryRecord(subject: Fixture.subject, payload: "{broken"))
 
         // when
         await fixture.attach()
@@ -177,7 +176,7 @@ struct TerminalHistoryTests {
 
         // then
         #expect(fixture.state.lines == waiting.lines + [.cancelled, .prompt(text: "전부"), .unknownCommand(name: "전부")])
-        #expect(fixture.fakeClipboard.copied.isEmpty)
+        #expect(fixture.stubs.copyHandoffText.received.isEmpty)
     }
 
     @Test func 확인뒤에다른줄이찍힌기록이있을때_터미널을열면_그래도취소된것으로보는지() async {
@@ -250,7 +249,7 @@ struct TerminalHistoryTests {
             .prompt(text: "찾기 pay"), .searchResult(query: query, total: 23, items: [Fixture.item(1)], hasMore: false),
             .prompt(text: "최근"), .recentList(items: [Fixture.item(2)], hasMore: false),
         ])
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     // MARK: 선택 맞추기(규칙 6)
@@ -263,7 +262,7 @@ struct TerminalHistoryTests {
         await fixture.attach()
 
         // then
-        #expect(fixture.transport.requests == [Fixture.get("/items/status?numbers=25,30")])
+        #expect(fixture.stubs.fetchItemStatuses.received == [[25, 30]])
     }
 
     @Test func 되살린선택을확인할때_지워진자료가있으면_선택에서만빼고출력은그대로두는지() async {
@@ -272,7 +271,7 @@ struct TerminalHistoryTests {
         await fixture.attach()
 
         // when
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(25)], missing: [30]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(25)], missing: [30]))
 
         // then
         #expect(fixture.state.selection == [Fixture.ref(25)])
@@ -286,7 +285,7 @@ struct TerminalHistoryTests {
         await fixture.attach()
 
         // when
-        await fixture.fail(.unreachable)
+        await fixture.disconnect(\.fetchItemStatuses, .failed(.disconnected))
 
         // then
         #expect(fixture.state.selection == Self.saved.selection)
@@ -305,8 +304,8 @@ struct TerminalHistoryTests {
         // then
         #expect(fixture.state.lines.isEmpty)
         #expect(fixture.state.selection.isEmpty)
-        #expect(fixture.fakeHistory.record == nil)
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.historyStorage.record == nil)
+        #expect(fixture.stubs.requestCount == 0)
     }
 
     @Test func 기록이남아있을때_로그아웃을치면_기록을지우고부모에게알리는지() async {
@@ -319,7 +318,7 @@ struct TerminalHistoryTests {
         await fixture.submit("로그아웃")
 
         // then
-        #expect(fixture.fakeHistory.record == nil)
+        #expect(fixture.stubs.historyStorage.record == nil)
         #expect(fixture.listener.signOutRequestCount == 1)
     }
 
@@ -333,7 +332,7 @@ struct TerminalHistoryTests {
         await fixture.send(.inputChanged(text: "찾"))
 
         // then
-        #expect(fixture.fakeHistory.record == nil)
+        #expect(fixture.stubs.historyStorage.record == nil)
     }
 
     @Test func 기록을되살리기전일때_로그아웃을치면_늦게끝난되살리기가기록을다시남기지않는지() async {
@@ -346,7 +345,7 @@ struct TerminalHistoryTests {
         await fixture.send(.inputChanged(text: "찾"))
 
         // then
-        #expect(fixture.fakeHistory.record == nil)
+        #expect(fixture.stubs.historyStorage.record == nil)
         #expect(fixture.state.lines.isEmpty)
     }
 
@@ -357,7 +356,7 @@ struct TerminalHistoryTests {
         await fixture.submit("최근")
 
         // when
-        await fixture.respond(status: 401, json: Fixture.sessionExpiredJSON)
+        await fixture.respond(\.fetchRecentItems, .sessionExpired)
 
         // then
         #expect(fixture.listener.expiredInputs == ["최근"])
@@ -394,14 +393,14 @@ struct TerminalHistoryTests {
     @Test func 기록을읽는동안_고치기창을열면_되살린뒤에도고치기창이남는지() async {
         // given: 선택 없는 기록. 읽기를 멈춰 둔다
         let fixture = Fixture(history: Self.record(Snapshot(lines: [.prompt(text: "최근")], input: "", selection: [])))
-        fixture.fakeHistory.holdsLoad = true
+        fixture.stubs.historyStorage.holdsLoad = true
         await fixture.attach(itemCount: 5)
         await fixture.submit("고치기 5")
-        await fixture.respond(json: Fixture.lookupJSON([Fixture.item(5)]))
+        await fixture.respond(\.fetchItemStatuses, .found(items: [Fixture.item(5)], missing: []))
         let opened = fixture.state.revising
 
         // when
-        fixture.fakeHistory.releaseLoad()
+        fixture.stubs.historyStorage.releaseLoad()
         await runCurrent()
 
         // then
@@ -414,16 +413,16 @@ struct TerminalHistoryTests {
         // given
         let saved = Snapshot(lines: [.prompt(text: "고르기 9"), .notFound(numbers: [9])], input: "", selection: [])
         let fixture = Fixture(history: Self.record(saved))
-        fixture.fakeHistory.holdsLoad = true
+        fixture.stubs.historyStorage.holdsLoad = true
         await fixture.attach()
         await fixture.submit("찾기 결제")
-        await fixture.respond(json: Fixture.searchJSON([Fixture.item(34)], total: 2, nextCursor: "34"))
-        fixture.fakeHistory.releaseLoad()
+        await fixture.respond(\.searchItems, Fixture.found([Fixture.item(34)], total: 2, nextCursor: "34"))
+        fixture.stubs.historyStorage.releaseLoad()
         await runCurrent()
 
         // when
         await fixture.send(.moreRequested)
-        await fixture.respond(json: Fixture.searchJSON([Fixture.item(33)], total: 2))
+        await fixture.respond(\.searchItems, Fixture.found([Fixture.item(33)], total: 2))
 
         // then: 되살린 줄 2개 뒤의 목록 줄에 이어 붙는다
         guard case .searchResult(_, _, let items, _, _, _)? = fixture.state.lines.last else {
@@ -437,15 +436,15 @@ struct TerminalHistoryTests {
         // given
         let notice = ShareFailureNotice(name: "a.zip", reason: .unsupportedFormat(fileExtension: "zip"))
         let fixture = Fixture(history: Self.record(Self.saved), shareFailures: [notice])
-        fixture.fakeHistory.holdsLoad = true
+        fixture.stubs.historyStorage.holdsLoad = true
         await fixture.attach()
 
         // when
         await fixture.detach()
-        fixture.fakeHistory.releaseLoad()
+        fixture.stubs.historyStorage.releaseLoad()
         await runCurrent()
 
         // then: 꺼낸 알림은 다시 나오지 않으므로 다음에 열 때 보이도록 남긴다
-        #expect(fixture.fakeShareFailures.remaining == [notice])
+        #expect(fixture.stubs.takeShareFailures.received.isEmpty)
     }
 }

@@ -138,13 +138,14 @@ if os.path.isfile(layout_test):
     ])
 
 # 모든 기기 로그아웃 실패(ACC-002 규칙 4): 끊지 못하면 로그아웃하지 않고 실패 줄과 다시 칠 명령을 둔다.
-logged_in_tests = glob.glob(os.path.join(root, "core", "Features", "LoggedIn", "Tests", "*.swift"))
+# 화면은 결과만 넘기므로 요청부터 화면 줄까지 이어 보는 앱 통합 테스트를 읽는다.
+app_tests = glob.glob(os.path.join(root, "core", "App", "Tests", "*.swift"))
 connection_line_test = os.path.join(root, "web", "features", "terminal", "lines", "connection.test.tsx")
-if logged_in_tests:
+if app_tests:
     audited_platforms.append("Core")
-    check_invariants("Core", "ACC-002 모든 기기 로그아웃 실패", read_all(logged_in_tests), [
+    check_invariants("Core", "ACC-002 모든 기기 로그아웃 실패", read_all(app_tests), [
         ("ACC-002 규칙 4 실패 줄과 다시 칠 명령", r"commandFailed\(command: \.signOut, reason: reason, retry: \"로그아웃 모든기기\"\)"),
-        ("ACC-002 규칙 4 끊지 못하면 로그아웃하지 않음", r"연결끊기가서버에닿지못하면_로그아웃하지않고실패를알리는지.{0,600}auth\.signOutCount == 0"),
+        ("ACC-002 규칙 4 끊지 못하면 로그아웃하지 않음", r"로그아웃모든기기를확인했을때_연결을끊지못하면_로그아웃하지않고실패를찍는지.{0,600}auth\.signOutCount == 0"),
     ])
 if os.path.isfile(connection_line_test):
     check_invariants("Web", "ACC-002 모든 기기 로그아웃 실패", read_all([connection_line_test]), [

@@ -8,14 +8,15 @@ import TimeTesting
 @MainActor
 struct SearchRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
 
     @Test func 번호중일부가없을때_상태를다시받으면_없는번호를함께돌려주는지() async {
         // given
-        let repository = SearchRepositoryImpl(httpTransport: transport)
+        let repository = SearchRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = LookupBox()
 
         // when
-        let task = Task { result.outcome = await repository.statuses(of: [3, 4], accessToken: "tok") }
+        let task = Task { result.outcome = await repository.statuses(of: [3, 4]) }
         await runCurrent()
         transport.respond(json: #"{"items":[],"missing":[3,4]}"#)
         await task.value
@@ -26,11 +27,11 @@ struct SearchRepositoryImplTests {
 
     @Test func 이미찾아둔검색어일때_찾아두면_이미있음으로돌려주는지() async {
         // given
-        let repository = SavedSearchRepositoryImpl(httpTransport: transport)
+        let repository = SavedSearchRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = SavedBox()
 
         // when
-        let task = Task { result.outcome = await repository.save(query: "스위프트", accessToken: "tok") }
+        let task = Task { result.outcome = await repository.save(query: "스위프트") }
         await runCurrent()
         transport.respond(status: 200, json: #"{"query":"스위프트","count":3}"#)
         await task.value

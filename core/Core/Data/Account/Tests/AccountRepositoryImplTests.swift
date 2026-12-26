@@ -9,11 +9,12 @@ import TimeTesting
 @MainActor
 struct AccountRepositoryImplTests {
     private let transport = FakeHTTPTransport()
+    private let tokens = FakeAccessTokenProvider(token: "tok")
 
     private func load(respond: (FakeHTTPTransport) -> Void) async -> FetchOutcome<Int> {
-        let repository = AccountRepositoryImpl(httpTransport: transport)
+        let repository = AccountRepositoryImpl(httpTransport: transport, tokenProvider: tokens)
         let result = OutcomeBox()
-        let task = Task { result.outcome = await repository.loadItemCount(accessToken: "tok") }
+        let task = Task { result.outcome = await repository.loadItemCount() }
         await runCurrent()
         respond(transport)
         await task.value
@@ -41,6 +42,18 @@ struct AccountRepositoryImplTests {
 
         // then
         #expect(outcome == .sessionExpired)
+    }
+
+    @Test(arguments: [(401, #"{"code":"unauthorized"}"#), (200, #"{"itemCount":"many"}"#)])
+    func me응답이만료가아닌401이거나계약과다를때_자료수를읽으면_만료가아니라실패인지(status: Int, json: String) async {
+        // given
+        let expected = FetchOutcome<Int>.failed
+
+        // when
+        let outcome = await load { $0.respond(status: status, json: json) }
+
+        // then
+        #expect(outcome == expected)
     }
 
     @Test func 서버에닿지못했을때_자료수를읽으면_실패를돌려주는지() async {

@@ -1,3 +1,4 @@
+import FeatureTerminalTesting
 import ItemDomain
 import SearchDomain
 import TerminalCommandKit
@@ -16,11 +17,12 @@ struct TerminalBrowseCommandsTests {
     )
 
     private let context = FakeTerminalContext()
+    private let stubs = TerminalUseCaseStubs()
 
     @Test func 최근을쳤을때_다음쪽이있으면_목록과다음쪽커서를넘기는지() async {
         // given
-        let commands = TerminalBrowseCommands(context: context)
-        context.search.recentOutcome = .page(items: [Self.item], total: nil, nextCursor: "c2")
+        let commands = TerminalBrowseCommands(context: context, useCases: stubs.useCases.browse)
+        stubs.fetchRecentItems.outcome = .page(items: [Self.item], total: nil, nextCursor: "c2")
 
         // when
         commands.showRecent(limit: 5, period: nil, typed: "최근 5")
@@ -34,34 +36,34 @@ struct TerminalBrowseCommandsTests {
 
     @Test func 검색어없이찾기를쳤을때_찾으면_요청없이빠진인자줄을찍는지() {
         // given
-        let commands = TerminalBrowseCommands(context: context)
+        let commands = TerminalBrowseCommands(context: context, useCases: stubs.useCases.browse)
 
         // when
         commands.seek(.missingArgument, typed: "찾기")
 
         // then
         #expect(context.viewState.lines == [.prompt(text: "찾기"), .missingArgument(command: .seek)])
-        #expect(context.search.searchedQueries.isEmpty)
+        #expect(stubs.searchItems.received.isEmpty)
     }
 
     @Test func 열기를쳤을때_없는번호면_없는번호줄을찍는지() async {
         // given
-        let commands = TerminalBrowseCommands(context: context)
-        context.items.detailOutcome = .notFound(numbers: [7])
+        let commands = TerminalBrowseCommands(context: context, useCases: stubs.useCases.browse)
+        stubs.fetchItemDetail.outcome = .notFound(numbers: [7])
 
         // when
         commands.peek("7", typed: "열기 7")
         await runCurrent()
 
         // then
-        #expect(context.items.detailNumbers == [7])
+        #expect(stubs.fetchItemDetail.received == [7])
         #expect(context.viewState.lines.last == .notFound(numbers: [7]))
     }
 
     @Test func 찾아둔것지우기를확인했는데_서버에닿지못하면_다시에처음친명령을두는지() async {
         // given
-        let commands = TerminalBrowseCommands(context: context)
-        context.savedSearches.deleteOutcome = .failed(.disconnected)
+        let commands = TerminalBrowseCommands(context: context, useCases: stubs.useCases.browse)
+        stubs.deleteSavedSearch.outcome = .failed(.disconnected)
         commands.handleGather("텀블러 지우기", typed: "찾아두기 텀블러 지우기")
 
         // when

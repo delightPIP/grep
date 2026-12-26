@@ -1,64 +1,11 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
-import AuthInfrastructure
-import BundleDomain
-import ClipboardInfrastructure
 import CommonDomain
 import ConnectionDomain
-import FileInfrastructure
-import HandoffDomain
-import HistoryInfrastructure
-import ItemDomain
-import ItemInfrastructure
-import NetworkInfrastructure
 import RIBs
-import SearchDomain
 @_exported import TerminalDomain
-import TimeInfrastructure
 
 @MainActor
 public protocol TerminalDependency: Dependency {
-    var authService: any AuthService { get }
-    /// `연결`·`연결 끊기`(ACC-002).
-    var connectionRepository: any ConnectionRepository { get }
-    /// `버리기`·`되살리기`·`휴지통`(ARC-008).
-    var trashRepository: any TrashRepository { get }
-    /// 넘길 글과 복사 측정 이벤트
-    var handoffRepository: any HandoffRepository { get }
-    /// 자료 저장
-    var saveRepository: any SaveRepository { get }
-    /// 샘플 저장
-    var sampleRepository: any SampleRepository { get }
-    /// 북마크 가져오기
-    var importRepository: any ImportRepository { get }
-    /// 자료 한 건 보기·고치기
-    var itemRepository: any ItemRepository { get }
-    /// `찾아두기`(#134).
-    var savedSearchRepository: any SavedSearchRepository { get }
-    /// 최근·찾기·번호로 다시 받기(COM-008, ARC-002, ARC-005).
-    var searchRepository: any SearchRepository { get }
-    /// `묶음`(ARC-003).
-    var bundleRepository: any BundleRepository { get }
-    /// 조립이 Repository에 넘긴 전송이 서버에 닿았는지. `연결 끊김` 표시에 넣는다(COM-010).
-    var reachability: any ReachabilitySource { get }
-    /// `넘기기`가 넘길 글을 넣는다(COM-008).
-    var clipboard: any ClipboardPort { get }
-    /// 끌어다 놓은 파일을 올린다(COM-004).
-    var files: any FilePort { get }
-    /// 터미널 기록을 이 기기에 남긴다(COM-009).
-    var historyStore: any HistoryStore { get }
-    /// 처리 중 자료 폴링(ARC-005)과 다시 연결 확인(COM-010)의 주기를 기다린다.
-    var sleeper: any Sleeper { get }
-    /// 공유로 끝내 저장하지 못한 것(MOB-003 규칙 6). 열 때 한 번 가져가 알린다.
-    var shareFailures: any ShareFailureInbox { get }
-}
-
-public extension TerminalDependency {
-    /// 공유 시트가 없는 플랫폼은 늘 비어 있다.
-    var shareFailures: any ShareFailureInbox { EmptyShareFailureInbox() }
+    var terminalUseCases: TerminalUseCases { get }
 }
 
 /// 터미널 → 부모(컨테이너). 세션을 끝내는 일은 부모가 한다.

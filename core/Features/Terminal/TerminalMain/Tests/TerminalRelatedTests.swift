@@ -10,11 +10,6 @@ import Testing
 struct TerminalRelatedTests {
     private static let query = SearchQuery(text: "보온병", words: "보온병", tags: [])
 
-    private static func emptySearchJSON(related: [ItemSummary]?) -> String {
-        let field = related.map { #","related":["# + $0.map(TerminalFixture.json).joined(separator: ",") + "]" } ?? ""
-        return #"{"items":[],"total":0,"nextCursor":null\#(field)}"#
-    }
-
     @Test func 찾기가0건일때_서버가뜻이가까운자료를주면_0건줄에함께넘기는지() async {
         // given
         let fixture = TerminalFixture()
@@ -24,22 +19,22 @@ struct TerminalRelatedTests {
 
         // when
         await fixture.submit("찾기 보온병")
-        await fixture.respond(json: Self.emptySearchJSON(related: related))
-        await fixture.respond(json: TerminalFixture.searchJSON(recent, total: 1))
+        await fixture.respond(\.searchItems, TerminalFixture.found([], total: 0, related: related))
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent(recent))
 
         // then
         #expect(fixture.state.lines.last == .noResults(query: Self.query, recent: recent, related: related))
     }
 
-    @Test func 찾기가0건일때_서버가related를주지않으면_빈목록으로넘기는지() async {
+    @Test func 찾기가0건일때_뜻이가까운자료가없으면_빈목록으로넘기는지() async {
         // given
         let fixture = TerminalFixture()
         await fixture.attach()
 
         // when
         await fixture.submit("찾기 보온병")
-        await fixture.respond(json: Self.emptySearchJSON(related: nil))
-        await fixture.respond(json: TerminalFixture.searchJSON([], total: 0))
+        await fixture.respond(\.searchItems, TerminalFixture.found([], total: 0))
+        await fixture.respond(\.fetchRecentItems, TerminalFixture.recent([]))
 
         // then
         #expect(fixture.state.lines.last == .noResults(query: Self.query, recent: [], related: []))

@@ -1,93 +1,33 @@
-#if canImport(FoundationEssentials)
-import FoundationEssentials
-#else
-import Foundation
-#endif
-import AuthInfrastructure
-import AuthTesting
-import BundleData
-import BundleDomain
-import ClipboardInfrastructure
-import ClipboardTesting
-import ConnectionData
-import ConnectionDomain
+import CommonTesting
 import FeatureTerminalInterface
 import FeatureTerminalTesting
-import FileInfrastructure
-import FileTesting
-import HandoffData
 import HandoffDomain
-import HistoryInfrastructure
-import HistoryTesting
-import ItemData
 import ItemDomain
-import ItemInfrastructure
-import ItemTesting
-import NetworkInfrastructure
-import NetworkTesting
 import PresentationCommonTesting
 import RIBs
-import SearchData
 import SearchDomain
-import TimeInfrastructure
+import TerminalDomain
 import TimeTesting
 
 @testable import FeatureTerminal
 
-/// 터미널을 가짜 포트로 붙여 두는 테스트 받침. 응답 시점은 테스트가 정한다.
+/// 터미널을 UseCase 대역으로 붙여 두는 테스트 받침. 답하는 시점은 테스트가 정한다.
 @MainActor
 final class TerminalFixture: TerminalDependency {
     static let subject = "user-a"
-    static let token = fakeAccessToken(subject: subject)
-    static let authorization = ["Authorization": "Bearer \(token)"]
-    static let sessionExpiredJSON = #"{"code":"session_expired"}"#
 
-    let auth = FakeAuthService(token: TerminalFixture.token)
-    let transport = FakeHTTPTransport()
-    let fakeClipboard = FakeClipboard()
-    let fakeHistory: FakeHistoryStore
-    let fakeSleeper = FakeSleeper()
+    let stubs: TerminalUseCaseStubs
     let views = FakeTerminalViewFactory()
     let listener = FakeTerminalListener()
     private let parent = TestParentRouter()
     private var router: (any ViewableRouting)?
     private(set) var handle: (any TerminalHandle)?
 
-    var authService: any AuthService { auth }
-    var httpTransport: any HTTPTransport { transport }
-    /// 조립처럼 Repository는 도달 신호를 내는 전송을 쓴다.
-    private(set) lazy var observedTransport = ObservedTransport(base: transport)
-    private(set) lazy var connectionRepository: any ConnectionRepository = ConnectionRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var trashRepository: any TrashRepository = TrashRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var bundleRepository: any BundleRepository = BundleRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var searchRepository: any SearchRepository = SearchRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var savedSearchRepository: any SavedSearchRepository = SavedSearchRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var itemRepository: any ItemRepository = ItemRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var importRepository: any ImportRepository = ImportRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var sampleRepository: any SampleRepository = SampleRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var saveRepository: any SaveRepository = SaveRepositoryImpl(httpTransport: observedTransport)
-    private(set) lazy var handoffRepository: any HandoffRepository = HandoffRepositoryImpl(
-        httpTransport: observedTransport, eventTransport: transport
-    )
-    var reachability: any ReachabilitySource { observedTransport }
-    var clipboard: any ClipboardPort { fakeClipboard }
-    let fakeFiles = FakeFilePort()
-    var files: any FilePort { fakeFiles }
-    var historyStore: any HistoryStore { fakeHistory }
-    var sleeper: any Sleeper { fakeSleeper }
-    let fakeShareFailures: FakeShareFailureInbox
-    /// 주면 `fakeShareFailures` 대신 쓴다(읽기 실패 등).
-    private let shareFailureInbox: (any ShareFailureInbox)?
-    var shareFailures: any ShareFailureInbox { shareFailureInbox ?? fakeShareFailures }
+    var terminalUseCases: TerminalUseCases { stubs.useCases }
 
-    init(
-        history: HistoryRecord? = nil,
-        shareFailures: [ShareFailureNotice] = [],
-        shareFailureInbox: (any ShareFailureInbox)? = nil
-    ) {
-        fakeHistory = FakeHistoryStore(record: history)
-        fakeShareFailures = FakeShareFailureInbox(notices: shareFailures)
-        self.shareFailureInbox = shareFailureInbox
+    init(history: TerminalHistoryRecord? = nil, shareFailures: [ShareFailureNotice] = []) {
+        stubs = TerminalUseCaseStubs(history: history)
+        stubs.takeShareFailures.outcome = shareFailures
     }
 
     isolated deinit {
@@ -134,20 +74,28 @@ final class TerminalFixture: TerminalDependency {
         await send(.submitted(text: text))
     }
 
-    func respond(status: Int = 200, json: String) async {
-        transport.respond(status: status, json: json)
+    /// 서버가 답했다. 실제 전송처럼 도달 신호가 결과보다 먼저 온다.
+    func respond<Input, Output, Stub: UseCaseStub<Input, Output>>(
+        _ stub: KeyPath<TerminalUseCaseStubs, Stub>, _ outcome: Output
+    ) async {
+        stubs.reachability.signal(true)
+        stubs[keyPath: stub].respond(outcome)
         await runCurrent()
     }
 
-    func fail(_ error: HTTPTransportError) async {
-        transport.respond(.failure(error))
+    /// 서버에 닿지 못했다. 실제 전송처럼 끊김 신호가 결과보다 먼저 온다.
+    func disconnect<Input, Output, Stub: UseCaseStub<Input, Output>>(
+        _ stub: KeyPath<TerminalUseCaseStubs, Stub>, _ outcome: Output
+    ) async {
+        stubs.reachability.signal(false)
+        stubs[keyPath: stub].respond(outcome)
         await runCurrent()
     }
 
     /// `고르기 <번호…>`를 치고 서버가 모두 있다고 답하게 한다.
     func pick(_ numbers: [Int]) async {
         await submit("고르기 " + numbers.map(String.init).joined(separator: " "))
-        await respond(json: Self.lookupJSON(numbers.map { Self.item($0) }))
+        await respond(\.fetchItemStatuses, .found(items: numbers.map { Self.item($0) }, missing: []))
     }
 
     static func item(
@@ -165,37 +113,15 @@ final class TerminalFixture: TerminalDependency {
         ItemRef(number: number, title: "자료 \(number)", kind: .link, source: "example.com")
     }
 
-    static func json(_ item: ItemSummary) -> String {
-        let summary = item.listSummary.map { "\"\($0)\"" } ?? "null"
-        let summarySource = item.summarySource.map { "\"\($0.rawValue)\"" } ?? "null"
-        let source = item.source.map { "\"\($0)\"" } ?? "null"
-        let tags = item.tags.map { "\"\($0)\"" }.joined(separator: ",")
-        return #"{"number":\#(item.number),"kind":"\#(item.kind.rawValue)","title":"\#(item.title)","source":\#(source),"#
-            + #""status":"\#(item.status.rawValue)","blockedReason":null,"listSummary":\#(summary),"#
-            + #""summarySource":\#(summarySource),"partialNote":null,"tags":[\#(tags)],"matchedIn":null,"#
-            + #""savedAt":"2026-11-27T10:00:00+09:00"}"#
+    static func recent(_ items: [ItemSummary], total: Int? = nil, nextCursor: String? = nil) -> ItemPageOutcome {
+        .page(items: items, total: total, nextCursor: nextCursor)
     }
 
-    static func lookupJSON(_ items: [ItemSummary], missing: [Int] = []) -> String {
-        let numbers = missing.map(String.init).joined(separator: ",")
-        return #"{"items":[\#(items.map(json).joined(separator: ","))],"missing":[\#(numbers)]}"#
-    }
-
-    static func searchJSON(_ items: [ItemSummary], total: Int, nextCursor: String? = nil) -> String {
-        let cursor = nextCursor.map { "\"\($0)\"" } ?? "null"
-        return #"{"items":[\#(items.map(json).joined(separator: ","))],"total":\#(total),"nextCursor":\#(cursor)}"#
-    }
-
-    static func get(_ path: String) -> HTTPRequest {
-        HTTPRequest(method: .get, path: path, headers: authorization)
-    }
-
-    static func handoffRequest(_ numbers: [Int]) -> HTTPRequest {
-        HTTPRequest(
-            method: .post, path: "/handoff",
-            headers: authorization.merging(["Content-Type": "application/json"]) { own, _ in own },
-            body: #"{"numbers":[\#(numbers.map(String.init).joined(separator: ","))]}"#
-        )
+    static func found(
+        _ items: [ItemSummary], total: Int, nextCursor: String? = nil, isSavedSearch: Bool? = nil,
+        related: [ItemSummary] = []
+    ) -> SearchPageOutcome {
+        .page(items: items, total: total, nextCursor: nextCursor, isSavedSearch: isSavedSearch, related: related)
     }
 
     /// 넘길 글. 글자 수는 서버가 센 값이라 일부러 글의 길이와 다르게 둔다.
@@ -206,10 +132,12 @@ final class TerminalFixture: TerminalDependency {
         )
     }
 
-    static func handoffJSON(_ result: HandoffResult) -> String {
-        let items = result.items.map { #"{"number":\#($0.number),"title":"\#($0.title)"}"# }.joined(separator: ",")
-        let text = result.text.replacing("\"", with: "\\\"").replacing("\n", with: "\\n")
-        return #"{"text":"\#(text)","charCount":\#(result.charCount),"items":[\#(items)],"#
-            + #""missingSummaryCount":\#(result.missingSummaryCount)}"#
+    /// 서버 답에는 자료의 번호와 제목만 있다. 종류와 출처는 화면이 고른 자료에서 채운다(ARC-003 규칙 14).
+    static func composed(_ result: HandoffResult) -> HandoffOutcome {
+        .composed(HandoffResult(
+            items: result.items.map { ItemRef(number: $0.number, title: $0.title) }, bundle: result.bundle,
+            removedCount: result.removedCount, charCount: result.charCount,
+            missingSummaryCount: result.missingSummaryCount, text: result.text
+        ))
     }
 }

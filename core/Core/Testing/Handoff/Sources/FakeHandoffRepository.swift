@@ -17,17 +17,17 @@ public final class FakeHandoffRepository: HandoffRepository {
         self.composeOutcome = composeOutcome
     }
 
-    public func compose(numbers: [Int], accessToken: String) async -> HandoffOutcome {
+    public func compose(numbers: [Int]) async -> HandoffOutcome {
         composedNumbers.append(numbers)
         return composeOutcome
     }
 
-    public func compose(bundle: String, accessToken: String) async -> HandoffOutcome {
+    public func compose(bundle: String) async -> HandoffOutcome {
         composedBundles.append(bundle)
         return composeOutcome
     }
 
-    public func reportCopied(numbers: [Int], method: HandoffMethod, accessToken: String) async {
+    public func reportCopied(numbers: [Int], method: HandoffMethod) async {
         reports.append(Report(numbers: numbers, method: method))
     }
 }

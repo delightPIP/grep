@@ -39,10 +39,11 @@ public final class GrepApp<Factory: GrepAppViewFactory> {
     private let router: RootRouter<Factory.RootView>
 
     public init(viewFactory: Factory, platform: PlatformServices) {
-        let authService = platform.authService
         let component = RootComponent(platform: platform)
         router = RootRouter(
-            interactor: RootInteractor(authService: authService),
+            interactor: RootInteractor(
+                fetchSession: component.fetchSessionUseCase, clearExpiredSession: component.clearExpiredSessionUseCase
+            ),
             viewController: viewFactory.makeRootView(),
             loggedOutBuilder: LoggedOutBuilder(dependency: component, viewFactory: viewFactory),
             loggedInBuilder: LoggedInBuilder(

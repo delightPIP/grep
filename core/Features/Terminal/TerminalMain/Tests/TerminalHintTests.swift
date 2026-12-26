@@ -16,7 +16,7 @@ struct TerminalHintTests {
         await fixture.submit(typed)
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.suffix(2) == [.prompt(text: typed), .folderHint])
     }
 
@@ -29,7 +29,7 @@ struct TerminalHintTests {
         await fixture.submit("고르기 빼기")
 
         // then
-        #expect(fixture.transport.requests.isEmpty)
+        #expect(fixture.stubs.requestCount == 0)
         #expect(fixture.state.lines.last == .missingArgument(command: .pick, sub: .unpick))
     }
 
