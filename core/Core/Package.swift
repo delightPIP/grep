@@ -130,6 +130,7 @@ let infrastructureTargets: [Target] = [
         "NetworkTesting", "TerminalDomain", "TimeTesting"
     ),
     module("Infrastructure", "Time"),
+    tests("Infrastructure", "Time"),
 ]
 
 let testingTargets: [Target] = [
