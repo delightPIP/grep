@@ -20,12 +20,15 @@ ADR-0029 결정 6은 DataSource 프로토콜과 DTO를 Data에, 구현을 Infras
 
 1. `<영역>Data`는 `<이름>RemoteDataSource` 프로토콜을 선언한다. 메서드는 DTO를 돌려주고 `RemoteDataSourceError`를 던진다. 경로, 상태 코드, 토큰은 시그니처에 없다. DTO → Entity 변환과 오류 → 도메인 결과 변환은 Data에서만 한다.
 2. `<영역>Infrastructure`의 `<이름>RemoteDataSourceImpl`은 `RemoteAPI`를 받아 경로와 DTO만 정한다.
-3. `NetworkInfrastructure`의 `RemoteAPI`가 토큰 받기, 요청 만들기, JSON 변환, 응답 분류를 맡는다. `AccessTokenProvider`를 받는 곳은 여기뿐이다. ADR-0035 결정 1의 "Repository 구현이 생성자로 받는다"를 이것으로 바꾼다. 요청마다 새로 받는 것, 세션이 없으면 요청하지 않는 것, 기다리다 취소되면 취소로 돌려주는 것은 그대로다.
-4. 여러 영역이 함께 쓰는 DTO(`ItemSummaryDTO`, `ErrorDTO` 등)와 `RemoteDataSourceError`는 `CommonData`에 둔다. 모든 `<영역>Data`와 Infrastructure가 가져올 수 있다. 한 영역만 쓰는 DTO는 두지 않는다.
+3. `NetworkInfrastructure`의 `RemoteAPI`가 토큰 받기, 요청 만들기, JSON 변환, 응답 분류를 맡는다. `AccessTokenProvider`를 받는 곳은 여기뿐이다. ADR-0035의 결정 1·3·4를 다음으로 바꾼다. 요청마다 새로 받는 것(결정 2)과 공유 저장·이름 검사(결정 5·6)는 그대로다.
+   - 결정 1: `AccessTokenProvider`를 생성자로 받는 곳은 Repository 구현이 아니라 `RemoteAPI`다.
+   - 결정 3: 토큰이 없거나, 받지 못하거나, 기다리는 사이 취소됐을 때 요청하지 않는 판단은 `RemoteAPI`가 하고 `RemoteDataSourceError`(`sessionExpired`, `loginUnavailable`, `cancelled`)로 던진다. 만료·취소 결과로 바꾸는 것은 Repository 구현이다. `loginUnavailable`은 만료로 바꾸되, 모든 AI 도구 연결 끊기(`revokeAll`)만 다시 시도할 수 있게 실패로 바꾼다.
+   - 결정 4: App은 로그인 세션 구현 하나를 Repository가 아니라 `RemoteAPI`에 넘긴다.
+4. 여러 영역이 함께 쓰는 DTO(`ItemSummaryDTO`, `ErrorDTO` 등)와 `RemoteDataSourceError`는 `CommonData`에 둔다. 모든 `<영역>Data`와 Infrastructure가 가져올 수 있다. ADR-0034 결정 3(Data)과 결정 6(Infrastructure)의 허용 목록에 `CommonData`를 더하는 것이다. 한 영역만 쓰는 DTO는 두지 않는다.
 5. 서버의 거절은 `RemoteDataSourceError.rejected(RemoteRejection, ErrorDTO)`로 넘긴다. `RemoteRejection`은 상태 코드 대신 갈래(`notFound`, `tooLarge` 등)만 담는다.
 6. 여러 요청을 한 계정으로 보내야 하는 DataSource는 `pinnedToCurrentAccount()`를 둔다. 토큰을 한 번 받아 그 토큰만 쓰는 DataSource를 돌려준다.
 7. 한 영역의 Data가 다른 영역의 자료를 함께 쓰면 그 영역의 Repository 프로토콜을 받는다. 보관함은 묶음을 `BundleRepository`로, 설정은 연결을 `ConnectionRepository`로 읽는다. 구현은 App이 넣는다.
-8. Domain은 `Codable`과 Foundation을 쓰지 않는다. 날짜는 `CommonDomain`의 `CalendarDay`·`ZonedInstant`로 계산한다. 시각의 초는 `Int64`로 센다(웹 wasm32의 `Int`는 32비트라 2038년을 넘기면 넘친다). 기기의 오늘과 시간대는 `SearchDomain`의 의존 프로토콜 `DeviceCalendar`로 받는다. 저장 키는 `ItemDomain`의 `SaveKeySource`로 받는다. 서버 값과 이름이 같은 enum의 원시 문자열은 화면 계약이 쓰므로 남긴다.
+8. Domain은 `Codable`과 Foundation을 쓰지 않는다. 날짜는 `CommonDomain`의 `CalendarDay`·`ZonedInstant`로 계산한다. 결과 값만 두던 `CommonDomain`(ADR-0034 결정 4)에 날짜 값도 두고, 이 값을 만드는 Infrastructure(`DeviceCalendarImpl`)가 `CommonDomain`을 가져올 수 있게 한다(ADR-0034 결정 6의 허용 목록에 더한다). 시각의 초는 `Int64`로 센다(웹 wasm32의 `Int`는 32비트라 2038년을 넘기면 넘친다). 기기의 오늘과 시간대는 `SearchDomain`의 의존 프로토콜 `DeviceCalendar`로 받는다. 저장 키는 `ItemDomain`의 `SaveKeySource`로 받는다. 서버 값과 이름이 같은 enum의 원시 문자열은 화면 계약이 쓰므로 남긴다.
 9. `PresentationCommon`은 `RIBsChannel`을 가져올 수 있다. `ViewJSON`을 글로 쓰고 읽는 `JSONValue`에만 쓴다.
 10. 플랫폼 포트와 원격 구현이 한 모듈에 있으면(`Network`, `Item`) 포트 파일을 `Sources/Port`에 둔다. bridge-gen은 입력 폴더의 모든 import를 생성 코덱에 옮기므로, 나누지 않으면 플랫폼 코드가 `<영역>Data`를 가져오게 된다.
 
@@ -49,4 +52,4 @@ ADR-0029 결정 6은 DataSource 프로토콜과 DTO를 Data에, 구현을 Infras
 
 #### 관련
 
-ADR-0024, ADR-0026, ADR-0029(결정 4·6·10), ADR-0030, ADR-0034(결정 2·3·6), ADR-0035(결정 1), ACC-001, COM-006, COM-010, [구조 규칙](../architecture.md) 1절, [이전 계획](../planning/clean-architecture-migration-plan.md) 5단계
+ADR-0024, ADR-0026, ADR-0029(결정 4·6·10), ADR-0030, ADR-0034(결정 2·3·4·6), ADR-0035(결정 1·3·4), ACC-001, COM-006, COM-010, [구조 규칙](../architecture.md) 1절, [이전 계획](../planning/clean-architecture-migration-plan.md) 5단계
